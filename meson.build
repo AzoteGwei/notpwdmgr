@@ -43,17 +43,50 @@ core_dep = declare_dependency(link_with: core, include_directories: 'src', depen
 # age runs as a separate program; see tools/fetch_programs.py.
 age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
 age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
+# The check of the program's own cosign signature. Without an identity the
+# program gets a stub, and nothing of libcrypto.
+fs = import('fs')
+identity = get_option('signing_identity')
+issuer = get_option('signing_issuer')
+if (identity == '') != (issuer == '')
+  error('Set both signing_identity and signing_issuer, or neither. See DEVELOPMENT_SIGNING.md.')
+endif
+foreach line : fs.read('tools/trusted_root.lock').split('\n')
+  if line.startswith('trusted_root.json ') and line.split(' ')[1] != fs.hash('src/trusted_root.json', 'sha256')
+    error('src/trusted_root.json is not the file in tools/trusted_root.lock')
+  endif
+endforeach
+signature_config = configure_file(input: 'src/signature_config.hpp.in', output: 'signature_config.hpp',
+  configuration: {'TRUSTED_ROOT': fs.read('src/trusted_root.json')})
+# Development builds test the check when libcrypto is there; a release needs it.
+crypto = dependency('libcrypto', version: '>=3.0', static: static_deps, required: identity != '')
+if crypto.found()
+  if static_deps
+    # GTK may load the system's libcrypto into the same process: keep them apart.
+    crypto = declare_dependency(dependencies: crypto, link_args: '-Wl,--exclude-libs,libcrypto.a')
+  endif
+  verify = static_library('npwverify', 'src/signature_verify.cpp', dependencies: [crypto, sqlite, libm])
+  verify_dep = declare_dependency(link_with: verify, include_directories: 'src', dependencies: [crypto, sqlite, libm])
+endif
+if identity == ''
+  signature = static_library('npwsignature', 'src/signature.cpp')
+  signature_dep = declare_dependency(link_with: signature, include_directories: 'src')
+else
+  summary({'identity': identity, 'issuer': issuer}, section: 'Signature check')
+  signature = static_library('npwsignature', 'src/signature.cpp', signature_config,
+    cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(identity), '-DNPW_SIGNING_ISSUER="@0@"'.format(issuer)])
+  signature_dep = declare_dependency(link_with: signature, dependencies: verify_dep)
+endif
 
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
   cpp_args: '-DNPW_VERSION="@0@"'.format(meson.project_version()),
-  dependencies: [allocator, core_dep, icons_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
 assets = get_option('assets')
-fs = import('fs')
 if fs.exists(assets / 'icons.db')
   foreach f : ['icons.db', 'NotoSans.ttf', 'NotoSansMono.ttf', 'NotoSansCJK-VF.ttc', 'TwemojiMozilla.ttf']
     install_data(assets / f, install_dir: pkgdata)
@@ -85,6 +118,15 @@ test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: ico
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: icons_dep), timeout: 120)
 if get_option('fuzz')
   subdir('tests/fuzz')
+endif
+test('signature_off', executable('test_signature_off', 'tests/test_signature_off.cpp', 'src/signature.cpp', include_directories: 'src'))
+if crypto.found()
+  # Built for an identity that has signed the small file in tests/data/sigstore.
+  beacon = 'https://github.com/sigstore-conformance/extremely-dangerous-public-oidc-beacon/.github/workflows/extremely-dangerous-oidc-beacon.yml@refs/heads/main'
+  test('signature', executable('test_signature', 'tests/test_signature.cpp', 'src/signature.cpp', signature_config,
+    cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(beacon), '-DNPW_SIGNING_ISSUER="https://token.actions.githubusercontent.com"'],
+    dependencies: verify_dep), args: meson.current_source_dir() / 'tests/data/sigstore', timeout: 300)
+  executable('verify_bundle', 'tests/verify_bundle.cpp', 'src/signature.cpp', signature_config, dependencies: verify_dep, build_by_default: false)
 endif
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 

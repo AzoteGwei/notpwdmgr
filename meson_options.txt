@@ -8,3 +8,7 @@ option('programs', type: 'string', value: 'programs',
   description: 'Folder filled by tools/fetch_programs.py; without it age is not available')
 option('fuzz', type: 'boolean', value: false,
   description: 'Build the fuzzers in tests/fuzz; needs clang++ (CXX=clang++)')
+option('signing_identity', type: 'string', value: '',
+  description: 'Who signs the release with cosign keyless, for example https://github.com/<account>/<repository>/.github/workflows/release.yml@refs/tags/v<version>. Empty: no signature check')
+option('signing_issuer', type: 'string', value: '',
+  description: 'The OIDC issuer of that identity, for GitHub Actions https://token.actions.githubusercontent.com')
