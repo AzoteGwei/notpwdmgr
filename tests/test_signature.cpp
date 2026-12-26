@@ -14,6 +14,7 @@
 #include <random>
 #include <sqlite3.h>
 #include <string>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <vector>
 using namespace npw;
@@ -348,6 +349,14 @@ int main(int argc, char **argv) {
     fs::create_directory(file);
     CHECK(is(check_self(), R::FileUnreadable));
     fs::remove_all(dir);
+
+    // A small bundle must not ask for gigabytes: each value repeats the names above it.
+    std::string numbers = "1";
+    for (int i = 0; i < 2000; ++i) numbers += ",1";
+    const auto peak = [] { rusage use{}; getrusage(RUSAGE_SELF, &use); return use.ru_maxrss / 1024; };   // MB
+    const auto before = peak();
+    CHECK(is(verify_digest({}, "{\"" + std::string(200000, 'a') + "\":[" + numbers + "]}", "i", "i", kTrustedRoot), R::BundleUnreadable));
+    CHECK(peak() - before < 100);
 
     std::cout << passed << " passed, " << failed << " failed\n";
     return failed != 0;
