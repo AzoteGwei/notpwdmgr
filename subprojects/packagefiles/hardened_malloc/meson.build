@@ -1,7 +1,7 @@
 # The upstream project builds with make. This is config/light.mk as of
 # 2026121600, with CONFIG_NATIVE off so that builds do not depend on the CPU.
 project('hardened_malloc', 'c', 'cpp', version: '2026121600',
-  default_options: ['c_std=c23', 'cpp_std=c++17', 'warning_level=1'])
+  default_options: ['c_std=c2x', 'cpp_std=c++17', 'warning_level=1'])
 
 config = {
   'CONFIG_SEAL_METADATA': 'false',
