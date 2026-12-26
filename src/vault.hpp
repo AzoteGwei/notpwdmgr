@@ -154,7 +154,10 @@ public:
 
     Id add(Id parent, const Fields &, Kind = Kind::None, std::string_view content = {});
     void update(Id, const Fields &);
-    void set_content(Id, Kind, std::string_view content);
+    // With `expires` the date changes in the same step, so that a key and the
+    // date in the tree cannot disagree.
+    void set_content(Id, Kind, std::string_view content, const std::optional<std::string> &expires = {});
+    void set_expires(Id, const std::string &day);
     Secret content(Id) const;
     void move(Id, Id new_parent);
     void shift(Id, int delta);                 // reorder among siblings

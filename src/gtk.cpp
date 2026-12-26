@@ -101,7 +101,8 @@ void wrap_secret(wxStaticText *l, int width) {
     auto *label = as<GtkLabel>(l->m_widget, GTK_TYPE_LABEL);
     gtk_label_set_line_wrap_mode(label, PANGO_WRAP_WORD_CHAR);
     gtk_label_set_line_wrap(label, FALSE);
-    // wxWidgets asked for the size without wrapping. GTK would measure at least that width.
+    // wxWidgets asks GTK for the size that the label has now. GTK would not
+    // measure the height for less than that width.
     gtk_widget_set_size_request(l->m_widget, -1, -1);
     int natural = 0, height = 0;
     gtk_widget_get_preferred_width(l->m_widget, nullptr, &natural);

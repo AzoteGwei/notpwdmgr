@@ -3,6 +3,7 @@
 #pragma once
 #include "about.hpp"
 #include "guard.hpp"
+#include "keys_page.hpp"
 #include "lock_page.hpp"
 #include "node_page.hpp"
 #include "page.hpp"
@@ -57,6 +58,19 @@ private:
     void remove_selected();
     void add_menu(wxButton *under);
 
+    // Keys, in main_frame_keys.cpp.
+    void new_key(Id parent);
+    void import_key(Id parent, KeyPurpose);
+    void store_keys(const std::vector<KeyDraft> &, Id parent);
+    void key_task(Id, KeyTask);
+    void extend_key(const Node &);
+    void replace_key(const Node &);
+    void show_revocation(const Node &);
+    void make_hot_package(const Node &);
+    void key_expires(Id, const std::string &day);
+    wxString place_of(Id) const;
+    void show_keys();
+
     void open(Id);                      // shows that node, here and in the tree
     void find(const Search &);
     void clear_search();
@@ -74,6 +88,7 @@ private:
     Location place_;
     Id selected_ = kRoot;
     Search search_;                     // empty: the page shows the selected node
+    bool all_keys_ = false;             // or all keys, when there is no search
 
     const PageLinks links_;
     wxSplitterWindow *split_ = nullptr;
@@ -82,6 +97,7 @@ private:
     NodePage *node_ = nullptr;
     ResultsPage *results_ = nullptr;
     LockedPage *locked_ = nullptr;
+    KeysPage *keys_ = nullptr;
     Page *page_ = nullptr;              // the visible one of them
     std::vector<std::pair<int, std::string>> tools_;     // toolbar button, emoji
     wxSearchCtrl *search_box_ = nullptr;

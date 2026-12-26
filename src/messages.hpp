@@ -6,6 +6,7 @@
 #include "age.hpp"
 #include "guard.hpp"
 #include "icon_pack.hpp"
+#include "keys.hpp"
 #include "otp.hpp"
 #include "pgp.hpp"
 #include "signature.hpp"
@@ -32,6 +33,7 @@ wxString explain(const Error &);
 wxString explain(const AgeError &);
 wxString explain(const PgpError &);
 wxString explain(const SshError &);
+wxString explain(KeyProblem);
 wxString explain(OtpProblem);
 wxString explain(PackProblem);
 wxString explain(SvgProblem);
