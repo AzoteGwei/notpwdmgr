@@ -90,6 +90,8 @@ if [ ! -f sqlite/libsqlite3.a ]; then
 fi
 export SQLITE3_LIB_DIR=$DEPS/sqlite SQLITE3_STATIC=1 SQLITE3_NO_PKG_CONFIG=1
 
+# Rust links with "cc", which the container does not have.
+export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=$CC
 # Rust always asks for libgcc_s by name. Give it the static one instead.
 mkdir -p gcc
 echo 'GROUP ( -lgcc_eh -lgcc -lc )' >gcc/libgcc_s.so
