@@ -60,7 +60,7 @@ void MainFrame::build_tools() {
     tool(ID_Edit, "✏️", tr("編輯節點"));
     tool(ID_Delete, "🗑️", tr("刪除節點"));
     bar->AddSeparator();
-    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(420, -1)));
+    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(370, -1)));
     search_box_->SetDescriptiveText(tr("搜尋名稱、描述、標籤（Ctrl+F）"));
     search_box_->ShowCancelButton(true);
     bar->AddControl(search_box_);
