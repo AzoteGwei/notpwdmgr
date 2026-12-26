@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Runs a separate program. Secrets reach it through pipes and nothing else:
 // arguments and the environment of a process can be read by others, and files
-// stay on the disk.
+// stay on the disk. The one exception is run_with_ssh_key().
 #pragma once
 #include "secret.hpp"
 
@@ -54,5 +54,22 @@ std::string input_path(std::size_t i);
 // reason: no_such_file_or_directory, permission_denied...
 RunResult run(const std::string &program, const std::vector<std::string> &args,
               const std::vector<std::string_view> &inputs, const RunLimits &limits = {}, const std::stop_token &stop = {});
+
+// THE EXCEPTION to "secrets go through pipes", approved for signing with SSH
+// keys and for nothing else. ssh-keygen opens the private key three times and
+// a pipe can be read once, so it gets a file that exists in memory only:
+// without a name in any folder, for this user only, not executable, sealed
+// against changes, open in this one program, and overwritten when it has ended,
+// however it ends.
+struct SshKeyInMemory {
+    std::string_view private_key;        // in OpenSSH's own format; anything else is refused with EINVAL
+    // Put before inputs[0], because ssh-keygen without a terminal asks for a
+    // passphrase on its standard input. Empty, or ends with a line end.
+    std::string_view passphrase_line;
+};
+// Like run(). The program sees the key at input_path(inputs.size()); there must
+// be at least one input. Needs Linux 5.1.
+RunResult run_with_ssh_key(const std::string &program, const std::vector<std::string> &args, const SshKeyInMemory &key,
+                           const std::vector<std::string_view> &inputs, const RunLimits &limits = {}, const std::stop_token &stop = {});
 
 } // namespace npw

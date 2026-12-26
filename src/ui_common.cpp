@@ -30,6 +30,7 @@ wxString kind_name(Kind k) {
     case Kind::Recipient: return tr("收件人的公鑰");
     case Kind::Otp: return tr("一次性密碼");
     case Kind::Pgp: return tr("PGP 私鑰");
+    case Kind::Ssh: return tr("SSH private key");
     case Kind::None: break;
     }
     return tr("無（只當文件夾）");
@@ -114,7 +115,7 @@ std::string Icons::automatic(Kind k) {
     case Kind::Password: return "🔒";
     case Kind::Memo: return "📝";
     case Kind::File: return "📄";
-    case Kind::Age: case Kind::Pgp: return "🔑";
+    case Kind::Age: case Kind::Pgp: case Kind::Ssh: return "🔑";
     case Kind::Recipient: return "👤";
     case Kind::Otp: return "⏱️";
     case Kind::None: break;

@@ -61,7 +61,7 @@ int main() {
 
         const Id bin = v->add(ms, F("恢復密鑰.pdf"), Kind::File, binary);
         CHECK(v->content(bin) == binary && v->get(bin).size == 70000);
-        for (const Kind k : {Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp}) {
+        for (const Kind k : {Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp, Kind::Ssh}) {
             const Id one = v->add(ms, F("new kind"), k, "text");
             CHECK(v->get(one).kind == k && v->content(one) == "text" && kind_from(kind_code(k)) == k);
             v->remove(one);

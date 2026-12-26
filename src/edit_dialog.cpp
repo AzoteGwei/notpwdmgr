@@ -13,7 +13,7 @@
 
 namespace npw {
 namespace {
-constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp};
+constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp, Kind::Ssh};
 
 enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor };       // in the order of their pages
 Editor editor_for(Kind k) {
@@ -21,7 +21,7 @@ Editor editor_for(Kind k) {
     case Kind::None: break;
     case Kind::Password: return PasswordEditor;
     case Kind::File: return FileEditor;
-    case Kind::Memo: case Kind::Age: case Kind::Recipient: case Kind::Otp: case Kind::Pgp: return TextEditor;
+    case Kind::Memo: case Kind::Age: case Kind::Recipient: case Kind::Otp: case Kind::Pgp: case Kind::Ssh: return TextEditor;
     }
     return NoEditor;
 }
