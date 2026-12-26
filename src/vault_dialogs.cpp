@@ -68,7 +68,7 @@ SlowDialog::SlowDialog(wxWindow *parent, const SlowWork &w) : wxDialog(parent, w
     if (w.ask != Nothing) {
         show_ = new wxCheckBox(this, wxID_ANY, tr("Show what I type"));
         show_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) {
-            for (wxTextCtrl *f : {old_, fresh_, again_}) if (f) show_letters(f, e.IsChecked());
+            for (wxTextCtrl *f : {old_, fresh_, again_}) if (f) hide_text(f, !e.IsChecked());
         });
         all->Add(show_, 0, wxLEFT | wxRIGHT | wxTOP, m);
     }

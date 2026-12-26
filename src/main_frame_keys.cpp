@@ -136,6 +136,7 @@ void MainFrame::key_expires(Id id, const std::string &day) {
 void MainFrame::show_keys() {
     if (!vault_) return;
     clear_search();
+    at_notepad_ = false;
     all_keys_ = true;
     selected_ = kRoot;
     tree_->select(kRoot);

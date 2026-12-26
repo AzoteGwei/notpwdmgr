@@ -6,6 +6,9 @@
 #include "../src/wiped_memory.hpp"
 #include "scan_memory.hpp"
 
+#include <chrono>
+#include <ctime>
+#include <thread>
 #include <array>
 #include <algorithm>
 #include <cstdio>
@@ -254,6 +257,8 @@ void test_vault_and_gnupg(const Keys &keys, const Folder &dir) {
     const KeyDraft made = keys.new_pgp(PgpProfile::V4, "Alice <a@example.org>", end_of_day(kDay));
     const Id id = v->add(kRoot, {.name = made.name, .descr = {}, .icon = made.icon, .expires = made.info.expires, .tags = {"mine"}}, made.kind, made.content.view());
     CHECK(v->get(id).expires == kDay);
+    // Of two self-signatures of the same second, no program can say which is newer.
+    while (std::time(nullptr) <= made.info.identity().primary().created + 1) std::this_thread::sleep_for(std::chrono::milliseconds(50));
     const KeyDraft longer = keys.renew(v->content(id).view(), end_of_day(kLater));
     v->set_content(id, Kind::Pgp, longer.content.view(), longer.info.expires);
     CHECK(v->get(id).expires == kLater && v->history(id).size() == 1 && v->tags(id).size() == 1 && v->get(id).icon == made.icon);

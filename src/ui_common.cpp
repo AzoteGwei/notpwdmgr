@@ -79,8 +79,13 @@ wxStaticText *label(wxWindow *p, const wxString &text, int bigger, bool bold, bo
 
 wxButton *button(wxWindow *p, const wxString &text) {
     auto *b = new wxButton(p, wxID_ANY, text);
-    b->SetMinSize(wxSize(b->GetTextExtent(text).x + p->FromDIP(30), p->FromDIP(32)));
+    relabel(b, text);
     return b;
+}
+
+void relabel(wxButton *b, const wxString &text) {
+    b->SetLabel(text);
+    b->SetMinSize(wxSize(b->GetTextExtent(text).x + b->FromDIP(30), b->FromDIP(32)));
 }
 
 void clickable(wxWindow *w, std::function<void()> f) {
@@ -107,6 +112,11 @@ struct Drop : wxFileDropTarget {
 } // namespace
 
 void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) { w->SetDropTarget(new Drop(std::move(f))); }
+
+void renew_tab_order(wxWindow *w) {
+    if (wxWindow *before = w->GetPrevSibling()) w->MoveAfterInTabOrder(before);
+    else if (wxWindow *after = w->GetNextSibling()) w->MoveBeforeInTabOrder(after);
+}
 
 // ---- icons ----
 
@@ -222,19 +232,20 @@ bool attempt(wxWindow *w, const std::function<void()> &f) {
 }
 
 void say(wxWindow *w, const wxString &text, long icon) {
-    wxMessageDialog d(w, text, "notpwdmgr", wxOK | icon);
+    wxMessageDialog d(wxGetTopLevelParent(w), text, "notpwdmgr", wxOK | icon);
     d.SetOKLabel(tr("OK"));
     d.ShowModal();
 }
 
 bool ask(wxWindow *w, const wxString &question, const wxString &yes, bool dangerous) {
-    wxMessageDialog d(w, question, "notpwdmgr", wxYES_NO | (dangerous ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
+    wxMessageDialog d(wxGetTopLevelParent(w), question, "notpwdmgr", wxYES_NO | (dangerous ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
     d.SetYesNoLabels(yes, tr("Cancel"));
     return d.ShowModal() == wxID_YES;
 }
 
 void show_text(wxWindow *w, const wxString &title, const Secret &text) {
-    wxDialog d(w, wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    // Not w itself: a page deletes its children when it is filled again.
+    wxDialog d(wxGetTopLevelParent(w), wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto *v = new wxBoxSizer(wxVERTICAL);
     auto *field = new wxTextCtrl(&d, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
     use_mono(field);

@@ -88,6 +88,9 @@ pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 
 # What the nodes with keys contain, on top of both.
 keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
 
+# The Notepad without its window.
+notepad_dep = declare_dependency(link_with: static_library('npwnotepad', 'src/notepad_keys.cpp', 'src/notepad_work.cpp', dependencies: [core_dep, keys_dep]), dependencies: [core_dep, keys_dep])
+
 # The check of the program's own cosign signature. Without an identity the
 # program gets a stub.
 fs = import('fs')
@@ -147,12 +150,12 @@ components = configure_file(input: 'src/components.hpp.in', output: 'components.
 subdir('licenses')
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
-  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/fonts.cpp', 'src/messages.cpp', 'src/language.cpp',
+  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/fonts.cpp', 'src/messages.cpp', 'src/language.cpp',
   'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp', 'src/about.cpp', components,
   'src/otp_view.cpp', 'src/otp_editor.cpp', 'src/icon_catalogue.cpp', 'src/icon_picker.cpp',
   'src/key_words.cpp', 'src/key_panel.cpp', 'src/key_dialogs.cpp', 'src/keys_page.cpp', 'src/main_frame_keys.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version())],
-  dependencies: [allocator, core_dep, keys_dep, age_dep, otp_dep, otp_session_dep, icons_dep, signature_dep, wx, gtk, fontconfig, pangoft2],
+  dependencies: [allocator, core_dep, keys_dep, notepad_dep, age_dep, otp_dep, otp_session_dep, icons_dep, signature_dep, wx, gtk, fontconfig, pangoft2],
   install: true)
 
 subdir('po')
@@ -196,6 +199,9 @@ test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeou
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
 test('keys', executable('test_keys', 'tests/test_keys.cpp', dependencies: [allocator, keys_dep]), depends: [bundled, bundled_sq], env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 60)
+test_notepad = executable('test_notepad', 'tests/test_notepad.cpp', dependencies: notepad_dep)
+test('notepad', test_notepad, depends: bundled + bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
+benchmark('notepad-500MB', test_notepad, args: '--large', depends: bundled + bundled_sq, timeout: 600)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)
 if get_option('fuzz')
@@ -235,6 +241,7 @@ test('icon_catalogue', executable('test_icon_catalogue', 'tests/test_icon_catalo
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 executable('make_scan_vault', 'tests/make_scan_vault.cpp', dependencies: core_dep, build_by_default: false)
+executable('make_keys_demo', 'tests/make_keys_demo.cpp', dependencies: notepad_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
 install_data('packaging/notpwdmgr.png', install_dir: get_option('datadir') / 'icons/hicolor/256x256/apps')

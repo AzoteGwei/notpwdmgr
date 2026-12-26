@@ -8,9 +8,9 @@ namespace npw {
 LockedPage::LockedPage(wxWindow *parent, const PageLinks &links, Icons &icons, std::function<void()> unlock, std::function<void()> close)
     : Page(parent, links), icons_(icons), unlock_(std::move(unlock)), close_(std::move(close)) {}
 
-void LockedPage::show(const wxString &path, const std::vector<wxString> &interrupted) {
+void LockedPage::show(const wxString &path, const std::vector<wxString> &lost) {
     path_ = path;
-    interrupted_ = interrupted;
+    lost_ = lost;
     build();
 }
 
@@ -28,8 +28,7 @@ void LockedPage::fill(wxSizer *s) {
     wrap(name, wxFileName(path_).GetFullName(), FromDIP(60));
     centred(name, 12);
     line(tr("The vault is locked."), 6, true);
-    for (const wxString &title : interrupted_)
-        line(wxString::Format(tr("The window “%s” was open. What you typed there and did not save is gone."), title), 14, false);
+    for (const wxString &sentence : lost_) line(sentence, 14, false);
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     auto *unlock = button(this, tr("Unlock…"));
     auto *close = button(this, tr("Close vault"));

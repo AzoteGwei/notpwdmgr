@@ -6,6 +6,7 @@
 #include "keys_page.hpp"
 #include "lock_page.hpp"
 #include "node_page.hpp"
+#include "notepad_page.hpp"
 #include "page.hpp"
 #include "session.hpp"
 #include "tree_pane.hpp"
@@ -76,6 +77,11 @@ private:
     void clear_search();
     void refresh_all();                 // after the vault has changed
     void show_page();
+    void open_notepad();
+    // Asks the user when the Notepad holds a text of theirs. Not before a lock
+    // after a pause: nobody would answer, and the text must not wait on the
+    // screen. The page that asks for the passphrase says that it is gone.
+    bool may_drop_note();
     void turn_to(Page &);                // makes that page the visible one
 
     const bool sandboxed_;
@@ -114,6 +120,10 @@ private:
     NodePage *node_ = nullptr;
     ResultsPage *results_ = nullptr;
     LockedPage *locked_ = nullptr;
+    std::vector<wxString> lost_;        // what it says about text that a lock threw away
+    bool told_gone_ = false;            // that the file went away while the Notepad has text
+    NotepadPage *notepad_ = nullptr;
+    bool at_notepad_ = false;           // until a node or a search is asked for
     KeysPage *keys_ = nullptr;
     Page *page_ = nullptr;              // the visible one of them
     std::vector<std::pair<int, std::string>> tools_;     // toolbar button, emoji

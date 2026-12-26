@@ -60,6 +60,10 @@ public:
         });
     }
 
+    // Asks the job to stop, and does not wait: what it still says arrives, so
+    // that the window can tell whether something was done before the end.
+    void cancel() { thread_.request_stop(); }
+
     // Waits until the thread has ended: the programs it runs are killed at once.
     void stop() {
         if (wanted_) *wanted_ = false;
