@@ -15,11 +15,11 @@ constexpr int kEdges = 2 * kPad + 4;
 } // namespace
 
 KeyPanel::KeyPanel(wxScrolledWindow *page, const Vault &v, const Node &n, const PageLinks &links)
-    : wxPanel(page, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME), page_(page), vault_(v), node_(n), links_(links) {
+    : wxPanel(page, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME), page_(page), vault_(v), node_(n), links_(links),
+      body_(new wxBoxSizer(wxVERTICAL)) {
     SetBackgroundColour(card_colour());
     auto *all = new wxBoxSizer(wxVERTICAL);
     all->Add(label(this, kind_name(n.kind), 0, true), 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(kPad));
-    body_ = new wxBoxSizer(wxVERTICAL);
     all->Add(body_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(kPad));
     SetSizer(all);
     body_->Add(text(this, tr("Reading the key…"), true), 0, wxTOP, FromDIP(8));
@@ -154,11 +154,11 @@ void KeyPanel::fill_buttons(const Seen &s) {
     add(tr("Copy public key"), [t = s.public_text](wxButton *b) { if (copy_secret(Secret(t))) b->SetLabel(tr("Copied")); });
     // The dialog may outlive this card, when the vault closes under it.
     add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + (s.info.pgp ? ".asc" : ".txt"), top = wxGetTopLevelParent(this)](wxButton *) {
-        wxTheApp->CallAfter([=] { save_file(top, name, Secret(t)); });
+        wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
     });
     const bool writable = !vault_.read_only();
     if (node_.kind == Kind::Pgp) {
-        const PgpKey &primary = s.info.pgp->primary();
+        const PgpKey &primary = s.info.identity().primary();
         add(tr("Extend…"), task(KeyTask::Extend), writable && primary.secret == PgpSecret::Open && !primary.revoked);
         // GnuPG knows no other version, and a hot package is made for it.
         if (primary.version == 4) add(tr("Hot package…"), task(KeyTask::HotPackage));

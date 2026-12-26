@@ -50,6 +50,7 @@ struct KeyInfo {
     std::string public_key;              // one line, for age and SSH
     std::string fingerprint;             // for PGP and SSH; empty when ssh-keygen is not installed
     std::optional<PgpIdentity> pgp;
+    const PgpIdentity &identity() const;     // KeyError when it is no PGP key
     std::string owner;                   // the name in the user ID or the SSH comment. May be empty
     std::string expires;                 // as Node::expires
 

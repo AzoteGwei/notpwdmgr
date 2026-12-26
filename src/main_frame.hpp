@@ -51,7 +51,7 @@ private:
     // Keys, in main_frame_keys.cpp.
     void new_key(Id parent);
     void import_key(Id parent, KeyPurpose);
-    void store_keys(std::vector<KeyDraft>, Id parent);
+    void store_keys(const std::vector<KeyDraft> &, Id parent);
     void key_task(Id, KeyTask);
     void extend_key(const Node &);
     void replace_key(const Node &);

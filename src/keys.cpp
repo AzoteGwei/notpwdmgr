@@ -218,6 +218,11 @@ std::optional<KeyInfo> glance(Kind kind, std::string_view content) {
     } catch (const AgeError &) { return std::nullopt; }
 }
 
+const PgpIdentity &KeyInfo::identity() const {
+    if (!pgp) throw KeyError(KeyProblem::Unknown);
+    return *pgp;
+}
+
 KeyInfo Keys::describe_pgp(std::string_view key, const std::stop_token &stop) const {
     KeyInfo info;
     info.type = KeyType::Pgp;
@@ -260,7 +265,7 @@ KeyDraft Keys::new_pgp(PgpProfile profile, std::string_view user_id, std::option
 
 KeyDraft Keys::own_pgp(std::string_view key, std::string_view passphrase, const Views &below, const std::stop_token &stop) const {
     KeyInfo info = describe_pgp(key, stop);
-    const auto locked = [&] { return std::ranges::any_of(info.pgp->keys, [](const PgpKey &k) { return k.secret == PgpSecret::Locked; }); };
+    const auto locked = [&] { return std::ranges::any_of(info.identity().keys, [](const PgpKey &k) { return k.secret == PgpSecret::Locked; }); };
     Secret open;
     const bool had_passphrase = locked();
     if (had_passphrase) {
@@ -277,10 +282,10 @@ KeyDraft Keys::own_pgp(std::string_view key, std::string_view passphrase, const 
         catch (const PgpError &e) { if (e.problem != PgpProblem::BadKey) throw; }
         if (!other) throw KeyError(KeyProblem::NotItsRevocation);
         if (other->fingerprint != info.fingerprint) throw KeyError(KeyProblem::SeveralKeys);
-        if (other->pgp->primary().revoked && given.empty()) given = b;       // else its own public half, which the private one contains
+        if (other->identity().primary().revoked && given.empty()) given = b;       // else its own public half, which the private one contains
     }
     Secret made;
-    if (given.empty() && info.pgp->primary().secret == PgpSecret::Open && !info.pgp->primary().revoked) {
+    if (given.empty() && info.identity().primary().secret == PgpSecret::Open && !info.identity().primary().revoked) {
         made = pgp_.revocation_certificate(key, stop);
         given = made.view();
     }
@@ -354,7 +359,7 @@ std::vector<KeyDraft> Keys::recognise(std::string_view text, KeyPurpose purpose,
 KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, const std::vector<std::string> &only, const std::stop_token &stop) const {
     const PgpText parts = split_pgp(content);
     if (!only.empty()) {
-        const PgpKey primary = describe_pgp(parts.key, stop).pgp->primary();
+        const PgpKey primary = pgp_.inspect(parts.key, stop).primary();
         if (primary.expires && (!expires || *expires > *primary.expires) && std::ranges::find(only, primary.fingerprint) == only.end())
             throw KeyError(KeyProblem::OutlivesPrimary);
     }

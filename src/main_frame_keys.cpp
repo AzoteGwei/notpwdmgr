@@ -30,7 +30,7 @@ void MainFrame::import_key(Id parent, KeyPurpose purpose) {
     store_keys(d.take(), parent);
 }
 
-void MainFrame::store_keys(std::vector<KeyDraft> keys, Id parent) {
+void MainFrame::store_keys(const std::vector<KeyDraft> &keys, Id parent) {
     Id last = parent;
     for (const KeyDraft &k : keys) {
         Fields f;

@@ -64,10 +64,9 @@ std::optional<PgpTime> DayField::value() const {
 // ---- the frame of all of them ----
 
 KeyDialog::KeyDialog(wxWindow *parent, const wxString &title)
-    : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER) {
+    : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+      form_(new wxPanel(this)), rows_(new wxBoxSizer(wxVERTICAL)) {
     open_dialogs().push_back(this);
-    form_ = new wxPanel(this);
-    rows_ = new wxBoxSizer(wxVERTICAL);
     form_->SetSizer(rows_);
 }
 
@@ -490,10 +489,11 @@ ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content)
 }
 
 void ExtendDialog::show_keys(const KeyInfo &info) {
-    for (const PgpKey &k : info.pgp->keys) {
+    const PgpIdentity &identity = info.identity();
+    for (const PgpKey &k : identity.keys) {
         if (k.revoked) continue;
         const wxString what = k.primary ? tr("Primary key") : abilities(k);
-        list_->Append(what + U(" · ") + U(short_form(k.fingerprint)) + U(" · ") + state_words(*info.pgp, k));
+        list_->Append(what + U(" · ") + U(short_form(k.fingerprint)) + U(" · ") + state_words(identity, k));
         fingerprints_.push_back(k.fingerprint);
     }
     idle();

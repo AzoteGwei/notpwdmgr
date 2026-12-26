@@ -38,7 +38,7 @@ public:
             const TraceWipe after;           // the C library keeps the stack for the next thread
             job(stop, Post([wanted](std::function<void()> f) {
                 // `wanted` is only read and written in the window's thread.
-                wxTheApp->CallAfter([wanted, f = std::move(f)] { if (*wanted) f(); });
+                wxAppConsole::GetInstance()->CallAfter([wanted, f = std::move(f)] { if (*wanted) f(); });
             }));
         });
     }

@@ -228,7 +228,7 @@ void test_pgp(const Keys &keys) {
 // The nodes in a vault, compared with what GnuPG says about the same key.
 void test_vault_and_gnupg(const Keys &keys, const Folder &dir) {
     const auto v = Vault::create((dir / "v.npw").string());
-    KeyDraft made = keys.new_pgp(PgpProfile::V4, "Alice <a@example.org>", end_of_day(kDay));
+    const KeyDraft made = keys.new_pgp(PgpProfile::V4, "Alice <a@example.org>", end_of_day(kDay));
     const Id id = v->add(kRoot, {.name = made.name, .descr = {}, .icon = made.icon, .expires = made.info.expires, .tags = {"mine"}}, made.kind, made.content.view());
     CHECK(v->get(id).expires == kDay);
     const KeyDraft longer = keys.renew(v->content(id).view(), end_of_day(kLater));

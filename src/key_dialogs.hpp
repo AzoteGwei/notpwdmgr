@@ -98,7 +98,7 @@ public:
     ImportKeyDialog(wxWindow *parent, Icons &, const wxString &place, KeyPurpose);
     // Another copy for a node that exists: name and icon stay.
     ImportKeyDialog(wxWindow *parent, Icons &, const Node &replaced);
-    ~ImportKeyDialog() override { job().stop(); forget(); }
+    ~ImportKeyDialog() override { job().stop(); ImportKeyDialog::forget(); }
     ImportKeyDialog(const ImportKeyDialog &) = delete;
     ImportKeyDialog &operator=(const ImportKeyDialog &) = delete;
     ImportKeyDialog(ImportKeyDialog &&) = delete;
@@ -152,7 +152,7 @@ private:
 class HotPackageDialog : public KeyDialog {
 public:
     HotPackageDialog(wxWindow *parent, const Node &, Secret content);
-    ~HotPackageDialog() override { job().stop(); forget(); }
+    ~HotPackageDialog() override { job().stop(); HotPackageDialog::forget(); }
     HotPackageDialog(const HotPackageDialog &) = delete;
     HotPackageDialog &operator=(const HotPackageDialog &) = delete;
     HotPackageDialog(HotPackageDialog &&) = delete;
@@ -174,7 +174,7 @@ private:
 class KeyTextDialog : public KeyDialog {
 public:
     KeyTextDialog(wxWindow *parent, const wxString &title, const wxString &explanation, Secret text, const wxString &file_name);
-    ~KeyTextDialog() override { job().stop(); forget(); }
+    ~KeyTextDialog() override { job().stop(); KeyTextDialog::forget(); }
     KeyTextDialog(const KeyTextDialog &) = delete;
     KeyTextDialog &operator=(const KeyTextDialog &) = delete;
     KeyTextDialog(KeyTextDialog &&) = delete;
