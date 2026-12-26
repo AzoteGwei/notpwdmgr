@@ -161,7 +161,8 @@ NoteResult NoteWork::encrypt(NoteInput in, KeyFamily family, const std::vector<K
     std::vector<std::size_t> from;       // which receiver a line belongs to
     for (std::size_t i = 0; i < receivers.size(); ++i) {
         const std::string_view text = receivers[i].text.view();
-        if (classify_recipient(text) != RecipientType::Unknown) {
+        // An own key may be stored without the comment that usually comes first.
+        if (const RecipientType t = classify_recipient(text); t != RecipientType::Unknown && t != RecipientType::PrivateKey) {
             lines.emplace_back(text);
         } else {
             try {

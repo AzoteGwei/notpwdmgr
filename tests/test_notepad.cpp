@@ -287,6 +287,11 @@ void test_age(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     CHECK(work.open(file(dir / "in.bin.age"), bunch).data.view() == noise(200000));
     CHECK(fs::status(dir / "in.bin.age").permissions() == (fs::perms::owner_read | fs::perms::owner_write) && !fs::exists(dir / "in.bin.age.part"));
 
+    // An own key without the comment above it, as another program may have stored it.
+    std::vector<KeyText> bare;
+    bare.push_back({98, "Bare", std::move(parse_identities(k.alice_file.view()).at(0).key)});
+    CHECK(work.open(text(work.encrypt(text("x"), KeyFamily::Age, bare, nullptr, true).data.view()), bunch).key_name == "Alice age");
+
     KeyBunch others;
     others.age.push_back({99, "Other", Age().generate(AgeKeyType::X25519)});
     CHECK(failure([&] { work.open(file(dir / "in.bin.age"), others); }) == say(AgeProblem::WrongKey));
@@ -383,7 +388,7 @@ void test_pgp(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     CHECK(!sh(gpg + "-u dave@example.org -b -o " + (dir / "gpg.sig").string() + " " + (dir / "contract.pdf").string()).contains("[status"));
     CHECK(work.check(file(dir / "contract.pdf"), file(dir / "gpg.sig"), bunch).signatures.at(0).verdict == Verdict::Good);
 
-    // Dave revokes the key: the signature still fits, but must not count as good.
+    // Dave revokes the key: the signature must not count as good any more.
     spit(dir / "dave.rev", k.dave.revocation.view());
     sh(gpg + "--import " + (dir / "dave.rev").string());
     const std::string revoked = sh(gpg + "-a --export dave@example.org");
