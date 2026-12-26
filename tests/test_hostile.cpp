@@ -80,6 +80,37 @@ int main() {
         return v->children(1).size() == 1 && throws([&] { v->shift(4, -1); }) && !v->check().empty();
     }));
 
+    // the schema is code from the file's author
+    CHECK(survives([f = hostile("CREATE TRIGGER t AFTER INSERT ON node BEGIN DELETE FROM node WHERE id=1; END;"
+                                "CREATE TRIGGER u AFTER UPDATE ON node BEGIN INSERT INTO tag WITH RECURSIVE c(i) AS"
+                                " (VALUES(1) UNION ALL SELECT i+1 FROM c) SELECT 1,i FROM c; END")] {
+        const auto v = Vault::open(f);
+        v->add(kRoot, F("new"));
+        v->update(4, F("other"));
+        return v->exists(1) && v->tags(1).empty();
+    }));
+    const std::string forever = "WITH RECURSIVE c(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM c)";
+    CHECK(not_opened("DROP TABLE node; CREATE VIEW node AS " + forever + " SELECT i id,NULL uuid,NULL parent,1 ord,'x' name,'' kind,"
+                     "NULL content,0 sz,'' descr,'' icon,'' expires,0 created,0 modified,0 written FROM c"));
+    CHECK(not_opened("DROP TABLE tag; CREATE VIEW tag AS " + forever + " SELECT i node, i name FROM c"));
+    CHECK(not_opened("DROP TABLE tag; CREATE VIRTUAL TABLE tag USING fts5(node,name)"));
+    CHECK(not_opened("DROP TABLE history"));
+    CHECK(not_opened("ALTER TABLE node DROP COLUMN descr"));
+    CHECK(not_opened("ALTER TABLE node ADD COLUMN x AS (hex(zeroblob(400000000)))"));
+    CHECK(not_opened("DELETE FROM tag; ALTER TABLE tag ADD COLUMN x DEFAULT (hex(zeroblob(400000000)))"));
+    CHECK(not_opened("CREATE TABLE more(a); CREATE INDEX i ON more(hex(zeroblob(400000000)))"));
+    CHECK(not_opened("CREATE INDEX i ON node(name) WHERE hex(zeroblob(400000000)) > name"));
+    CHECK(survives([f = hostile("UPDATE sqlite_schema SET sql=replace(sql,'name     TEXT','name TEXT CHECK(length(hex(zeroblob(400000000)))>0)')")] {
+        const auto v = Vault::open(f);
+        v->add(kRoot, F("new"));
+        return v->check().empty();
+    }));
+    CHECK(survives([f = hostile("CREATE TABLE more(a); ALTER TABLE node ADD COLUMN mine; CREATE VIEW mine AS SELECT 1")] {
+        const auto v = Vault::open(f);          // harmless additions stay possible
+        v->remove(v->add(kRoot, F("new")));
+        return v->check().empty();
+    }));
+
     if (std::system(("rm -r " + dir).c_str()) != 0) ++failed;
     std::cout << passed << " passed, " << failed << " failed\n";
     return failed != 0;

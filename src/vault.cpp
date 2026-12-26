@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <cstring>
 #include <ctime>
+#include <map>
 #include <set>
 
 #include <fcntl.h>
@@ -99,6 +100,40 @@ private:
     sqlite3_stmt *st_ = nullptr;
     int n_ = 0;
 };
+
+// The schema in the file is program code by whoever wrote the file: a view or an
+// expression in it can run forever, fill the memory or show data that is not
+// there. So a vault has plain tables only, with the columns this program made.
+// The texts are not compared, because 0.1 or the sqlite3 tool may have written
+// them differently.
+void check_schema(sqlite3 *db) {
+    static const char *const kBad = "庫的結構不對，可能已損壞，或者被別的程序改過。爲了安全沒有打開它，請用備份";
+    if (Stmt(db, "SELECT 1 FROM pragma_table_list t WHERE t.schema='main' AND (t.type='virtual' OR t.type='table' AND"
+                 " (EXISTS(SELECT 1 FROM pragma_table_xinfo(t.name) WHERE hidden<>0) OR EXISTS(SELECT 1 FROM"
+                 " pragma_index_list(t.name) i, pragma_index_xinfo(i.name) x WHERE i.partial OR x.cid=-2)))").step())
+        throw Error(kBad);
+
+    sqlite3 *raw = nullptr;
+    const int rc = sqlite3_open(":memory:", &raw);
+    const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> model(raw, sqlite3_close);
+    if (rc != SQLITE_OK || sqlite3_exec(raw, kSchema, nullptr, nullptr, nullptr) != SQLITE_OK) throw Error("SQLite 不可用");
+    for (const char *table : {"node", "tag", "history", "icon"}) {
+        const auto columns = [&](sqlite3 *from) {
+            Stmt s(from, "SELECT c.name, c.type||' '||c.pk||' '||t.wr, c.dflt_value IS NOT NULL FROM pragma_table_list(?1) t,"
+                         " pragma_table_xinfo(?1) c WHERE t.schema='main' AND t.type='table'");
+            s.bind(std::string(table));
+            std::map<std::string, std::pair<std::string, bool>> out;
+            while (s.step()) out[s.bytes(0)] = {s.bytes(1), s.integer(2) != 0};
+            return out;
+        };
+        const auto want = columns(raw), have = columns(db);
+        for (const auto &[name, column] : want)
+            if (const auto it = have.find(name); it == have.end() || it->second.first != column.first) throw Error(kBad);
+        // INSERT computes the default of a column it does not know.
+        for (const auto &[name, column] : have)
+            if (!want.contains(name) && column.second) throw Error(kBad);
+    }
+}
 
 class Transaction {
 public:
@@ -267,8 +302,13 @@ void Vault::open_db(const std::string &path, bool create) {
     sqlite3_busy_timeout(db_, 2000);
     sqlite3_db_config(db_, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
     sqlite3_db_config(db_, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
+    // This program has no triggers or CHECKs and never reads the view "files".
+    // Foreign keys do not depend on these.
+    sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_TRIGGER, 0, nullptr);
+    sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_VIEW, 0, nullptr);
     exec("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
-         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;");
+         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;"
+         "PRAGMA ignore_check_constraints=ON;");
 
     if (create) {
         exec("PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
@@ -287,6 +327,7 @@ void Vault::open_db(const std::string &path, bool create) {
     if (ver.integer(0) != kSchemaVersion)
         throw Error("庫的格式版本是 " + std::to_string(ver.integer(0)) + "，這個程序只認版本 " +
                     std::to_string(kSchemaVersion));
+    check_schema(db_);
 }
 
 Vault::~Vault() {
