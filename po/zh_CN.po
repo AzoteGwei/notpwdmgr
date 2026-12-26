@@ -1029,7 +1029,7 @@ msgstr "这个构建没有设置签名验证。"
 
 #: src/messages.cpp
 msgid "This computer has no ssh-keygen, so SSH signatures cannot be made or checked. Install OpenSSH first."
-msgstr "这台电脑没有 ssh-keygen，所以无法检查 SSH 签名。请先安装 OpenSSH。"
+msgstr "这台电脑没有 ssh-keygen，所以无法签名，也无法检查 SSH 签名。请先安装 OpenSSH。"
 
 #: src/messages.cpp
 msgid "This expiry date cannot be used. It has passed, or it is before the key was made. Choose a later day, and check the clock of this computer."
