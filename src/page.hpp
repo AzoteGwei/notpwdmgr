@@ -8,6 +8,7 @@
 // another language, language_changed() is called.
 #pragma once
 #include "keys.hpp"
+#include "otp_session.hpp"
 #include "ui.hpp"
 
 #include <cstdint>
@@ -22,7 +23,7 @@ namespace npw {
 enum class KeyTask : std::uint8_t { Extend, Replace, Revocation, HotPackage };
 
 // What a page asks the window to do. Safe to call from any event handler:
-// nothing of it runs before that handler has returned, except add_menu.
+// nothing of it runs before that handler has returned, except add_menu and next_code.
 struct PageLinks {
     std::function<void(Id)> open;                          // go to a node, or to the root
     std::function<void(const std::string &)> show_tag;
@@ -31,6 +32,7 @@ struct PageLinks {
     std::function<void(wxButton *)> add_menu;              // below that button
     std::function<void(const wxArrayString &)> files;      // dropped on the page
     std::function<void()> changed;                         // the page has added something to the vault
+    std::function<TakenCode(Id)> next_code;                // take_next_code(); may throw
     std::function<void()> new_key;
     std::function<void(KeyPurpose)> import_key;
     std::function<void(Id, KeyTask)> key;

@@ -14,24 +14,24 @@ static Fields F(std::string name, std::string descr = "", std::string icon = "",
 // The demo in one language. The names of products and people are the same in all.
 struct Words {
     std::string pgp_descr, alice, root_tag, revocation, revocation_descr, accounts, microsoft_descr, personal, recovery,
-        password, old_device, laptop, serial, backup, daily, recipients, bob_descr, family;
+        password, old_device, laptop, serial, codes, backup, daily, recipients, bob_descr, family;
 };
 
 static Words words(const std::string &language) {
     if (language == "zh_TW")
         return {.pgp_descr = "根密鑰，只在冷機使用", .alice = "Alice 主鑰", .root_tag = "根密鑰", .revocation = "吊銷證書", .revocation_descr = "另有一份在保險箱",
                 .accounts = "帳號", .microsoft_descr = "個人帳號，用戶名 alice@example.org。\n恢復密鑰同時存了文字版和 PDF 原件。", .personal = "個人", .recovery = "恢復密鑰",
-                .password = "密碼", .old_device = "舊裝置", .laptop = "筆電", .serial = "序號 123", .backup = "備份", .daily = "日常密碼",
+                .password = "密碼", .old_device = "舊裝置", .laptop = "筆電", .serial = "序號 123", .codes = "驗證碼", .backup = "備份", .daily = "日常密碼",
                 .recipients = "收件人", .bob_descr = "2026-12 當面核對過指紋", .family = "家人"};
     if (language == "zh_CN")
         return {.pgp_descr = "根密钥，只在冷机上使用", .alice = "Alice 主密钥", .root_tag = "根密钥", .revocation = "吊销证书", .revocation_descr = "另有一份在保险箱",
                 .accounts = "账号", .microsoft_descr = "个人账号，用户名 alice@example.org。\n恢复密钥同时存了文字版和 PDF 原件。", .personal = "个人", .recovery = "恢复密钥",
-                .password = "密码", .old_device = "旧设备", .laptop = "笔记本电脑", .serial = "序列号 123", .backup = "备份", .daily = "日常密码",
+                .password = "密码", .old_device = "旧设备", .laptop = "笔记本电脑", .serial = "序列号 123", .codes = "验证码", .backup = "备份", .daily = "日常密码",
                 .recipients = "收件人", .bob_descr = "2026-12 当面核对过指纹", .family = "家人"};
     return {.pgp_descr = "Root keys, used only on the cold machine", .alice = "Alice's primary key", .root_tag = "root key", .revocation = "Revocation certificate",
             .revocation_descr = "Another copy is in the safe", .accounts = "Accounts",
             .microsoft_descr = "Personal account, user name alice@example.org.\nThe recovery key is stored as text and as the original PDF.", .personal = "personal",
-            .recovery = "Recovery key", .password = "Password", .old_device = "Old devices", .laptop = "Laptop", .serial = "Serial number 123",
+            .recovery = "Recovery key", .password = "Password", .old_device = "Old devices", .laptop = "Laptop", .serial = "Serial number 123", .codes = "Codes",
             .backup = "Backup", .daily = "Everyday passwords", .recipients = "Recipients", .bob_descr = "Compared the fingerprint in person, 2026-12", .family = "family"};
 }
 
@@ -57,6 +57,11 @@ int main(int argc, char **argv) {
     const Id old = v->add(ms, F(w.old_device, "", "", {}, "2026-11-01"));
     v->add(old, F(w.laptop), Kind::Memo, w.serial);
     v->add(accounts, F("Google", "", "e:🔍", {w.personal}));
+    const Id codes = v->add(kRoot, F(w.codes, "", "e:⏱️"));       // the key of RFC 6238
+    const std::string key = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    v->add(codes, F("GitHub"), Kind::Otp, "otpauth://totp/GitHub:alice@example.org?secret=" + key + "&digits=8");
+    v->add(codes, F("Steam"), Kind::Otp, "otpauth://totp/Steam:alice?secret=" + key + "&encoder=steam");
+    v->add(codes, F("Bank"), Kind::Otp, "otpauth://hotp/Bank:alice?secret=" + key + "&counter=1");
     const Id backup = v->add(kRoot, F(w.backup, "", "e:💾"));
     v->add(backup, F(w.daily + ".kdbx"), Kind::File, std::string(1 << 20, 'k'));
     const Id people = v->add(kRoot, F(w.recipients, "", "e:👥"));

@@ -7,6 +7,7 @@
 #include <charconv>
 #include <cstring>
 #include <optional>
+#include <utility>
 
 namespace npw {
 namespace {
@@ -375,9 +376,12 @@ void Otp::read_key(std::string_view text) {
     if (!key) throw OtpError(OtpProblem::BadSecret);
     if (key->empty()) throw OtpError(OtpProblem::NoSecret);
     key_ = std::move(*key);
+    check_length();
+}
 
-    // Escapes and Base32 are longer than what was read. The stored form has to
-    // be readable again, also when the counter has grown.
+// Escapes and Base32 are longer than what was read. The stored form has to be
+// readable again, also when the counter has grown.
+void Otp::check_length() const {
     std::size_t length = to_uri().size();
     if (type_ == Type::Hotp) length += std::to_string(kMaxCounter).size() - std::to_string(counter_).size();
     if (length > kMaxText) throw OtpError(OtpProblem::TooLong);
@@ -486,15 +490,58 @@ Otp Otp::from_secret(std::string_view text, bool steam) {
     return o;
 }
 
+// ---- changing ----
+
+Otp::Fields Otp::fields() const { return {type_, steam_, hash_, digits_, period_, counter_, issuer_, account_}; }
+
+void Otp::change(const Fields &f) {
+    if (f.steam && f.type != Type::Totp) throw OtpError(OtpProblem::BadType);
+    if (!f.steam && (f.digits < 6 || f.digits > 8)) throw OtpError(OtpProblem::BadDigits);
+    if (!f.steam && (f.period < 1 || f.period > kMaxPeriod)) throw OtpError(OtpProblem::BadPeriod);
+    if (f.counter > kMaxCounter) throw OtpError(OtpProblem::BadCounter);
+    for (const std::string &name : {f.issuer, f.account})
+        if (!readable(name)) throw OtpError(OtpProblem::BadText);
+    Fields next = f;
+    next.issuer = trim(f.issuer);
+    next.account = trim(f.account);
+    if (f.steam) { next.hash = OtpHash::Sha1; next.digits = kSteamDigits; next.period = kSteamPeriod; }
+    const auto put = [this](Fields g) {
+        type_ = g.type; steam_ = g.steam; hash_ = g.hash; digits_ = g.digits; period_ = g.period; counter_ = g.counter;
+        issuer_ = std::move(g.issuer); account_ = std::move(g.account);
+    };
+    Fields before = fields();
+    put(std::move(next));
+    try { check_length(); }
+    catch (...) { put(std::move(before)); throw; }
+    // The other type did not use this one. Now it would be there twice.
+    drop_extra(type_ == Type::Hotp ? "counter" : "period");
+}
+
+void Otp::keep_extras_of(const Otp &other) {
+    Secret before = std::exchange(extra_, other.extra_.clone());
+    drop_extra(type_ == Type::Hotp ? "counter" : "period");
+    try { check_length(); }
+    catch (...) { extra_ = std::move(before); throw; }
+}
+
+void Otp::drop_extra(std::string_view name) {
+    Secret kept;
+    std::string_view rest = extra_.view();
+    while (!rest.empty()) {
+        const std::string_view part = cut(rest, '&');
+        std::string_view value = part;
+        if (part.empty() || same(unescape(cut(value, '=')).view(), name)) continue;
+        kept.push_back('&');
+        kept.append(part);
+    }
+    extra_ = std::move(kept);
+}
+
 // ---- writing ----
 
-Secret Otp::to_uri() const {
-    Secret out(type_ == Type::Hotp ? "otpauth://hotp/" : "otpauth://totp/");
-    escape(out, issuer_);
-    // An account with a colon would be read as "Issuer:account" without this one.
-    if (!issuer_.empty() || account_.find(':') != std::string::npos) out.push_back(':');
-    escape(out, account_);
-    out.append("?secret=");
+Secret Otp::key_text() const {
+    Secret out;
+    out.reserve(key_.size() * 8 / 5 + 1);
     std::uint32_t hold = 0;
     unsigned have = 0;
     for (const char c : key_.view()) {
@@ -503,6 +550,17 @@ Secret Otp::to_uri() const {
     }
     if (have) out.push_back(kBase32[hold << (5 - have) & 31]);
     secure_zero(&hold, sizeof hold);
+    return out;
+}
+
+Secret Otp::to_uri() const {
+    Secret out(type_ == Type::Hotp ? "otpauth://hotp/" : "otpauth://totp/");
+    escape(out, issuer_);
+    // An account with a colon would be read as "Issuer:account" without this one.
+    if (!issuer_.empty() || account_.find(':') != std::string::npos) out.push_back(':');
+    escape(out, account_);
+    out.append("?secret=");
+    out.append(key_text().view());
     if (!issuer_.empty()) { out.append("&issuer="); escape(out, issuer_); }
     out.append(hash_ == OtpHash::Sha1 ? "&algorithm=SHA1" : hash_ == OtpHash::Sha256 ? "&algorithm=SHA256" : "&algorithm=SHA512");
     out.append("&digits=" + std::to_string(digits_));

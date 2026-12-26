@@ -11,6 +11,7 @@
 #include <set>
 #include <string.h>
 #include <string_view>
+#include <wx/choice.h>
 #include <wx/filename.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
@@ -78,6 +79,17 @@ void set_secret(wxTextCtrl *c, const Secret &s) {
     if (GtkEntry *e = entry_of(c)) gtk_entry_set_text(e, z.data());
     else gtk_text_buffer_set_text(buffer_of(c), z.data(), static_cast<gint>(z.size() - 1));
 }
+
+void pass_wheel_on(wxChoice *c) {
+    const auto pass = +[](GtkWidget *w, GdkEvent *e, gpointer) -> gboolean {
+        for (GtkWidget *up = gtk_widget_get_parent(w); up; up = gtk_widget_get_parent(up))
+            if (is_a(up, GTK_TYPE_SCROLLED_WINDOW)) return gtk_widget_event(up, e);
+        return TRUE;
+    };
+    g_signal_connect(c->m_widget, "scroll-event", reinterpret_cast<GCallback>(pass), nullptr);
+}
+
+void hide_text(wxTextCtrl *c, bool hide) { gtk_entry_set_visibility(entry_of(c), hide ? FALSE : TRUE); }
 
 void clear_secret(wxTextCtrl *c) { set_secret(c, Secret()); }
 

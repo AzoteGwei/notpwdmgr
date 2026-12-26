@@ -61,6 +61,13 @@ wxSizer *CardPage::path_line(wxWindow *p, const std::vector<Node> &way) {
     return h;
 }
 
+void CardPage::time_bar(wxSizer *s) {
+    time_bar_ = new OtpTimeBar(this, ticker_, [this] { build(); });
+    time_bar_->Hide();
+    wrap(time_bar_->hint(), OtpTimeBar::hint_text(), FromDIP(60));
+    s->Add(time_bar_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+}
+
 wxWindow *CardPage::card(const Node &n, Card what) {
     const bool self = what == Card::Self;
     auto *c = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME);
@@ -96,6 +103,24 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     };
     wxString foot;
     switch (n.kind) {
+    case Kind::Otp: {
+        if (!self) foot = kind_name(n.kind);
+        try {
+            auto *code = new OtpView(c, Otp::parse(vault().content(n.id).view()), ticker_, self ? 12 : 7);
+            v->Add(code, 0, wxTOP, gap);
+            if (code->timed()) time_bar_->Show();
+            else {
+                actions.push_back({tr("Next code"), [this, code, id = n.id](wxButton *) { code->show(links().next_code(id)); }});
+                if (vault().read_only()) explanation(tr("The vault is read-only, so the counter cannot be stored and there is no code."));
+            }
+            actions.push_back({tr("Copy"), [code](wxButton *b) { code->copy(b); }});
+            if (const wxString whose = code->whose(); !whose.empty()) explanation(whose);
+            break;
+        } catch (const OtpError &e) { explanation(explain(e.problem)); }
+        catch (const Error &e) { explanation(explain(e)); }
+        actions.push_back({tr("Copy the stored text"), copy});
+        break;
+    }
     case Kind::Age: case Kind::Recipient: case Kind::Pgp: case Kind::Ssh:
         // Only what may be given away: the rest is on the node's own page.
         try {
@@ -106,7 +131,6 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         } catch (const Error &e) { explanation(explain(e)); }
         foot = kind_name(n.kind);
         break;
-    case Kind::Otp:
     case Kind::Password: {
         auto *value = content(Secret(kDots));
         actions.push_back({tr("Show"), [this, value, n, hidden = true](wxButton *b) mutable {
@@ -152,9 +176,11 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         if (!n.expires.empty()) foot += U(" · ⏰ ") + due(n.expires);
         actions.push_back({tr("Open"), [this, id = n.id](wxButton *) { links().open(id); }});
     }
-    auto *last = label(c, foot, -1, false, true);
-    wrap(last, foot, side);
-    v->Add(last, 0, wxTOP, gap);
+    if (!foot.empty()) {
+        auto *last = label(c, foot, -1, false, true);
+        wrap(last, foot, side);
+        v->Add(last, 0, wxTOP, gap);
+    }
     h->Add(v, 1, wxTOP | wxBOTTOM | wxALIGN_CENTER_VERTICAL, FromDIP(10));
     for (Action &a : actions) {
         auto *b = button(c, a.text);
@@ -214,6 +240,7 @@ void NodePage::fill(wxSizer *s) {
         const auto way = vault().path_to(id_);
         const Node &n = way.back();
         fill_head(s, way);
+        time_bar(s);
         if (holds_key(n.kind)) s->Add(new KeyPanel(this, vault(), n, links()), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (kids.empty()) s->Add(label(this, tr("Nothing is here yet. Use “Add child”, or drop files here."), 0, false, true), 0, wxLEFT, m);
@@ -225,6 +252,7 @@ void NodePage::fill(wxSizer *s) {
         a->Bind(wxEVT_BUTTON, [this, a](wxCommandEvent &) { links().add_menu(a); });
         h->Add(a, 0, wxALIGN_CENTER_VERTICAL);
         s->Add(h, 0, wxEXPAND | wxALL, m);
+        time_bar(s);
         if (kids.empty()) s->Add(label(this, tr("There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."), 0, false, true), 0, wxLEFT, m);
     }
     for (std::size_t i = 0; i < std::min(kids.size(), kMostCards); ++i)
@@ -262,6 +290,7 @@ void ResultsPage::fill(wxSizer *s) {
     x->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().back(); });
     h->Add(x);
     s->Add(h, 0, wxEXPAND | wxALL, FromDIP(18));
+    time_bar(s);
     for (std::size_t i = 0; i < std::min(found.size(), kMostCards); ++i)
         s->Add(card(found[i], Card::Found), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
 }
