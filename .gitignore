@@ -6,3 +6,4 @@
 /programs/
 /subprojects/mimalloc-*/
 /subprojects/sqlcipher-*/
+/subprojects/zlib-*/

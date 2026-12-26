@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds dist/notpwdmgr-<version>-x86_64.AppImage. Same inputs, same bytes.
 # DEPS is the folder that tools/build-deps.sh and tools/build-openssl.sh filled.
-# The C library of the build machine sets the oldest system the result runs on.
+# The C library and compiler of the build machine go into the result, so use
+# packaging/reproduce.sh, which runs this in a pinned container, for a release.
 set -euo pipefail
 umask 022
 export LC_ALL=C.UTF-8 TZ=UTC
@@ -13,18 +14,24 @@ e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  $DEPS/appimage
 617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46  $DEPS/runtime-x86_64
 SUMS
 python3 tools/fetch_assets.py
+python3 tools/fetch_programs.py
 work=$(mktemp -d); chmod 755 "$work"; trap 'rm -rf "$work"' EXIT
 printf "[binaries]\nwx-config = '%s'\n" "$DEPS/wx/bin/wx-config" > "$work/native.ini"
 map="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$work=. -ffile-prefix-map=$DEPS=deps"
 export PKG_CONFIG_PATH="$DEPS/openssl/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
-CFLAGS="$map" CXXFLAGS="$map" meson setup "$work/build" . --prefix=/usr --native-file "$work/native.ini" -Dstatic_deps=true
+signing=()
+if [ -n "${NPW_SIGNING_IDENTITY:-}${NPW_SIGNING_ISSUER:-}" ]; then
+    signing=("-Dsigning_identity=${NPW_SIGNING_IDENTITY:-}" "-Dsigning_issuer=${NPW_SIGNING_ISSUER:-}")
+fi
+CFLAGS="$map" CXXFLAGS="$map" meson setup "$work/build" . --prefix=/usr --native-file "$work/native.ini" -Dstatic_deps=true "${signing[@]}"
 meson compile -C "$work/build"
 meson test -C "$work/build" --print-errorlogs
 app="$work/AppDir"
 meson install -C "$work/build" --destdir "$app" --strip --skip-subprojects
 version=$("$app/usr/bin/notpwdmgr" --version | cut -d' ' -f2)
 ln -s usr/bin/notpwdmgr "$app/AppRun"
-cp packaging/notpwdmgr.desktop packaging/notpwdmgr.png "$app/"
+# Not cp: it would copy the permissions of the checkout, which follow the umask.
+install -m 644 packaging/notpwdmgr.desktop packaging/notpwdmgr.png "$app/"
 mkdir -p dist
 out="dist/notpwdmgr-$version-x86_64.AppImage"
 ARCH=x86_64 "$DEPS/appimagetool" --appimage-extract-and-run --no-appstream --runtime-file "$DEPS/runtime-x86_64" "$app" "$out"

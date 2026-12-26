@@ -1,14 +1,14 @@
 option('static_deps', type: 'boolean', value: false,
-  description: 'Link wxWidgets, SQLite, zlib and the C++ runtime statically (for the AppImage)')
+  description: 'Link wxWidgets, OpenSSL, zlib and the C++ runtime statically (for the AppImage)')
 option('allocator', type: 'combo', choices: ['mimalloc', 'hardened_malloc', 'system'], value: 'mimalloc',
   description: 'The first two also wipe what GTK and other libraries free; the sanitizers need system')
 option('assets', type: 'string', value: 'assets',
   description: 'Folder filled by tools/fetch_assets.py; without it the system fonts and emoji are used')
 option('programs', type: 'string', value: 'programs',
   description: 'Folder filled by tools/fetch_programs.py; without it age is not available')
-option('fuzz', type: 'boolean', value: false,
-  description: 'Build the fuzzers in tests/fuzz; needs clang++ (CXX=clang++)')
 option('signing_identity', type: 'string', value: '',
   description: 'Who signs the release with cosign keyless, for example https://github.com/<account>/<repository>/.github/workflows/release.yml@refs/tags/v<version>. Empty: no signature check')
 option('signing_issuer', type: 'string', value: '',
   description: 'The OIDC issuer of that identity, for GitHub Actions https://token.actions.githubusercontent.com')
+option('fuzz', type: 'boolean', value: false,
+  description: 'Build the harnesses in tests/fuzz: clang, allocator=system and -Db_sanitize=address,undefined')
