@@ -2,6 +2,7 @@
 #include "wiped_memory.hpp"
 #include "secret.hpp"
 
+#include <array>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -19,7 +20,33 @@ static_assert(kHeader >= sizeof(std::size_t));
 char *base_of(void *p) noexcept { return static_cast<char *>(p) - kHeader; }
 void note_size(void *base, std::size_t n) noexcept { std::memcpy(base, &n, sizeof n); }
 
+// Written out in assembly because GCC's zero_call_used_regs skips 16 to 31.
+#ifdef __x86_64__
+[[gnu::noinline, gnu::target("avx512f")]] void clear_upper_registers() noexcept {
+    asm volatile(".irp n,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31\n\t"
+                 "vpxord %%zmm\\n, %%zmm\\n, %%zmm\\n\n\t.endr" ::: "xmm16", "xmm17", "xmm18", "xmm19", "xmm20", "xmm21",
+                 "xmm22", "xmm23", "xmm24", "xmm25", "xmm26", "xmm27", "xmm28", "xmm29", "xmm30", "xmm31");
+}
+[[gnu::noinline, gnu::target("avx")]] void clear_lower_registers() noexcept {
+    asm volatile("vzeroall" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5", "xmm6", "xmm7", "xmm8", "xmm9", "xmm10",
+                 "xmm11", "xmm12", "xmm13", "xmm14", "xmm15");
+}
+#endif
+
+[[gnu::noinline]] void overwrite_stack() noexcept {
+    std::array<char, 1 << 16> below;            // deeper than SQLite goes here
+    secure_zero(below.data(), below.size());
+}
+
 } // namespace
+
+TraceWipe::~TraceWipe() {
+    overwrite_stack();
+#ifdef __x86_64__
+    if (__builtin_cpu_supports("avx512f")) clear_upper_registers();
+    if (__builtin_cpu_supports("avx")) clear_lower_registers();
+#endif
+}
 
 std::size_t wiped_size(const void *p) noexcept {
     std::size_t n = 0;

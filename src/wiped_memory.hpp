@@ -17,4 +17,17 @@ std::size_t wiped_size(const void *) noexcept;
 // when SQLite is already running with another allocator.
 void sqlite_uses_wiped_memory();
 
+// Declare one first in a function that handles content through SQLite, zlib or
+// another shared library. When it goes, it clears the stack below and the vector
+// registers (x86-64). memcpy moves data through those registers and nobody else
+// clears them; the first call of each function in a shared library saves them
+// on the stack, so 32-byte pieces of content turn up there much later.
+class TraceWipe {
+public:
+    TraceWipe() = default;
+    ~TraceWipe();
+    TraceWipe(const TraceWipe &) = delete;
+    TraceWipe &operator=(const TraceWipe &) = delete;
+};
+
 } // namespace npw

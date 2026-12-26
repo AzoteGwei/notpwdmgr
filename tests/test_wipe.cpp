@@ -3,8 +3,11 @@
 // -Dallocator=system this shows that our own code wipes, whatever free() does.
 #include "../src/vault.hpp"
 #include "scan_memory.hpp"
+#include <array>
+#include <cstring>
 #include <filesystem>
 #include <malloc.h>
+#include <set>
 #include <sys/wait.h>
 #include <zlib.h>
 using namespace npw;
@@ -26,9 +29,9 @@ void watch(std::vector<Watched> &list, const char *what, std::string_view text, 
     list.push_back({what, Needle(text.substr(at), 4)});
 }
 
-// A piece of the zlib form, computed in another process so that the only
-// copies here are the ones under test.
-Needle compressed_piece(std::string_view text) {
+// The zlib form with every byte inverted, computed in another process so that
+// the only copies here are the ones under test.
+std::string inverted_zlib(std::string_view text) {
     int ends[2];
     if (pipe(ends)) std::abort();
     const pid_t child = fork();
@@ -37,18 +40,62 @@ Needle compressed_piece(std::string_view text) {
         uLongf n = out.size();
         if (compress2(reinterpret_cast<Bytef *>(out.data()), &n, reinterpret_cast<const Bytef *>(text.data()), text.size(), 9) != Z_OK) _exit(1);
         for (char &c : out) c = static_cast<char>(~c);
-        _exit(write(ends[1], out.data() + n / 2, Needle::kLength) == Needle::kLength ? 0 : 1);
+        _exit(write(ends[1], out.data(), n) == static_cast<ssize_t>(n) ? 0 : 1);
     }
-    char inverted[Needle::kLength];
-    const bool ok = read(ends[0], inverted, sizeof inverted) == sizeof inverted;
-    int status = 0;
-    waitpid(child, &status, 0);
-    close(ends[0]);
     close(ends[1]);
-    if (!ok || status) std::abort();
-    Secret plain(sizeof inverted);
-    for (std::size_t i = 0; i < sizeof inverted; ++i) plain.data()[i] = static_cast<char>(~inverted[i]);
+    std::string all;
+    std::array<char, 4096> part;
+    for (ssize_t n; (n = read(ends[0], part.data(), part.size())) > 0;) all.append(part.data(), static_cast<std::size_t>(n));
+    close(ends[0]);
+    int status = 1;
+    waitpid(child, &status, 0);
+    if (status || all.size() < 2 * Needle::kLength) std::abort();
+    return all;
+}
+
+Needle compressed_piece(std::string_view text) {
+    const std::string inverted = inverted_zlib(text);
+    Secret plain(Needle::kLength);
+    for (std::size_t i = 0; i < plain.size(); ++i) plain.data()[i] = static_cast<char>(~inverted[inverted.size() / 2 + i]);
     return Needle(plain.view());
+}
+
+// Any eight bytes in a row of the content or of its zlib form, on the stack.
+// Must run first: the dynamic linker saves registers there only when a library
+// function is called for the first time.
+[[gnu::noinline]] void store_and_read(const std::string &file, std::set<std::uint64_t> &inverted) {
+    const Secret text = fresh_text(3000);
+    auto learn = [&](std::string_view s, std::uint64_t flip) {
+        for (std::size_t i = 0; i + 8 <= s.size(); ++i) {
+            std::uint64_t v;
+            std::memcpy(&v, s.data() + i, 8);
+            inverted.insert(v ^ flip);
+        }
+    };
+    learn(text.view(), ~std::uint64_t{0});
+    learn(inverted_zlib(text.view()), 0);
+    Vault::create(file)->add(kRoot, named("x"), Kind::Memo, text.view());
+    auto v = Vault::open(file);
+    check(v->content(1) == text, "content comes back");
+}
+void stack_is_clean(const std::string &file) {
+    std::set<std::uint64_t> inverted;
+    store_and_read(file, inverted);
+    std::uintptr_t from = 0, to = 0;
+    std::ifstream maps("/proc/self/maps");
+    for (std::string line; std::getline(maps, line);)
+        if (line.find("[stack]") != line.npos) std::sscanf(line.c_str(), "%lx-%lx", &from, &to);
+    std::vector<unsigned char> stack(to - from);
+    const int mem = open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
+    const bool ok = pread(mem, stack.data(), stack.size(), static_cast<off_t>(from)) == static_cast<ssize_t>(stack.size());
+    close(mem);
+    long hits = 0;
+    for (std::size_t i = 0; i + 8 <= stack.size(); ++i) {
+        std::uint64_t v;
+        std::memcpy(&v, stack.data() + i, 8);
+        hits += static_cast<long>(inverted.count(~v));
+    }
+    check(ok && hits == 0, "stack: " + std::to_string(hits) + " pieces left");
 }
 
 void use_a_vault(const std::string &file, std::vector<Watched> &watched) {
@@ -143,6 +190,7 @@ int main() {
     mallopt(M_MMAP_THRESHOLD, 32 << 20);
     char where[] = "/tmp/npwwipe.XXXXXX";
     const std::string dir = mkdtemp(where);
+    stack_is_clean(dir + "/stack.npw");
     nothing_left_after(write_once, dir + "/once.npw");
     nothing_left_after(read_once, dir + "/read.npw");
     nothing_left_after(use_a_vault, dir + "/all.npw");

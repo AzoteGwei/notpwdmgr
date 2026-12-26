@@ -328,6 +328,7 @@ Vault::~Vault() {
 }
 
 std::string Vault::check() const {
+    const TraceWipe after;
     Stmt s(db_, "PRAGMA integrity_check(5)");
     std::string out;
     while (s.step()) out += (out.empty() ? "" : "\n") + s.bytes(0);
@@ -418,6 +419,7 @@ std::int64_t Vault::count() const {
 }
 
 Secret Vault::content(Id id) const {
+    const TraceWipe after;
     Stmt s(db_, "SELECT content, sz FROM node WHERE id=?");
     if (!s.bind(id).step()) throw Error("節點不存在");
     return unpack(s.view(0), s.integer(1));
@@ -463,6 +465,7 @@ void Vault::set_tags(Id id, const std::vector<std::string> &tags) {
 }
 
 Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
+    const TraceWipe after;
     check_writable();
     std::string name = checked_name(f.name);
     if (!valid_day(f.expires)) throw Error("到期日要寫成 2027-03-01 這樣");
@@ -506,6 +509,7 @@ void Vault::keep_old_content(Id id) {
 }
 
 void Vault::set_content(Id id, Kind kind, std::string_view data) {
+    const TraceWipe after;
     check_writable();
     Node old = get(id);
     if (old.kind == kind && (kind == Kind::None || content(id) == data)) return;
@@ -550,6 +554,7 @@ void Vault::shift(Id id, int delta) {
 }
 
 void Vault::remove(Id id) {
+    const TraceWipe after;
     check_writable();
     Transaction t(db_);
     Stmt(db_, "DELETE FROM node WHERE id=?").bind(id).run();
@@ -579,12 +584,14 @@ std::vector<Version> Vault::history(Id id) const {
 }
 
 Secret Vault::version_content(Id v) const {
+    const TraceWipe after;
     Stmt s(db_, "SELECT content, sz FROM history WHERE id=?");
     if (!s.bind(v).step()) throw Error("這個舊版本已不存在");
     return unpack(s.view(0), s.integer(1));
 }
 
 void Vault::restore(Id v) {
+    const TraceWipe after;
     check_writable();
     Transaction t(db_);
     Stmt s(db_, "SELECT node FROM history WHERE id=?");
@@ -598,6 +605,7 @@ void Vault::restore(Id v) {
 }
 
 void Vault::purge_version(Id v) {
+    const TraceWipe after;
     check_writable();
     Transaction t(db_);
     Stmt(db_, "DELETE FROM history WHERE id=?").bind(v).run();

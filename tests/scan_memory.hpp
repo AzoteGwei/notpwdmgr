@@ -82,15 +82,17 @@ inline std::vector<long> scan_own_memory(const std::vector<Needle> &needles) {
         }
     std::vector<long> found(needles.size());
     for (const Range &r : runs)
-        for (std::uintptr_t at = r.from; at < r.to; at += kWindow - kOverlap) {
-            const ssize_t got = pread(mem, window, std::min<std::size_t>(kWindow, r.to - at), static_cast<off_t>(at));
-            if (got <= 0) break;                            // a guard page
+        for (std::uintptr_t at = r.from; at < r.to;) {
+            const std::size_t want = std::min<std::size_t>(kWindow, r.to - at);
+            const ssize_t got = pread(mem, window, want, static_cast<off_t>(at));
+            // A guard page can sit in the middle of a mapping, and a read stops
+            // in front of it. The memory behind it still counts.
+            if (got <= 0) { at += page; continue; }
             const auto n = static_cast<std::size_t>(got);
-            const bool last = at + n >= r.to;
+            const std::size_t step = n == kWindow && at + n < r.to ? kWindow - kOverlap : n;
             for (std::size_t k = 0; k < needles.size(); ++k)
-                for (std::size_t i = 0; i + needles[k].size() <= n && (last || i < kWindow - kOverlap); ++i)
-                    found[k] += needles[k].at(window + i);
-            if (last) break;
+                for (std::size_t i = 0; i < step && i + needles[k].size() <= n; ++i) found[k] += needles[k].at(window + i);
+            at += step;
         }
     close(mem);
     close(pagemap);
