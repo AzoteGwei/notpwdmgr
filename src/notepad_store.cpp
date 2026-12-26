@@ -3,6 +3,7 @@
 #include "messages.hpp"
 
 #include <map>
+#include <utility>
 #include <vector>
 
 namespace npw {
@@ -13,9 +14,9 @@ struct NodeRef : wxTreeItemData {
 };
 }
 
-NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, const wxString &name, Kind kind, const Secret &content)
+NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, const wxString &name, Kind kind, std::shared_ptr<const Secret> content)
     : wxDialog(parent, wxID_ANY, tr("Store in the vault"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
-      vault_(vault), icons_(icons), kind_(kind), content_(content) {
+      vault_(&vault), icons_(icons), kind_(kind), content_(std::move(content)) {
     const int m = FromDIP(14);
     auto *s = new wxBoxSizer(wxVERTICAL);
     s->Add(label(this, tr("Name:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
@@ -27,7 +28,7 @@ NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, c
     tree_->SetSpacing(FromDIP(12));
     fill_tree();
     s->Add(tree_, 1, wxEXPAND | wxLEFT | wxRIGHT, m);
-    s->Add(label(this, wxString::Format(tr("Type: %s. Size: %s."), kind_name(kind_), nice_size(static_cast<std::int64_t>(content_.size()))), 0, false, true), 0,
+    s->Add(label(this, wxString::Format(tr("Type: %s. Size: %s."), kind_name(kind_), nice_size(static_cast<std::int64_t>(content_->size()))), 0, false, true), 0,
            wxLEFT | wxRIGHT | wxTOP, m);
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     h->AddStretchSpacer();
@@ -45,7 +46,7 @@ NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, c
 
 void NoteStoreDialog::fill_tree() {
     std::map<Id, std::vector<Node>> kids;
-    for (Node &n : vault_.all()) kids[n.parent].push_back(std::move(n));
+    for (Node &n : vault_->all()) kids[n.parent].push_back(std::move(n));
     wxVector<wxBitmapBundle> pictures;
     pictures.push_back(wxBitmapBundle(icons_.emoji(this, "🗄️", FromDIP(18))));
     std::map<std::string, int> known;
@@ -70,11 +71,18 @@ Id NoteStoreDialog::chosen() const {
     return ref ? ref->id : kRoot;
 }
 
+void NoteStoreDialog::give_up() {
+    vault_ = nullptr;
+    content_.reset();
+    if (IsModal()) EndModal(wxID_CANCEL);
+}
+
 void NoteStoreDialog::store() {
+    if (!vault_) return;
     const wxBusyCursor busy;
     Fields f;
     f.name = stored_as_ = S(name_->GetValue());
-    vault_.add(chosen(), f, kind_, content_.view());
+    vault_->add(chosen(), f, kind_, content_->view());
     EndModal(wxID_OK);
 }
 

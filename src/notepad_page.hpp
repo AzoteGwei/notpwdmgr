@@ -24,6 +24,8 @@ class wxRadioButton;
 
 namespace npw {
 
+class NoteStoreDialog;
+
 // What went wrong on this page, with the names of the keys it is about.
 wxString explain_note(const std::exception &);
 
@@ -32,6 +34,8 @@ public:
     NotepadPage(wxWindow *parent, const PageLinks &, Icons &);
     // Also after the vault has changed: what the user has typed stays.
     void show(Vault &);
+    // The vault can close at any time, also while a dialog of this page is open:
+    // its volume may go away. After a dialog nothing here can be taken for granted.
     // Ends the work that is going on and drops the result. The user's own text
     // waits in a Secret: a look at a node must not cost it.
     void leave() override;
@@ -56,6 +60,7 @@ private:
     void show_files();                   // the line that names the files
     void empty_lower();
     void show_lower();                   // whatever belongs below the input now
+    void soon(const std::function<void()> &);        // after this event, unless the page was left by then
     void lower_later();                  // the same, after the event that asks for it
     void set_mode(Mode);
     void label_input();                  // in the current language
@@ -121,7 +126,8 @@ private:
     std::int64_t file_size_ = 0;
     std::optional<NoteInput> signature_; // apart from the text or the file
 
-    std::shared_ptr<Outcome> result_;
+    std::shared_ptr<Outcome> result_;    // may be gone after every dialog: see leave()
+    NoteStoreDialog *storing_ = nullptr; // while it is open
     NoteResultType result_type_ = NoteResultType::Encrypted;
     wxString trouble_, remark_;          // the last error, and what became of the result
 

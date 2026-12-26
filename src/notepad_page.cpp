@@ -79,7 +79,7 @@ NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons)
     Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
         const int key = e.GetKeyCode();
         if (key == WXK_ESCAPE && busy_) cancel();
-        else if ((key == WXK_RETURN || key == WXK_NUMPAD_ENTER) && e.ControlDown() && !busy_ && !result_) CallAfter([this] { run_main(); });
+        else if ((key == WXK_RETURN || key == WXK_NUMPAD_ENTER) && e.ControlDown() && !busy_ && !result_) soon([this] { run_main(); });
         else e.Skip();
     });
 }
@@ -106,6 +106,7 @@ void NotepadPage::show(Vault &v) {
 }
 
 void NotepadPage::leave() {
+    if (storing_) storing_->give_up();
     look_.Stop();
     judge_.stop();
     stop_work();
@@ -190,13 +191,13 @@ void NotepadPage::fill_input(wxSizer *s) {
     auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
     choose_ = button(input_, "");
     clean_ = button(input_, "");
-    choose_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { choose_file(); }); });
-    clean_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { start_over(); }); });
+    choose_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { soon([this] { choose_file(); }); });
+    clean_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { soon([this] { start_over(); }); });
     for (wxButton *b : {choose_, clean_}) row->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
     for (std::size_t i = 0; i < modes_.size(); ++i) {
         modes_.at(i) = new wxRadioButton(input_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, i == 0 ? wxRB_GROUP : 0);
         modes_.at(i)->Bind(wxEVT_RADIOBUTTON, [this, i](wxCommandEvent &) {
-            CallAfter([this, i] {
+            soon([this, i] {
                 result_.reset();
                 trouble_.clear();
                 set_mode(static_cast<Mode>(i));
@@ -253,7 +254,7 @@ void NotepadPage::show_files() {
         l->SetMinSize(wxSize(FromDIP(60), -1));
         h->Add(l, 1, wxALIGN_CENTER_VERTICAL);
         auto *b = button(files_, tr("Remove"));
-        b->Bind(wxEVT_BUTTON, [this, drop](wxCommandEvent &) { CallAfter([this, drop] { drop(); input_changed(false); }); });
+        b->Bind(wxEVT_BUTTON, [this, drop](wxCommandEvent &) { soon([this, drop] { drop(); input_changed(false); }); });
         h->Add(b, 0, wxLEFT, FromDIP(8));
         s->Add(h, 0, wxEXPAND | wxTOP, FromDIP(8));
     };
@@ -308,6 +309,7 @@ void NotepadPage::take_files(const wxArrayString &paths) {
         // The field can hold a signature of the file, and nothing else.
         if (!text_empty_ && !is_signature(text_kind_)) {
             if (unsaved_ && !ask(this, tr("The file takes the place of the text that you wrote. The text is not stored anywhere."), tr("Throw the text away"), true)) return;
+            if (!text_) return;
             clear_secret(text_);
         }
         file_ = data.front().path;
@@ -362,7 +364,11 @@ void NotepadPage::look_at_text(bool may_start) {
 
 // ---- the lower part ----
 
-void NotepadPage::lower_later() { CallAfter([this] { if (lower_) show_lower(); }); }
+void NotepadPage::soon(const std::function<void()> &f) {
+    CallAfter([this, f] { if (text_ && vault_) f(); });
+}
+
+void NotepadPage::lower_later() { soon([this] { show_lower(); }); }
 
 void NotepadPage::empty_lower() {
     if (shown_) clear_secret(shown_);
@@ -445,7 +451,7 @@ void NotepadPage::fill_encrypt(wxSizer *s) {
     s->Add(signing_, 0, wxEXPAND);
     auto *go = button(lower_, tr("Encrypt"));
     go->SetToolTip(tr("Ctrl+Enter"));
-    go->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { run_main(); }); });
+    go->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { soon([this] { run_main(); }); });
     s->Add(go, 0, wxTOP, FromDIP(12));
     fill_receivers();
 }
@@ -517,8 +523,8 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
     field->Bind(wxEVT_CHOICE, [this, ids, or_nobody](wxCommandEvent &e) {
         signer_ = ids.at(static_cast<std::size_t>(e.GetSelection()));
         if (or_nobody) return;
-        CallAfter([this] {               // another method has other options
-            if (!lower_ || busy_) return;
+        soon([this] {               // another method has other options
+            if (busy_) return;
             show_lower();
             // The field that had the focus is gone, and the keyboard with it.
             if (passphrase_) passphrase_->SetFocus();
@@ -560,7 +566,7 @@ void NotepadPage::fill_sign(wxSizer *s) {
     line(s, tr("A signature does not hide anything: everybody can read what you sign."), true);
     auto *go = button(lower_, tr("Sign"));
     go->SetToolTip(tr("Ctrl+Enter"));
-    go->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { run_main(); }); });
+    go->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { soon([this] { run_main(); }); });
     s->Add(go, 0, wxTOP, FromDIP(12));
 }
 
@@ -573,7 +579,7 @@ void NotepadPage::fill_ssh(wxSizer *s) {
         grid->Add(label(lower_, name), 0, wxALIGN_CENTER_VERTICAL);
         auto *f = new wxTextCtrl(lower_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, style | wxTE_PROCESS_ENTER);
         f->SetName(name);
-        f->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) { CallAfter([this] { run_main(); }); });
+        f->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) { soon([this] { run_main(); }); });
         grid->Add(f, 1, wxEXPAND);
         return f;
     };
@@ -588,7 +594,7 @@ void NotepadPage::fill_ssh(wxSizer *s) {
 void NotepadPage::fill_open(wxSizer *s) {
     const auto action = [&](const wxString &text, const std::function<void()> &f) {
         auto *b = button(lower_, text);
-        b->Bind(wxEVT_BUTTON, [this, f](wxCommandEvent &) { CallAfter(f); });
+        b->Bind(wxEVT_BUTTON, [this, f](wxCommandEvent &) { soon(f); });
         s->Add(b, 0, wxTOP, FromDIP(12));
     };
     if (has_signature() && has_subject()) {
@@ -684,12 +690,12 @@ void NotepadPage::fill_result(wxSizer *s) {
         } else {
             line(s, wxString::Format(tr("The result is a file of %s. It is not shown here."), nice_size(static_cast<std::int64_t>(r.data.size()))));
         }
-        action(tr("Save as…"), [this](wxButton *) { CallAfter([this] { save_result(); }); });
-        action(tr("Store in the vault…"), [this](wxButton *) { CallAfter([this] { store_result(); }); })->Enable(!vault_->read_only());
+        action(tr("Save as…"), [this](wxButton *) { soon([this] { save_result(); }); });
+        action(tr("Store in the vault…"), [this](wxButton *) { soon([this] { store_result(); }); })->Enable(!vault_->read_only());
     }
     if (mode_ != Mode::Open)
         action(tr("Back"), [this](wxButton *) {
-            CallAfter([this] {
+            soon([this] {
                 result_.reset();
                 remark_.clear();
                 show_lower();
@@ -893,22 +899,26 @@ void NotepadPage::save_result() {
     wxString name = result_file();
     name.Replace("/", U("／"));
     FileDialog d(this, tr("Save the result as"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
-    if (d.ShowModal() != wxID_OK) return;
+    if (d.ShowModal() != wxID_OK || !result_) return;
     const std::string path = S(d.GetPath());
     if (result_->result.opened && locate(S(wxFileName(d.GetPath()).GetPath())).place() == Place::Plain &&
         !ask(this, tr("This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."), tr("Save it there"), true))
         return;
+    if (!result_) return;
     // The result stays where it is; the worker only reads it.
     begin(tr("Saving…"), [kept = result_, path](const std::stop_token &stop, Outcome &) { write_whole(path, kept->result.data.view(), stop); },
           [this, name = d.GetFilename()](const Outcome &) { remark_ = wxString::Format(tr("Saved as “%s”."), name); });
 }
 
 void NotepadPage::store_result() {
-    if (!result_ || busy_) return;
+    if (!result_ || busy_ || !vault_) return;
     const bool memo = result_->readable && file_.empty();
     const wxString name = memo ? wxString::Format(tr("Message of %s"), wxDateTime::Now().Format("%Y-%m-%d %H:%M")) : result_file();
-    NoteStoreDialog d(this, *vault_, icons_, name, memo ? Kind::Memo : Kind::File, result_->result.data);
-    if (d.ShowModal() != wxID_OK) return;
+    NoteStoreDialog d(this, *vault_, icons_, name, memo ? Kind::Memo : Kind::File, std::shared_ptr<const Secret>(result_, &result_->result.data));
+    storing_ = &d;
+    const bool stored = d.ShowModal() == wxID_OK;
+    storing_ = nullptr;
+    if (!stored || !vault_) return;
     remark_ = wxString::Format(tr("Stored in the vault as “%s”."), U(d.name()));
     links().changed();
 }
