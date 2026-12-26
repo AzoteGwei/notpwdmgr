@@ -26,7 +26,7 @@ inside=${NPW_WORKDIR:-/work/notpwdmgr}
 build_net=() run_net=()
 if [ -n "${NPW_EXTRA_CA:-}" ]; then
     build_net+=(--secret "id=extra_ca,src=$NPW_EXTRA_CA")
-    run_net+=(-v "$(realpath "$NPW_EXTRA_CA"):/run/extra_ca.pem:ro" -e CURL_CA_BUNDLE=/run/extra_ca.pem -e SSL_CERT_FILE=/run/extra_ca.pem)
+    run_net+=(-v "$(realpath "$NPW_EXTRA_CA"):/run/extra_ca.pem:ro" -e CURL_CA_BUNDLE=/run/extra_ca.pem -e SSL_CERT_FILE=/run/extra_ca.pem -e CARGO_HTTP_CAINFO=/run/extra_ca.pem)
 fi
 if [ -n "${HTTPS_PROXY:-}" ]; then
     # The proxy may listen on this machine's loopback address.

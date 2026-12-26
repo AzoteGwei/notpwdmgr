@@ -1,0 +1,249 @@
+Changes to sequoia-sq 1.5.1 and sqz 0.2.0 for notpwdmgr, made on 2026-12-26 by
+the notpwdmgr contributors. This file is under the license of both, which is
+LGPL-2.0-or-later.
+
+ * The commands that need the network become a feature, "net", that can be left
+   out, and with it every crate for TLS, HTTP and DNS.
+ * Output for a pipe is written straight into it. Before, it went into a
+   temporary file in /tmp first, also for keys and revocation certificates.
+ * "@FILE" as the last argument reads further arguments from FILE. User IDs can
+   then reach sq through a pipe instead of a command line that others can read.
+ * New version 4 keys no longer promise to understand the message format of
+   RFC 9580. Everyone who encrypted to such a key with sq would otherwise make a
+   message that GnuPG cannot read.
+
+--- a/sq/Cargo.lock
++++ b/sq/Cargo.lock
+@@ -4619,8 +4619,6 @@
+ [[package]]
+ name = "sqz"
+ version = "0.2.0"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "eeec8b2ed5986dcf3527643c788cad9f37911ed18eba3a3843ca8d3f65b76a3d"
+ dependencies = [
+  "aho-corasick",
+  "anyhow",
+--- a/sq/Cargo.toml
++++ b/sq/Cargo.toml
+@@ -70,11 +70,16 @@
+ crypto-nettle = ["sqz/crypto-nettle"]
+ crypto-openssl = ["sqz/crypto-openssl"]
+ crypto-rust = ["sqz/crypto-rust"]
+-dane-client = ["sqz/dane-client"]
++dane-client = [
++    "net",
++    "sqz/dane-client",
++]
+ default = [
++    "net",
+     "sqz/default",
+     "sqz/dane-client",
+ ]
++net = ["sqz/net"]
+ subplot = [
+     "culpa",
+     "subplot-build",
+@@ -155,10 +160,7 @@
+ 
+ [dependencies.sqz]
+ version = "0.2"
+-features = [
+-    "clap",
+-    "net",
+-]
++features = ["clap"]
+ default-features = false
+ 
+ [dependencies.subplotlib]
+@@ -247,10 +249,7 @@
+ 
+ [build-dependencies.sqz]
+ version = "0.2"
+-features = [
+-    "clap",
+-    "net",
+-]
++features = ["clap"]
+ default-features = false
+ 
+ [build-dependencies.subplot-build]
+@@ -293,3 +292,6 @@
+ [lints.clippy.suspicious]
+ level = "deny"
+ priority = -1
++
++[patch.crates-io.sqz]
++path = "sqz"
+--- a/sq/src/cli/mod.rs
++++ b/sq/src/cli/mod.rs
+@@ -98,11 +98,13 @@
+ pub mod cert;
+ pub mod config;
+ pub mod decrypt;
++#[cfg(feature = "net")]
+ pub mod download;
+ pub mod encrypt;
+ pub mod inspect;
+ pub mod key;
+ pub mod keyring;
++#[cfg(feature = "net")]
+ pub mod network;
+ pub mod output;
+ pub mod packet;
+@@ -576,6 +578,7 @@
+ 
+     Sign(sign::Command),
+     Verify(verify::Command),
++    #[cfg(feature = "net")]
+     Download(download::Command),
+ 
+     Inspect(inspect::Command),
+@@ -584,6 +587,7 @@
+     Key(key::Command),
+     Pki(pki::Command),
+ 
++    #[cfg(feature = "net")]
+     Network(network::Command),
+ 
+     Keyring(keyring::Command),
+--- a/sq/src/commands.rs
++++ b/sq/src/commands.rs
+@@ -10,12 +10,14 @@
+ pub mod cert;
+ pub mod config;
+ pub mod decrypt;
++#[cfg(feature = "net")]
+ pub mod download;
+ pub mod encrypt;
+ pub mod keyring;
+ pub mod sign;
+ pub mod inspect;
+ pub mod key;
++#[cfg(feature = "net")]
+ pub mod network;
+ pub mod packet;
+ pub mod pki;
+@@ -38,6 +40,7 @@
+             sign::dispatch(sq, command),
+         SqSubcommands::Verify(command) =>
+             verify::dispatch(sq, command),
++        #[cfg(feature = "net")]
+         SqSubcommands::Download(command) =>
+             download::dispatch(sq, command),
+ 
+@@ -52,6 +55,7 @@
+         SqSubcommands::Pki(command) =>
+             pki::dispatch(sq, command, matches),
+ 
++        #[cfg(feature = "net")]
+         SqSubcommands::Network(command) =>
+             network::dispatch(sq, command, matches),
+         SqSubcommands::Keyring(command) =>
+--- a/sq/src/common/file.rs
++++ b/sq/src/common/file.rs
+@@ -129,9 +129,10 @@
+                         || p.file_type().is_fifo()
+                         || p.file_type().is_socket()
+                     {
++                        // Written directly: a temporary file would
++                        // leave a copy of the output on the disk.
+                         return Ok(Box::new(
+-                            PartFileWriter::create_with_restricted_permissions(
+-                                path, self.is_for_secrets())
++                            fs::OpenOptions::new().write(true).open(path)
+                                 .with_context(|| {
+                                     format!("Failed to open special file {}",
+                                             path.display())
+--- a/sq/src/main.rs
++++ b/sq/src/main.rs
+@@ -82,6 +82,29 @@
+     Ok(certs)
+ }
+ 
++/// Returns the arguments.
++///
++/// If the last one is "@FILE", it is replaced by the contents of FILE,
++/// a list of arguments that each end with a NUL.  Arguments can be read
++/// by every process on the system, but a pipe cannot.
++fn args() -> Result<Vec<std::ffi::OsString>> {
++    use std::io::Read;
++    let mut args = std::env::args_os().collect::<Vec<_>>();
++    if let Some(path) = args.last()
++        .and_then(|a| a.to_str())
++        .and_then(|a| a.strip_prefix('@'))
++        .map(|a| a.to_string())
++    {
++        let mut more = String::new();
++        std::fs::File::open(&path)
++            .and_then(|mut f| f.read_to_string(&mut more))
++            .with_context(|| format!("Reading arguments from {}", path))?;
++        args.pop();
++        args.extend(more.split_terminator('\0').map(Into::into));
++    }
++    Ok(args)
++}
++
+ fn main() {
+     if let Err(e) = real_main() {
+         print_error_chain(&e);
+@@ -130,10 +153,11 @@
+         }
+     };
+ 
++    let args = args()?;
+     let mut cli = cli::build(true);
+     let matches = if skip_2 {
+         // Skip --cli-version and the version string.
+-        let args = std::env::args_os().enumerate().filter_map(|(i, arg)| {
++        let args = args.iter().cloned().enumerate().filter_map(|(i, arg)| {
+             if i == 1 || i == 2 {
+                 None
+             } else {
+@@ -142,7 +166,7 @@
+         });
+         cli.clone().try_get_matches_from(args)
+     } else {
+-        cli.clone().try_get_matches()
++        cli.clone().try_get_matches_from(&args)
+     };
+ 
+     let matches = match matches {
+@@ -193,7 +217,8 @@
+                 } else {
+                     // Redo the parse so that the help message will
+                     // include any augmentations.
+-                    err = cli::build(true).try_get_matches().unwrap_err();
++                    err = cli::build(true).try_get_matches_from(&args)
++                        .unwrap_err();
+                     None
+                 };
+ 
+--- a/sq/src/output.rs
++++ b/sq/src/output.rs
+@@ -12,6 +12,7 @@
+ pub mod encrypt;
+ pub mod hint;
+ pub mod key;
++#[cfg(feature = "net")]
+ pub mod network;
+ pub mod pki;
+ pub mod pluralize;
+--- a/sq/sqz/src/key/generate.rs
++++ b/sq/sqz/src/key/generate.rs
+@@ -833,8 +833,16 @@
+             KeyFlags::empty().set_group_key()
+         };
+ 
++        let v4 = matches!(profile, Profile::RFC4880);
+         let mut builder = CertBuilder::new()
+             .set_profile(profile.into()).map_err(arg!())?;
++        if v4 {
++            // Do not promise what GnuPG and version 4 smart cards cannot
++            // read: messages in the format of RFC 9580.
++            builder = builder.set_features(
++                openpgp::types::Features::empty().set_seipdv1())
++                .map_err(arg!())?;
++        }
+ 
+         // Names, email addresses, and user IDs.
+ 
