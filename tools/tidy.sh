@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 build=${BUILD:-build-tidy}
 [ -f "$build/compile_commands.json" ] ||
     CC=${CC:-gcc-14} CXX=${CXX:-g++-14} meson setup "$build" -Dallocator=system
+ninja -C "$build" build.ninja > /dev/null      # else a stale list of files
 # The first version that knows a check may bring new warnings, so prefer 18.
 run=$(command -v run-clang-tidy-18 || command -v run-clang-tidy)
 words=$(IFS='|'; echo "$*")

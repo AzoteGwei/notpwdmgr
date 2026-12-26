@@ -7,7 +7,9 @@
 #include "guard.hpp"
 #include "icon_pack.hpp"
 #include "otp.hpp"
+#include "pgp.hpp"
 #include "signature.hpp"
+#include "ssh_sig.hpp"
 #include "svg_check.hpp"
 #include "text.hpp"
 #include "vault.hpp"
@@ -28,6 +30,8 @@ wxString explain(const std::exception &);
 
 wxString explain(const Error &);
 wxString explain(const AgeError &);
+wxString explain(const PgpError &);
+wxString explain(const SshError &);
 wxString explain(OtpProblem);
 wxString explain(PackProblem);
 wxString explain(SvgProblem);

@@ -256,8 +256,9 @@ std::vector<PgpSignature> parse_verdicts(std::string_view text) {
             add(PgpVerdict::Bad, at == e->npos ? std::string_view() : e->substr(at + by.size()));
         } else if (line.starts_with("Malformed signature") || line.starts_with("Error parsing signature") || line.starts_with("Unknown error parsing signature"))
             add(PgpVerdict::Bad, {});
-        else if (const std::size_t at = line.find("\u00a0authenticated signature"); at != line.npos && number(line.substr(0, at))) {      // a space that does not break
-            good = *number(line.substr(0, at));
+        else if (const std::size_t at = line.find("\u00a0authenticated signature"); const auto n = number(line.substr(0, at))) {      // a space that does not break
+            if (at == line.npos) continue;
+            good = *n;
             counted = true;
         }
     }
@@ -285,7 +286,7 @@ void require_primary_secret(const PgpIdentity &id) {
     if (id.primary().secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
 }
 
-Secret expect_block(RunResult &&r, std::string_view type) {
+Secret expect_block(RunResult r, std::string_view type) {
     if (r.status != 0) throw PgpError(PgpProblem::Failed, detail_of(r.err));
     if (!r.out.view().starts_with(type)) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
     return std::move(r.out);
@@ -318,7 +319,7 @@ PgpArmor pgp_armor(std::string_view data) {
 std::string last_day(PgpTime expires) { return iso(expires - 1, false); }
 
 std::optional<PgpTime> end_of_day(std::string_view day) {
-    constexpr PgpTime seconds = 24 * 60 * 60;
+    constexpr PgpTime seconds = PgpTime{24} * 60 * 60;
     if (day.size() != 10) return std::nullopt;
     const std::optional<PgpTime> t = parse_time(day);
     return t ? std::optional(*t + seconds - 1) : std::nullopt;
@@ -328,14 +329,13 @@ std::optional<PgpTime> PgpIdentity::expires() const {
     std::optional<PgpTime> first = primary().expires;
     for (const auto ability : {&PgpKey::signs, &PgpKey::encrypts, &PgpKey::authenticates}) {
         std::optional<PgpTime> last;
-        bool any = false, forever = false;
+        bool forever = false;
         for (const PgpKey &k : keys) {
             if (k.revoked || !(k.*ability)) continue;
-            any = true;
             if (!k.expires) forever = true;
             else last = std::max(last.value_or(*k.expires), *k.expires);
         }
-        if (any && !forever) first = std::min(first.value_or(*last), *last);
+        if (last && !forever) first = first ? std::min(first, last) : last;
     }
     return first;
 }
@@ -380,7 +380,7 @@ PgpIdentity Pgp::inspect(std::string_view key, const std::stop_token &stop) cons
     if (dump.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(dump.err));
 
     PgpIdentity id;
-    for (DumpedKey &d : parse_dump(dump.out.view())) {
+    for (const DumpedKey &d : parse_dump(dump.out.view())) {
         const auto k = found.keys.find(d.fingerprint);
         if (k == found.keys.end()) continue;                     // the same subkey twice, or one without a signature
         k->second.version = d.version;

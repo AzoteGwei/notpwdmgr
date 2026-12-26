@@ -56,6 +56,43 @@ wxString sentence(const Error &e) {
     return {};
 }
 
+wxString sentence(const PgpError &e) {
+    switch (e.problem) {
+    case PgpProblem::WrongKey: return tr("手上的 PGP 私鑰都解不開它：它是加密給別人的。請確認對方用的是你的哪一把公鑰。");
+    case PgpProblem::PassphraseNeeded: return tr("它是用口令加密的，不是加密給公鑰的。這裏只能用私鑰解密，請對方改用你的公鑰。");
+    case PgpProblem::NotPgp: return tr("這裏面沒有要找的 PGP 內容。請確認複製時從頭到尾都選上了。");
+    case PgpProblem::Damaged: return tr("PGP 內容被改動過，或者不完整，所以沒有給出任何內容。請重新取一份。");
+    case PgpProblem::TooBig: return wxString::Format(tr("內容太大：PGP 一次最多處理 %zu MB。請先分成幾份。"), kMaxPgpPlain >> 20);
+    case PgpProblem::BadKey: return tr("這不是能用的 PGP 密鑰，可能不完整。請重新導出或重新複製一份。");
+    case PgpProblem::CannotEncrypt: return tr("不能加密給這把密鑰：它過期了、被吊銷了，或者沒有加密用的子鑰。請向對方要一份新的公鑰。");
+    case PgpProblem::CannotSign: return tr("不能用這把密鑰簽名：它過期了、被吊銷了，或者沒有簽名用的私鑰。請先延長有效期，或者換一把。");
+    case PgpProblem::LockedKey: return tr("這把私鑰有口令保護。請先用口令解鎖它。");
+    case PgpProblem::WrongPassphrase: return tr("私鑰的口令不對。請再試一次，留意大小寫和輸入法。");
+    case PgpProblem::NoPrimarySecret: return tr("這件事要用主鑰的私鑰來做，而這裏只有子鑰。請用完整的那一份私鑰。");
+    case PgpProblem::Unsupported: return tr("這把密鑰的版本或算法不支持這個操作。請換一把密鑰。");
+    case PgpProblem::BadUserId: return tr("用戶標識不能用：它是空的、太長，或者含有控制字符。請改短一點，例如「名字 <郵箱>」。");
+    case PgpProblem::BadDate: return tr("這個到期日不能用：它已經過去，或者早於密鑰的建立時間。請選以後的日子，並檢查這台電腦的時鐘。");
+    case PgpProblem::ProgramMissing: return tr("找不到隨包附帶的 sq 程序。請重新取一份完整的 notpwdmgr。");
+    case PgpProblem::TimedOut: return tr("sq 太久沒有回應，已經停下。請再試一次。");
+    case PgpProblem::Cancelled: return tr("已經取消。");
+    case PgpProblem::Killed: return tr("sq 程序中途被系統終止，可能是內存不夠。請關掉別的程序再試。");
+    case PgpProblem::Failed: return tr("sq 沒有成功。請看下面的技術細節。");
+    }
+    return {};
+}
+
+wxString sentence(const SshError &e) {
+    switch (e.problem) {
+    case SshProblem::NotSignature: return tr("這不是 SSH 簽名。簽名以 -----BEGIN SSH SIGNATURE----- 開頭，請連同首尾兩行一起複製。");
+    case SshProblem::BadKey: return tr("這不是能用的 SSH 公鑰。公鑰是 .pub 文件裏的一整行，請重新複製。");
+    case SshProblem::ProgramMissing: return tr("這台電腦沒有 ssh-keygen，所以檢查不了 SSH 簽名。請先安裝 OpenSSH。");
+    case SshProblem::TimedOut: return tr("ssh-keygen 太久沒有回應，已經停下。請再試一次。");
+    case SshProblem::Cancelled: return tr("已經取消。");
+    case SshProblem::Failed: return tr("ssh-keygen 沒有成功。請看下面的技術細節。");
+    }
+    return {};
+}
+
 wxString sentence(const AgeError &e) {
     switch (e.problem) {
     case AgeProblem::WrongKey: return tr("手上的私鑰都解不開它：它是加密給別人的，或者開頭已損壞。請確認對方用的是你的哪一把公鑰。");
@@ -124,6 +161,8 @@ wxString explain(OtpProblem p) {
 
 wxString explain(const Error &e) { return with_detail(sentence(e), e.detail); }
 wxString explain(const AgeError &e) { return with_detail(sentence(e), e.detail); }
+wxString explain(const PgpError &e) { return with_detail(sentence(e), e.detail); }
+wxString explain(const SshError &e) { return with_detail(sentence(e), e.detail); }
 
 wxString explain(PackProblem p) {
     switch (p) {
@@ -198,6 +237,8 @@ wxString explain(const std::exception &e) {
     if (const auto *known = dynamic_cast<const Complaint *>(&e)) return known->sentence;
     if (const auto *known = dynamic_cast<const Error *>(&e)) return explain(*known);
     if (const auto *known = dynamic_cast<const AgeError *>(&e)) return explain(*known);
+    if (const auto *known = dynamic_cast<const PgpError *>(&e)) return explain(*known);
+    if (const auto *known = dynamic_cast<const SshError *>(&e)) return explain(*known);
     if (const auto *known = dynamic_cast<const OtpError *>(&e)) return explain(known->problem);
     if (const auto *known = dynamic_cast<const PackError *>(&e)) return explain(known->problem);
     if (dynamic_cast<const std::bad_alloc *>(&e)) return explain(Error(Problem::NoMemory));

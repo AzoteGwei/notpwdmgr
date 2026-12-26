@@ -28,7 +28,7 @@ bool problem(SshProblem want, const std::function<void()> &f, const std::vector<
 }
 
 std::string slurp(const fs::path &p) {
-    std::ifstream f(p, std::ios::binary);
+    const std::ifstream f(p, std::ios::binary);
     std::ostringstream s;
     s << f.rdbuf();
     return s.str();
@@ -101,8 +101,8 @@ int main() {
     test_text();
     const SshSig ssh;
     if (ssh.available()) {
-        char name[] = "/tmp/npwssh.XXXXXX";
-        const fs::path dir = mkdtemp(name);
+        std::string name = "/tmp/npwssh.XXXXXX";
+        const fs::path dir = mkdtemp(name.data());
         test_verify(ssh, dir);
         fs::remove_all(dir);
     } else {

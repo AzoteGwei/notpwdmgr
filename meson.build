@@ -187,7 +187,7 @@ if not sanitizing      # they replace the functions this tests
     cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
     timeout: 120)
 endif
-test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', dependencies: [core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx]))
+test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', dependencies: [core_dep, age_dep, pgp_dep, otp_dep, icons_dep, signature_dep, wx]))
 test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)

@@ -7,6 +7,7 @@
 #   msc32-c, msc51-cpp: a fixed seed, so that a failure can be repeated.
 #   inefficient-*: nobody waits for these.
 #   pro-type-union-access: glibc's rusage is made of unions.
+#   unchecked-optional-access: _GLIBCXX_ASSERTIONS ends the test there, and it fails.
 #   no-malloc, realloc, multi-level pointers, strcpy, unix.Malloc: test_alloc.cpp
 #     tests malloc itself, also when it fails.
 InheritParentConfig: true
@@ -14,6 +15,6 @@ Checks: >
   -cppcoreguidelines-macro-usage,-cppcoreguidelines-avoid-non-const-global-variables,-cert-err58-cpp,
   -cert-env33-c,-cert-err34-c,-cert-err33-c,-cert-msc32-c,-cert-msc51-cpp,
   -performance-inefficient-string-concatenation,-performance-inefficient-vector-operation,
-  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-pro-type-union-access,-bugprone-unchecked-optional-access,
   -cppcoreguidelines-no-malloc,-bugprone-suspicious-realloc-usage,-bugprone-multi-level-implicit-pointer-conversion,
   -clang-analyzer-security.insecureAPI.strcpy,-clang-analyzer-unix.Malloc
