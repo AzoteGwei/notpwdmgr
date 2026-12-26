@@ -1,0 +1,222 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%d s"
+msgstr "%d 秒"
+
+#, c-format
+msgid "%zu icons. Click one, or use the arrow keys and the space bar."
+msgstr "%zu 個圖示。點一下選取，或用方向鍵和空白鍵。"
+
+msgid "A picture from the vault"
+msgstr "庫裡的圖片"
+
+msgid "Account"
+msgstr "帳號"
+
+msgid "Add one-time password…\tCtrl+Shift+O"
+msgstr "新增一次性密碼…\tCtrl+Shift+O"
+
+msgid "Algorithm"
+msgstr "演算法"
+
+msgid "All icons"
+msgstr "全部圖示"
+
+msgid "An emoji"
+msgstr "一個 emoji"
+
+msgid "Automatic, by kind of content"
+msgstr "自動，依內容類型"
+
+msgid "Brand logos are trademarks of their owners, who have nothing to do with this program."
+msgstr "品牌標誌是各自所有者的商標，他們和本程式無關。"
+
+msgid "By counter (HOTP)"
+msgstr "依計數（HOTP）"
+
+msgid "By time (TOTP)"
+msgstr "依時間（TOTP）"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Change…"
+msgstr "變更…"
+
+msgid "Choose a PNG picture"
+msgstr "選擇 PNG 圖片"
+
+msgid "Choose a PNG picture…"
+msgstr "選擇 PNG 圖片…"
+
+msgid "Choose the zip file of an Aegis icon pack"
+msgstr "選擇 Aegis 圖示包的 zip 檔"
+
+#, c-format
+msgid "Code no. %s"
+msgstr "第 %s 個代碼"
+
+msgid "Code now"
+msgstr "目前的代碼"
+
+msgid "Codes depend on the time. If this clock is half a minute off, they are refused. Compare it with a phone."
+msgstr "代碼由時間算出。這個時鐘只要差半分鐘，代碼就會被拒絕。請和手機對照。"
+
+msgid "Copied"
+msgstr "已複製"
+
+msgid "Copy"
+msgstr "複製"
+
+msgid "Copy the stored text"
+msgstr "複製庫裡的原文"
+
+msgid "Correct the time for codes"
+msgstr "校正代碼用的時間"
+
+msgid "Corrected time for the codes:"
+msgstr "代碼用的校正後時間："
+
+msgid "Correction in seconds"
+msgstr "校正的秒數"
+
+msgid "Correct…"
+msgstr "校正…"
+
+msgid "Digits"
+msgstr "位數"
+
+msgid "Do not use it"
+msgstr "不用它"
+
+msgid "Icon packs (*.zip)|*.zip;*.ZIP|All files|*"
+msgstr "圖示包 (*.zip)|*.zip;*.ZIP|所有檔案|*"
+
+msgid "It is this time now"
+msgstr "現在就是這個時間"
+
+msgid "Key"
+msgstr "金鑰"
+
+msgid "Load an Aegis icon pack…"
+msgstr "載入 Aegis 圖示包…"
+
+#, c-format
+msgid "Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes."
+msgstr "已載入，但圖示包裡有 %zu 個圖示不能用。圖示包留在記憶體裡，直到程式關閉。"
+
+msgid "Loaded. The pack stays in memory until the program closes; the vault gets only the icons that you choose."
+msgstr "已載入。圖示包留在記憶體裡，直到程式關閉；只有你選的圖示會存進庫。"
+
+msgid "Method"
+msgstr "方式"
+
+msgid "Next code"
+msgstr "下一個代碼"
+
+msgid "Next code no."
+msgstr "下一個代碼的序號"
+
+msgid "No code: the time is wrong."
+msgstr "沒有代碼：時間不對。"
+
+msgid "Nothing found. Some brands are missing here, such as Microsoft and Amazon; an Aegis icon pack may have them."
+msgstr "沒有找到。這裡缺少一些品牌，例如 Microsoft 和 Amazon；Aegis 圖示包裡可能有。"
+
+msgid "PNG pictures|*.png;*.PNG"
+msgstr "PNG 圖片|*.png;*.PNG"
+
+msgid "Paste the key, or an otpauth:// or steam:// address"
+msgstr "貼上金鑰，或 otpauth://、steam:// 網址"
+
+msgid "Right time, in the same time zone"
+msgstr "正確的時間（同一時區）"
+
+msgid "Search all icons"
+msgstr "搜尋全部圖示"
+
+msgid "Seconds for each code"
+msgstr "每個代碼的秒數"
+
+msgid "Show"
+msgstr "顯示"
+
+msgid "Steam"
+msgstr "Steam"
+
+#, c-format
+msgid "Suggested icon: %s"
+msgstr "建議的圖示：%s"
+
+msgid "The codes will use"
+msgstr "代碼會用"
+
+msgid "The correction is for all codes. It does not change this machine's clock, is not saved, and ends when the program closes."
+msgstr "校正對所有代碼有效。它不會改動這台機器的時鐘，也不會存下來，程式關閉就失效。"
+
+msgid "The correction is not a whole number. Write the seconds, such as 30 or -30."
+msgstr "校正值不是整數。請填秒數，例如 30 或 -30。"
+
+#, c-format
+msgid "The icon will be: %s"
+msgstr "圖示會是：%s"
+
+msgid "The vault is read-only, so the counter cannot be stored and there is no code."
+msgstr "庫是唯讀的，計數存不進去，所以不給代碼。"
+
+msgid "There is no code yet. Press “Next code” first."
+msgstr "還沒有代碼。請先按「下一個代碼」。"
+
+msgid "There is no key yet. Paste the address or the key that the web site shows."
+msgstr "還沒有金鑰。請貼上網站顯示的網址或金鑰。"
+
+msgid "This clock is certainly wrong, and so are the codes. Correct the time first."
+msgstr "這個時鐘一定不對，代碼也就不對。請先校正時間。"
+
+msgid "This is not a time. Write it like 16:05:00, or with the date like 2026-12-26 16:05:00."
+msgstr "這不是時間。請寫成 16:05:00，或加上日期，像 2026-12-26 16:05:00。"
+
+#, c-format
+msgid "This machine's clock is corrected by %s for all codes, until the program closes."
+msgstr "所有代碼都把這台機器的時鐘校正 %s，直到程式關閉。"
+
+msgid "This machine's time"
+msgstr "這台機器的時間"
+
+msgid "This machine's time:"
+msgstr "這台機器的時間："
+
+msgid "Turn off"
+msgstr "關掉"
+
+msgid "Type the time that a phone shows, a little ahead, and press “It is this time now” at that moment. Or type the correction in seconds."
+msgstr "把手機顯示的時間稍微提前一點填進來，到那一刻按「現在就是這個時間」。也可以直接填校正的秒數。"
+
+msgid "Use the automatic icon"
+msgstr "用自動圖示"
+
+msgid "Use this correction"
+msgstr "使用這個校正"
+
+msgid "Use this icon"
+msgstr "用這個圖示"
+
+msgid "Web site"
+msgstr "網站"
+
+msgid "Without a network, this machine has only the clock on its board. When that is half a minute off, the codes are wrong and the web site refuses them."
+msgstr "沒有網路時，這台機器只有主機板上的時鐘。它差了半分鐘，代碼就不對，網站會拒絕。"
+
+msgid "Write a whole number, such as 30 or -30."
+msgstr "請填整數，例如 30 或 -30。"
+
+msgid "Your icon pack"
+msgstr "你的圖示包"
+
+msgid "Your own picture"
+msgstr "你自己的圖片"
