@@ -1,0 +1,394 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Notepad: encrypt, decrypt and sign"
+msgstr "便笺：加密、解密和签名"
+
+msgid "Notepad\tCtrl+E"
+msgstr "便笺\tCtrl+E"
+
+msgid "The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."
+msgstr "便笺里还有你写的文字。它没有存在任何地方，关闭保险库就会丢掉它。"
+
+msgid "Throw it away"
+msgstr "丢掉它"
+
+msgid "There is no encrypted message and no signature in this. Copy it again, with its first and its last line."
+msgstr "这里面没有加密的消息，也没有签名。请连同第一行和最后一行再复制一次。"
+
+msgid "The end of this message is missing. Copy it again, down to the line that begins with -----END."
+msgstr "这条消息少了结尾。请再复制一次，一直复制到以 -----END 开头的那一行。"
+
+msgid "This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first."
+msgstr "这是 age 消息，但这个保险库里没有能打开它的 age 密钥。请先把私钥存进保险库。"
+
+msgid "This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first."
+msgstr "这是 PGP 消息，但这个保险库里没有能打开它的 PGP 私钥。请先把私钥存进保险库。"
+
+msgid "One of the chosen keys cannot be used any more. Choose the keys again."
+msgstr "选中的密钥里有一把已经不能用了。请重新选择密钥。"
+
+msgid "The file cannot be read. Check that it is still there and that you may read it."
+msgstr "读不了这个文件。请确认它还在那里，而且你有权读取。"
+
+msgid "The file was not saved. Check that there is enough space and that you may write there, or choose another place."
+msgstr "文件没有保存下来。请确认空间足够，而且你有权写到那里，或者换一个地方。"
+
+msgid "This is not a file. Folders have to be packed into one file first."
+msgstr "这不是文件。文件夹要先打包成一个文件。"
+
+msgid "The file is too large: %zu MB is the most. Split it first."
+msgstr "文件太大：最多 %zu MB。请先把它拆开。"
+
+msgid "Cancelled. Nothing was made."
+msgstr "已取消，什么都没有产生。"
+
+msgid "“%s”"
+msgstr "“%s”"
+
+msgid "Details: %s"
+msgstr "技术细节：%s"
+
+msgid "This is about: %s."
+msgstr "这说的是：%s。"
+
+msgid "Notepad"
+msgstr "便笺"
+
+msgid "Write a text, paste a message, or drop a file here. Nothing is stored until you say so."
+msgstr "写一段文字、粘贴一条消息，或者把文件拖到这里。你不说要存，就什么都不会存。"
+
+msgid "Text or message"
+msgstr "文字或消息"
+
+msgid "Choose a file…"
+msgstr "选择文件…"
+
+msgid "Start over"
+msgstr "重新开始"
+
+msgid "Encrypt"
+msgstr "加密"
+
+msgid "Sign"
+msgstr "签名"
+
+msgid "Decrypt or check"
+msgstr "解密或检查"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "The signature that you pasted"
+msgstr "你粘贴的签名"
+
+msgid "Signature: %s"
+msgstr "签名：%s"
+
+msgid "To check a signature of this file, drop the signature as well or paste it above."
+msgstr "要检查这个文件的签名，请把签名也拖进来，或者粘贴在上面。"
+
+msgid "Choose a file for the Notepad"
+msgstr "为便笺选择文件"
+
+msgid "The Notepad works on one file at a time, together with a signature of that file. Drop one file, or pack them into one first."
+msgstr "便笺一次只处理一个文件，可以再加上这个文件的签名。请只拖一个文件，或者先把它们打包成一个。"
+
+msgid "The file takes the place of the text that you wrote. The text is not stored anywhere."
+msgstr "这个文件会取代你写的文字。那段文字没有存在任何地方。"
+
+msgid "Throw the text away"
+msgstr "丢掉文字"
+
+msgid "It did not work."
+msgstr "没有成功。"
+
+msgid "This is a public key, not a message. To write to its owner, add it to the tree as a node for a public key. You can still encrypt it like any other text."
+msgstr "这是公钥，不是消息。要写信给它的主人，请把它作为公钥节点加到树里。你仍然可以像加密其他文字一样加密它。"
+
+msgid "This is a private key. Keep it in a node of the vault. Encrypt it only if you mean to give the key itself to somebody."
+msgstr "这是私钥。请把它放在保险库的节点里。只有真的要把这把私钥交给别人时，才加密它。"
+
+msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."
+msgstr "这个保险库里还没有密钥。请把别人的公钥加成节点，或者制作一把自己的密钥，然后就可以在这里加密给它。"
+
+msgid "Filter by name, place or tag"
+msgstr "按名称、位置或标签筛选"
+
+msgid "Ctrl+Enter"
+msgstr "Ctrl+Enter"
+
+msgid "Who should be able to read it? Choose from the list."
+msgstr "谁应该能读它？请从列表里选择。"
+
+msgid "Can be read by:"
+msgstr "能读它的有："
+
+msgid "and %zu more"
+msgstr "还有 %zu 个"
+
+msgid "One message is either for age or for PGP, so the age keys are greyed out. Make a second message for them."
+msgstr "一条消息只能用 age 或者只能用 PGP，所以 age 密钥变灰了。请为他们另做一条消息。"
+
+msgid "One message is either for age or for PGP, and post-quantum keys cannot be mixed with others. Those keys are greyed out. Make a second message for them."
+msgstr "一条消息只能用 age 或者只能用 PGP，抗量子密钥也不能和其他密钥混用。这些密钥变灰了。请为他们另做一条消息。"
+
+msgid "A post-quantum key only protects a message when all of its keys are post-quantum, so the others are greyed out. Make a second message for them."
+msgstr "只有一条消息的所有密钥都抗量子，抗量子密钥才保护得了它，所以其他密钥变灰了。请为他们另做一条消息。"
+
+msgid "Sign it with:"
+msgstr "同时签名："
+
+msgid "Do not sign"
+msgstr "不签名"
+
+msgid "There is no private PGP key in this vault, and signing needs one. Make a key or store one first."
+msgstr "这个保险库里没有 PGP 私钥，而签名需要它。请先制作或存入一把密钥。"
+
+msgid "Sign with:"
+msgstr "用这把密钥签名："
+
+msgid "The signature becomes a small file of its own. The file itself does not change, and you have to give away both."
+msgstr "签名会成为一个单独的小文件。文件本身不变，两个都要交给对方。"
+
+msgid "Only the signature, without the text"
+msgstr "只要签名，不含文字"
+
+msgid "A signature does not hide anything: everybody can read what you sign."
+msgstr "签名不会隐藏任何东西：每个人都能读到你签的内容。"
+
+msgid "There is a signature together with what it should belong to."
+msgstr "这里有一个签名，也有它应该对应的内容。"
+
+msgid "Check the signature"
+msgstr "检查签名"
+
+msgid "This is a signature alone. It can only be checked together with the text or the file that was signed."
+msgstr "这只是一个签名。要有被签名的文字或文件才能检查。"
+
+msgid "Choose the signed file…"
+msgstr "选择被签名的文件…"
+
+msgid "Paste the signed text next"
+msgstr "接着粘贴被签名的文字"
+
+msgid "This is an age message."
+msgstr "这是 age 消息。"
+
+msgid "This is a PGP message."
+msgstr "这是 PGP 消息。"
+
+msgid "Paste a message above, or drop a file. The program finds out what it is and looks for the right key by itself."
+msgstr "在上面粘贴消息，或者拖入文件。程序会自己认出它是什么，并找出合适的密钥。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Esc"
+msgstr "Esc"
+
+msgid "Good signature, made with your own key %s"
+msgstr "签名有效，是你自己的密钥%s签的"
+
+msgid "Good signature by %s"
+msgstr "签名有效，签名者是%s"
+
+msgid "The content is exactly what was signed."
+msgstr "内容和签名时完全一样。"
+
+msgid "Signed by %s, but the key was not valid"
+msgstr "由%s签名，但那把密钥当时无效"
+
+msgid "The signature fits the content, but the key was expired, revoked or too weak at that time. Ask the signer in another way before you rely on it."
+msgstr "签名和内容相符，但那把密钥当时已经过期、被撤销，或者强度太弱。依靠它之前，请用别的方式问问签名者。"
+
+msgid "Signed with a key that is not in this vault"
+msgstr "签名用的密钥不在这个保险库里"
+
+msgid "Anybody can make such a signature, so it proves nothing yet. Get the signer's public key from a source that you trust, store it in the vault and check again."
+msgstr "谁都可以做出这样的签名，所以它还不能证明什么。请从你信任的来源取得签名者的公钥，存进保险库，再检查一次。"
+
+msgid "The signature names this key: %s"
+msgstr "签名说它用的是这把密钥：%s"
+
+msgid "Bad signature: do not trust this content"
+msgstr "签名无效：不要相信这份内容"
+
+msgid "The content or the signature was changed, or they do not belong together."
+msgstr "内容或签名被改动过，或者它们本来就不是一对。"
+
+msgid "If you pasted the text, try the original file: one missing line end is enough."
+msgstr "如果文字是粘贴来的，请改用原来的文件试试：少一个换行就足以造成这个结果。"
+
+msgid "The signer made it for this purpose: “%s”. Check that this is what you expect."
+msgstr "签名者签它的用途是：“%s”。请确认这和你预期的一样。"
+
+msgid "Opened with your key “%s”"
+msgstr "已用你的密钥“%s”打开"
+
+msgid "Opened"
+msgstr "已打开"
+
+msgid "Encrypted"
+msgstr "已加密"
+
+msgid "Signed"
+msgstr "已签名"
+
+msgid "The message is not signed: it could have been written by anybody who has your public key."
+msgstr "这条消息没有签名：任何有你公钥的人都可能写出它。"
+
+msgid "There was other text around the message. It is not a part of it."
+msgstr "消息前后还有其他文字。它们不是消息的一部分。"
+
+msgid "There was other text around the signed part. It is not signed, and it is not shown below."
+msgstr "签名部分的前后还有其他文字。它们没有被签名，也不在下面显示。"
+
+msgid "These keys could not be read and were not tried: %s."
+msgstr "这些密钥读不出来，所以没有试：%s。"
+
+msgid "Result"
+msgstr "结果"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "The result is a file of %s. It is not shown here."
+msgstr "结果是一个 %s 的文件，不在这里显示。"
+
+msgid "Save as…"
+msgstr "另存为…"
+
+msgid "Store in the vault…"
+msgstr "存进保险库…"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "There is nothing here yet. Write a text above, or choose a file."
+msgstr "这里还什么都没有。请在上面写一段文字，或者选择文件。"
+
+msgid "There is a file and a text, and only one of them can be used. Remove the file or empty the text field."
+msgstr "现在既有文件又有文字，但只能用其中一个。请移除文件，或者清空文字。"
+
+msgid "Choose at least one person or tag in the list first. Only they will be able to read the message."
+msgstr "请先在列表里至少选一个人或一个标签。只有他们能读这条消息。"
+
+msgid "Encrypting…"
+msgstr "正在加密…"
+
+msgid "Signing…"
+msgstr "正在签名…"
+
+msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
+msgstr "缺少被签名的文字或文件。请粘贴文字，或者选择文件。"
+
+msgid "Checking the signature…"
+msgstr "正在检查签名…"
+
+msgid "Looking for the key and opening the message…"
+msgstr "正在找密钥并打开消息…"
+
+msgid "Copied"
+msgstr "已复制"
+
+msgid "The clipboard is in use by another program. Try again in a moment."
+msgstr "剪贴板正被另一个程序使用。请过一会儿再试。"
+
+msgid "Save the result as"
+msgstr "把结果另存为"
+
+msgid "This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."
+msgstr "这个位置在没有加密的磁盘上。拿到磁盘的人都能读这个文件，删除之后也一样。"
+
+msgid "Save it there"
+msgstr "就存在那里"
+
+msgid "Saving…"
+msgstr "正在保存…"
+
+msgid "Saved as “%s”."
+msgstr "已保存为“%s”。"
+
+msgid "Message of %s"
+msgstr "%s 的消息"
+
+msgid "Stored in the vault as “%s”."
+msgstr "已存进保险库，名称是“%s”。"
+
+msgid "The content of this node is damaged, so its key cannot be read. Take it from a backup."
+msgstr "这个节点的内容损坏了，读不出里面的密钥。请从备份里取回它。"
+
+msgid "This node should hold a public key, but there is a private key in it. Nothing is encrypted to it. If somebody sent it to you, tell them that they need a new key."
+msgstr "这个节点应该放公钥，里面却是一把私钥。什么都不会加密给它。如果是别人发给你的，请告诉他们需要换一把新密钥。"
+
+msgid "There is no key in this node that the program knows. Copy the whole key again and store it there."
+msgstr "这个节点里没有程序认得的密钥。请把整把密钥再复制一次，存到那里。"
+
+msgid "This node holds keys that cannot be used together in one message. Give each of them a node of its own."
+msgstr "这个节点里的几把密钥不能用在同一条消息里。请给每一把一个自己的节点。"
+
+msgid "Security key: can only sign"
+msgstr "硬件安全密钥：只能签名"
+
+msgid "Cannot be used"
+msgstr "不能使用"
+
+msgid "My PGP key"
+msgstr "我的 PGP 密钥"
+
+msgid "PGP key"
+msgstr "PGP 密钥"
+
+msgid "My age key, post-quantum"
+msgstr "我的 age 密钥，抗量子"
+
+msgid "age key, post-quantum"
+msgstr "age 密钥，抗量子"
+
+msgid "My age key"
+msgstr "我的 age 密钥"
+
+msgid "SSH key, for age"
+msgstr "SSH 密钥，供 age 使用"
+
+msgid "age key"
+msgstr "age 密钥"
+
+msgid "Everybody with the tag “%s”"
+msgstr "所有带标签“%s”的人"
+
+msgid "PGP keys: %zu"
+msgstr "PGP 密钥：%zu"
+
+msgid "age keys, post-quantum: %zu"
+msgstr "age 密钥，抗量子：%zu"
+
+msgid "age keys: %zu"
+msgstr "age 密钥：%zu"
+
+msgid "The node of this key says that it expired on %s. Ask for a new key before you use it."
+msgstr "这把密钥的节点写着它在 %s 到期。使用之前请向对方要一把新的。"
+
+msgid "This tag has more members. %zu have a key of another type and need a message of their own; %zu cannot receive anything."
+msgstr "这个标签还有其他成员。%zu 个用的是另一种密钥，需要另做一条消息；%zu 个什么都收不了。"
+
+msgid "Store in the vault"
+msgstr "存进保险库"
+
+msgid "Name:"
+msgstr "名称："
+
+msgid "Put it below:"
+msgstr "放在它下面："
+
+msgid "Type: %s. Size: %s."
+msgstr "类型：%s。大小：%s。"
+
+msgid "Store"
+msgstr "保存"
+
+msgid "Top level of the vault"
+msgstr "保险库的最上层"
