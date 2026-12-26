@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "node_page.hpp"
+#include "messages.hpp"
 
 #include <algorithm>
 #include <wx/wrapsizer.h>
@@ -76,21 +77,30 @@ wxWindow *CardPage::card(const Node &n, Card what) {
 
     struct Action { wxString text; std::function<void(wxButton *)> run; };
     std::vector<Action> actions;
-    const auto copy = [this, id = n.id](wxButton *b) {
-        if (copy_secret(vault().content(id))) b->SetLabel(tr("已複製"));
+    const auto copy = [this, n](wxButton *b) {
+        const Secret text = vault().content(n.id);
+        if (is_text_or_save(this, U(n.name), text) && copy_secret(text)) b->SetLabel(tr("已複製"));
     };
+    const Action save{tr("另存爲…"), [this, n](wxButton *) { save_file(this, U(n.name), vault().content(n.id)); }};
     const auto content = [&](const Secret &text) {
         auto *value = label(c, "", 1);
         wrap(value, text, side);
         v->Add(value, 0, wxTOP, gap);
         return value;
     };
+    const auto explanation = [&](const wxString &text) {
+        auto *t = label(c, text, 0, false, true);
+        wrap(t, text, side);
+        v->Add(t, 0, wxTOP, gap);
+    };
     wxString foot;
     switch (n.kind) {
     case Kind::Password: {
         auto *value = content(Secret(kDots));
-        actions.push_back({tr("顯示"), [this, value, id = n.id, hidden = true](wxButton *b) mutable {
-            set_secret(value, hidden ? vault().content(id) : Secret(kDots));
+        actions.push_back({tr("顯示"), [this, value, n, hidden = true](wxButton *b) mutable {
+            const Secret text = hidden ? vault().content(n.id) : Secret(kDots);
+            if (!is_text_or_save(this, U(n.name), text)) return;
+            set_secret(value, text);
             hidden = !hidden;
             b->SetLabel(hidden ? tr("顯示") : tr("隱藏"));
             wrap_all();
@@ -100,15 +110,20 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         break;
     }
     case Kind::Memo: {
-        const Secret text = vault().content(n.id);
-        content(self ? text.clone() : excerpt(text.view()));
-        actions.push_back({tr("複製"), copy});
+        // One that cannot be read must not hide the others.
+        try {
+            const Secret text = vault().content(n.id);
+            const bool readable = is_text(text);
+            if (readable) content(self ? text.clone() : excerpt(text.view()));
+            else explanation(tr("這份備忘不是文字，顯示不了。可以把它另存成文件，用別的程序打開。"));
+            actions.push_back(readable ? Action{tr("複製"), copy} : save);
+        } catch (const Error &e) { explanation(explain(e)); }
         foot = tr("備忘");
         break;
     }
     case Kind::File:
         v->Add(label(c, nice_size(n.size), 1), 0, wxTOP, gap);
-        actions.push_back({tr("另存爲…"), [this, id = n.id](wxButton *) { save_file(this, U(vault().get(id).name), vault().content(id)); }});
+        actions.push_back(save);
         foot = tr("附件");
         break;
     case Kind::None: break;

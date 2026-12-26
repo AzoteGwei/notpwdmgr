@@ -118,9 +118,12 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     row(tr("名稱"), name_ = new wxTextCtrl(p, wxID_ANY, U(node_.name)));
     row(tr("描述"), descr_ = area(p, 80));
     descr_->ChangeValue(U(node_.descr));
+    shown_name_ = S(name_->GetValue());
+    shown_descr_ = S(descr_->GetValue());
     wxString tags;
     if (id_) for (auto &t : vault_.tags(id_)) tags += (tags.empty() ? "" : ", ") + U(t);
     row(tr("標籤"), tags_ = new wxTextCtrl(p, wxID_ANY, tags));
+    shown_tags_ = S(tags_->GetValue());
     tags_->SetHint(tr("用逗號分開"));
 
     auto *ex = new wxPanel(p);
@@ -154,7 +157,12 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { show_editor(chosen_kind()); });
 
     g->AddSpacer(0);
+    auto *content = new wxBoxSizer(wxVERTICAL);
+    notice_ = label(p, "", 0, false, true);
+    notice_->Hide();
+    content->Add(notice_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
     editor_ = new wxSimplebook(p);
+    content->Add(editor_, 1, wxEXPAND);
     editor_->AddPage(new wxPanel(editor_), "");
     {   // password
         auto *q = new wxPanel(editor_);
@@ -215,7 +223,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         pick->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_file(); });
         editor_->AddPage(q, "");
     }
-    g->Add(editor_, 1, wxEXPAND);
+    g->Add(content, 1, wxEXPAND);
     g->AddGrowableRow(5);
     auto *o = new wxBoxSizer(wxVERTICAL);
     o->Add(g, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
@@ -227,16 +235,38 @@ void EditDialog::show_editor(Kind k) {
     for (int i = 0; i < 4; ++i)
         if (kKinds[i] == k) { kind_->SetSelection(i); editor_->ChangeSelection(i); }
     if (icon_.empty()) mark_icon();
+    notice_->Show(untouchable_ && k == node_.kind);
+    notice_->GetParent()->Layout();
+}
+
+// Where this kind is typed; null for the others.
+wxTextCtrl *EditDialog::content_field(Kind k) const {
+    if (k == Kind::Memo) return memo_;
+    if (k == Kind::Password) return password_->IsShown() ? password_ : password_open_;
+    return nullptr;
 }
 
 Kind EditDialog::chosen_kind() const { return kKinds[std::max(0, kind_->GetSelection())]; }
 
 void EditDialog::load_content() {
     if (id_) node_ = vault_.get(id_);
+    untouchable_ = false;
+    wxTextCtrl *field = content_field(node_.kind);
+    if (id_ && field) {
+        const auto refuse = [&](const wxString &why) {
+            untouchable_ = true;
+            clear_secret(field);
+            notice_->SetLabelText(why + "\n" + tr("下面留空，它就原樣保留。寫了新的內容，它會移到歷史裏。"));
+            notice_->Wrap(FromDIP(620));
+        };
+        try {
+            const Secret data = vault_.content(id_);
+            set_secret(field, data);
+            // Compared, because a field has limits of its own: a zero byte, a length.
+            if (get_secret(field) != data) refuse(tr("現在的內容不是文字，或者太長，這裏顯示不了。"));
+        } catch (const Error &e) { refuse(explain(e)); }
+    }
     show_editor(node_.kind);
-    const Secret data = id_ && node_.kind != Kind::File ? vault_.content(id_) : Secret();
-    if (node_.kind == Kind::Password) set_secret(password_->IsShown() ? password_ : password_open_, data);
-    if (node_.kind == Kind::Memo) set_secret(memo_, data);
     if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("現在存着 %s，選新文件會替換它"), nice_size(node_.size)));
     file_loaded_ = false;
 }
@@ -371,8 +401,9 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
     };
     view->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
         const auto &h2 = history_[versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED)];
-        if (h2.kind == Kind::File) save_file(this, U(node_.name), vault_.version_content(v2));
-        else show_text(this, tr("舊版本"), vault_.version_content(v2));
+        const Secret old = vault_.version_content(v2);
+        if (h2.kind == Kind::File) save_file(this, U(node_.name), old);
+        else if (is_text_or_save(this, U(node_.name), old)) show_text(this, tr("舊版本"), old);
     }));
     back->Bind(wxEVT_BUTTON, guarded([this](Id v2) { vault_.restore(v2); load_content(); load_history(); }));
     gone->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
@@ -428,20 +459,24 @@ wxWindow *EditDialog::page_properties(wxWindow *book) {
 bool EditDialog::save() {
     try {
         Fields f;
+        // A field that nobody touched keeps the stored text, which it may not be
+        // able to show: another program can have written anything.
         f.name = S(name_->GetValue());
+        if (id_ && f.name == shown_name_) f.name = node_.name;
         f.descr = S(descr_->GetValue());
+        if (f.descr == shown_descr_) f.descr = node_.descr;
         f.icon = icon_;
-        f.tags = split_tags(S(tags_->GetValue()));
+        const std::string tags = S(tags_->GetValue());
+        f.tags = id_ && tags == shown_tags_ ? vault_.tags(id_) : split_tags(tags);
         if (has_expiry_->GetValue()) {
             f.expires = S(expires_->GetValue().Strip(wxString::both));
             if (f.expires.empty()) throw Complaint(tr("勾了到期，但沒有寫日期。請寫上日期，或者取消勾選。"));
         }
         const Kind k = chosen_kind();
         Secret typed;
-        if (k == Kind::Password) typed = get_secret(password_->IsShown() ? password_ : password_open_);
-        if (k == Kind::Memo) typed = get_secret(memo_);
-        const bool keep_file = id_ && k == Kind::File && node_.kind == Kind::File && !file_loaded_;
-        if (k == Kind::File && !keep_file) {
+        if (const wxTextCtrl *field = content_field(k)) typed = get_secret(field);
+        const bool keep = id_ && k == node_.kind && (k == Kind::File ? !file_loaded_ : untouchable_ && typed.empty());
+        if (k == Kind::File && !keep) {
             if (!file_loaded_) throw Complaint(tr("還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"));
         }
         const std::string_view data = k == Kind::File ? file_data_.view() : typed.view();
@@ -451,7 +486,7 @@ bool EditDialog::save() {
         if (!id_) id_ = vault_.add(parent_, f, k, data);
         else {
             vault_.update(id_, f);
-            if (!keep_file) vault_.set_content(id_, k, data);
+            if (!keep) vault_.set_content(id_, k, data);
         }
         return true;
     } catch (const std::exception &e) {

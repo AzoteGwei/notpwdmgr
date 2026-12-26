@@ -20,11 +20,11 @@ std::set<std::string> recent_files() {
 }
 
 // GTK wants valid UTF-8 that ends with a zero byte. Content that is not text
-// becomes empty, as it does in wxString.
+// becomes empty, as it does in wxString; is_text() tells.
 Secret for_gtk(const Secret &s) {
     Secret z;
     z.reserve(s.size() + 1);
-    if (!s.empty() && g_utf8_validate(s.data(), static_cast<gssize>(s.size()), nullptr)) z.append(s.view());
+    if (is_text(s)) z.append(s.view());
     z.push_back('\0');
     return z;
 }
@@ -35,6 +35,9 @@ GtkEntry *entry_of(const wxTextCtrl *c) { return GTK_IS_ENTRY(c->m_widget) ? GTK
 GtkTextBuffer *buffer_of(const wxTextCtrl *c) { return gtk_text_view_get_buffer(GTK_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(c->m_widget)))); }
 
 } // namespace
+
+// GLib also refuses a zero byte inside, at which GTK would stop reading.
+bool is_text(const Secret &s) { return s.empty() || g_utf8_validate(s.data(), static_cast<gssize>(s.size()), nullptr); }
 
 void set_secret(wxTextCtrl *c, const Secret &s) {
     const wxEventBlocker quiet(c);

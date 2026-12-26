@@ -234,6 +234,12 @@ void show_text(wxWindow *w, const wxString &title, const Secret &text) {
     clear_secret(field);
 }
 
+bool is_text_or_save(wxWindow *w, const wxString &name, const Secret &content) {
+    if (is_text(content)) return true;
+    if (ask(w, tr("這份內容不是文字，顯示不了，也複製不了。要把它另存成文件嗎？"), tr("另存爲…"))) save_file(w, name, content);
+    return false;
+}
+
 namespace {
 // Holds the text itself, because wxTextDataObject keeps a wxString of it.
 class SecretData : public wxTextDataObject {

@@ -69,6 +69,7 @@ private:
     void mark_icon();
     bool save();
     Kind chosen_kind() const;
+    wxTextCtrl *content_field(Kind) const;
     Id chosen_version() const;
 
     Vault &vault_;
@@ -78,6 +79,8 @@ private:
     std::string icon_;
     Secret file_data_;
     bool file_loaded_ = false;
+    bool untouchable_ = false;     // the stored content cannot be shown, so an empty field does not mean empty content
+    std::string shown_name_, shown_descr_, shown_tags_;      // what the fields made of the stored texts
 
     std::vector<wxPanel *> side_;
     wxSimplebook *book_ = nullptr;
@@ -86,7 +89,7 @@ private:
     wxChoice *kind_ = nullptr;
     wxSimplebook *editor_ = nullptr;
     wxTextCtrl *password_ = nullptr, *password_open_ = nullptr, *memo_ = nullptr;
-    wxStaticText *file_info_ = nullptr;
+    wxStaticText *file_info_ = nullptr, *notice_ = nullptr;
     wxRadioButton *icon_auto_ = nullptr, *icon_emoji_ = nullptr, *icon_png_ = nullptr;
     wxTextCtrl *emoji_ = nullptr;
     wxStaticBitmap *icon_preview_ = nullptr;
@@ -113,6 +116,9 @@ bool ask(wxWindow *, const wxString &question, const wxString &yes, bool dangero
 void show_text(wxWindow *, const wxString &title, const Secret &text);   // read-only, can be copied
 bool read_file(wxWindow *, const wxString &path, Secret &out);
 bool save_file(wxWindow *, const wxString &suggested, const Secret &data);
+// True when it is text. Else it offers to save it as a file, because no control
+// can show it: content written by other programs may be anything.
+bool is_text_or_save(wxWindow *, const wxString &name, const Secret &);
 bool copy_secret(const Secret &);                                        // to the clipboard
 
 // Content never goes through a wxString: one assignment to a control makes
@@ -122,6 +128,7 @@ bool copy_secret(const Secret &);                                        // to t
 void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);
+bool is_text(const Secret &);                            // else the controls above show nothing
 void set_secret(wxStaticText *, const Secret &);
 void wrap_secret(wxStaticText *, int width);             // also gives the label its size
 
