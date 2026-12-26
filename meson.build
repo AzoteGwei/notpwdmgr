@@ -10,7 +10,7 @@ sanitizing = get_option('b_sanitize') != 'none'
 
 # OpenSSF "Compiler Options Hardening Guide for C and C++". Meson adds
 # -D_GLIBCXX_ASSERTIONS and -O itself, and -Wl,--as-needed.
-hardening = ['-Wformat=2', '-Wimplicit-fallthrough', '-Werror=format-security',
+hardening = ['-Wformat=2', '-Werror=switch', '-Wimplicit-fallthrough', '-Werror=format-security',
   '-fstack-protector-strong', '-fstack-clash-protection', '-fcf-protection=full',
   '-ftrivial-auto-var-init=zero', '-fno-delete-null-pointer-checks', '-fno-strict-overflow']
 if get_option('buildtype') != 'debug' and not sanitizing
@@ -105,9 +105,9 @@ endif
 
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
-  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
+  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
-  dependencies: [allocator, core_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, age_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.

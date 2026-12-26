@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "vault.hpp"
 #include "schema.hpp"
+#include "sqlite.hpp"
 #include "wiped_memory.hpp"
 
 #include <algorithm>
@@ -11,9 +12,9 @@
 #include <set>
 
 #include <fcntl.h>
-#include <sqlite3.h>
 #include <sys/file.h>
 #include <sys/random.h>
+#include <system_error>
 #include <unistd.h>
 #define ZLIB_CONST      // next_in points to const
 #include <zlib.h>
@@ -27,7 +28,7 @@ void fill_random(void *p, std::size_t n) {
         ssize_t got = getrandom(b, n, 0);
         if (got < 0) {
             if (errno == EINTR) continue;
-            throw Error("系統隨機數不可用");
+            throw Error(Problem::NoRandom);
         }
         b += got;
         n -= static_cast<std::size_t>(got);
@@ -51,97 +52,33 @@ z_stream zlib_stream(std::string_view in, Secret &out) {
 
 // Empty when compression does not help: then the raw bytes are stored.
 Secret pack(std::string_view raw) {
-    if (raw.size() > kMaxContent) throw Error("內容太大：一份最多 500 MB");
+    if (raw.size() > kMaxContent) throw Error(Problem::ContentTooBig);
     Secret out(compressBound(raw.size()));
     z_stream z = zlib_stream(raw, out);
-    if (deflateInit(&z, 9) != Z_OK) throw Error("壓縮失敗");
+    if (deflateInit(&z, 9) != Z_OK) throw Error(Problem::NoMemory);
     const int end = deflate(&z, Z_FINISH);
     const std::size_t len = z.total_out;
     deflateEnd(&z);
-    if (end != Z_STREAM_END) throw Error("壓縮失敗");
+    if (end != Z_STREAM_END) throw Error(Problem::NoMemory);
     if (len >= raw.size()) return {};
     out.resize(len);
     return out;
 }
 
 Secret unpack(std::string_view stored, std::int64_t size) {
-    if (size < 0 || size > INT32_MAX) throw Error("內容長度不合理，庫可能已損壞");
+    if (size < 0 || size > INT32_MAX) throw Error(Problem::DamagedContent);
     if (static_cast<std::int64_t>(stored.size()) == size) return Secret(stored);
     Secret out(static_cast<std::size_t>(size));
     Secret nothing(1);                                  // zlib refuses a null output
     z_stream z = zlib_stream(stored, size ? out : nothing);
     if (!size) z.avail_out = 0;
-    if (inflateInit(&z) != Z_OK) throw Error("內容解壓失敗，庫可能已損壞");
+    if (inflateInit(&z) != Z_OK) throw Error(Problem::DamagedContent);
     const int end = inflate(&z, Z_FINISH);
     const bool whole = end == Z_STREAM_END && z.total_out == out.size();
     inflateEnd(&z);
-    if (!whole) throw Error("內容解壓失敗，庫可能已損壞");
+    if (!whole) throw Error(Problem::DamagedContent);
     return out;
 }
-
-class Stmt {
-public:
-    Stmt(sqlite3 *db, const std::string &sql) : db_(db) {
-        if (sqlite3_prepare_v2(db, sql.c_str(), -1, &st_, nullptr) != SQLITE_OK) fail();
-    }
-    ~Stmt() { sqlite3_finalize(st_); }
-    Stmt(const Stmt &) = delete;
-    Stmt &operator=(const Stmt &) = delete;
-
-    Stmt &bind(std::int64_t v) { return ok(sqlite3_bind_int64(st_, ++n_, v)); }
-    Stmt &bind(const std::string &v) {
-        return ok(sqlite3_bind_text64(st_, ++n_, v.data(), v.size(), SQLITE_TRANSIENT, SQLITE_UTF8));
-    }
-    // SQLite reads the caller's memory instead of copying it, so the bytes must
-    // outlive this statement: declare their owner first.
-    Stmt &blob(std::string_view v) {
-        // A null pointer would store NULL, not an empty blob.
-        return ok(sqlite3_bind_blob64(st_, ++n_, v.empty() ? "" : v.data(), v.size(), SQLITE_STATIC));
-    }
-    Stmt &blob(std::string &&) = delete;
-    Stmt &blob(Secret &&) = delete;
-    Stmt &null() { return ok(sqlite3_bind_null(st_, ++n_)); }
-    Stmt &parent(Id id) { return id == kRoot ? null() : bind(id); }
-
-    bool step() {
-        int rc = sqlite3_step(st_);
-        if (rc == SQLITE_ROW) return true;
-        if (rc != SQLITE_DONE) fail();
-        return false;
-    }
-    void run() { while (step()) {} }
-
-    std::int64_t integer(int c) const { return sqlite3_column_int64(st_, c); }
-    std::string bytes(int c) const { return std::string(view(c)); }
-    // SQLite's own memory, valid until the next step.
-    std::string_view view(int c) const {
-        const auto *p = static_cast<const char *>(sqlite3_column_blob(st_, c));
-        return p ? std::string_view(p, static_cast<std::size_t>(sqlite3_column_bytes(st_, c))) : std::string_view();
-    }
-
-private:
-    Stmt &ok(int rc) { if (rc != SQLITE_OK) fail(); return *this; }
-    [[noreturn]] void fail() const { throw Error(std::string("數據庫錯誤：") + sqlite3_errmsg(db_)); }
-    sqlite3 *db_;
-    sqlite3_stmt *st_ = nullptr;
-    int n_ = 0;
-};
-
-class Transaction {
-public:
-    explicit Transaction(sqlite3 *db) : db_(db) { run("BEGIN IMMEDIATE"); }
-    ~Transaction() { if (!done_) sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr); }
-    Transaction(const Transaction &) = delete;
-    Transaction &operator=(const Transaction &) = delete;
-    void commit() { run("COMMIT"); done_ = true; }
-private:
-    void run(const char *sql) {
-        if (sqlite3_exec(db_, sql, nullptr, nullptr, nullptr) != SQLITE_OK)
-            throw Error(std::string("寫入失敗：") + sqlite3_errmsg(db_));
-    }
-    sqlite3 *db_;
-    bool done_ = false;
-};
 
 std::string hex(const std::string &b) {
     static const char *d = "0123456789abcdef";
@@ -158,9 +95,9 @@ std::string trim(const std::string &s) {
 
 std::string checked_name(const std::string &raw) {
     std::string n = trim(raw);
-    if (n.empty()) throw Error("名稱不能爲空");
-    if (n.size() > kMaxNameBytes) throw Error("名稱太長：最多 200 字節，約 66 個漢字");
-    if (n.find_first_of(std::string("\n\r\0", 3)) != std::string::npos) throw Error("名稱不能換行");
+    if (n.empty()) throw Error(Problem::NameEmpty);
+    if (n.size() > kMaxNameBytes) throw Error(Problem::NameTooLong);
+    if (n.find_first_of(std::string("\n\r\0", 3)) != std::string::npos) throw Error(Problem::NameLineBreak);
     return n;
 }
 
@@ -174,7 +111,7 @@ Node read_node(const Stmt &s) {
     n.parent = s.integer(1);
     n.name = s.bytes(2);
     auto kind = kind_from(s.bytes(3));
-    if (!kind) throw Error("「" + n.name + "」的內容類型不認識，請用新版本打開");
+    if (!kind) throw Error(Problem::UnknownKind, n.name);
     n.kind = *kind;
     n.size = s.integer(4);
     n.descr = s.bytes(5);
@@ -274,89 +211,81 @@ std::unique_ptr<Vault> Vault::open(const std::string &path) {
 void Vault::open_db(const std::string &path, bool create) {
     sqlite_uses_wiped_memory();
     path_ = path;
+    const auto open_file = [&](int flags) { lock_ = Fd(::open(path.c_str(), flags | O_CLOEXEC, S_IRUSR | S_IWUSR)); return lock_.open(); };
+    const auto reason = [](int error) { return std::generic_category().message(error); };
     if (create) {
-        lock_fd_ = ::open(path.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
-        if (lock_fd_ < 0)
-            throw Error(errno == EEXIST ? "同名文件已存在，不會覆蓋它" : std::string("不能建立文件：") + strerror(errno));
-    } else {
-        lock_fd_ = ::open(path.c_str(), O_RDWR | O_CLOEXEC);
-        if (lock_fd_ < 0 && (errno == EACCES || errno == EROFS || errno == EPERM)) {
-            read_only_ = true;
-            lock_fd_ = ::open(path.c_str(), O_RDONLY | O_CLOEXEC);
+        if (!open_file(O_RDWR | O_CREAT | O_EXCL)) {
+            if (errno == EEXIST) throw Error(Problem::FileExists);
+            throw Error(Problem::CannotCreate, {}, 0, reason(errno));
         }
-        if (lock_fd_ < 0) throw Error(std::string("不能打開文件：") + strerror(errno));
-        char head[16] = {};
-        if (pread(lock_fd_, head, 16, 0) != 16 || std::memcmp(head, "SQLite format 3", 16) != 0)
-            throw Error("這不是裸庫。它可能是加密庫，但這個版本還不能打開加密庫");
+    } else {
+        if (!open_file(O_RDWR) && (errno == EACCES || errno == EROFS || errno == EPERM)) read_only_ = open_file(O_RDONLY);
+        if (!lock_.open()) throw Error(Problem::CannotOpen, {}, 0, reason(errno));
+        constexpr std::string_view kMagic("SQLite format 3\0", 16);
+        std::array<char, kMagic.size()> head{};
+        if (pread(lock_.get(), head.data(), head.size(), 0) != std::ssize(head) || std::string_view(head.data(), head.size()) != kMagic)
+            throw Error(Problem::NotVault);
     }
-    // SQLite uses fcntl locks; flock is independent of them. This descriptor
-    // must outlive the connection, because closing it drops those fcntl locks.
-    if (flock(lock_fd_, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK)
-        throw Error("這個庫已經在另一個窗口裏打開");
+    // SQLite uses fcntl locks; flock is independent of them.
+    if (flock(lock_.get(), LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK) throw Error(Problem::AlreadyOpen);
 
-    int flags = read_only_ ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE;
-    if (sqlite3_open_v2(path.c_str(), &db_, flags, nullptr) != SQLITE_OK)
-        throw Error(std::string("不能打開庫：") + sqlite3_errmsg(db_));
-    sqlite3_busy_timeout(db_, 2000);
-    sqlite3_db_config(db_, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
-    sqlite3_db_config(db_, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
-    exec("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
-         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;");
+    sqlite3 *db = nullptr;
+    const int opened = sqlite3_open_v2(path.c_str(), &db, read_only_ ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE, nullptr);
+    db_.reset(db);                       // also after an error there is something to close
+    if (!db) throw Error(Problem::NoMemory);
+    if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
+    sqlite3_busy_timeout(db, 2000);
+    sqlite3_db_config(db, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
+    sqlite3_db_config(db, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
+    run_sql(db_.get(), "PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
+                 "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;");
 
     if (create) {
-        exec("PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
-        Transaction t(db_);
-        exec(kSchema);
-        exec(("PRAGMA application_id=" + std::to_string(kAppId)).c_str());
-        exec(("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
+        run_sql(db_.get(), "PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
+        Transaction t(db_.get());
+        run_sql(db_.get(), kSchema);
+        run_sql(db_.get(), ("PRAGMA application_id=" + std::to_string(kAppId)).c_str());
+        run_sql(db_.get(), ("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
         t.commit();
         return;
     }
-    Stmt app(db_, "PRAGMA application_id");
+    Stmt app(db_.get(), "PRAGMA application_id");
     app.step();
-    if (app.integer(0) != kAppId) throw Error("這是 SQLite 文件，但不是 notpwdmgr 的庫");
-    Stmt ver(db_, "PRAGMA user_version");
+    if (app.integer(0) != kAppId) throw Error(Problem::OtherDatabase);
+    Stmt ver(db_.get(), "PRAGMA user_version");
     ver.step();
-    if (ver.integer(0) != kSchemaVersion)
-        throw Error("庫的格式版本是 " + std::to_string(ver.integer(0)) + "，這個程序只認版本 " +
-                    std::to_string(kSchemaVersion));
+    if (ver.integer(0) != kSchemaVersion) throw Error(Problem::OtherVersion, {}, ver.integer(0));
 }
 
-Vault::~Vault() {
-    sqlite3_close(db_);
-    if (lock_fd_ >= 0) ::close(lock_fd_);
-}
+// Never refuses, unlike sqlite3_close: if a statement were still open, its end
+// would close the connection.
+void Vault::Close::operator()(sqlite3 *db) const noexcept { sqlite3_close_v2(db); }
 
-std::string Vault::check() const {
+std::optional<Error> Vault::check() const {
     const TraceWipe after;
-    Stmt s(db_, "PRAGMA integrity_check(5)");
+    Stmt s(db_.get(), "PRAGMA integrity_check(5)");
     std::string out;
     while (s.step()) out += (out.empty() ? "" : "\n") + s.bytes(0);
-    if (out != "ok") return out;
-    Stmt f(db_, "PRAGMA foreign_key_check");
-    if (f.step()) return "有節點指向不存在的上級";
+    if (out != "ok") return Error(Problem::DamagedFile, {}, 0, out);
+    if (Stmt(db_.get(), "PRAGMA foreign_key_check").step()) return Error(Problem::DamagedTree);
     // Decompress everything once: catches damage SQLite itself cannot see.
-    Stmt n(db_, "SELECT name, content, sz FROM node WHERE kind<>'' UNION ALL SELECT '舊版本', content, sz FROM history");
+    Stmt n(db_.get(), "SELECT 0, name, content, sz FROM node WHERE kind<>'' UNION ALL"
+                      " SELECT 1, node.name, history.content, history.sz FROM history JOIN node ON node.id=history.node");
     while (n.step()) {
-        try { unpack(n.view(1), n.integer(2)); }
-        catch (const Error &e) { return "「" + n.bytes(0) + "」：" + e.what(); }
+        try { unpack(n.view(2), n.integer(3)); }
+        catch (const Error &) { return Error(n.integer(0) ? Problem::DamagedOldVersion : Problem::DamagedContent, n.bytes(1)); }
     }
-    return {};
-}
-
-void Vault::exec(const char *sql) const {
-    if (sqlite3_exec(db_, sql, nullptr, nullptr, nullptr) != SQLITE_OK)
-        throw Error(std::string("數據庫錯誤：") + sqlite3_errmsg(db_));
+    return std::nullopt;
 }
 
 void Vault::check_writable() const {
-    if (read_only_) throw Error("庫是只讀的，不能修改");
+    if (read_only_) throw Error(Problem::ReadOnly);
 }
 
 // ---- reading ----
 
 std::vector<Node> Vault::query(const std::string &rest, const std::vector<std::string> &args) const {
-    Stmt s(db_, kNodeColumns + rest);
+    Stmt s(db_.get(), kNodeColumns + rest);
     for (auto &a : args) s.bind(a);
     std::vector<Node> out;
     while (s.step()) out.push_back(read_node(s));
@@ -364,19 +293,19 @@ std::vector<Node> Vault::query(const std::string &rest, const std::vector<std::s
 }
 
 Node Vault::get(Id id) const {
-    Stmt s(db_, std::string(kNodeColumns) + "WHERE id=?");
+    Stmt s(db_.get(), std::string(kNodeColumns) + "WHERE id=?");
     s.bind(id);
-    if (!s.step()) throw Error("節點不存在");
+    if (!s.step()) throw Error(Problem::NoSuchNode);
     return read_node(s);
 }
 
 bool Vault::exists(Id id) const {
-    Stmt s(db_, "SELECT 1 FROM node WHERE id=?");
+    Stmt s(db_.get(), "SELECT 1 FROM node WHERE id=?");
     return s.bind(id).step();
 }
 
 std::vector<Node> Vault::children(Id parent) const {
-    Stmt s(db_, std::string(kNodeColumns) + "WHERE parent IS ? ORDER BY ord, id");
+    Stmt s(db_.get(), std::string(kNodeColumns) + "WHERE parent IS ? ORDER BY ord, id");
     s.parent(parent);
     std::vector<Node> out;
     while (s.step()) out.push_back(read_node(s));
@@ -388,7 +317,7 @@ std::vector<Node> Vault::all() const { return query("ORDER BY parent, ord, id", 
 std::vector<Node> Vault::path_to(Id id) const {
     std::vector<Node> out;
     for (Id at = id; at != kRoot;) {
-        if (out.size() > static_cast<std::size_t>(kMaxDepth) * 4) throw Error("樹裏有環，庫可能已損壞");
+        if (out.size() > static_cast<std::size_t>(kMaxDepth) * 4) throw Error(Problem::DamagedTree);
         out.push_back(get(at));
         at = out.back().parent;
     }
@@ -399,34 +328,34 @@ std::vector<Node> Vault::path_to(Id id) const {
 int Vault::depth(Id id) const { return static_cast<int>(path_to(id).size()); }
 
 int Vault::subtree_height(Id id) const {
-    Stmt s(db_, "WITH RECURSIVE t(id,d) AS (SELECT ?,1 UNION ALL SELECT n.id,d+1 FROM node n JOIN t ON n.parent=t.id"
+    Stmt s(db_.get(), "WITH RECURSIVE t(id,d) AS (SELECT ?,1 UNION ALL SELECT n.id,d+1 FROM node n JOIN t ON n.parent=t.id"
                 " WHERE d<100) SELECT max(d) FROM t");
     s.bind(id).step();
     return static_cast<int>(s.integer(0));
 }
 
 std::int64_t Vault::subtree_count(Id id) const {
-    Stmt s(db_, "WITH RECURSIVE t(id) AS (SELECT ? UNION SELECT n.id FROM node n JOIN t ON n.parent=t.id)"
+    Stmt s(db_.get(), "WITH RECURSIVE t(id) AS (SELECT ? UNION SELECT n.id FROM node n JOIN t ON n.parent=t.id)"
                 " SELECT count(*) FROM t");
     s.bind(id).step();
     return s.integer(0);
 }
 
 std::int64_t Vault::count() const {
-    Stmt s(db_, "SELECT count(*) FROM node");
+    Stmt s(db_.get(), "SELECT count(*) FROM node");
     s.step();
     return s.integer(0);
 }
 
 Secret Vault::content(Id id) const {
     const TraceWipe after;
-    Stmt s(db_, "SELECT content, sz FROM node WHERE id=?");
-    if (!s.bind(id).step()) throw Error("節點不存在");
+    Stmt s(db_.get(), "SELECT content, sz FROM node WHERE id=?");
+    if (!s.bind(id).step()) throw Error(Problem::NoSuchNode);
     return unpack(s.view(0), s.integer(1));
 }
 
 std::vector<std::string> Vault::tags(Id id) const {
-    Stmt s(db_, "SELECT name FROM tag WHERE node=? ORDER BY name");
+    Stmt s(db_.get(), "SELECT name FROM tag WHERE node=? ORDER BY name");
     s.bind(id);
     std::vector<std::string> out;
     while (s.step()) out.push_back(s.bytes(0));
@@ -434,7 +363,7 @@ std::vector<std::string> Vault::tags(Id id) const {
 }
 
 std::vector<std::string> Vault::all_tags() const {
-    Stmt s(db_, "SELECT name FROM tag GROUP BY name ORDER BY count(*) DESC, name");
+    Stmt s(db_.get(), "SELECT name FROM tag GROUP BY name ORDER BY count(*) DESC, name");
     std::vector<std::string> out;
     while (s.step()) out.push_back(s.bytes(0));
     return out;
@@ -459,31 +388,31 @@ std::vector<Node> Vault::expiring_by(const std::string &day) const {
 // ---- writing ----
 
 void Vault::set_tags(Id id, const std::vector<std::string> &tags) {
-    Stmt(db_, "DELETE FROM tag WHERE node=?").bind(id).run();
+    Stmt(db_.get(), "DELETE FROM tag WHERE node=?").bind(id).run();
     for (auto &t : std::set<std::string>(tags.begin(), tags.end()))
-        Stmt(db_, "INSERT INTO tag(node,name) VALUES(?,?)").bind(id).bind(t).run();
+        Stmt(db_.get(), "INSERT INTO tag(node,name) VALUES(?,?)").bind(id).bind(t).run();
 }
 
 Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
     const TraceWipe after;
     check_writable();
     std::string name = checked_name(f.name);
-    if (!valid_day(f.expires)) throw Error("到期日要寫成 2027-03-01 這樣");
-    if (depth(parent) >= kMaxDepth) throw Error("最多嵌套 16 層");
+    if (!valid_day(f.expires)) throw Error(Problem::BadDay);
+    if (depth(parent) >= kMaxDepth) throw Error(Problem::TooDeep);
     std::string uuid(16, '\0');
     fill_random(uuid.data(), uuid.size());
     uuid[6] = static_cast<char>((uuid[6] & 0x0f) | 0x40);
     uuid[8] = static_cast<char>((uuid[8] & 0x3f) | 0x80);
     const std::int64_t now = std::time(nullptr);
     const Secret packed = pack(data);
-    Transaction t(db_);
-    Stmt s(db_, "INSERT INTO node(uuid,parent,ord,name,kind,content,sz,descr,icon,expires,created,modified,written)"
+    Transaction t(db_.get());
+    Stmt s(db_.get(), "INSERT INTO node(uuid,parent,ord,name,kind,content,sz,descr,icon,expires,created,modified,written)"
                 " VALUES(?,?,(SELECT ifnull(max(ord),0)+1 FROM node WHERE parent IS ?),?,?,?,?,?,?,?,?,?,?)");
     s.blob(uuid).parent(parent).parent(parent).bind(name).bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
     else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     s.bind(f.descr).bind(f.icon).bind(f.expires).bind(now).bind(now).bind(now).run();
-    Id id = sqlite3_last_insert_rowid(db_);
+    Id id = sqlite3_last_insert_rowid(db_.get());
     set_tags(id, f.tags);
     t.commit();
     return id;
@@ -492,10 +421,10 @@ Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
 void Vault::update(Id id, const Fields &f) {
     check_writable();
     std::string name = checked_name(f.name);
-    if (!valid_day(f.expires)) throw Error("到期日要寫成 2027-03-01 這樣");
-    if (!exists(id)) throw Error("節點不存在");
-    Transaction t(db_);
-    Stmt(db_, "UPDATE node SET name=?, descr=?, icon=?, expires=?, modified=? WHERE id=?")
+    if (!valid_day(f.expires)) throw Error(Problem::BadDay);
+    if (!exists(id)) throw Error(Problem::NoSuchNode);
+    Transaction t(db_.get());
+    Stmt(db_.get(), "UPDATE node SET name=?, descr=?, icon=?, expires=?, modified=? WHERE id=?")
         .bind(name).bind(f.descr).bind(f.icon).bind(f.expires).bind(std::int64_t{std::time(nullptr)}).bind(id).run();
     set_tags(id, f.tags);
     drop_unused_icons();
@@ -503,7 +432,7 @@ void Vault::update(Id id, const Fields &f) {
 }
 
 void Vault::keep_old_content(Id id) {
-    Stmt(db_, "INSERT INTO history(node,kind,content,sz,written,replaced)"
+    Stmt(db_.get(), "INSERT INTO history(node,kind,content,sz,written,replaced)"
               " SELECT id,kind,content,sz,written,? FROM node WHERE id=? AND kind<>''")
         .bind(std::int64_t{std::time(nullptr)}).bind(id).run();
 }
@@ -514,9 +443,9 @@ void Vault::set_content(Id id, Kind kind, std::string_view data) {
     Node old = get(id);
     if (old.kind == kind && (kind == Kind::None || content(id) == data)) return;
     const Secret packed = pack(data);
-    Transaction t(db_);
+    Transaction t(db_.get());
     keep_old_content(id);
-    Stmt s(db_, "UPDATE node SET kind=?, content=?, sz=?, modified=?, written=? WHERE id=?");
+    Stmt s(db_.get(), "UPDATE node SET kind=?, content=?, sz=?, modified=?, written=? WHERE id=?");
     s.bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
     else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
@@ -531,11 +460,11 @@ void Vault::move(Id id, Id to) {
     if (n.parent == to) return;
     auto way = path_to(to);
     for (auto &p : way)
-        if (p.id == id) throw Error("不能把節點移進它自己的子孫");
+        if (p.id == id) throw Error(Problem::IntoItself);
     if (static_cast<int>(way.size()) + subtree_height(id) > kMaxDepth)
-        throw Error("移過去之後會超過 16 層");
-    Transaction t(db_);
-    Stmt(db_, "UPDATE node SET parent=?, ord=(SELECT ifnull(max(ord),0)+1 FROM node WHERE parent IS ?) WHERE id=?")
+        throw Error(Problem::TooDeep);
+    Transaction t(db_.get());
+    Stmt(db_.get(), "UPDATE node SET parent=?, ord=(SELECT ifnull(max(ord),0)+1 FROM node WHERE parent IS ?) WHERE id=?")
         .parent(to).parent(to).bind(id).run();
     t.commit();
 }
@@ -547,33 +476,33 @@ void Vault::shift(Id id, int delta) {
     auto to = at + delta;
     if (delta == 0 || to < 0 || to >= static_cast<std::ptrdiff_t>(list.size())) return;
     std::swap(list[at], list[to]);
-    Transaction t(db_);
+    Transaction t(db_.get());
     for (std::size_t i = 0; i < list.size(); ++i)
-        Stmt(db_, "UPDATE node SET ord=? WHERE id=?").bind(static_cast<std::int64_t>(i + 1)).bind(list[i].id).run();
+        Stmt(db_.get(), "UPDATE node SET ord=? WHERE id=?").bind(static_cast<std::int64_t>(i + 1)).bind(list[i].id).run();
     t.commit();
 }
 
 void Vault::remove(Id id) {
     const TraceWipe after;
     check_writable();
-    Transaction t(db_);
-    Stmt(db_, "DELETE FROM node WHERE id=?").bind(id).run();
+    Transaction t(db_.get());
+    Stmt(db_.get(), "DELETE FROM node WHERE id=?").bind(id).run();
     drop_unused_icons();
     t.commit();
     compact();
 }
 
 void Vault::drop_unused_icons() {
-    exec("DELETE FROM icon WHERE 'i:'||id NOT IN (SELECT icon FROM node)");
+    run_sql(db_.get(), "DELETE FROM icon WHERE 'i:'||id NOT IN (SELECT icon FROM node)");
 }
 
 // secure_delete already zeroes freed bytes; this also gives the space back.
-void Vault::compact() { exec("VACUUM"); }
+void Vault::compact() { run_sql(db_.get(), "VACUUM"); }
 
 // ---- history ----
 
 std::vector<Version> Vault::history(Id id) const {
-    Stmt s(db_, "SELECT id,kind,sz,written,replaced FROM history WHERE node=? ORDER BY id DESC");
+    Stmt s(db_.get(), "SELECT id,kind,sz,written,replaced FROM history WHERE node=? ORDER BY id DESC");
     s.bind(id);
     std::vector<Version> out;
     while (s.step()) {
@@ -585,21 +514,21 @@ std::vector<Version> Vault::history(Id id) const {
 
 Secret Vault::version_content(Id v) const {
     const TraceWipe after;
-    Stmt s(db_, "SELECT content, sz FROM history WHERE id=?");
-    if (!s.bind(v).step()) throw Error("這個舊版本已不存在");
+    Stmt s(db_.get(), "SELECT content, sz FROM history WHERE id=?");
+    if (!s.bind(v).step()) throw Error(Problem::NoSuchVersion);
     return unpack(s.view(0), s.integer(1));
 }
 
 void Vault::restore(Id v) {
     const TraceWipe after;
     check_writable();
-    Transaction t(db_);
-    Stmt s(db_, "SELECT node FROM history WHERE id=?");
-    if (!s.bind(v).step()) throw Error("這個舊版本已不存在");
+    Transaction t(db_.get());
+    Stmt s(db_.get(), "SELECT node FROM history WHERE id=?");
+    if (!s.bind(v).step()) throw Error(Problem::NoSuchVersion);
     Id id = s.integer(0);
     keep_old_content(id);
     const std::int64_t now = std::time(nullptr);
-    Stmt(db_, "UPDATE node SET (kind,content,sz)=(SELECT kind,content,sz FROM history WHERE id=?), modified=?, written=? WHERE id=?")
+    Stmt(db_.get(), "UPDATE node SET (kind,content,sz)=(SELECT kind,content,sz FROM history WHERE id=?), modified=?, written=? WHERE id=?")
         .bind(v).bind(now).bind(now).bind(id).run();
     t.commit();
 }
@@ -607,8 +536,8 @@ void Vault::restore(Id v) {
 void Vault::purge_version(Id v) {
     const TraceWipe after;
     check_writable();
-    Transaction t(db_);
-    Stmt(db_, "DELETE FROM history WHERE id=?").bind(v).run();
+    Transaction t(db_.get());
+    Stmt(db_.get(), "DELETE FROM history WHERE id=?").bind(v).run();
     t.commit();
     compact();
 }
@@ -617,16 +546,16 @@ void Vault::purge_version(Id v) {
 
 // Vaults made by 0.1 do not have the table; it appears with the first setting.
 std::string Vault::setting(const std::string &name) const {
-    if (!Stmt(db_, "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='setting'").step()) return {};
-    Stmt s(db_, "SELECT value FROM setting WHERE name=?");
+    if (!Stmt(db_.get(), "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='setting'").step()) return {};
+    Stmt s(db_.get(), "SELECT value FROM setting WHERE name=?");
     return s.bind(name).step() ? s.bytes(0) : std::string();
 }
 
 void Vault::set_setting(const std::string &name, const std::string &value) {
     check_writable();
-    Transaction t(db_);
-    exec("CREATE TABLE IF NOT EXISTS setting(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID");
-    Stmt(db_, "INSERT INTO setting VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value").bind(name).bind(value).run();
+    Transaction t(db_.get());
+    run_sql(db_.get(), "CREATE TABLE IF NOT EXISTS setting(name TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID");
+    Stmt(db_.get(), "INSERT INTO setting VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value").bind(name).bind(value).run();
     t.commit();
 }
 
@@ -634,9 +563,9 @@ void Vault::set_setting(const std::string &name, const std::string &value) {
 
 std::string Vault::add_icon(const std::string &png) {
     check_writable();
-    Transaction t(db_);
-    Stmt(db_, "INSERT OR IGNORE INTO icon(png) VALUES(?)").blob(png).run();
-    Stmt s(db_, "SELECT id FROM icon WHERE png=?");
+    Transaction t(db_.get());
+    Stmt(db_.get(), "INSERT OR IGNORE INTO icon(png) VALUES(?)").blob(png).run();
+    Stmt s(db_.get(), "SELECT id FROM icon WHERE png=?");
     s.blob(png).step();
     std::string out = "i:" + std::to_string(s.integer(0));
     while (s.step()) {}
@@ -646,7 +575,7 @@ std::string Vault::add_icon(const std::string &png) {
 
 std::string Vault::icon_png(const std::string &icon) const {
     if (icon.rfind("i:", 0) != 0) return {};
-    Stmt s(db_, "SELECT png FROM icon WHERE 'i:'||id=?");
+    Stmt s(db_.get(), "SELECT png FROM icon WHERE 'i:'||id=?");
     return s.bind(icon).step() ? s.bytes(0) : std::string();
 }
 

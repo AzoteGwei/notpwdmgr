@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
 #include "assets.hpp"
+#include "text.hpp"
 #include "vault.hpp"
 #include <map>
 #include <wx/dialog.h>
@@ -11,9 +12,6 @@ class wxSimplebook;
 class wxListCtrl;
 
 namespace npw {
-
-inline wxString U(const std::string &s) { return wxString::FromUTF8(s); }
-inline std::string S(const wxString &s) { return s.ToStdString(wxConvUTF8); }
 
 wxString kind_name(Kind);
 wxString nice_size(std::int64_t bytes);
