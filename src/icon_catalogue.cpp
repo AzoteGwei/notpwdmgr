@@ -17,8 +17,9 @@ constexpr std::array kUsual{
     "❤️", "❗", "❓", "✅", "🚫", "🔥", "❄️"};
 
 // A Lucide icon has no colour of its own, and in the vault it is a finished
-// picture. This one has a contrast above 3:1 on white and on a dark theme.
-constexpr std::string_view kLineColour = "#4f83cc";
+// picture. This one has a contrast above 3:1 on white and on a dark theme, and
+// can be told from the blue of a selected row.
+constexpr std::string_view kLineColour = "#d07a24";
 
 IconOffer offer_of(IconHit h) {
     return {static_cast<IconSource>(h.set), std::move(h.name), std::move(h.title), std::move(h.emoji)};
