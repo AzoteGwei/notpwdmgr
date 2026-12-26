@@ -163,6 +163,15 @@ NoteKey read_note_key(Kind kind, std::string_view content) {
     if (kind == Kind::Pgp) {
         if (pgp_private_block(content).empty()) k.trouble = KeyTrouble::NotKey;
         else k.family = KeyFamily::Pgp;
+    } else if (kind == Kind::Ssh) {
+        try {
+            const SshPrivateKey key = parse_ssh_private_key(content);
+            k.ssh = true;
+            k.locked = key.locked;
+            k.lines.push_back(key.public_key.line());
+        } catch (const SshError &e) {
+            k.trouble = e.problem == SshProblem::HardwareKey ? KeyTrouble::HardwareKey : e.problem == SshProblem::UnsupportedKey ? KeyTrouble::Unsupported : KeyTrouble::NotKey;
+        }
     } else if (kind == Kind::Age) {
         try {
             for (const AgeIdentity &id : parse_identities(content)) {
@@ -197,7 +206,7 @@ std::vector<NoteKey> note_keys(const Vault &vault) {
         return it != tags.end() ? it->second : tags.emplace(id, vault.tags(id)).first->second;
     };
     for (const Node &n : vault.all()) {
-        if (n.kind != Kind::Recipient && n.kind != Kind::Age && n.kind != Kind::Pgp) continue;
+        if (n.kind != Kind::Recipient && n.kind != Kind::Age && n.kind != Kind::Pgp && n.kind != Kind::Ssh) continue;
         NoteKey k;
         try {
             const Secret content = vault.content(n.id);
@@ -225,12 +234,14 @@ std::vector<KeyGroup> key_groups(const std::vector<NoteKey> &keys) {
         std::size_t count = 0, unusable = 0;
     };
     std::map<std::string, Tag> tags;
-    for (const NoteKey &k : keys)
+    for (const NoteKey &k : keys) {
+        if (k.only_signs()) continue;
         for (const std::string &t : k.tags) {
             Tag &tag = tags[t];
             if (k.can_receive()) { tag.usable[k.family].push_back(k.id); ++tag.count; }
             else ++tag.unusable;
         }
+    }
     std::vector<KeyGroup> groups;
     for (auto &[name, tag] : tags)
         for (auto &[family, members] : tag.usable) {
@@ -278,7 +289,8 @@ std::string result_name(std::string_view source, NoteResultType type, KeyFamily 
     const std::string base = source.empty() ? "message" : std::string(source);
     switch (type) {
     case NoteResultType::Encrypted: return base + (!pgp ? ".age"s : armored ? ".asc"s : ".pgp"s);
-    case NoteResultType::Cleartext: case NoteResultType::Signature: return base + ".asc";
+    case NoteResultType::Cleartext: return base + ".asc";
+    case NoteResultType::Signature: return base + (pgp ? ".asc"s : ".sig"s);
     case NoteResultType::Opened: break;
     }
     for (const std::string_view end : {".age", ".pgp", ".gpg", ".asc"})

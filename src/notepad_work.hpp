@@ -63,6 +63,7 @@ struct KeyText {
     Id id = 0;
     std::string name;
     Secret text;                         // see the lists below
+    bool own = false;                    // only for public SSH keys: the private one is in this vault
 };
 // Everything that may open a message or have signed one.
 struct KeyBunch {
@@ -109,6 +110,9 @@ public:
     NoteResult encrypt(NoteInput, KeyFamily, const std::vector<KeyText> &receivers, const KeyText *signer, bool armored, const std::stop_token & = {});
     // The text with its signature around it, or only the signature.
     NoteResult sign(NoteInput, const KeyText &signer, bool cleartext, const std::stop_token & = {});
+    // An SSH signature alone. The signer is a private OpenSSH key. The name space
+    // says what the signature is for; it is not secret, see SshSig::sign().
+    NoteResult sign_ssh(NoteInput, const KeyText &signer, const std::string &name_space, const Secret &passphrase, const std::stop_token & = {});
     // Finds the key by itself.
     NoteResult open(NoteInput, const KeyBunch &, const std::stop_token & = {});
     // A signature that is apart from what it signs, of OpenPGP or SSH.

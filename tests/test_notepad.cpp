@@ -84,6 +84,7 @@ std::string failure(const std::function<void()> &f) {
 }
 std::string say(AgeProblem p) { return "age " + std::to_string(static_cast<int>(p)); }
 std::string say(PgpProblem p) { return "pgp " + std::to_string(static_cast<int>(p)); }
+std::string say(SshProblem p) { return "ssh " + std::to_string(static_cast<int>(p)); }
 std::string say(NoteProblem p) { return "note " + std::to_string(static_cast<int>(p)); }
 
 struct Folder {
@@ -407,6 +408,38 @@ void test_ssh(NoteWork &work, const fs::path &dir) {
     CHECK(s.verdict == Verdict::Good && s.name == "Frank" && s.node == Id{2} && s.name_space == "git");
     s = check(text("signed"));                                       // one line end less
     CHECK(s.verdict == Verdict::Bad);
+
+    // Signing. The vault has the key twice, as an own one and as a public one.
+    const std::string locked = (dir / "id3").string(), old = (dir / "id4").string();
+    sh("ssh-keygen -q -t ed25519 -N opensesame -C locked -f " + locked + " && ssh-keygen -q -t rsa -b 2048 -m PEM -N '' -f " + old);
+    fs::remove(dir / "ssh.npw");
+    const auto v = Vault::create((dir / "ssh.npw").string());
+    v->add(kRoot, named("Me in public"), Kind::Recipient, slurp(key + ".pub"));
+    const Id own = v->add(kRoot, named("Me"), Kind::Ssh, slurp(key));
+    v->add(kRoot, named("Locked"), Kind::Ssh, slurp(locked));
+    v->add(kRoot, named("Old"), Kind::Ssh, slurp(old));
+    const std::vector<NoteKey> keys = note_keys(*v);
+    CHECK(::key(keys, "Me").signs_with() == SignMethod::Ssh && !::key(keys, "Me").locked && !::key(keys, "Me").can_receive() && ::key(keys, "Me").own());
+    CHECK(::key(keys, "Locked").signs_with() == SignMethod::Ssh && ::key(keys, "Locked").locked);
+    CHECK(::key(keys, "Old").signs_with() == SignMethod::None && ::key(keys, "Old").trouble == KeyTrouble::Unsupported);
+    CHECK(::key(keys, "Me in public").signs_with() == SignMethod::None);
+    const KeyBunch all = collect_keys(*v, keys);
+    CHECK(all.ssh.size() == 3 && all.ssh[0].own && all.ssh[1].own && !all.ssh[2].own && all.pgp.empty() && all.age.empty());
+
+    const KeyText me{own, "Me", Secret(slurp(key))}, shut{9, "Locked", Secret(slurp(locked))};
+    const NoteResult made = work.sign_ssh(file(dir / "note"), me, "file", Secret());
+    CHECK(made.has_data && !made.opened && recognise(made.data.view()).kind == NoteKind::SshSignature);
+    s = work.check(file(dir / "note"), text(made.data.view()), all).signatures.at(0);
+    CHECK(s.verdict == Verdict::Good && s.own && s.node == own && s.name == "Me" && s.name_space == "file");
+    spit(dir / "made.sig", made.data.view());
+    spit(dir / "allowed", "me " + slurp(key + ".pub"));
+    CHECK(sh("ssh-keygen -Y verify -f " + (dir / "allowed").string() + " -I me -n file -s " + (dir / "made.sig").string() + " < " + (dir / "note").string()).contains("Good \"file\" signature for me"));
+    CHECK(failure([&] { work.sign_ssh(text("x"), shut, "file", Secret()); }) == say(SshProblem::LockedKey) + " Locked");
+    CHECK(failure([&] { work.sign_ssh(text("x"), shut, "file", Secret("wrong")); }) == say(SshProblem::WrongPassphrase) + " Locked");
+    CHECK(failure([&] { work.sign_ssh(text("x"), me, "", Secret()); }) == say(SshProblem::BadNamespace) + " Me");
+    s = work.check(text("x"), text(work.sign_ssh(text("x"), shut, "git", Secret("opensesame")).data.view()), all).signatures.at(0);
+    CHECK(s.verdict == Verdict::Good && s.name == "Locked" && s.own && s.name_space == "git");
+    CHECK(result_name("a.pdf", NoteResultType::Signature, KeyFamily::None, true) == "a.pdf.sig" && result_name("a.pdf", NoteResultType::Signature, KeyFamily::Pgp, true) == "a.pdf.asc");
 }
 
 void test_cancel(NoteWork &work, const Keys &k, const fs::path &dir) {

@@ -135,6 +135,7 @@ void NotepadPage::forget() {
     filter_.clear();
     set_mode(Mode::Encrypt);
     only_signature_ = false;
+    name_space_ = "file";
     work_ = NoteWork();                  // it remembers the certificates that it has seen
 }
 
@@ -339,7 +340,8 @@ void NotepadPage::lower_later() { CallAfter([this] { if (lower_) show_lower(); }
 
 void NotepadPage::empty_lower() {
     if (shown_) clear_secret(shown_);
-    shown_ = nullptr;
+    if (passphrase_) clear_secret(passphrase_);          // asked for at every signature
+    shown_ = passphrase_ = nullptr;
     chosen_ = signing_ = nullptr;
     people_ = nullptr;
     gauge_ = nullptr;
@@ -397,7 +399,7 @@ void NotepadPage::fill_encrypt(wxSizer *s) {
         line(s, tr("This is a public key, not a message. To write to its owner, add it to the tree as a node for a public key. You can still encrypt it like any other text."));
     if (subject() == NoteKind::PrivateKey)
         line(s, tr("This is a private key. Keep it in a node of the vault. Encrypt it only if you mean to give the key itself to somebody."));
-    if (keys_.empty()) {
+    if (std::ranges::all_of(keys_, &NoteKey::only_signs)) {
         line(s, tr("There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."));
         return;
     }
@@ -496,7 +498,7 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
 
 void NotepadPage::fill_sign(wxSizer *s) {
     if (std::ranges::none_of(keys_, [](const NoteKey &k) { return k.signs_with() != SignMethod::None; })) {
-        line(s, tr("There is no private PGP key in this vault, and signing needs one. Make a key or store one first."));
+        line(s, tr("There is no private PGP or SSH key in this vault that can sign. Make a key or store one first."));
         return;
     }
     signing_ = new wxPanel(lower_);
@@ -504,6 +506,9 @@ void NotepadPage::fill_sign(wxSizer *s) {
     add_signers(inner, tr("Sign with:"), false);
     signing_->SetSizer(inner);
     s->Add(signing_, 0, wxEXPAND);
+    std::vector<std::string> useless;
+    for (const NoteKey &k : keys_) if (k.only_signs() && k.signs_with() == SignMethod::None) useless.push_back(k.name);
+    if (!useless.empty()) line(s, wxString::Format(tr("These SSH keys cannot sign here: %s. They are damaged, of an old type, or inside a security key."), list_of(useless)), true);
     // What each method can make. A new one gets its own fields here.
     switch (signer() ? signer()->signs_with() : SignMethod::None) {
     case SignMethod::Pgp:
@@ -516,6 +521,7 @@ void NotepadPage::fill_sign(wxSizer *s) {
             s->Add(only, 0, wxTOP, FromDIP(10));
         }
         break;
+    case SignMethod::Ssh: fill_ssh(s); break;
     case SignMethod::None: break;
     }
     line(s, tr("A signature does not hide anything: everybody can read what you sign."), true);
@@ -523,6 +529,27 @@ void NotepadPage::fill_sign(wxSizer *s) {
     go->SetToolTip(tr("Ctrl+Enter"));
     go->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { run_main(); }); });
     s->Add(go, 0, wxTOP, FromDIP(12));
+}
+
+void NotepadPage::fill_ssh(wxSizer *s) {
+    line(s, file_.empty() ? tr("The signature becomes a small file of its own. The text does not change, and you have to give away both.")
+                          : tr("The signature becomes a small file of its own. The file itself does not change, and you have to give away both."), true);
+    auto *grid = new wxFlexGridSizer(2, FromDIP(8), FromDIP(8));
+    grid->AddGrowableCol(1);
+    const auto field = [&](const wxString &name, long style) {
+        grid->Add(label(lower_, name), 0, wxALIGN_CENTER_VERTICAL);
+        auto *f = new wxTextCtrl(lower_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, style | wxTE_PROCESS_ENTER);
+        f->SetName(name);
+        f->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) { CallAfter([this] { run_main(); }); });
+        grid->Add(f, 1, wxEXPAND);
+        return f;
+    };
+    auto *purpose = field(tr("Purpose:"), 0);
+    purpose->ChangeValue(U(name_space_));
+    purpose->Bind(wxEVT_TEXT, [this, purpose](wxCommandEvent &) { name_space_ = S(purpose->GetValue()); });
+    if (signer()->locked) passphrase_ = field(tr("Passphrase of the key:"), wxTE_PASSWORD);
+    s->Add(grid, 0, wxEXPAND | wxTOP, FromDIP(10));
+    line(s, tr("The purpose is a part of the signature, and everybody can read it. Leave “file” unless the other side asks for something else, such as “git”."), true);
 }
 
 void NotepadPage::fill_open(wxSizer *s) {
@@ -650,7 +677,7 @@ KeyText NotepadPage::signer_text() const {
     const NoteKey *k = signer();
     if (!k) throw NoteError(NoteProblem::KeyGone);
     const Secret content = vault_->content(k->id);
-    return {k->id, k->name, Secret(pgp_private_block(content.view()))};
+    return {k->id, k->name, k->signs_with() == SignMethod::Pgp ? Secret(pgp_private_block(content.view())) : content.clone()};
 }
 
 void NotepadPage::run_main() {
@@ -682,8 +709,17 @@ void NotepadPage::encrypt() {
 }
 
 void NotepadPage::sign() {
-    struct All { NoteInput in; KeyText signer; };
-    auto all = std::make_shared<All>(All{input(), signer_text()});
+    struct All { NoteInput in; KeyText signer; Secret passphrase; };
+    auto all = std::make_shared<All>(All{input(), signer_text(), passphrase_ ? get_secret(passphrase_) : Secret()});
+    if (signer()->signs_with() == SignMethod::Ssh) {
+        if (passphrase_ && all->passphrase.empty()) {
+            passphrase_->SetFocus();
+            throw Complaint(explain(SshError(SshProblem::LockedKey)));
+        }
+        start(tr("Signing…"), NoteResultType::Signature,
+              [this, all, purpose = name_space_](const std::stop_token &stop) { return work_.sign_ssh(std::move(all->in), all->signer, purpose, all->passphrase, stop); });
+        return;
+    }
     const bool cleartext = file_.empty() && !only_signature_;
     start(tr("Signing…"), cleartext ? NoteResultType::Cleartext : NoteResultType::Signature,
           [this, all, cleartext](const std::stop_token &stop) { return work_.sign(std::move(all->in), all->signer, cleartext, stop); });

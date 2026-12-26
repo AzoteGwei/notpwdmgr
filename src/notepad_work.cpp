@@ -98,13 +98,15 @@ KeyBunch collect_keys(const Vault &vault, const std::vector<NoteKey> &keys) {
     KeyBunch all;
     for (const NoteKey &k : keys) {
         for (const std::string &line : k.lines)
-            if (k.kind == Kind::Recipient && parse_ssh_key(line)) all.ssh.push_back({k.id, k.name, Secret(line)});
+            if (k.ssh && parse_ssh_key(line)) all.ssh.push_back({k.id, k.name, Secret(line), k.only_signs()});
         if (!k.certificate.empty()) all.certificates.push_back({k.id, k.name, Secret(k.certificate)});
-        if (!k.own() || k.trouble == KeyTrouble::Unreadable || k.trouble == KeyTrouble::NotKey) continue;
+        if (!k.own() || k.only_signs() || k.trouble == KeyTrouble::Unreadable || k.trouble == KeyTrouble::NotKey) continue;
         Secret content = vault.content(k.id);
         if (k.kind == Kind::Age) all.age.push_back({k.id, k.name, std::move(content)});
         else all.pgp.push_back({k.id, k.name, Secret(pgp_private_block(content.view()))});
     }
+    // The same key may also be there as somebody's public one.
+    std::ranges::stable_partition(all.ssh, &KeyText::own);
     return all;
 }
 
@@ -190,6 +192,19 @@ NoteResult NoteWork::sign(NoteInput in, const KeyText &signer, bool cleartext, c
     try {
         r.data = cleartext ? pgp_.sign_cleartext(in.text.view(), signer.text.view(), stop) : pgp_.sign_detached(in.text.view(), signer.text.view(), true, stop);
     } catch (const PgpError &) {
+        throw NoteFailure(std::current_exception(), {signer.name});
+    }
+    return r;
+}
+
+NoteResult NoteWork::sign_ssh(NoteInput in, const KeyText &signer, const std::string &name_space, const Secret &passphrase, const std::stop_token &stop) {
+    const TraceWipe after;
+    load(in, kMaxSshData, stop);
+    NoteResult r;
+    r.has_data = true;
+    try {
+        r.data = Secret(std::string_view(ssh_.sign(in.text.view(), signer.text.view(), name_space, passphrase.view(), stop)));
+    } catch (const SshError &) {
         throw NoteFailure(std::current_exception(), {signer.name});
     }
     return r;
@@ -353,6 +368,7 @@ NoteResult NoteWork::check(NoteInput signed_data, NoteInput signature, const Key
         if (v.signer) {
             n.node = keys.ssh.at(*v.signer).id;
             n.name = name_at(keys.ssh, *v.signer);
+            n.own = keys.ssh.at(*v.signer).own;
         }
         r.signatures.push_back(std::move(n));
         return r;

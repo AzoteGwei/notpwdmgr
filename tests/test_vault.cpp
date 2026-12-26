@@ -61,7 +61,7 @@ int main() {
 
         const Id bin = v->add(ms, F("恢復密鑰.pdf"), Kind::File, binary);
         CHECK(v->content(bin) == binary && v->get(bin).size == 70000);
-        for (const Kind k : {Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp}) {
+        for (const Kind k : {Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp, Kind::Ssh}) {
             const Id one = v->add(ms, F("new kind"), k, "text");
             CHECK(v->get(one).kind == k && v->content(one) == "text" && kind_from(kind_code(k)) == k);
             v->remove(one);
@@ -187,8 +187,21 @@ int main() {
     // killed in the middle of many writes: the file opens and is sound
     for (int round = 0; round < 5; ++round) {
         const std::string k = dir + "/kill" + std::to_string(round);
+        std::array<int, 2> ready{};
+        CHECK(pipe(ready.data()) == 0);
         const pid_t c = fork();
-        if (!c) { auto v = Vault::create(k); for (int i = 0;; ++i) v->add(kRoot, F("n" + std::to_string(i)), Kind::File, binary); }
+        if (!c) {
+            auto v = Vault::create(k);
+            for (int i = 0;; ++i) {
+                v->add(kRoot, F("n" + std::to_string(i)), Kind::File, binary);
+                if (i == 0 && write(ready[1], "x", 1) != 1) _exit(1);
+            }
+        }
+        // Not before the first node is there: on a busy machine that takes a while.
+        close(ready[1]);
+        char first = 0;
+        CHECK(read(ready[0], &first, 1) == 1);
+        close(ready[0]);
         usleep(60000 + round * 37000); kill(c, SIGKILL); waitpid(c, nullptr, 0);
         auto v = Vault::open(k); CHECK(!v->check()); auto all = v->children(kRoot); CHECK(!all.empty());
         CHECK(all.empty() || v->content(all.back().id) == binary);

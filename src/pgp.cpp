@@ -434,6 +434,13 @@ Secret Pgp::armored(std::string_view key, const std::stop_token &stop) const {
     return std::move(r.out);
 }
 
+Secret Pgp::dearmored(std::string_view key, const std::stop_token &stop) const {
+    if (pgp_armor(key) == PgpArmor::None) return Secret(key);
+    RunResult r = run_sq(sq_, {"packet", "dearmor", std::string(kStdout), input_path(0)}, {key}, stop);
+    if (r.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(r.err));
+    return std::move(r.out);
+}
+
 std::string Pgp::public_certificate(std::string_view key, const std::stop_token &stop) const {
     const PgpIdentity id = inspect(key, stop);
     if (std::ranges::all_of(id.keys, [](const PgpKey &k) { return k.secret == PgpSecret::None; })) return std::string(armored(key, stop).view());
@@ -474,13 +481,7 @@ Secret Pgp::hot_package(std::string_view key, std::string_view passphrase, const
     if (std::ranges::any_of(id.keys, [](const PgpKey &k) { return k.version != 4; })) throw PgpError(PgpProblem::Unsupported, "not a version 4 key");
     // sq cannot set a passphrase once the primary secret is gone.
     const Secret locked = passphrase.empty() ? Secret(key) : lock(key, passphrase, stop);
-    Secret binary;
-    if (pgp_armor(locked.view()) == PgpArmor::None) binary = locked.clone();
-    else {
-        RunResult r = run_sq(sq_, {"packet", "dearmor", std::string(kStdout), input_path(0)}, {locked.view()}, stop);
-        if (r.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(r.err));
-        binary = std::move(r.out);
-    }
+    const Secret binary = dearmored(locked.view(), stop);
     const Secret without = without_primary_secret(binary.view());
     Secret made = expect_block(run_sq(sq_, {"packet", "armor", "--label=key", std::string(kStdout), input_path(0)}, {without.view()}, stop), kPrivateBlock);
     const PgpIdentity left = inspect(made.view(), stop);

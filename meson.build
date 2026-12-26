@@ -81,7 +81,7 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 
 # sq runs as a separate program too, see tools/build-sq.sh; so does the
 # ssh-keygen of the system.
-pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_sig.cpp', link_with: age_lib),
+pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
   include_directories: 'src')
 
 # The Notepad without its window.
@@ -161,7 +161,7 @@ benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600
 test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep, pgp_dep])
 test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
-test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), timeout: 60)
+test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 60)
 test_notepad = executable('test_notepad', 'tests/test_notepad.cpp', dependencies: notepad_dep)
 test('notepad', test_notepad, depends: bundled + bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('notepad-500MB', test_notepad, args: '--large', depends: bundled + bundled_sq, timeout: 600)

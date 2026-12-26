@@ -4,11 +4,14 @@
 // folder as well, it writes there what the other side of a conversation has.
 #include "pgp.hpp"
 #include "age.hpp"
+#include "pipe.hpp"
+#include "ssh_key.hpp"
 #include "vault.hpp"
 
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -45,6 +48,16 @@ int main(int argc, char **argv) {
     const PgpNewKey own = pgp.generate(PgpProfile::V4, "Alice <alice@example.org>", std::nullopt);
     v->add(mine, fields("Alice, PGP"), Kind::Pgp, std::string(own.key.view()) + "\n" + std::string(own.revocation.view()));
     out("alice.asc", pgp.public_certificate(own.key.view()));
+
+    v->add(mine, fields("Alice, SSH"), Kind::Ssh, new_ssh_key(pgp, "alice@example.org").view());
+    if (argc == 3) {                                           // only ssh-keygen can lock a key, and only in a file
+        const std::string locked = (std::filesystem::path(argv[2]) / "alice_locked").string();
+        std::filesystem::remove(locked);
+        const RunResult r = run("/usr/bin/ssh-keygen", {"-q", "-t", "ed25519", "-N", "opensesame", "-C", "alice locked", "-f", locked}, {}, {});
+        if (r.status != 0) { std::cerr << r.err.view(); return 1; }
+        std::ifstream in(locked, std::ios::binary);
+        v->add(mine, fields("Alice, SSH with a passphrase"), Kind::Ssh, std::string(std::istreambuf_iterator<char>(in), {}));
+    }
 
     const Id people = v->add(kRoot, fields("People", "e:👥"));
     const Id bob = v->add(people, fields("Bob", "e:👨", {"family"}, "Compared the fingerprints face to face."));

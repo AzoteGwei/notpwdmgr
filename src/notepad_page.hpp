@@ -88,6 +88,7 @@ private:
     void open();
     const NoteKey *signer() const;
     KeyText signer_text() const;
+    void fill_ssh(wxSizer *);
     void start(const wxString &what, NoteResultType, std::function<NoteResult(const std::stop_token &)>);
     void begin(const wxString &what, Work, Done);
     void stop_work();
@@ -105,6 +106,7 @@ private:
     std::string filter_;
     Mode mode_ = Mode::Encrypt;
     bool only_signature_ = false;
+    std::string name_space_ = "file";    // what an SSH signature is for
 
     Secret draft_;                       // the text while the page is hidden
     bool unsaved_ = false, text_empty_ = true;
@@ -123,7 +125,7 @@ private:
     unsigned round_ = 0;                 // tells a result that comes too late
     wxTimer look_, pulse_;
 
-    wxTextCtrl *text_ = nullptr, *shown_ = nullptr;      // both may hold content
+    wxTextCtrl *text_ = nullptr, *shown_ = nullptr, *passphrase_ = nullptr;      // all may hold secrets
     wxPanel *input_ = nullptr, *files_ = nullptr, *lower_ = nullptr, *chosen_ = nullptr, *signing_ = nullptr;
     PeopleList *people_ = nullptr;
     wxGauge *gauge_ = nullptr;

@@ -28,6 +28,7 @@ wxString explain(KeyTrouble t) {
 }
 
 wxString key_words(const NoteKey &k) {
+    if (k.only_signs()) return k.locked ? tr("My SSH key, with a passphrase") : tr("My SSH key");
     if (k.trouble == KeyTrouble::HardwareKey) return tr("Security key: can only sign");
     if (!k.can_receive()) return tr("Cannot be used");
     switch (k.family) {
@@ -114,7 +115,7 @@ void PeopleList::set_filter(const std::string &filter) {
     for (const KeyGroup &g : groups_) if (matches(g, filter_)) rows_.push_back({.key = nullptr, .group = &g});
     // Those who can be chosen first: the others are only there to say why not.
     for (const bool usable : {true, false})
-        for (const NoteKey &k : keys_) if (k.can_receive() == usable && matches(k, filter_)) rows_.push_back({.key = &k, .group = nullptr});
+        for (const NoteKey &k : keys_) if (!k.only_signs() && k.can_receive() == usable && matches(k, filter_)) rows_.push_back({.key = &k, .group = nullptr});
     model_->Reset(static_cast<unsigned>(rows_.size()));
     explain_row();
 }

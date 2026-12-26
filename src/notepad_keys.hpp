@@ -57,7 +57,7 @@ enum class KeyTrouble : std::uint8_t {
 };
 
 // How a key signs. Each method has options of its own on the page.
-enum class SignMethod : std::uint8_t { None, Pgp };
+enum class SignMethod : std::uint8_t { None, Pgp, Ssh };
 
 struct NoteKey {
     Id id = 0;
@@ -68,16 +68,23 @@ struct NoteKey {
     KeyFamily family = KeyFamily::None;  // None: it cannot receive, see trouble
     KeyTrouble trouble = KeyTrouble::None;
     bool ssh = false;                    // an SSH key: may have made an SSH signature
+    bool locked = false;                 // kind Ssh: a passphrase is needed for every signature
     std::vector<std::string> lines;      // public keys of age and SSH, one each. For an own age key what its comment claims
     std::string certificate;             // an OpenPGP public key
 
     bool own() const { return kind != Kind::Recipient; }
     bool can_receive() const { return family != KeyFamily::None; }
-    SignMethod signs_with() const { return kind == Kind::Pgp && trouble == KeyTrouble::None ? SignMethod::Pgp : SignMethod::None; }
+    // An own SSH key is only for signing. A message to it could not be opened
+    // here, so it is not offered as a receiver.
+    bool only_signs() const { return kind == Kind::Ssh; }
+    SignMethod signs_with() const {
+        if (trouble != KeyTrouble::None) return SignMethod::None;
+        return kind == Kind::Pgp ? SignMethod::Pgp : kind == Kind::Ssh ? SignMethod::Ssh : SignMethod::None;
+    }
 };
 
-// Judges the content of one node of kind Recipient, Age or Pgp. Keeps only what
-// is public of it.
+// Judges the content of one node of kind Recipient, Age, Pgp or Ssh. Keeps only
+// what is public of it.
 NoteKey read_note_key(Kind, std::string_view content);
 // All of them in the order of the tree. A damaged one is there too, with its trouble.
 std::vector<NoteKey> note_keys(const Vault &);
@@ -131,7 +138,7 @@ bool matches(const KeyGroup &, std::string_view filter);
 
 enum class NoteResultType : std::uint8_t { Encrypted, Opened, Cleartext, Signature };
 // A name for the result, from the name of the file that it was made from
-// (empty: from the text field).
+// (empty: from the text field). A signature without a family is one of SSH.
 std::string result_name(std::string_view source, NoteResultType, KeyFamily, bool armored);
 
 } // namespace npw
