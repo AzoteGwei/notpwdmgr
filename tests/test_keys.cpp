@@ -231,6 +231,14 @@ void test_pgp(const Keys &keys) {
         CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(made.content.view(), KeyPurpose::Recipient); }));
         CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(certificate + "\n" + std::string(parts.key), KeyPurpose::Recipient); }));
 
+        // The first line of a block can lie, and a node can be changed by hand: a
+        // private key must not be offered as the public one.
+        std::string lying(parts.key);
+        for (std::size_t at = 0; (at = lying.find("PRIVATE KEY BLOCK", at)) != lying.npos;) lying.replace(at, 7, "PUBLIC");
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(lying, KeyPurpose::Recipient); }));
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.describe(Kind::Recipient, lying); }));
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.describe(Kind::Recipient, parts.key); }));
+
         // The revocation certificate of somebody else must not be stored with it.
         const KeyDraft bob = keys.new_pgp(PgpProfile::V4, "<bob@example.org>", {});
         CHECK(bob.name == "bob@example.org" && bob.info.expires.empty());
