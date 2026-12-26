@@ -110,7 +110,10 @@ public:
 };
 void name_program();
 void add_fonts();      // before GTK starts
-void use_our_fonts();  // after GTK has started
+void use_our_fonts();  // after GTK has started, and again when the language changes
+// The file dialog and the menu of a text field belong to GTK, which has its own
+// translations. Before GTK starts, after it, and when the language changes.
+void tell_toolkit_language(const std::string &code);
 
 // No exception may pass through the event loop: shows it instead. False if there was one.
 bool attempt(wxWindow *, const std::function<void()> &);

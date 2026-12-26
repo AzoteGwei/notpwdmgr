@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The few things that need GTK itself.
 #include "ui.hpp"
+#include <algorithm>
+#include <array>
+#include <clocale>
+#include <cstdlib>
 #include <fontconfig/fontconfig.h>
 #include <gtk/gtk.h>
+#include <libintl.h>
 #include <set>
 #include <string.h>
+#include <string_view>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
@@ -102,6 +108,30 @@ int FileDialog::ShowModal() {
 // real name to find the icon.
 void name_program() { g_set_prgname("notpwdmgr"); }
 
+// GTK looks up its texts with gettext, which asks the variable LANGUAGE each
+// time. A buffer that stays in the environment, instead of setenv(), because
+// that moves the whole environment while another thread may start a program.
+void tell_toolkit_language(const std::string &code) {
+    static constexpr std::string_view kName = "LANGUAGE=";
+    static std::array<char, 40> variable{};
+    if (variable[0] == '\0') {
+        kName.copy(variable.data(), kName.size());
+        putenv(variable.data());
+    }
+    const std::string_view value = std::string_view(code).substr(0, variable.size() - kName.size() - 1);
+    std::fill(variable.begin() + kName.size(), variable.end(), '\0');
+    value.copy(variable.data() + kName.size(), value.size());
+
+    // gettext translates nothing in the locale "C", which small systems have.
+    // Any other will do, because LANGUAGE counts more.
+    const char *now = setlocale(LC_MESSAGES, nullptr);
+    const std::string_view locale = now ? now : "C";
+    if (locale == "C" || locale == "POSIX" || locale.starts_with("C."))
+        for (const std::string &other : {code + ".UTF-8", std::string("en_US.UTF-8")})
+            if (setlocale(LC_MESSAGES, other.c_str())) break;
+    textdomain(textdomain(nullptr));     // tells gettext to forget what it has looked up
+}
+
 // The program's own fonts, for this process only.
 void add_fonts() {
     const std::string &dir = Assets::get().folder();
@@ -110,15 +140,21 @@ void add_fonts() {
         FcConfigAppFontAddFile(nullptr, reinterpret_cast<const FcChar8 *>((dir + "/" + f).c_str()));
 }
 
-// Latin from Noto Sans, Chinese from Noto Sans CJK, emoji from Twemoji. The
-// size stays what the user chose for the desktop.
+// Latin from Noto Sans, Chinese from Noto Sans CJK, emoji from Twemoji. One
+// character can look different in Taiwan, China and Japan, so the language says
+// which face of Noto Sans CJK comes first. The size stays what the user chose
+// for the desktop.
 void use_our_fonts() {
     if (Assets::get().folder().empty()) return;
     GtkSettings *settings = gtk_settings_get_default();
     gchar *current = nullptr;
     g_object_get(settings, "gtk-font-name", &current, nullptr);
     PangoFontDescription *font = pango_font_description_from_string(current ? current : "Sans 11");
-    pango_font_description_set_family_static(font, "Noto Sans,Noto Sans CJK TC,Twemoji Mozilla");
+    // TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
+    // Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
+    // "JP", Korean "KR". For any other language repeat the English one.
+    const std::string family = "Noto Sans," + S(tr("Noto Sans CJK TC")) + ",Twemoji Mozilla";
+    pango_font_description_set_family(font, family.c_str());
     gchar *ours = pango_font_description_to_string(font);
     g_object_set(settings, "gtk-font-name", ours, nullptr);
     g_free(ours);

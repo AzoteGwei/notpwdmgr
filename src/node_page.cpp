@@ -20,7 +20,7 @@ std::size_t bytes_of(std::string_view s, std::size_t most) {
 }
 
 wxString due(const std::string &day) {
-    return wxString::Format(expired(day) ? tr("已於 %s 到期") : tr("%s 到期"), U(day));
+    return wxString::Format(expired(day) ? tr("Expired on %s") : tr("Expires on %s"), U(day));
 }
 
 // Keeps a memo card readable: a few lines, none of them endless.
@@ -52,7 +52,7 @@ wxSizer *CardPage::path_line(wxWindow *p, const std::vector<Node> &way) {
         clickable(l, [this, id] { links().open(id); });
         h->Add(l);
     };
-    add(tr("保險庫"), kRoot);
+    add(tr("Vault"), kRoot);
     for (std::size_t i = 0; i + 1 < way.size(); ++i) {
         h->Add(label(p, U("  ›  "), -1, false, true));
         add(U(way[i].name), way[i].id);
@@ -79,9 +79,9 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     std::vector<Action> actions;
     const auto copy = [this, n](wxButton *b) {
         const Secret text = vault().content(n.id);
-        if (is_text_or_save(this, U(n.name), text) && copy_secret(text)) b->SetLabel(tr("已複製"));
+        if (is_text_or_save(this, U(n.name), text) && copy_secret(text)) b->SetLabel(tr("Copied"));
     };
-    const Action save{tr("另存爲…"), [this, n](wxButton *) { save_file(this, U(n.name), vault().content(n.id)); }};
+    const Action save{tr("Save as…"), [this, n](wxButton *) { save_file(this, U(n.name), vault().content(n.id)); }};
     const auto content = [&](const Secret &text) {
         auto *value = label(c, "", 1);
         wrap(value, text, side);
@@ -98,16 +98,16 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     case Kind::Age: case Kind::Otp: case Kind::Pgp:
     case Kind::Password: {
         auto *value = content(Secret(kDots));
-        actions.push_back({tr("顯示"), [this, value, n, hidden = true](wxButton *b) mutable {
+        actions.push_back({tr("Show"), [this, value, n, hidden = true](wxButton *b) mutable {
             const Secret text = hidden ? vault().content(n.id) : Secret(kDots);
             if (!is_text_or_save(this, U(n.name), text)) return;
             set_secret(value, text);
             hidden = !hidden;
-            b->SetLabel(hidden ? tr("顯示") : tr("隱藏"));
+            b->SetLabel(hidden ? tr("Show") : tr("Hide"));
             wrap_all();
         }});
-        actions.push_back({tr("複製"), copy});
-        foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("改於 %s"), nice_time(n.written).Left(10));
+        actions.push_back({tr("Copy"), copy});
+        foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("changed on %s"), nice_time(n.written).Left(10));
         break;
     }
     case Kind::Recipient:
@@ -117,8 +117,8 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             const Secret text = vault().content(n.id);
             const bool readable = is_text(text);
             if (readable) content(self ? text.clone() : excerpt(text.view()));
-            else explanation(tr("這份備忘不是文字，顯示不了。可以把它另存成文件，用別的程序打開。"));
-            actions.push_back(readable ? Action{tr("複製"), copy} : save);
+            else explanation(tr("This memo is not text and cannot be shown. You can save it as a file and open it with another program."));
+            actions.push_back(readable ? Action{tr("Copy"), copy} : save);
         } catch (const Error &e) { explanation(explain(e)); }
         foot = kind_name(n.kind);
         break;
@@ -126,13 +126,13 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     case Kind::File:
         v->Add(label(c, nice_size(n.size), 1), 0, wxTOP, gap);
         actions.push_back(save);
-        foot = tr("附件");
+        foot = tr("Attachment");
         break;
     case Kind::None: break;
     }
     if (!self) {
-        if (n.children) foot += (foot.empty() ? wxString() : U(" · ")) + wxString::Format(tr("裏面有 %d 項"), n.children);
-        if (foot.empty()) foot = tr("空文件夾");
+        if (n.children) foot += (foot.empty() ? wxString() : U(" · ")) + wxString::Format(trn("%d item inside", "%d items inside", n.children), n.children);
+        if (foot.empty()) foot = tr("Empty folder");
         if (!n.descr.empty()) {
             const wxString d = U(std::string(excerpt(n.descr).view()));
             auto *t = label(c, d, 0, false, true);
@@ -140,7 +140,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             v->Add(t, 0, wxTOP, gap);
         }
         if (!n.expires.empty()) foot += U(" · ⏰ ") + due(n.expires);
-        actions.push_back({tr("打開"), [this, id = n.id](wxButton *) { links().open(id); }});
+        actions.push_back({tr("Open"), [this, id = n.id](wxButton *) { links().open(id); }});
     }
     v->Add(label(c, foot, -1, false, true), 0, wxTOP, gap);
     h->Add(v, 1, wxTOP | wxBOTTOM | wxALIGN_CENTER_VERTICAL, FromDIP(10));
@@ -180,8 +180,8 @@ void NodePage::fill_head(wxSizer *s, const std::vector<Node> &way) {
     }
     v->Add(t, 0, wxTOP, FromDIP(4));
     h->Add(v, 1, wxALIGN_CENTER_VERTICAL);
-    auto *edit = button(this, tr("編輯…"));
-    auto *add = button(this, tr("加子節點 ▾"));
+    auto *edit = button(this, tr("Edit…"));
+    auto *add = button(this, tr("Add child ▾"));
     edit->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().edit(); });
     add->Bind(wxEVT_BUTTON, [this, add](wxCommandEvent &) { links().add_menu(add); });
     add->Enable(!vault().read_only());
@@ -203,21 +203,23 @@ void NodePage::fill(wxSizer *s) {
         const Node &n = way.back();
         fill_head(s, way);
         if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
-        else if (kids.empty()) s->Add(label(this, tr("這裏還是空的。用「加子節點」，或直接把文件拖進來。"), 0, false, true), 0, wxLEFT, m);
+        else if (kids.empty()) s->Add(label(this, tr("Nothing is here yet. Use “Add child”, or drop files here."), 0, false, true), 0, wxLEFT, m);
     } else {
         auto *h = new wxBoxSizer(wxHORIZONTAL);
-        h->Add(label(this, tr("保險庫"), 7, true), 1, wxALIGN_CENTER_VERTICAL);
-        auto *a = button(this, tr("加節點 ▾"));
+        h->Add(label(this, tr("Vault"), 7, true), 1, wxALIGN_CENTER_VERTICAL);
+        auto *a = button(this, tr("Add node ▾"));
         a->Enable(!vault().read_only());
         a->Bind(wxEVT_BUTTON, [this, a](wxCommandEvent &) { links().add_menu(a); });
         h->Add(a, 0, wxALIGN_CENTER_VERTICAL);
         s->Add(h, 0, wxEXPAND | wxALL, m);
-        if (kids.empty()) s->Add(label(this, tr("還沒有節點。先加一個，比如「PGP」或「帳號」。"), 0, false, true), 0, wxLEFT, m);
+        if (kids.empty()) s->Add(label(this, tr("There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."), 0, false, true), 0, wxLEFT, m);
     }
     for (std::size_t i = 0; i < std::min(kids.size(), kMostCards); ++i)
         s->Add(card(kids[i], Card::Child), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
-    if (kids.size() > kMostCards)
-        s->Add(label(this, wxString::Format(tr("還有 %zu 個沒有鋪開，請在左邊的樹裏看。"), kids.size() - kMostCards), 0, false, true), 0, wxALL, m);
+    if (kids.size() > kMostCards) {
+        const std::size_t more = kids.size() - kMostCards;
+        s->Add(label(this, wxString::Format(trn("%zu more is not shown here. See the tree on the left.", "%zu more are not shown here. See the tree on the left.", more), more), 0, false, true), 0, wxALL, m);
+    }
 }
 
 // ---- search results ----
@@ -233,17 +235,17 @@ void ResultsPage::fill(wxSizer *s) {
     wxString title;
     if (search_.expiring) {
         found = expiring_soon(vault());
-        title = wxString::Format(tr("三個月內到期：%zu 項"), found.size());
+        title = wxString::Format(trn("Expires within three months: %zu item", "Expires within three months: %zu items", found.size()), found.size());
     } else if (!search_.tag.empty()) {
         found = vault().with_tag(search_.tag);
-        title = wxString::Format(tr("標籤「%s」：%zu 項"), U(search_.tag), found.size());
+        title = wxString::Format(trn("Tag “%s”: %zu item", "Tag “%s”: %zu items", found.size()), U(search_.tag), found.size());
     } else {
         found = vault().search(search_.text);
-        title = wxString::Format(tr("搜尋「%s」：%zu 項"), U(search_.text), found.size());
+        title = wxString::Format(trn("Search “%s”: %zu item", "Search “%s”: %zu items", found.size()), U(search_.text), found.size());
     }
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     h->Add(label(this, title, 4, true), 1, wxALIGN_CENTER_VERTICAL);
-    auto *x = button(this, tr("清除"));
+    auto *x = button(this, tr("Clear"));
     x->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().back(); });
     h->Add(x);
     s->Add(h, 0, wxEXPAND | wxALL, FromDIP(18));
