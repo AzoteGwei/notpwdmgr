@@ -31,15 +31,36 @@ else
   zlib = dependency('zlib')
 endif
 libm = cxx.find_library('m', required: false)
-allocator = get_option('allocator') == 'hardened_malloc' ? dependency('hardened_malloc') : dependency('', required: false)
 
-core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', dependencies: [sqlite, zlib, libm])
+# Our own code wipes its secrets itself, in every build. An allocator that wipes
+# is a second layer, for the copies inside GTK and other libraries.
+allocator_name = get_option('allocator')
+if sanitizing and allocator_name != 'system'
+  error('The sanitizers bring their own malloc: use -Dallocator=system with -Db_sanitize')
+endif
+if allocator_name == 'mimalloc'
+  mimalloc = dependency('mimalloc')
+  # link_whole: nothing refers to malloc by a name the linker would look up here.
+  # no-builtin: the compiler must not reason about malloc inside malloc.
+  wipe = static_library('alloc_wipe', 'src/alloc_wipe.cpp', dependencies: mimalloc, pic: true,
+    cpp_args: ['-fno-builtin', '-fvisibility=default'])
+  allocator = declare_dependency(link_whole: wipe, dependencies: mimalloc)
+  allocator_text = 'mimalloc ' + mimalloc.version()
+elif allocator_name == 'hardened_malloc'
+  allocator = dependency('hardened_malloc')
+  allocator_text = 'hardened_malloc ' + allocator.version()
+else
+  allocator = dependency('', required: false)
+  allocator_text = 'C 庫自帶的 malloc'
+endif
+
+core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
-  cpp_args: '-DNPW_VERSION="@0@"'.format(meson.project_version()),
+  cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
   dependencies: [allocator, core_dep, wx, gtk, fontconfig],
   install: true)
 
@@ -55,7 +76,16 @@ else
   warning('No assets folder: run tools/fetch_assets.py. This build uses the system fonts.')
 endif
 
-test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: core_dep), timeout: 120)
+test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: [allocator, core_dep]), timeout: 120)
+# Meson makes glibc fill freed blocks with a pattern, which would hide what our
+# own code forgot to wipe.
+test('wipe', executable('test_wipe', 'tests/test_wipe.cpp', dependencies: [allocator, core_dep]), timeout: 120,
+  env: ['MALLOC_PERTURB_=0'])
+if not sanitizing      # they replace the functions this tests
+  test('alloc', executable('test_alloc', 'tests/test_alloc.cpp', dependencies: allocator,
+    cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
+    timeout: 120)
+endif
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')

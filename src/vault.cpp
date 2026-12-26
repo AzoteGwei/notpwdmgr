@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "vault.hpp"
 #include "schema.hpp"
+#include "wiped_memory.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,6 +15,7 @@
 #include <sys/file.h>
 #include <sys/random.h>
 #include <unistd.h>
+#define ZLIB_CONST      // next_in points to const
 #include <zlib.h>
 
 namespace npw {
@@ -32,26 +34,48 @@ void fill_random(void *p, std::size_t n) {
     }
 }
 
-std::string pack(const std::string &raw) {
-    if (raw.size() > kMaxContent) throw Error("內容太大：一份最多 500 MB");
-    uLongf len = compressBound(raw.size());
-    std::string out(len, '\0');
-    if (compress2(reinterpret_cast<Bytef *>(out.data()), &len,
-                  reinterpret_cast<const Bytef *>(raw.data()), raw.size(), 9) != Z_OK)
-        throw Error("壓縮失敗");
-    out.resize(len);
-    return out.size() < raw.size() ? out : raw;
+// zlib keeps up to 64 KB of the text in its window, so its memory is wiped too.
+voidpf zlib_alloc(voidpf, uInt count, uInt size) { return wiped_alloc(std::size_t{count} * size); }
+void zlib_free(voidpf, voidpf p) { wiped_free(p); }
+
+z_stream zlib_stream(std::string_view in, Secret &out) {
+    z_stream z{};
+    z.zalloc = zlib_alloc;
+    z.zfree = zlib_free;
+    z.next_in = reinterpret_cast<const Bytef *>(in.data());
+    z.avail_in = static_cast<uInt>(in.size());          // both sizes are far below 4 GB
+    z.next_out = reinterpret_cast<Bytef *>(out.data());
+    z.avail_out = static_cast<uInt>(out.size());
+    return z;
 }
 
-std::string unpack(const std::string &stored, std::int64_t size) {
+// Empty when compression does not help: then the raw bytes are stored.
+Secret pack(std::string_view raw) {
+    if (raw.size() > kMaxContent) throw Error("內容太大：一份最多 500 MB");
+    Secret out(compressBound(raw.size()));
+    z_stream z = zlib_stream(raw, out);
+    if (deflateInit(&z, 9) != Z_OK) throw Error("壓縮失敗");
+    const int end = deflate(&z, Z_FINISH);
+    const std::size_t len = z.total_out;
+    deflateEnd(&z);
+    if (end != Z_STREAM_END) throw Error("壓縮失敗");
+    if (len >= raw.size()) return {};
+    out.resize(len);
+    return out;
+}
+
+Secret unpack(std::string_view stored, std::int64_t size) {
     if (size < 0 || size > INT32_MAX) throw Error("內容長度不合理，庫可能已損壞");
-    if (static_cast<std::int64_t>(stored.size()) == size) return stored;
-    std::string out(static_cast<std::size_t>(size), '\0');
-    uLongf len = out.size();
-    if (uncompress(reinterpret_cast<Bytef *>(out.data()), &len,
-                   reinterpret_cast<const Bytef *>(stored.data()), stored.size()) != Z_OK ||
-        len != out.size())
-        throw Error("內容解壓失敗，庫可能已損壞");
+    if (static_cast<std::int64_t>(stored.size()) == size) return Secret(stored);
+    Secret out(static_cast<std::size_t>(size));
+    Secret nothing(1);                                  // zlib refuses a null output
+    z_stream z = zlib_stream(stored, size ? out : nothing);
+    if (!size) z.avail_out = 0;
+    if (inflateInit(&z) != Z_OK) throw Error("內容解壓失敗，庫可能已損壞");
+    const int end = inflate(&z, Z_FINISH);
+    const bool whole = end == Z_STREAM_END && z.total_out == out.size();
+    inflateEnd(&z);
+    if (!whole) throw Error("內容解壓失敗，庫可能已損壞");
     return out;
 }
 
@@ -68,9 +92,14 @@ public:
     Stmt &bind(const std::string &v) {
         return ok(sqlite3_bind_text64(st_, ++n_, v.data(), v.size(), SQLITE_TRANSIENT, SQLITE_UTF8));
     }
-    Stmt &blob(const std::string &v) {
-        return ok(sqlite3_bind_blob64(st_, ++n_, v.data(), v.size(), SQLITE_TRANSIENT));
+    // SQLite reads the caller's memory instead of copying it, so the bytes must
+    // outlive this statement: declare their owner first.
+    Stmt &blob(std::string_view v) {
+        // A null pointer would store NULL, not an empty blob.
+        return ok(sqlite3_bind_blob64(st_, ++n_, v.empty() ? "" : v.data(), v.size(), SQLITE_STATIC));
     }
+    Stmt &blob(std::string &&) = delete;
+    Stmt &blob(Secret &&) = delete;
     Stmt &null() { return ok(sqlite3_bind_null(st_, ++n_)); }
     Stmt &parent(Id id) { return id == kRoot ? null() : bind(id); }
 
@@ -83,9 +112,11 @@ public:
     void run() { while (step()) {} }
 
     std::int64_t integer(int c) const { return sqlite3_column_int64(st_, c); }
-    std::string bytes(int c) const {
-        const void *p = sqlite3_column_blob(st_, c);
-        return p ? std::string(static_cast<const char *>(p), sqlite3_column_bytes(st_, c)) : std::string();
+    std::string bytes(int c) const { return std::string(view(c)); }
+    // SQLite's own memory, valid until the next step.
+    std::string_view view(int c) const {
+        const auto *p = static_cast<const char *>(sqlite3_column_blob(st_, c));
+        return p ? std::string_view(p, static_cast<std::size_t>(sqlite3_column_bytes(st_, c))) : std::string_view();
     }
 
 private:
@@ -207,16 +238,21 @@ std::vector<std::string> split_tags(const std::string &text) {
     return out;
 }
 
-std::string random_password(int length, bool symbols) {
+Secret random_password(int length, bool symbols) {
     // No 0 O 1 l I: these get copied off a screen by hand.
     std::string set = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     if (symbols) set += "!#$%&*+-=?@_";
     const unsigned limit = 256 - 256 % set.size();
-    std::string out;
-    while (static_cast<int>(out.size()) < length) {
-        unsigned char b;
-        fill_random(&b, 1);
-        if (b < limit) out += set[b % set.size()];
+    const auto want = static_cast<std::size_t>(std::max(length, 0));
+    Secret out;
+    out.reserve(want);
+    Secret random(64);                  // whoever has these bytes has the password
+    while (out.size() < want) {
+        fill_random(random.data(), random.size());
+        for (const char c : random.view()) {
+            const auto b = static_cast<unsigned char>(c);
+            if (b < limit && out.size() < want) out.push_back(set[b % set.size()]);
+        }
     }
     return out;
 }
@@ -236,6 +272,7 @@ std::unique_ptr<Vault> Vault::open(const std::string &path) {
 }
 
 void Vault::open_db(const std::string &path, bool create) {
+    sqlite_uses_wiped_memory();
     path_ = path;
     if (create) {
         lock_fd_ = ::open(path.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
@@ -300,7 +337,7 @@ std::string Vault::check() const {
     // Decompress everything once: catches damage SQLite itself cannot see.
     Stmt n(db_, "SELECT name, content, sz FROM node WHERE kind<>'' UNION ALL SELECT '舊版本', content, sz FROM history");
     while (n.step()) {
-        try { unpack(n.bytes(1), n.integer(2)); }
+        try { unpack(n.view(1), n.integer(2)); }
         catch (const Error &e) { return "「" + n.bytes(0) + "」：" + e.what(); }
     }
     return {};
@@ -380,10 +417,10 @@ std::int64_t Vault::count() const {
     return s.integer(0);
 }
 
-std::string Vault::content(Id id) const {
+Secret Vault::content(Id id) const {
     Stmt s(db_, "SELECT content, sz FROM node WHERE id=?");
     if (!s.bind(id).step()) throw Error("節點不存在");
-    return unpack(s.bytes(0), s.integer(1));
+    return unpack(s.view(0), s.integer(1));
 }
 
 std::vector<std::string> Vault::tags(Id id) const {
@@ -425,7 +462,7 @@ void Vault::set_tags(Id id, const std::vector<std::string> &tags) {
         Stmt(db_, "INSERT INTO tag(node,name) VALUES(?,?)").bind(id).bind(t).run();
 }
 
-Id Vault::add(Id parent, const Fields &f, Kind kind, const std::string &data) {
+Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
     check_writable();
     std::string name = checked_name(f.name);
     if (!valid_day(f.expires)) throw Error("到期日要寫成 2027-03-01 這樣");
@@ -435,12 +472,13 @@ Id Vault::add(Id parent, const Fields &f, Kind kind, const std::string &data) {
     uuid[6] = static_cast<char>((uuid[6] & 0x0f) | 0x40);
     uuid[8] = static_cast<char>((uuid[8] & 0x3f) | 0x80);
     const std::int64_t now = std::time(nullptr);
+    const Secret packed = pack(data);
     Transaction t(db_);
     Stmt s(db_, "INSERT INTO node(uuid,parent,ord,name,kind,content,sz,descr,icon,expires,created,modified,written)"
                 " VALUES(?,?,(SELECT ifnull(max(ord),0)+1 FROM node WHERE parent IS ?),?,?,?,?,?,?,?,?,?,?)");
     s.blob(uuid).parent(parent).parent(parent).bind(name).bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
-    else s.blob(pack(data)).bind(static_cast<std::int64_t>(data.size()));
+    else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     s.bind(f.descr).bind(f.icon).bind(f.expires).bind(now).bind(now).bind(now).run();
     Id id = sqlite3_last_insert_rowid(db_);
     set_tags(id, f.tags);
@@ -467,16 +505,17 @@ void Vault::keep_old_content(Id id) {
         .bind(std::int64_t{std::time(nullptr)}).bind(id).run();
 }
 
-void Vault::set_content(Id id, Kind kind, const std::string &data) {
+void Vault::set_content(Id id, Kind kind, std::string_view data) {
     check_writable();
     Node old = get(id);
     if (old.kind == kind && (kind == Kind::None || content(id) == data)) return;
+    const Secret packed = pack(data);
     Transaction t(db_);
     keep_old_content(id);
     Stmt s(db_, "UPDATE node SET kind=?, content=?, sz=?, modified=?, written=? WHERE id=?");
     s.bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
-    else s.blob(pack(data)).bind(static_cast<std::int64_t>(data.size()));
+    else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     const std::int64_t now = std::time(nullptr);
     s.bind(now).bind(now).bind(id).run();
     t.commit();
@@ -539,10 +578,10 @@ std::vector<Version> Vault::history(Id id) const {
     return out;
 }
 
-std::string Vault::version_content(Id v) const {
+Secret Vault::version_content(Id v) const {
     Stmt s(db_, "SELECT content, sz FROM history WHERE id=?");
     if (!s.bind(v).step()) throw Error("這個舊版本已不存在");
-    return unpack(s.bytes(0), s.integer(1));
+    return unpack(s.view(0), s.integer(1));
 }
 
 void Vault::restore(Id v) {

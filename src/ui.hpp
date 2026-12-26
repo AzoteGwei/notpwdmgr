@@ -48,6 +48,7 @@ private:
 class EditDialog : public wxDialog {
 public:
     EditDialog(wxWindow *parent, Vault &, Icons &, Id id, Id parent_node, Kind preset);
+    ~EditDialog() override;        // empties the fields that show content
     Id result() const { return id_; }
 
 private:
@@ -69,7 +70,8 @@ private:
     Icons &icons_;
     Id id_, parent_;
     Node node_;
-    std::string icon_, file_data_;
+    std::string icon_;
+    Secret file_data_;
     bool file_loaded_ = false;
 
     std::vector<wxPanel *> side_;
@@ -100,8 +102,19 @@ void use_our_fonts();  // after GTK has started
 // Message windows with our own button texts (the toolkit's are not translated).
 void say(wxWindow *, const wxString &, long icon = wxICON_INFORMATION);
 bool ask(wxWindow *, const wxString &question, const wxString &yes, bool dangerous = false);
-void show_text(wxWindow *, const wxString &title, const wxString &text);   // read-only, can be copied
-bool read_file(wxWindow *, const wxString &path, std::string &out);
-bool save_file(wxWindow *, const wxString &suggested, const std::string &data);
+void show_text(wxWindow *, const wxString &title, const Secret &text);   // read-only, can be copied
+bool read_file(wxWindow *, const wxString &path, Secret &out);
+bool save_file(wxWindow *, const wxString &suggested, const Secret &data);
+bool copy_secret(const Secret &);                                        // to the clipboard
+
+// Content never goes through a wxString: one assignment to a control makes
+// several copies of it, in UTF-32 and UTF-8, which wxWidgets frees as they are.
+// These talk to GTK directly. GTK overwrites the buffer of a one-line field
+// itself; what a label, a memo field and Pango free is left to the allocator.
+void set_secret(wxTextCtrl *, const Secret &);           // sends no event
+Secret get_secret(const wxTextCtrl *);
+void clear_secret(wxTextCtrl *);
+void set_secret(wxStaticText *, const Secret &);
+void wrap_secret(wxStaticText *, int width);             // also gives the label its size
 
 } // namespace npw
