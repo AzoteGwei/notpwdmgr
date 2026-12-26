@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <fcntl.h>
 #include <iostream>
 #include <sstream>
 #include <sched.h>
@@ -31,6 +32,27 @@ static bool refuses(const std::function<void()> &f, Problem why) {
 static std::string slurp(const std::string &p) { const std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
 static Fields F(const std::string &n) { Fields f; f.name = n; return f; }
 static std::string sh(const std::string &c) { std::string o; FILE *p = popen((c + " 2>&1").c_str(), "r"); std::array<char, 4096> b{}; while (const size_t n = fread(b.data(), 1, b.size(), p)) o.append(b.data(), n); pclose(p); return o; }
+
+// In a child, with a disk of its own at `where` that has 8 MB. fill(n) leaves n bytes free on it.
+static bool on_small_disk(const std::string &where, const std::function<bool(const std::function<void(off_t)> &)> &f) {
+    const pid_t c = fork();
+    if (!c) {
+        if (unshare(CLONE_NEWNS) || mount("none", "/", nullptr, MS_REC | MS_PRIVATE, nullptr) ||
+            mount("small", where.c_str(), "tmpfs", 0, "size=8m")) { std::cout << "skipped: no disk of our own\n"; _exit(0); }
+        const auto fill = [&](off_t room) {
+            const Fd big(::open((where + "/filler").c_str(), O_CREAT | O_WRONLY | O_TRUNC | O_CLOEXEC, 0600));
+            const std::string block(4096, 'x');
+            while (write(big.get(), block.data(), block.size()) > 0) {}
+            if (ftruncate(big.get(), lseek(big.get(), 0, SEEK_CUR) - room) != 0) _exit(3);
+        };
+        bool ok = false;
+        try { ok = f(fill); } catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; }
+        _exit(ok ? 0 : 1);
+    }
+    int st = 0;
+    waitpid(c, &st, 0);
+    return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
 
 int main() {
     std::string tmpl = "/tmp/npwtest.XXXXXX";
@@ -208,6 +230,46 @@ int main() {
     }
 
     CHECK(Vault::open("/" + dir + "/set.npw")->setting("icons") == "2");      // two slashes at the front
+
+    if (geteuid() == 0) {   // no space left
+        const std::string small = dir + "/small";
+        sh("mkdir " + small);
+        CHECK(on_small_disk(small, [&](const auto &fill) {
+            // What cannot be made leaves nothing, so that it can be tried again.
+            for (const char *pass : {"", "secret"}) {
+                const auto create = [&] { return *pass ? Vault::create(small + "/v", pass) : Vault::create(small + "/v"); };
+                fill(4096);
+                if (!refuses([&] { create(); }, Problem::DiskFull) || !sh("ls " + small + "/v*").starts_with("ls:")) return false;
+                fill(100000);
+                create()->add(kRoot, F("a"));
+                sh("rm " + small + "/v");
+            }
+            return true;
+        }));
+        CHECK(on_small_disk(small, [&](const auto &fill) {
+            // Deleting works, and says so, although the file cannot be made smaller.
+            auto v = Vault::create(small + "/v");
+            v->add(kRoot, F("big"), Kind::File, random_password(1000000, true).view());
+            const Id a = v->add(kRoot, F("a"), Kind::Memo, "MARKER-one"), b = v->add(kRoot, F("b"), Kind::Memo, "MARKER-two");
+            v->set_content(a, Kind::Memo, "x");
+            const auto size = slurp(small + "/v").size();
+            fill(200000);
+            v->purge_version(v->history(a)[0].id);
+            v->remove(b);
+            const std::string left = slurp(small + "/v");
+            return left.size() == size && left.find("MARKER") == std::string::npos && v->history(a).empty() && !v->exists(b) && !v->check();
+        }));
+        CHECK(on_small_disk(small, [&](const auto &fill) {
+            auto v = Vault::create(small + "/v", "old");
+            v->add(kRoot, F("big"), Kind::File, random_password(1000000, true).view());
+            fill(200000);
+            if (!refuses([&] { v->change_passphrase("new"); }, Problem::DiskFull)) return false;
+            v->set_setting("after", "1");
+            v.reset();
+            v = Vault::open(small + "/v", "old");
+            return v->setting("after") == "1" && !v->check();
+        }));
+    }
 
     // killed in the middle of many writes: the file opens and is sound
     for (int round = 0; round < 5; ++round) {

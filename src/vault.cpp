@@ -370,12 +370,19 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
                 "PRAGMA ignore_check_constraints=ON;");
 
     if (create) {
-        run_sql(db_.get(), "PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
-        Transaction t(db_.get());
-        run_sql(db_.get(), kSchema);
-        run_sql(db_.get(), ("PRAGMA application_id=" + std::to_string(kAppId)).c_str());
-        run_sql(db_.get(), ("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
-        t.commit();
+        try {
+            run_sql(db_.get(), "PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
+            Transaction t(db_.get());
+            run_sql(db_.get(), kSchema);
+            run_sql(db_.get(), ("PRAGMA application_id=" + std::to_string(kAppId)).c_str());
+            run_sql(db_.get(), ("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
+            t.commit();
+        } catch (...) {
+            // Half a vault could neither be opened nor made again under this name.
+            db_.reset();
+            ::unlink(path_.c_str());
+            throw;
+        }
         return;
     }
     const auto pragma = [db](const char *sql) { Stmt q(db, sql); q.step(); return q.integer(0); };
@@ -670,8 +677,10 @@ void Vault::drop_unused_icons() {
     run_sql(db_.get(), "DELETE FROM icon WHERE 'i:'||id NOT IN (SELECT icon FROM node)");
 }
 
-// secure_delete already zeroes freed bytes; this also gives the space back.
-void Vault::compact() { run_sql(db_.get(), "VACUUM"); }
+// secure_delete already zeroes freed bytes; this also gives the space back. It
+// needs room for a second copy. Without that the file only stays as large as it
+// was: what the user asked for is done, and must not be reported as failed.
+void Vault::compact() noexcept { sqlite3_exec(db_.get(), "VACUUM", nullptr, nullptr, nullptr); }
 
 // ---- history ----
 

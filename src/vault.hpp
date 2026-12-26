@@ -187,7 +187,7 @@ private:
     void write_content(Id, Kind, std::string_view content, bool keep_old,
                        const std::optional<std::string> &expires);
     void drop_unused_icons();
-    void compact();
+    void compact() noexcept;
     void set_tags(Id, const std::vector<std::string> &);
     std::vector<Node> query(const std::string &where_order, const std::vector<std::string> &args) const;
 
