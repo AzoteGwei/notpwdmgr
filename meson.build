@@ -36,6 +36,10 @@ allocator = get_option('allocator') == 'hardened_malloc' ? dependency('hardened_
 core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 
+# age runs as a separate program; see tools/fetch_programs.py.
+age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
+age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
+
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
@@ -55,7 +59,24 @@ else
   warning('No assets folder: run tools/fetch_assets.py. This build uses the system fonts.')
 endif
 
+# Separate programs, shipped as they are. This one looks for them in
+# ../libexec/notpwdmgr, then for bundled-* beside itself.
+programs = get_option('programs')
+bundled = []
+if fs.exists(programs / 'age') and fs.exists(programs / 'age-keygen')
+  foreach f : ['age', 'age-keygen']
+    install_data(programs / f, install_dir: 'libexec/notpwdmgr', install_mode: 'rwxr-xr-x')
+    bundled += fs.copyfile(programs / f, 'bundled-' + f)
+  endforeach
+else
+  warning('No programs folder: run tools/fetch_programs.py. This build cannot use age.')
+endif
+
 test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: core_dep), timeout: 120)
+test_age = executable('test_age', 'tests/test_age.cpp', dependencies: [core_dep, age_dep])
+# Meson makes glibc overwrite freed memory, which would hide what we forgot to wipe.
+test('age', test_age, depends: bundled, env: {'MALLOC_PERTURB_': '0'}, timeout: 120)
+benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
