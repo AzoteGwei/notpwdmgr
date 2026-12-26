@@ -83,6 +83,8 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 # ssh-keygen of the system.
 pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_sig.cpp', link_with: age_lib),
   include_directories: 'src')
+# What the nodes with keys contain, on top of both.
+keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
 
 # The check of the program's own cosign signature. Without an identity the
 # program gets a stub.
@@ -115,7 +117,7 @@ pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
-  dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, keys_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
@@ -157,6 +159,7 @@ benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600
 test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep, pgp_dep])
 test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
+test('keys', executable('test_keys', 'tests/test_keys.cpp', dependencies: [allocator, keys_dep]), depends: [bundled, bundled_sq], env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), timeout: 60)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)
@@ -184,7 +187,7 @@ if not sanitizing      # they replace the functions this tests
     cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
     timeout: 120)
 endif
-test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', dependencies: [core_dep, age_dep, pgp_dep, otp_dep, icons_dep, signature_dep, wx]))
+test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', dependencies: [core_dep, keys_dep, age_dep, pgp_dep, otp_dep, icons_dep, signature_dep, wx]))
 test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)

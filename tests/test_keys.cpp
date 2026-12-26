@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Recognising keys, and the nodes made from them. Runs under the network
+// filter. GnuPG and ssh-keygen are the other side when they are installed.
+#include "../src/guard.hpp"
+#include "../src/keys.hpp"
+#include "../src/wiped_memory.hpp"
+#include "scan_memory.hpp"
+
+#include <array>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <sstream>
+
+using namespace npw;
+namespace fs = std::filesystem;
+
+namespace {
+
+int g_failed = 0, g_passed = 0;
+#define CHECK(x) do { if (x) ++g_passed; else { ++g_failed; std::cerr << "FAIL " << __LINE__ << ": " #x "\n"; } } while (0)
+
+template <class E, class P> bool problem(P want, const std::function<void()> &f) {
+    try {
+        f();
+        std::cerr << "  no error\n";
+    } catch (const E &e) {
+        if (e.problem == want) return true;
+        std::cerr << "  other problem: " << static_cast<int>(e.problem) << "\n";
+    } catch (const std::exception &e) { std::cerr << "  other error: " << e.what() << "\n"; }
+    return false;
+}
+
+std::string slurp(const fs::path &p) {
+    const std::ifstream f(p, std::ios::binary);
+    std::ostringstream s;
+    s << f.rdbuf();
+    return s.str();
+}
+void spit(const fs::path &p, std::string_view s) { std::ofstream(p, std::ios::binary).write(s.data(), static_cast<std::streamsize>(s.size())); }
+
+std::string sh(const std::string &command) {
+    std::string out;
+    FILE *p = popen(("{ " + command + "; } 2>&1").c_str(), "r");
+    std::array<char, 4096> b{};
+    while (const std::size_t n = fread(b.data(), 1, b.size(), p)) out.append(b.data(), n);
+    if (const int status = pclose(p)) out += "\n[status " + std::to_string(status) + "]";
+    return out;
+}
+bool have(const char *program) { return !sh(std::string("command -v ") + program).contains("[status"); }
+
+// A folder that goes away with the test.
+class Folder {
+public:
+    Folder() {
+        std::string name = (fs::temp_directory_path() / "npw-keys-XXXXXX").string();
+        if (!mkdtemp(name.data())) std::abort();
+        path_ = name;
+    }
+    ~Folder() { std::error_code none; fs::remove_all(path_, none); }
+    Folder(const Folder &) = delete;
+    Folder &operator=(const Folder &) = delete;
+    Folder(Folder &&) = delete;
+    Folder &operator=(Folder &&) = delete;
+    fs::path operator/(const char *name) const { return path_ / name; }
+private:
+    fs::path path_;
+};
+
+class Gpg {
+public:
+    explicit Gpg(const fs::path &home) : home_(home) {
+        fs::create_directories(home);
+        fs::permissions(home, fs::perms::owner_all);
+    }
+    ~Gpg() { sh("gpgconf --homedir " + home_.string() + " --kill all"); }
+    Gpg(const Gpg &) = delete;
+    Gpg &operator=(const Gpg &) = delete;
+    Gpg(Gpg &&) = delete;
+    Gpg &operator=(Gpg &&) = delete;
+    std::string operator()(const std::string &args) const {
+        return sh("gpg --homedir " + home_.string() + " --batch --no-tty --quiet --trust-model always --pinentry-mode loopback --passphrase '' " + args);
+    }
+private:
+    fs::path home_;
+};
+
+constexpr const char *kDay = "2031-05-06", *kLater = "2033-07-08";
+
+void test_age(const Keys &keys) {
+    const Age age;
+    for (const AgeKeyType type : {AgeKeyType::Hybrid, AgeKeyType::X25519}) {
+        const KeyDraft made = keys.new_age(type);
+        CHECK(made.kind == Kind::Age && made.info.can_encrypt() && made.info.post_quantum() == (type == AgeKeyType::Hybrid));
+        CHECK(made.info.expires.empty() && made.name.empty() && !made.unlocked && !made.info.pgp);
+        CHECK(age.decrypt(age.encrypt("x", {made.info.public_key}, AgeFormat::Armor).view(), {made.content.view()}).plain.view() == "x");
+        CHECK(short_form(made.info).size() < 40 && short_form(made.info).starts_with("age1"));
+        const auto seen = glance(Kind::Age, made.content.view());
+        CHECK(seen && seen->public_key == made.info.public_key && seen->type == made.info.type);
+
+        // The comment may lie, so the key itself is asked.
+        const std::string line(parse_identities(made.content.view()).front().key.view());
+        const KeyDraft other = keys.new_age(type);
+        const std::string lie = "# public key: " + other.info.public_key + "\n" + line + "\n";
+        CHECK(glance(Kind::Age, lie)->public_key == other.info.public_key && keys.describe(Kind::Age, lie).public_key == made.info.public_key);
+
+        // Only the private line, with other people's spaces around it.
+        const auto one = keys.recognise("\r\n  " + line + " \r\n\r\n", KeyPurpose::Own);
+        CHECK(one.size() == 1 && one[0].kind == Kind::Age && one[0].info.id() == made.info.id());
+        const auto two = keys.recognise(line + "\n" + std::string(other.content.view()), KeyPurpose::Own);
+        CHECK(two.size() == 2 && two[1].info.public_key == other.info.public_key);
+
+        // Private where public was asked for: refused, alone and among others.
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(line, KeyPurpose::Recipient); }));
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(made.info.public_key + "\n" + line, KeyPurpose::Recipient); }));
+
+        const auto to = keys.recognise("# public key: " + made.info.public_key + "\n", KeyPurpose::Recipient);
+        CHECK(to.size() == 1 && to[0].kind == Kind::Recipient && to[0].content.view() == made.info.public_key && to[0].info.id() == made.info.id());
+        CHECK(keys.recognise("Public key: " + made.info.public_key, KeyPurpose::Own).at(0).kind == Kind::Recipient);
+        std::string typo = made.info.public_key;
+        typo.back() = typo.back() == 'q' ? 'p' : 'q';
+        CHECK(problem<AgeError>(AgeProblem::BadRecipient, [&] { keys.recognise(typo, KeyPurpose::Recipient); }));
+        CHECK(problem<AgeError>(AgeProblem::BadIdentity, [&] { keys.recognise(line.substr(0, line.size() - 1), KeyPurpose::Own); }));
+        CHECK(problem<KeyError>(KeyProblem::EncryptedIdentity, [&] {
+            keys.recognise(age.encrypt(made.content.view(), {made.info.public_key}, AgeFormat::Armor).view(), KeyPurpose::Own);
+        }));
+    }
+}
+
+void test_ssh(const Keys &keys, const Folder &dir) {
+    if (!have("ssh-keygen")) { std::cerr << "SKIP: no ssh-keygen\n"; return; }
+    for (const std::string type : {"ed25519", "ecdsa", "rsa"}) {
+        const std::string file = (dir / type.c_str()).string();
+        CHECK(!sh("ssh-keygen -q -N '' -C 'bob@laptop' -t " + type + " -f " + file).contains("[status"));
+        const std::string line = slurp(file + ".pub");
+        const KeyDraft d = std::move(keys.recognise(line, KeyPurpose::Recipient).at(0));
+        CHECK(d.kind == Kind::Recipient && d.name == "bob@laptop" && d.icon == "e:💻" && line == std::string(d.content.view()) + "\n");
+        CHECK(d.info.can_encrypt() == (type != "ecdsa") && sh("ssh-keygen -l -f " + file + ".pub").contains(d.info.fingerprint) && !d.info.fingerprint.empty());
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(slurp(file), KeyPurpose::Recipient); }));
+        CHECK(problem<KeyError>(KeyProblem::SshPrivateKey, [&] { keys.recognise(slurp(file), KeyPurpose::Own); }));
+        // Another comment is the same key.
+        CHECK(glance(Kind::Recipient, line.substr(0, line.find(" bob")))->id() == d.info.id());
+        CHECK(problem<AgeError>(AgeProblem::BadRecipient, [&] { keys.recognise(line.substr(0, 40), KeyPurpose::Recipient); }));
+    }
+    // A key inside a security key, made up from its parts: type, 32 bytes, application.
+    const std::string sk = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fAAAABHNzaDo= yubi";
+    const KeyDraft d = std::move(keys.recognise(sk, KeyPurpose::Recipient).at(0));
+    CHECK(d.info.type == KeyType::SshHardware && !d.info.can_encrypt() && d.icon == "e:🗝️" && d.name == "yubi");
+    const Keys without(Age(), Pgp(), SshSig("/nonexistent"));
+    CHECK(without.describe(Kind::Recipient, sk).fingerprint.empty());
+    // Several in one file.
+    CHECK(keys.recognise("# team\n" + sk + "\n\n" + slurp(dir / "rsa.pub"), KeyPurpose::Recipient).size() == 2);
+}
+
+void test_text(const Keys &keys) {
+    CHECK(problem<KeyError>(KeyProblem::Nothing, [&] { keys.recognise(" \r\n", KeyPurpose::Own); }));
+    CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { keys.recognise("hello\nworld", KeyPurpose::Recipient); }));
+    CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { keys.recognise("-----BEGIN PGP MESSAGE-----\n\nxxxx\n-----END PGP MESSAGE-----", KeyPurpose::Own); }));
+    CHECK(problem<KeyError>(KeyProblem::TooBig, [&] { keys.recognise(std::string(kMaxKeyText + 1, 'a'), KeyPurpose::Own); }));
+    CHECK(problem<PgpError>(PgpProblem::Damaged, [&] { keys.recognise("-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDME", KeyPurpose::Recipient); }));
+    CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { keys.describe(Kind::Recipient, "changed by hand"); }));
+    CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { keys.describe(Kind::Pgp, "changed by hand"); }));
+    CHECK(!glance(Kind::Pgp, "x") && !glance(Kind::Memo, "x") && !glance(Kind::Age, "x"));
+    CHECK(grouped("ABCDEF") == "ABCD EF" && join_pgp("", "").empty());
+}
+
+void test_pgp(const Keys &keys) {
+    const Pgp &pgp = keys.pgp();
+    for (const PgpProfile profile : {PgpProfile::V4, PgpProfile::V6PostQuantum}) {
+        const bool v4 = profile == PgpProfile::V4;
+        const KeyDraft made = keys.new_pgp(profile, "Alice <a@example.org>", end_of_day(kDay));
+        CHECK(made.kind == Kind::Pgp && made.name == "Alice" && made.info.expires == kDay && made.info.post_quantum() == !v4 && made.info.can_encrypt());
+        const PgpText parts = split_pgp(made.content.view());
+        CHECK(pgp_armor(parts.key) == PgpArmor::PrivateKey && pgp_armor(parts.revocation) == PgpArmor::PublicKey && join_pgp(parts.key, parts.revocation) == made.content);
+        CHECK(pgp.inspect(parts.revocation).primary().revoked && pgp.inspect(parts.revocation).primary().fingerprint == made.info.fingerprint);
+        CHECK(short_form(made.info).starts_with(made.info.fingerprint.substr(0, 4)) && state_of(made.info) == KeyState::Good);
+
+        // Extended: all, or one subkey, and the revocation certificate stays.
+        const KeyDraft longer = keys.renew(made.content.view(), end_of_day(kLater));
+        CHECK(longer.info.expires == kLater && longer.info.id() == made.info.id() && split_pgp(longer.content.view()).revocation == parts.revocation);
+        const std::string signer = std::ranges::find_if(made.info.pgp->keys, &PgpKey::signs)->fingerprint;
+        const KeyDraft shorter = keys.renew(longer.content.view(), end_of_day(kDay), {signer});
+        CHECK(shorter.info.expires == kDay && split_pgp(shorter.content.view()).revocation == parts.revocation);
+        CHECK(keys.renew(made.content.view(), {}).info.expires.empty());
+
+        // What a node holds can be imported again and is the same.
+        const auto again = keys.recognise("My key:\n" + std::string(longer.content.view()) + "bye\n", KeyPurpose::Own);
+        CHECK(again.size() == 1 && again[0].content == longer.content && again[0].info.expires == kLater);
+        // Without its revocation certificate it gets a new one.
+        const auto fresh = keys.recognise(parts.key, KeyPurpose::Own);
+        CHECK(pgp.inspect(split_pgp(fresh.at(0).content.view()).revocation).primary().revoked);
+
+        const std::string certificate = pgp.public_certificate(parts.key);
+        const auto to = keys.recognise(certificate, KeyPurpose::Recipient);
+        CHECK(to.size() == 1 && to[0].kind == Kind::Recipient && to[0].info.expires == kDay && to[0].name == "Alice" && to[0].info.can_encrypt());
+        CHECK(keys.describe(Kind::Recipient, to[0].content.view()).fingerprint == made.info.fingerprint);
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(made.content.view(), KeyPurpose::Recipient); }));
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(certificate + "\n" + std::string(parts.key), KeyPurpose::Recipient); }));
+
+        // The revocation certificate of somebody else must not be stored with it.
+        const KeyDraft bob = keys.new_pgp(PgpProfile::V4, "<bob@example.org>", {});
+        CHECK(bob.name == "bob@example.org" && bob.info.expires.empty());
+        CHECK(problem<KeyError>(KeyProblem::SeveralKeys, [&] { keys.recognise(join_pgp(parts.key, split_pgp(bob.content.view()).revocation).view(), KeyPurpose::Own); }));
+        CHECK(problem<KeyError>(KeyProblem::SeveralKeys, [&] { keys.recognise(join_pgp(parts.key, split_pgp(bob.content.view()).key).view(), KeyPurpose::Own); }));
+        CHECK(keys.recognise(certificate + "\n" + pgp.public_certificate(split_pgp(bob.content.view()).key), KeyPurpose::Recipient).size() == 2);
+
+        // With a passphrase.
+        const Secret locked = pgp.lock(parts.key, "open sesame");
+        CHECK(problem<PgpError>(PgpProblem::LockedKey, [&] { keys.recognise(locked.view(), KeyPurpose::Own); }));
+        CHECK(problem<PgpError>(PgpProblem::WrongPassphrase, [&] { keys.recognise(locked.view(), KeyPurpose::Own, "open"); }));
+        const auto opened = keys.recognise(locked.view(), KeyPurpose::Own, "open sesame");
+        CHECK(opened.at(0).unlocked && opened[0].info.pgp->primary().secret == PgpSecret::Open && !split_pgp(opened[0].content.view()).revocation.empty());
+
+        // Revoked is worse than any date.
+        const KeyInfo dead = keys.describe(Kind::Recipient, parts.revocation);
+        CHECK(state_of(dead) == KeyState::Revoked && !dead.can_encrypt());
+    }
+}
+
+// The nodes in a vault, compared with what GnuPG says about the same key.
+void test_vault_and_gnupg(const Keys &keys, const Folder &dir) {
+    const auto v = Vault::create((dir / "v.npw").string());
+    KeyDraft made = keys.new_pgp(PgpProfile::V4, "Alice <a@example.org>", end_of_day(kDay));
+    const Id id = v->add(kRoot, {.name = made.name, .descr = {}, .icon = made.icon, .expires = made.info.expires, .tags = {"mine"}}, made.kind, made.content.view());
+    CHECK(v->get(id).expires == kDay);
+    const KeyDraft longer = keys.renew(v->content(id).view(), end_of_day(kLater));
+    v->set_content(id, Kind::Pgp, longer.content.view(), longer.info.expires);
+    CHECK(v->get(id).expires == kLater && v->history(id).size() == 1 && v->tags(id).size() == 1 && v->get(id).icon == made.icon);
+    v->set_content(id, Kind::Pgp, longer.content.view(), std::string(kDay));            // the same content, another date
+    CHECK(v->get(id).expires == kDay && v->history(id).size() == 1);
+    v->set_expires(id, kLater);
+    const auto refused = [&](const std::function<void()> &f) { return problem<Error>(Problem::BadDay, f); };
+    CHECK(refused([&] { v->set_expires(id, "2027-02-30"); }) && refused([&] { v->set_content(id, Kind::Memo, "x", std::string("soon")); }));
+    CHECK(v->get(id).kind == Kind::Pgp && v->get(id).expires == kLater);
+
+    if (!have("gpg")) { std::cerr << "SKIP: no gpg\n"; return; }
+    const Secret stored = v->content(id);
+    const PgpText parts = split_pgp(stored.view());
+    const auto ok = [](const std::string &out) { const bool good = !out.contains("[status"); if (!good) std::cerr << out << "\n"; return good; };
+    const auto day_of = [](const std::string &listing) {                                // field 7 of the first key
+        std::size_t at = listing.find("pub:") == listing.npos ? listing.find("sec:") : listing.find("pub:");
+        for (int i = 0; i < 6; ++i) at = listing.find(':', at) + 1;
+        return last_day(std::stoll(listing.substr(at)));
+    };
+    {
+        const Gpg gpg(dir / "all");
+        spit(dir / "node", parts.key);
+        CHECK(ok(gpg("--import " + (dir / "node").string())));
+        const std::string listed = gpg("--with-colons -k");
+        CHECK(day_of(listed) == v->get(id).expires && listed.contains(longer.info.fingerprint));
+        std::cout << "tree: " << v->get(id).expires << ", gpg: " << day_of(listed) << "\n";
+        // The certificate that was kept still ends the key.
+        spit(dir / "rev", parts.revocation);
+        CHECK(ok(gpg("--import " + (dir / "rev").string())) && gpg("--with-colons -k").contains("pub:r:"));
+    }
+    {
+        const Gpg gpg(dir / "hot");
+        spit(dir / "hot.asc", keys.pgp().hot_package(parts.key, {}).view());
+        CHECK(ok(gpg("--import " + (dir / "hot.asc").string())));
+        const std::string listed = gpg("-K");
+        CHECK(listed.contains("sec#") && listed.contains("ssb "));
+        std::cout << listed;
+        // A hot package can be imported too: there is no primary key to make a revocation certificate with.
+        const auto hot = keys.recognise(slurp(dir / "hot.asc"), KeyPurpose::Own);
+        CHECK(hot.at(0).info.pgp->primary().secret == PgpSecret::Elsewhere && split_pgp(hot[0].content.view()).revocation.empty());
+    }
+    // Keys made by GnuPG, armored, binary, and with a passphrase.
+    const Gpg gpg(dir / "greta");
+    CHECK(ok(gpg("--quick-gen-key 'Greta <g@example.org>' future-default default 2y")));
+    const std::string binary = gpg("--export-secret-keys 2>/dev/null"), armored = gpg("-a --export-secret-keys 2>/dev/null"), open = gpg("--export 2>/dev/null");
+    const std::string day = day_of(gpg("--with-colons -k"));
+    for (const std::string &text : {binary, armored}) {
+        const auto d = keys.recognise(text, KeyPurpose::Own);
+        CHECK(d.at(0).kind == Kind::Pgp && d[0].name == "Greta" && d[0].info.expires == day && pgp_armor(d[0].content.view()) == PgpArmor::PrivateKey);
+        CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(text, KeyPurpose::Recipient); }));
+    }
+    const auto to = keys.recognise(open, KeyPurpose::Recipient);
+    CHECK(to.at(0).kind == Kind::Recipient && pgp_armor(to[0].content.view()) == PgpArmor::PublicKey && to[0].info.expires == day);
+    // GnuPG's own revocation certificate does not say which key it is for.
+    std::string rev = sh("cat " + (dir / "greta").string() + "/openpgp-revocs.d/*.rev");
+    rev.erase(rev.find(":-----"), 1);
+    CHECK(problem<KeyError>(KeyProblem::NotItsRevocation, [&] { keys.recognise(armored + "\n" + rev, KeyPurpose::Own); }));
+    const Gpg tom_gpg(dir / "tom");
+    CHECK(ok(tom_gpg("--passphrase secret --quick-gen-key 'Tom <t@example.org>' future-default default 1y")));
+    const std::string with_pass = tom_gpg("--passphrase secret -a --export-secret-keys 2>/dev/null");
+    CHECK(problem<PgpError>(PgpProblem::LockedKey, [&] { keys.recognise(with_pass, KeyPurpose::Own); }));
+    const auto tom = keys.recognise(with_pass, KeyPurpose::Own, "secret");
+    CHECK(tom.at(0).unlocked && tom[0].name == "Tom" && !split_pgp(tom[0].content.view()).revocation.empty());
+}
+
+#if defined(__GLIBC__) && !defined(__SANITIZE_ADDRESS__)
+void test_memory(const Keys &keys) {
+    std::vector<Needle> needles;
+    {
+        const TraceWipe after;
+        const KeyDraft age = keys.new_age(AgeKeyType::X25519);
+        needles.emplace_back(parse_identities(age.content.view()).front().key.view().substr(30));
+        const KeyDraft pgp = keys.new_pgp(PgpProfile::V4, "Memory <m@example.org>", end_of_day(kDay));
+        const std::string_view key = split_pgp(pgp.content.view()).key;
+        // The primary secret is the first packet: 51 bytes of public key, then
+        // the secret, which begins in the second line of 64 characters.
+        needles.emplace_back(key.substr(key.find("\n\n") + 2 + 65 + 10, 16));
+        const auto a = keys.recognise(age.content.view(), KeyPurpose::Own);
+        const auto p = keys.recognise(pgp.content.view(), KeyPurpose::Own);
+        const Secret locked = keys.pgp().lock(key, "open sesame");
+        CHECK(keys.recognise(locked.view(), KeyPurpose::Own, "open sesame").size() == 1);
+        const KeyDraft longer = keys.renew(pgp.content.view(), end_of_day(kLater));
+        CHECK(scan_own_memory(needles)[0] >= 2 && scan_own_memory(needles)[1] >= 2);     // the scanner can see them
+    }
+    const std::vector<long> left = scan_own_memory(needles);
+    std::cout << "copies left: age " << left[0] << ", PGP " << left[1] << "\n";
+    CHECK(left[0] == 0 && left[1] == 0);
+}
+#endif
+
+} // namespace
+
+int main() {
+    if (!forbid_network()) std::cerr << "no network filter\n";
+    const Keys keys;
+    if (!Age().available() || !Pgp().available()) { std::cerr << "SKIP: age or sq is not built\n"; return 77; }
+    try {
+        const Folder dir;
+        test_text(keys);
+        test_age(keys);
+        test_ssh(keys, dir);
+        test_pgp(keys);
+        test_vault_and_gnupg(keys, dir);
+#if defined(__GLIBC__) && !defined(__SANITIZE_ADDRESS__)
+        test_memory(keys);
+#endif
+    } catch (const PgpError &e) { std::cerr << "PGP " << static_cast<int>(e.problem) << ": " << e.detail << "\n"; ++g_failed; }
+    catch (const AgeError &e) { std::cerr << "age " << static_cast<int>(e.problem) << ": " << e.detail << "\n"; ++g_failed; }
+    catch (const std::exception &e) { std::cerr << "unexpected: " << e.what() << "\n"; ++g_failed; }
+    std::cout << g_passed << " passed, " << g_failed << " failed\n";
+    return g_failed != 0;
+}

@@ -36,6 +36,7 @@ int main() {
     CHECK(all_worded(AgeProblem::Failed, [](AgeProblem p) { return explain(AgeError(p)); }));
     CHECK(all_worded(PgpProblem::Failed, [](PgpProblem p) { return explain(PgpError(p)); }));
     CHECK(all_worded(SshProblem::Failed, [](SshProblem p) { return explain(SshError(p)); }));
+    CHECK(all_worded(KeyProblem::TooBig, [](KeyProblem p) { return explain(p); }));
     CHECK(all_worded(OtpProblem::NotTimeBased, [](OtpProblem p) { return explain(p); }));
     CHECK(all_worded(PackProblem::BadSvg, [](PackProblem p) { return explain(p); }));
     CHECK(all_worded(SvgProblem::WildNumber, [](SvgProblem p) { return explain(p); }));
@@ -58,6 +59,7 @@ int main() {
     CHECK(caught(AgeError(AgeProblem::NotAge)) == S(explain(AgeError(AgeProblem::NotAge))));
     CHECK(caught(PgpError(PgpProblem::NotPgp)) == S(explain(PgpError(PgpProblem::NotPgp))));
     CHECK(caught(SshError(SshProblem::BadKey)) == S(explain(SshError(SshProblem::BadKey))));
+    CHECK(caught(KeyError(KeyProblem::Nothing)) == S(explain(KeyProblem::Nothing)));
     CHECK(caught(OtpError(OtpProblem::NoSecret)) == S(explain(OtpProblem::NoSecret)));
     CHECK(caught(PackError(PackProblem::NotZip)) == S(explain(PackProblem::NotZip)));
     CHECK(caught(Complaint(tr("自己的話"))) == "自己的話");
