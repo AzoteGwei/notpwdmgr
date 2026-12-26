@@ -225,7 +225,8 @@ std::string like_pattern(const std::string &text) {
 
 } // namespace
 
-std::string file_address(const std::string &path) { return "file:" + escaped(std::filesystem::absolute(path).string()); }
+// With an empty authority: a path that starts with two slashes would become one.
+std::string file_address(const std::string &path) { return "file://" + escaped(std::filesystem::absolute(path).string()); }
 
 const char *kind_code(Kind k) {
     switch (k) {

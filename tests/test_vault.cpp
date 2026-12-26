@@ -207,6 +207,8 @@ int main() {
         }
     }
 
+    CHECK(Vault::open("/" + dir + "/set.npw")->setting("icons") == "2");      // two slashes at the front
+
     // killed in the middle of many writes: the file opens and is sound
     for (int round = 0; round < 5; ++round) {
         const std::string k = dir + "/kill" + std::to_string(round);
