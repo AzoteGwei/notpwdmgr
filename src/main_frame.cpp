@@ -65,7 +65,7 @@ void MainFrame::build_tools() {
     tool(ID_Edit, "✏️", tr("Edit node"));
     tool(ID_Delete, "🗑️", tr("Delete node"));
     bar->AddSeparator();
-    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(420, -1)));
+    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(380, -1)));
     search_box_->SetDescriptiveText(tr("Search names, descriptions, tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
     bar->AddControl(search_box_);

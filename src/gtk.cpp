@@ -97,6 +97,16 @@ void wrap_secret(wxStaticText *l, int width) {
 // after the dialog closes. Taking the new entries back before that moment
 // keeps the names off the disk; entries of other programs stay.
 int FileDialog::ShowModal() {
+    // GTK writes these two itself, and in English where it has no translations.
+    // The rest of the dialog cannot be helped.
+    if (is_a(m_widget, GTK_TYPE_DIALOG)) {
+        const auto name = [this](int response, const wxString &text) {
+            GtkWidget *b = gtk_dialog_get_widget_for_response(as<GtkDialog>(m_widget, GTK_TYPE_DIALOG), response);
+            if (b && is_a(b, GTK_TYPE_BUTTON)) gtk_button_set_label(as<GtkButton>(b, GTK_TYPE_BUTTON), S(text).c_str());
+        };
+        name(GTK_RESPONSE_CANCEL, tr("Cancel"));
+        name(GTK_RESPONSE_ACCEPT, HasFdFlag(wxFD_SAVE) ? tr("Save") : tr("Open"));
+    }
     const auto before = recent_files();
     const int answer = wxFileDialog::ShowModal();
     for (const std::string &uri : recent_files())

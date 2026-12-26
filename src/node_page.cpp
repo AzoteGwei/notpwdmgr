@@ -142,7 +142,9 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         if (!n.expires.empty()) foot += U(" · ⏰ ") + due(n.expires);
         actions.push_back({tr("Open"), [this, id = n.id](wxButton *) { links().open(id); }});
     }
-    v->Add(label(c, foot, -1, false, true), 0, wxTOP, gap);
+    auto *last = label(c, foot, -1, false, true);
+    wrap(last, foot, side);
+    v->Add(last, 0, wxTOP, gap);
     h->Add(v, 1, wxTOP | wxBOTTOM | wxALIGN_CENTER_VERTICAL, FromDIP(10));
     for (Action &a : actions) {
         auto *b = button(c, a.text);

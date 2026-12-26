@@ -71,7 +71,7 @@ msgstr "别的 emoji"
 msgid "Below it"
 msgstr "下面共有"
 
-#: src/edit_dialog.cpp src/ui_common.cpp
+#: src/edit_dialog.cpp src/gtk.cpp src/ui_common.cpp
 msgid "Cancel"
 msgstr "取消"
 
@@ -310,6 +310,14 @@ msgstr "写入时间"
 #: src/gtk.cpp
 msgid "Noto Sans CJK TC"
 msgstr "Noto Sans CJK SC"
+
+#: src/gtk.cpp src/node_page.cpp
+msgid "Open"
+msgstr "打开"
+
+#: src/gtk.cpp src/ui_common.cpp
+msgid "Save"
+msgstr "保存"
 
 #. TRANSLATORS: the name of your language, as its speakers write it. It is shown in the menu.
 #: src/language.cpp
@@ -1155,7 +1163,7 @@ msgid "in an encrypted volume"
 msgstr "在加密卷内"
 
 #: src/messages.cpp
-msgid "in memory, gone when the machine is turned off"
+msgid "in memory, lost at shutdown"
 msgstr "在内存盘上，关机就会消失"
 
 #: src/messages.cpp
@@ -1259,10 +1267,6 @@ msgstr "隐藏"
 msgid "Nothing is here yet. Use “Add child”, or drop files here."
 msgstr "这里还是空的。用“添加子节点”，或直接把文件拖进来。"
 
-#: src/node_page.cpp
-msgid "Open"
-msgstr "打开"
-
 #: src/node_page.cpp src/ui_common.cpp
 msgid "Save as…"
 msgstr "另存为…"
@@ -1358,10 +1362,6 @@ msgstr "收件人的公钥"
 #: src/ui_common.cpp
 msgid "Reading stopped halfway with an error. Try again."
 msgstr "读到一半出错。请再试一次。"
-
-#: src/ui_common.cpp
-msgid "Save"
-msgstr "保存"
 
 #: src/ui_common.cpp
 msgid "Save as"

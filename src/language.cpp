@@ -43,10 +43,12 @@ public:
     wxMsgCatalog *LoadCatalog(const wxString &domain, const wxString &) override {
         // Not through wxFile: --help comes before wxWidgets knows how file names are encoded.
         std::ifstream in(folder() / code_ / "LC_MESSAGES" / (std::string(kDomain) + ".mo"), std::ios::binary);
-        if (!in) return nullptr;
         const std::string bytes{std::istreambuf_iterator<char>(in), {}};
+        if (bytes.empty()) return nullptr;
+        wxCharBuffer copy(bytes.size());
+        std::ranges::copy(bytes, copy.data());
         const wxLogNull quiet;
-        return wxMsgCatalog::CreateFromData(wxScopedCharBuffer::CreateNonOwned(bytes.data(), bytes.size()), domain);
+        return wxMsgCatalog::CreateFromData(copy, domain);
     }
     wxArrayString GetAvailableTranslations(const wxString &) const override {
         wxArrayString codes;

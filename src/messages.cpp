@@ -228,7 +228,7 @@ wxString describe(const Location &l) {
     case Medium::VeraCrypt: return tr("in a VeraCrypt volume");
     case Medium::Luks: return tr("in a LUKS encrypted volume");
     case Medium::OtherCrypt: return tr("in an encrypted volume");
-    case Medium::Memory: return tr("in memory, gone when the machine is turned off");
+    case Medium::Memory: return tr("in memory, lost at shutdown");
     case Medium::PlainDisk: return tr("on a disk without encryption");
     case Medium::FileSystem: return wxString::Format(tr("on %s, encryption unknown"), U(l.type));
     case Medium::UnknownDisk: return tr("encryption of the disk unknown");
