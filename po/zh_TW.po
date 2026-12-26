@@ -274,11 +274,11 @@ msgstr "標籤"
 
 #: src/edit_dialog.cpp
 msgid "The key stays as it is. To see, copy, extend or replace it, close this window and use the buttons on the page of the node."
-msgstr "金鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
+msgstr "密鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
 
 #: src/edit_dialog.cpp
 msgid "The last day comes from the key, so it cannot be changed here."
-msgstr "最後一天由金鑰決定，所以不能在這裏改。"
+msgstr "最後一天由密鑰決定，所以不能在這裏改。"
 
 #: src/edit_dialog.cpp
 msgid "The present content is not text, or it is too long to be shown here."
@@ -352,7 +352,7 @@ msgstr "文件「%s」已經存在，要取代它嗎？"
 
 #: src/key_dialogs.cpp
 msgid "A subkey ends with the primary key at the latest. The revocation certificate stays valid."
-msgstr "子金鑰最晚和主金鑰同時到期。撤銷證書仍然有效。"
+msgstr "子密鑰最晚和主密鑰同時到期。撤銷證書仍然有效。"
 
 #: src/key_dialogs.cpp
 msgid "Add recipient"
@@ -364,7 +364,7 @@ msgstr "延期之後，請把新的公鑰發給每個有舊公鑰的人。在他
 
 #: src/key_dialogs.cpp
 msgid "An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."
-msgstr "OpenPGP 金鑰需要主人的名字或郵件地址，也可以兩樣都有。請至少填一項。"
+msgstr "OpenPGP 密鑰需要主人的名字或郵件地址，也可以兩樣都有。請至少填一項。"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -381,11 +381,11 @@ msgstr "正在更改最後一天…"
 
 #: src/key_dialogs.cpp
 msgid "Choose a key file"
-msgstr "選擇金鑰文件"
+msgstr "選擇密鑰文件"
 
 #: src/key_dialogs.cpp
 msgid "Choose an icon"
-msgstr "選擇圖示"
+msgstr "選擇圖標"
 
 #: src/key_dialogs.cpp src/ui_common.cpp
 msgid "Close"
@@ -405,7 +405,7 @@ msgstr "複製"
 
 #: src/key_dialogs.cpp
 msgid "Each key becomes a node of its own."
-msgstr "每把金鑰成為一個獨立的節點。"
+msgstr "每把密鑰成為一個獨立的節點。"
 
 #: src/key_dialogs.cpp
 msgid "Ends on"
@@ -421,11 +421,11 @@ msgstr "延期"
 
 #: src/key_dialogs.cpp
 msgid "Extend key"
-msgstr "延長金鑰"
+msgstr "延長密鑰"
 
 #: src/key_dialogs.cpp
 msgid "For partners with an older age. One message cannot go to classic and post-quantum keys together."
-msgstr "給還在用舊版 age 的人。同一則訊息不能同時加密給傳統金鑰和抗量子金鑰。"
+msgstr "給還在用舊版 age 的人。同一則訊息不能同時加密給傳統密鑰和抗量子密鑰。"
 
 #: src/key_dialogs.cpp src/main_frame_keys.cpp
 msgid "Hot package"
@@ -445,7 +445,7 @@ msgstr "最後一天"
 
 #: src/key_dialogs.cpp
 msgid "Make key"
-msgstr "製作金鑰"
+msgstr "製作密鑰"
 
 #: src/key_dialogs.cpp
 msgid "Make package"
@@ -453,7 +453,7 @@ msgstr "製作熱包"
 
 #: src/key_dialogs.cpp
 msgid "Making the key…"
-msgstr "正在製作金鑰…"
+msgstr "正在製作密鑰…"
 
 #: src/key_dialogs.cpp
 msgid "Making the package…"
@@ -465,11 +465,11 @@ msgstr "在樹裏的名稱"
 
 #: src/key_dialogs.cpp
 msgid "New key"
-msgstr "新金鑰"
+msgstr "新密鑰"
 
 #: src/key_dialogs.cpp
 msgid "No subkey is chosen. Please tick at least one, or choose all of them."
-msgstr "沒有選子金鑰。請至少勾選一把，或者選擇全部。"
+msgstr "沒有選子密鑰。請至少勾選一把，或者選擇全部。"
 
 #: src/key_dialogs.cpp
 msgid "Only these:"
@@ -481,11 +481,11 @@ msgstr "給 GnuPG 和 YubiKey 用的 OpenPGP（第 4 版）"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP key"
-msgstr "OpenPGP 金鑰"
+msgstr "OpenPGP 密鑰"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP key, version 6"
-msgstr "OpenPGP 金鑰，第 6 版"
+msgstr "OpenPGP 密鑰，第 6 版"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP, post-quantum (version 6)"
@@ -498,7 +498,7 @@ msgstr "口令（可以留空）"
 #: src/key_dialogs.cpp
 #, c-format
 msgid "Paste the newer copy of the key in “%s”, or choose its file. The present one moves to the history of the node."
-msgstr "貼上「%s」裏那把金鑰的較新版本，或者選擇它的文件。現在這一份會移到節點的歷史裏。"
+msgstr "貼上「%s」裏那把密鑰的較新版本，或者選擇它的文件。現在這一份會移到節點的歷史裏。"
 
 #: src/key_dialogs.cpp
 msgid "Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file."
@@ -510,7 +510,7 @@ msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它�
 
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "Primary key"
-msgstr "主金鑰"
+msgstr "主密鑰"
 
 #: src/key_dialogs.cpp
 msgid "Quick choice ▾"
@@ -518,11 +518,11 @@ msgstr "快選 ▾"
 
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "Reading the key…"
-msgstr "正在讀取金鑰…"
+msgstr "正在讀取密鑰…"
 
 #: src/key_dialogs.cpp
 msgid "Replace key"
-msgstr "替換金鑰"
+msgstr "替換密鑰"
 
 #: src/key_dialogs.cpp
 msgid "SSH (Ed25519)"
@@ -530,7 +530,7 @@ msgstr "SSH（Ed25519）"
 
 #: src/key_dialogs.cpp
 msgid "SSH key"
-msgstr "SSH 金鑰"
+msgstr "SSH 密鑰"
 
 #: src/key_dialogs.cpp src/node_page.cpp src/ui_common.cpp
 msgid "Save as…"
@@ -543,17 +543,17 @@ msgstr "存進去"
 #: src/key_dialogs.cpp
 #, c-format
 msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
-msgstr "「%s」的熱包給你每天用的電腦或 YubiKey 使用。裏面有子金鑰，用來簽名、解密和登入。主私鑰留在這裏：偷到熱包的人能用它解密和簽名，但是不能更改或延長你的金鑰。"
+msgstr "「%s」的熱包給你每天用的電腦或 YubiKey 使用。裏面有子密鑰，用來簽名、解密和登入。主私鑰留在這裏：偷到熱包的人能用它解密和簽名，但是不能更改或延長你的密鑰。"
 
 #: src/key_dialogs.cpp
 #, c-format
 msgid "The key in “%s” never expires."
-msgstr "「%s」裏的金鑰永不到期。"
+msgstr "「%s」裏的密鑰永不到期。"
 
 #: src/key_dialogs.cpp
 #, c-format
 msgid "The key will be stored in: %s"
-msgstr "金鑰會存在：%s"
+msgstr "密鑰會存在：%s"
 
 #: src/key_dialogs.cpp
 msgid "The last day cannot be read. Please write it like 2030-12-31."
@@ -562,7 +562,7 @@ msgstr "看不懂這個最後一天。請寫成 2030-12-31 這樣。"
 #: src/key_dialogs.cpp
 #, c-format
 msgid "The last day of the key in “%s” is %s."
-msgstr "「%s」裏的金鑰，最後一天是 %s。"
+msgstr "「%s」裏的密鑰，最後一天是 %s。"
 
 #: src/key_dialogs.cpp
 msgid "The name must not contain < or >. Please write the mail address into its own field."
@@ -570,11 +570,11 @@ msgstr "名字裏不能有 < 或 >。請把郵件地址寫在它自己的欄位�
 
 #: src/key_dialogs.cpp
 msgid "The passphrase fits. The key will be stored without it, because the vault protects it."
-msgstr "口令正確。金鑰存進來時會去掉口令，因為有保險庫保護它。"
+msgstr "口令正確。密鑰存進來時會去掉口令，因為有保險庫保護它。"
 
 #: src/key_dialogs.cpp
 msgid "The primary key and all subkeys"
-msgstr "主金鑰和所有子金鑰"
+msgstr "主密鑰和所有子密鑰"
 
 #: src/key_dialogs.cpp
 msgid "The primary secret is not in it, so there is no revocation certificate, and its dates cannot be changed here."
@@ -598,15 +598,15 @@ msgstr "這是公鑰，所以會存成收件人。"
 
 #: src/key_dialogs.cpp
 msgid "This is another kind of key, or more than one. Please give exactly one key of the same kind, or import it as a new node."
-msgstr "這是另一種金鑰，或者不止一把。請只給一把同類的金鑰，或者把它匯入成新節點。"
+msgstr "這是另一種密鑰，或者不止一把。請只給一把同類的密鑰，或者把它匯入成新節點。"
 
 #: src/key_dialogs.cpp
 msgid "This key has a passphrase, and it is stored with it. You will need the passphrase for every signature, so keep it as well."
-msgstr "這把金鑰有口令，存進來之後口令仍然在。每次簽名都要用這個口令，所以請把口令也保存好。"
+msgstr "這把密鑰有口令，存進來之後口令仍然在。每次簽名都要用這個口令，所以請把口令也保存好。"
 
 #: src/key_dialogs.cpp
 msgid "This key is protected by a passphrase. It will be stored without it, because the vault protects it. Please type the passphrase to unlock the key."
-msgstr "這把金鑰有口令保護。存進來時會去掉口令，因為有保險庫保護它。請輸入口令來解鎖金鑰。"
+msgstr "這把密鑰有口令保護。存進來時會去掉口令，因為有保險庫保護它。請輸入口令來解鎖密鑰。"
 
 #: src/key_dialogs.cpp
 msgid "To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet."
@@ -618,7 +618,7 @@ msgstr "用來加密文字和文件。即使將來有了量子電腦，加密給
 
 #: src/key_dialogs.cpp
 msgid "To encrypt, sign and log in, with almost every other OpenPGP program. A quantum computer could one day open what is encrypted to it."
-msgstr "用來加密、簽名和登入，幾乎所有其他 OpenPGP 程式都能用。將來的量子電腦也許能打開加密給它的內容。"
+msgstr "用來加密、簽名和登入，幾乎所有其他 OpenPGP 程序都能用。將來的量子電腦也許能打開加密給它的內容。"
 
 #: src/key_dialogs.cpp
 msgid "To sign files and to log in to servers. It cannot decrypt anything."
@@ -630,11 +630,11 @@ msgstr "解鎖"
 
 #: src/key_dialogs.cpp
 msgid "Whose key is it?"
-msgstr "這是誰的金鑰？"
+msgstr "這是誰的密鑰？"
 
 #: src/key_dialogs.cpp
 msgid "You can have both kinds of OpenPGP key side by side: keep the version 6 key only here, in the cold store, and take the subkeys of the version 4 key out as a hot package."
-msgstr "兩種 OpenPGP 金鑰可以並存：第 6 版的金鑰只留在這個冷庫裏，第 4 版的子金鑰則做成熱包帶出去。"
+msgstr "兩種 OpenPGP 密鑰可以並存：第 6 版的密鑰只留在這個冷庫裏，第 4 版的子密鑰則做成熱包帶出去。"
 
 #: src/key_dialogs.cpp
 msgid "You can protect the package with a passphrase on its way. GnuPG will ask for it."
@@ -650,11 +650,11 @@ msgstr "你的名字"
 
 #: src/key_dialogs.cpp
 msgid "age key"
-msgstr "age 金鑰"
+msgstr "age 密鑰"
 
 #: src/key_dialogs.cpp src/key_words.cpp
 msgid "age key, classic"
-msgstr "age 金鑰，傳統"
+msgstr "age 密鑰，傳統"
 
 #: src/key_dialogs.cpp
 msgid "age, classic (X25519)"
@@ -728,7 +728,7 @@ msgstr "撤銷證書…"
 
 #: src/key_panel.cpp
 msgid "Save public key…"
-msgstr "儲存公鑰…"
+msgstr "保存公鑰…"
 
 #: src/key_panel.cpp
 msgid "Show private key"
@@ -736,7 +736,7 @@ msgstr "顯示私鑰"
 
 #: src/key_panel.cpp
 msgid "Subkeys"
-msgstr "子金鑰"
+msgstr "子密鑰"
 
 #: src/key_panel.cpp
 msgid "The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."
@@ -765,7 +765,7 @@ msgstr "不能使用"
 
 #: src/key_words.cpp
 msgid "Ends with the primary key"
-msgstr "和主金鑰同時到期"
+msgstr "和主密鑰同時到期"
 
 #: src/key_words.cpp
 msgid "Expired"
@@ -787,17 +787,17 @@ msgstr "永不到期"
 
 #: src/key_words.cpp
 msgid "Nobody can encrypt to this key: it has no part for that which works today."
-msgstr "沒有人能加密給這把金鑰：裏面沒有現在還能用來加密的部分。"
+msgstr "沒有人能加密給這把密鑰：裏面沒有現在還能用來加密的部分。"
 
 #: src/key_words.cpp
 #, c-format
 msgid "OpenPGP key v%d"
-msgstr "OpenPGP 金鑰 v%d"
+msgstr "OpenPGP 密鑰 v%d"
 
 #: src/key_words.cpp
 #, c-format
 msgid "OpenPGP key v%d, post-quantum"
-msgstr "OpenPGP 金鑰 v%d，抗量子"
+msgstr "OpenPGP 密鑰 v%d，抗量子"
 
 #: src/key_words.cpp
 msgid "OpenPGP private key. Open it to see its fingerprint and its dates."
@@ -813,47 +813,47 @@ msgstr "已撤銷"
 
 #: src/key_words.cpp
 msgid "SSH key inside a security key"
-msgstr "安全金鑰裝置裏的 SSH 金鑰"
+msgstr "安全金鑰裝置裏的 SSH 密鑰"
 
 #: src/key_words.cpp
 msgid "SSH key, ECDSA"
-msgstr "SSH 金鑰，ECDSA"
+msgstr "SSH 密鑰，ECDSA"
 
 #: src/key_words.cpp
 msgid "SSH key, Ed25519"
-msgstr "SSH 金鑰，Ed25519"
+msgstr "SSH 密鑰，Ed25519"
 
 #: src/key_words.cpp
 msgid "SSH key, RSA"
-msgstr "SSH 金鑰，RSA"
+msgstr "SSH 密鑰，RSA"
 
 #: src/key_words.cpp
 msgid "The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
-msgstr "這把金鑰的私鑰從不離開安全金鑰裝置，而那個裝置只能簽名。所以 age 不能加密給它。你可以用這把金鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 金鑰。"
+msgstr "這把密鑰的私鑰從不離開安全金鑰裝置，而那個裝置只能簽名。所以 age 不能加密給它。你可以用這把密鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 密鑰。"
 
 #: src/key_words.cpp
 msgid "This is not a key that the program can read. Open it to see why."
-msgstr "程式讀不懂這把金鑰。打開它可以看到原因。"
+msgstr "程序讀不懂這把密鑰。打開它可以看到原因。"
 
 #: src/key_words.cpp
 msgid "This key cannot be used: the programs of today reject its signatures or its algorithm. Please replace it."
-msgstr "這把金鑰不能使用：現在的程式不接受它的簽名或演算法。請換一把。"
+msgstr "這把密鑰不能使用：現在的程序不接受它的簽名或演算法。請換一把。"
 
 #: src/key_words.cpp
 msgid "This key was revoked: its owner says that nobody should use it any more. Please ask for the new one."
-msgstr "這把金鑰已經撤銷：主人說誰都不該再用它。請向對方要新的金鑰。"
+msgstr "這把密鑰已經撤銷：主人說誰都不該再用它。請向對方要新的密鑰。"
 
 #: src/key_words.cpp
 msgid "This key, or an important part of it, has expired. Other people cannot use it until it is extended."
-msgstr "這把金鑰，或者它的重要部分，已經到期。延期之前，別人不能使用它。"
+msgstr "這把密鑰，或者它的重要部分，已經到期。延期之前，別人不能使用它。"
 
 #: src/key_words.cpp
 msgid "age cannot encrypt to an ECDSA key. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
-msgstr "age 不能加密給 ECDSA 金鑰。你可以用這把金鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 金鑰。"
+msgstr "age 不能加密給 ECDSA 密鑰。你可以用這把密鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 密鑰。"
 
 #: src/key_words.cpp
 msgid "age key, post-quantum"
-msgstr "age 金鑰，抗量子"
+msgstr "age 密鑰，抗量子"
 
 #: src/key_words.cpp
 msgid "certify"
@@ -911,11 +911,11 @@ msgstr "匯入私鑰…"
 
 #: src/keys_page.cpp src/main_frame.cpp
 msgid "Keys and recipients"
-msgstr "金鑰和收件人"
+msgstr "密鑰和收件人"
 
 #: src/keys_page.cpp
 msgid "New key…"
-msgstr "新金鑰…"
+msgstr "新密鑰…"
 
 #: src/keys_page.cpp
 msgid "Place in the tree"
@@ -931,7 +931,7 @@ msgstr "收件人"
 
 #: src/keys_page.cpp
 msgid "There are no keys yet. Make one, or import one."
-msgstr "還沒有金鑰。請製作一把，或者匯入一把。"
+msgstr "還沒有密鑰。請製作一把，或者匯入一把。"
 
 #: src/keys_page.cpp
 msgid "cannot be read"
@@ -1101,7 +1101,7 @@ msgstr "只是試用，繼續"
 
 #: src/main_frame.cpp
 msgid "Keys and recipients\tCtrl+K"
-msgstr "金鑰和收件人\tCtrl+K"
+msgstr "密鑰和收件人\tCtrl+K"
 
 #: src/main_frame.cpp
 msgid "Language"
@@ -1126,7 +1126,7 @@ msgstr "網卡在線：%s"
 
 #: src/main_frame.cpp
 msgid "New key…\tCtrl+Shift+K"
-msgstr "新金鑰…\tCtrl+Shift+K"
+msgstr "新密鑰…\tCtrl+Shift+K"
 
 #: src/main_frame.cpp
 msgid "New vault"
@@ -1259,16 +1259,16 @@ msgstr "顯示"
 
 #: src/main_frame_keys.cpp
 msgid "The key never expires now."
-msgstr "這把金鑰現在永不到期。"
+msgstr "這把密鑰現在永不到期。"
 
 #: src/main_frame_keys.cpp
 #, c-format
 msgid "The last day of the key is now %s."
-msgstr "這把金鑰的最後一天現在是 %s。"
+msgstr "這把密鑰的最後一天現在是 %s。"
 
 #: src/main_frame_keys.cpp
 msgid "The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”."
-msgstr "熱包裏只有子金鑰：主私鑰留在這個保險庫裏。在另一台電腦上用「gpg --import」匯入。"
+msgstr "熱包裏只有子密鑰：主私鑰留在這個保險庫裏。在另一台電腦上用「gpg --import」匯入。"
 
 #: src/main_frame_keys.cpp
 msgid "There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."
@@ -1277,7 +1277,7 @@ msgstr "這個節點裏沒有撤銷證書。如果你有完整的私鑰，請再
 #: src/main_frame_keys.cpp
 #, c-format
 msgid "This ends the key in “%s” when it is published. Keep it in a safe place."
-msgstr "一旦公布，「%s」裏的金鑰就作廢。請把它放在安全的地方。"
+msgstr "一旦公布，「%s」裏的密鑰就作廢。請把它放在安全的地方。"
 
 #: src/main_frame_keys.cpp
 msgid ""
@@ -1285,9 +1285,9 @@ msgid ""
 "\n"
 "Replace the key in the node?"
 msgstr ""
-"這是另一把金鑰，不是同一把金鑰的較新版本。如果是別人傳給你的，請先用電話或當面和對方核對指紋。\n"
+"這是另一把密鑰，不是同一把密鑰的較新版本。如果是別人傳給你的，請先用電話或當面和對方核對指紋。\n"
 "\n"
-"要替換節點裏的金鑰嗎？"
+"要替換節點裏的密鑰嗎？"
 
 #: src/main_frame_keys.cpp
 msgid ""
@@ -1295,9 +1295,9 @@ msgid ""
 "\n"
 "Keep a copy in another safe place, for example on paper. Never publish it as long as the key is good."
 msgstr ""
-"拿到撤銷證書的人，可以讓所有人不再使用這把金鑰，而且誰都不能恢復。私鑰遺失或被偷時你會需要它：那時就公布它。\n"
+"拿到撤銷證書的人，可以讓所有人不再使用這把密鑰，而且誰都不能恢復。私鑰遺失或被偷時你會需要它：那時就公布它。\n"
 "\n"
-"請在另一個安全的地方留一份，例如寫在紙上。金鑰還好的時候，千萬不要公布它。"
+"請在另一個安全的地方留一份，例如寫在紙上。密鑰還好的時候，千萬不要公布它。"
 
 #: src/messages.cpp
 msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."
@@ -1313,7 +1313,7 @@ msgstr "不能把節點移到它自己裏面。請選別的位置。"
 
 #: src/messages.cpp
 msgid "A subkey cannot end after its primary key. Please choose an earlier day, or extend the primary key as well."
-msgstr "子金鑰不能比主金鑰更晚到期。請選早一點的日期，或者把主金鑰一起延期。"
+msgstr "子密鑰不能比主密鑰更晚到期。請選早一點的日期，或者把主密鑰一起延期。"
 
 #: src/messages.cpp
 #, c-format
@@ -1326,7 +1326,7 @@ msgstr "別的程序正在使用這個庫文件，這次操作沒有完成。請
 
 #: src/messages.cpp
 msgid "Below the private key is something that is not its revocation certificate. Please paste the private key alone: a new revocation certificate will be made."
-msgstr "私鑰下面的內容不是它的撤銷證書。請只貼上私鑰：程式會製作新的撤銷證書。"
+msgstr "私鑰下面的內容不是它的撤銷證書。請只貼上私鑰：程序會製作新的撤銷證書。"
 
 #: src/messages.cpp
 msgid "Cancelled."
@@ -1660,7 +1660,7 @@ msgstr "這把密鑰的版本或算法不支持這個操作。請換一把密鑰
 
 #: src/messages.cpp
 msgid "There are several OpenPGP keys in it. Please import one private key at a time, without the public keys of other people."
-msgstr "裏面有好幾把 OpenPGP 金鑰。請一次匯入一把私鑰，不要帶上別人的公鑰。"
+msgstr "裏面有好幾把 OpenPGP 密鑰。請一次匯入一把私鑰，不要帶上別人的公鑰。"
 
 #: src/messages.cpp
 msgid "There is no .sigstore.json signature file beside the program. Put it into the same folder as the AppImage."
@@ -1668,7 +1668,7 @@ msgstr "在程序旁邊找不到 .sigstore.json 簽名文件。請把它和 AppI
 
 #: src/messages.cpp
 msgid "There is no key yet. Please paste one, or choose a file."
-msgstr "還沒有金鑰。請貼上一把，或者選擇文件。"
+msgstr "還沒有密鑰。請貼上一把，或者選擇文件。"
 
 #: src/messages.cpp
 msgid "There is no secret in it. Copy the whole address again."
@@ -1724,7 +1724,7 @@ msgstr "這個 SVG 要引用外面的文件，爲了安全沒有載入。請選�
 
 #: src/messages.cpp
 msgid "This age file is encrypted, so the key in it cannot be read. Please decrypt it first with “age --decrypt”, and import the result."
-msgstr "這個 age 文件是加密的，所以讀不到裏面的金鑰。請先用「age --decrypt」解密，再匯入解出來的內容。"
+msgstr "這個 age 文件是加密的，所以讀不到裏面的密鑰。請先用「age --decrypt」解密，再匯入解出來的內容。"
 
 #: src/messages.cpp
 msgid "This algorithm is not supported. SHA-1, SHA-256 and SHA-512 are."
@@ -1776,7 +1776,7 @@ msgstr "這不是完整的 zip 文件。請重新下載圖標包，不要解壓�
 
 #: src/messages.cpp
 msgid "This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH keys. Please copy the whole key, with its first and last line."
-msgstr "程式不認得這種金鑰。它能讀 age 金鑰、OpenPGP 金鑰和 SSH 金鑰。請複製整把金鑰，包括第一行和最後一行。"
+msgstr "程序不認得這種密鑰。它能讀 age 密鑰、OpenPGP 密鑰和 SSH 密鑰。請複製整把密鑰，包括第一行和最後一行。"
 
 #: src/messages.cpp
 msgid "This is not a notpwdmgr vault. It may be the wrong file, or the file is damaged."
@@ -1822,7 +1822,7 @@ msgstr "內容太大，不能簽名：上限是 %zu MB。請改為簽它的校�
 #: src/messages.cpp
 #, c-format
 msgid "This is too large to be a key: at most %zu MB. Please choose another file."
-msgstr "這個文件太大，不會是金鑰：最多 %zu MB。請選擇別的文件。"
+msgstr "這個文件太大，不會是密鑰：最多 %zu MB。請選擇別的文件。"
 
 #: src/messages.cpp
 msgid "This key cannot sign. It has expired, was revoked, or has no private key for signing. Extend it first, or use another key."
