@@ -55,6 +55,7 @@ public:
         wxIcon ic;
         ic.CopyFromBitmap(wxBitmap(picture));
         f->SetIcon(ic);
+        npw::allocate(f);
         f->Show();
         // Read again, because GTK has taken its own options out.
         std::vector<std::string> left;

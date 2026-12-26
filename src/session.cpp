@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "session.hpp"
+#include "ui.hpp"
 
 #include <algorithm>
 #include <gtk/gtk.h>
@@ -61,6 +62,7 @@ bool clipboard_is_ours() { return gdk_selection_owner_get(name_of_clipboard()) !
 int OpenDialogs::Enter(wxDialog *d) {
     if (closing()) return wxID_CANCEL;
     open_.push_back(d);
+    if (!dynamic_cast<wxFileDialog *>(d) && !dynamic_cast<wxMessageDialog *>(d)) allocate(d);
     return wxID_NONE;
 }
 

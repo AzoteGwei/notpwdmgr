@@ -110,6 +110,7 @@ public:
 };
 void name_program();
 void add_fonts();      // before GTK starts
+void allocate(wxTopLevelWindow *);     // before Show(), or tools and buttons get no room for a moment and GTK complains
 void use_our_fonts();  // after GTK has started, and again when the language changes
 // The file dialog and the menu of a text field belong to GTK, which has its own
 // translations. Before GTK starts, after it, and when the language changes.

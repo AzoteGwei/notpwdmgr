@@ -150,6 +150,14 @@ int FileDialog::ShowModal() {
 // real name to find the icon.
 void name_program() { g_set_prgname("notpwdmgr"); }
 
+// Until the window manager tells how thick its borders are, wxWidgets makes a
+// window that has no size yet 2 pixels wide.
+void allocate(wxTopLevelWindow *w) {
+    const wxSize size = w->GetSize();
+    const GtkAllocation room{.x = 0, .y = 0, .width = size.x, .height = size.y};
+    gtk_widget_set_allocation(w->m_widget, &room);
+}
+
 // GTK looks up its texts with gettext, which asks the variable LANGUAGE each
 // time. A buffer that stays in the environment, instead of setenv(), because
 // that moves the whole environment while another thread may start a program.

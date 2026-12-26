@@ -89,6 +89,8 @@ SlowDialog::SlowDialog(wxWindow *parent, const SlowWork &w) : wxDialog(parent, w
     message_->Hide();
     gauge_->Hide();
 
+    // When it grows, GTK first asks for a layout in the old size, and the buttons would be squeezed for a moment.
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { if (GetClientSize().y >= GetSizer()->GetMinSize().y) e.Skip(); });
     Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { start(); }, wxID_OK);
     Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { cancel(); }, wxID_CANCEL);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
@@ -123,8 +125,8 @@ wxTextCtrl *SlowDialog::field(wxSizer *s, const wxString &name) {
 
 void SlowDialog::tell(const wxString &text) {
     message_->SetLabelText(text);
+    message_->Show(!text.empty());                  // first: GTK measures nothing that is hidden
     wrap_secret(message_, FromDIP(kTextWidth));     // GTK also breaks Chinese lines
-    message_->Show(!text.empty());
     Fit();
 }
 
