@@ -109,7 +109,7 @@ struct PgpNewKey {
 
 enum class PgpVerdict : std::uint8_t {
     Good,
-    KeyNotValid,        // the signature fits, but the key was expired, revoked or weak when it was made
+    KeyNotValid,        // the key was expired, revoked or weak when it was made. sq stops there: the text may be another one
     UnknownSigner,      // none of the certificates that were given
     Bad,                // the text or the signature was changed
 };
