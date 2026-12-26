@@ -1,81 +1,76 @@
 // SPDX-License-Identifier: BSD-3-Clause
+// The main window: menus, the open vault, and which page is visible.
 #pragma once
 #include "guard.hpp"
+#include "node_page.hpp"
+#include "page.hpp"
+#include "tree_pane.hpp"
 #include "ui.hpp"
+
 #include <functional>
 #include <wx/frame.h>
 #include <wx/timer.h>
-#include <wx/treebase.h>
 
-class wxScrolledWindow;
 class wxSearchCtrl;
 class wxSplitterWindow;
-class wxTreeCtrl;
 
 namespace npw {
 
 class MainFrame : public wxFrame {
 public:
     explicit MainFrame(bool sandboxed);
-    ~MainFrame() override;
     void open_vault(const wxString &path);
 
 private:
     void build_menu();
-    void bind_tree();
-    bool attempt(const std::function<void()> &);       // shows errors instead of throwing
+    void build_tools();
+    void build_content();
+    TreeEvents tree_events();
+    PageLinks page_links();
+    std::function<void()> later(std::function<void()>);     // runs it after the current event, and shows what it throws
 
     bool accept_place(const wxString &path, bool creating);
     void new_vault();
+    void ask_open();
     void use(std::unique_ptr<Vault>);
     void close_vault();
     void watch();
+    void use_icons(IconStyle);
 
     void add_node(Id parent, Kind);
     void add_files(Id parent);
     void store_files(const wxArrayString &, Id parent);
     void dropped(const wxArrayString &, Id onto);
-    void edit(Id);
+    void edit();
+    void shift(int);
+    void move(Id, Id new_parent);
     void remove_selected();
-    void select(Id);
-
-    bool searching() const;
-    void clear_search();
-
-    Id id_of(const wxTreeItemId &) const;
-    void fill_tree();
-    void use_icons(IconStyle);
-    void refresh_all();
-    void fill_tags();
-    void show_page();
-    void wrap_page();
-    void page_welcome(wxSizer *);
-    void page_node(wxSizer *);
-    void page_results(wxSizer *);
     void add_menu(wxButton *under);
-    wxSizer *path_line(wxWindow *, const std::vector<Node> &, bool with_last);
-    wxWindow *chip(wxWindow *, const wxString &, std::function<void()>);
-    wxWindow *card(const Node &, bool self, bool found);
+
+    void open(Id);                      // shows that node, here and in the tree
+    void find(const Search &);
+    void clear_search();
+    void refresh_all();                 // after the vault has changed
+    void show_page();
+    void turn_to(Page &);                // makes that page the visible one
 
     const bool sandboxed_;
     std::unique_ptr<Vault> vault_;
     Icons icons_;
     Location place_;
-    Id selected_ = kRoot, dragged_ = kRoot;
-    std::string tag_;
-    bool expiring_ = false, filling_ = false;
+    Id selected_ = kRoot;
+    Search search_;                     // empty: the page shows the selected node
 
+    const PageLinks links_;
     wxSplitterWindow *split_ = nullptr;
-    wxTreeCtrl *tree_ = nullptr;
-    std::map<Id, wxTreeItemId> items_;
-    wxPanel *tags_ = nullptr;
+    TreePane *tree_ = nullptr;
+    WelcomePage *welcome_ = nullptr;
+    NodePage *node_ = nullptr;
+    ResultsPage *results_ = nullptr;
+    Page *page_ = nullptr;              // the visible one of them
     std::vector<std::pair<int, std::string>> tools_;     // toolbar button, emoji
-    wxScrolledWindow *page_ = nullptr;
-    wxSearchCtrl *search_ = nullptr;
+    wxSearchCtrl *search_box_ = nullptr;
     wxTimer watch_, search_wait_;
-    // texts that must be re-wrapped when the page changes width: control, full text, margin
-    std::vector<std::pair<std::pair<wxStaticText *, wxString>, int>> wrapped_;
-    std::vector<std::pair<wxStaticText *, int>> secrets_;       // the same for content: control, margin
 };
 
 } // namespace npw

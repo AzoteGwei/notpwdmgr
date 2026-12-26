@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "page.hpp"
+#include "messages.hpp"
+
+#include <algorithm>
+#include <wx/wupdlock.h>
+
+namespace npw {
+
+Page::Page(wxWindow *parent, const PageLinks &links)
+    : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL), links_(links) {
+    SetScrollRate(0, FromDIP(12));
+    accept_files(this, [this](const wxArrayString &files, wxPoint) { links_.files(files); });
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { e.Skip(); wrap_all(); });
+}
+
+void Page::clear() {
+    DestroyChildren();
+    texts_.clear();
+    secrets_.clear();
+}
+
+void Page::build() {
+    const wxWindowUpdateLocker quiet(this);
+    clear();
+    auto *s = new wxBoxSizer(wxVERTICAL);
+    try { fill(s); }
+    catch (const std::exception &e) { s->Add(label(this, explain(e)), 0, wxALL, FromDIP(20)); }
+    SetSizer(s, true);
+    Scroll(0, 0);
+    wrap_all();
+}
+
+void Page::wrap(wxStaticText *l, const wxString &whole_text, int margin) { texts_.push_back({l, whole_text, margin}); }
+
+void Page::wrap(wxStaticText *l, const Secret &text, int margin) {
+    set_secret(l, text);
+    secrets_.push_back({l, margin});
+}
+
+void Page::wrap_all() {
+    const int room = GetClientSize().x;
+    const int least = FromDIP(160);
+    if (room > FromDIP(200))
+        for (const Text &t : texts_) {
+            t.label->SetLabelText(t.whole);
+            t.label->Wrap(std::max(least, room - t.margin));
+        }
+    for (const SecretText &t : secrets_) wrap_secret(t.label, std::max(least, room - t.margin));
+    FitInside();
+    Layout();
+}
+
+void WelcomePage::fill(wxSizer *s) {
+    const auto centred = [&](wxWindow *w, int above) { s->Add(w, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(above)); };
+    s->AddStretchSpacer(1);
+    centred(new wxStaticBitmap(this, wxID_ANY, icons_.emoji(this, "🗄️", FromDIP(96))), 0);
+    centred(label(this, "notpwdmgr", 10, true), 12);
+    centred(label(this, tr("保險箱別人已經造好了，這是裏面那個抽屜。"), 0, false, true), 6);
+    auto *h = new wxBoxSizer(wxHORIZONTAL);
+    auto *create = button(this, tr("新建庫…"));
+    auto *open = button(this, tr("打開庫…"));
+    create->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().new_vault(); });
+    open->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().open_vault(); });
+    h->Add(create, 0, wxRIGHT, FromDIP(10));
+    h->Add(open);
+    s->Add(h, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(22));
+    centred(label(this, tr("也可以把 .npw 文件拖進來"), -1, false, true), 14);
+    s->AddStretchSpacer(2);
+}
+
+} // namespace npw

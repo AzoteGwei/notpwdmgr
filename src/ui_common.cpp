@@ -77,6 +77,31 @@ wxButton *button(wxWindow *p, const wxString &text) {
     return b;
 }
 
+void clickable(wxWindow *w, std::function<void()> f) {
+    w->SetCursor(wxCURSOR_HAND);
+    w->Bind(wxEVT_LEFT_UP, [f = std::move(f)](wxMouseEvent &) { wxTheApp->CallAfter(f); });
+}
+
+wxWindow *chip(wxWindow *p, const wxString &text, std::function<void()> f) {
+    auto *c = label(p, "  " + text + "  ");
+    c->SetBackgroundColour(chip_colour());
+    clickable(c, std::move(f));
+    return c;
+}
+
+namespace {
+struct Drop : wxFileDropTarget {
+    explicit Drop(std::function<void(const wxArrayString &, wxPoint)> f) : take(std::move(f)) {}
+    bool OnDropFiles(wxCoord x, wxCoord y, const wxArrayString &files) override {
+        wxTheApp->CallAfter([f = take, files, at = wxPoint(x, y)] { f(files, at); });
+        return true;
+    }
+    std::function<void(const wxArrayString &, wxPoint)> take;
+};
+} // namespace
+
+void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) { w->SetDropTarget(new Drop(std::move(f))); }
+
 // ---- icons ----
 
 std::string Icons::automatic(Kind k) {
@@ -175,7 +200,15 @@ std::string Icons::shrink_png(const wxString &path) {
     return png;
 }
 
-// ---- files ----
+// ---- messages ----
+
+bool attempt(wxWindow *w, const std::function<void()> &f) {
+    try { f(); return true; }
+    catch (const std::exception &e) {
+        say(w, explain(e), wxICON_ERROR);
+        return false;
+    }
+}
 
 void say(wxWindow *w, const wxString &text, long icon) {
     wxMessageDialog d(w, text, "notpwdmgr", wxOK | icon);
@@ -223,6 +256,8 @@ bool copy_secret(const Secret &text) {
     wxTheClipboard->Close();
     return true;
 }
+
+// ---- files ----
 
 bool read_file(wxWindow *w, const wxString &path, Secret &out) {
     wxLogNull quiet;

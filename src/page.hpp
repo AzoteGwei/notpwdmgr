@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// What the right side of the main window can show.
+//
+// To add a page: derive from Page, give it a show() with what it needs, create
+// it hidden in MainFrame's constructor and turn to it with MainFrame::turn_to().
+// Pages live as long as the window, so one may keep its state while another is
+// visible; content of the vault it has to drop in leave().
+#pragma once
+#include "ui.hpp"
+
+#include <functional>
+#include <string>
+#include <vector>
+#include <wx/scrolwin.h>
+
+namespace npw {
+
+// What a page asks the window to do. Safe to call from any event handler:
+// nothing of it runs before that handler has returned, except add_menu.
+struct PageLinks {
+    std::function<void(Id)> open;                          // go to a node, or to the root
+    std::function<void(const std::string &)> show_tag;
+    std::function<void()> back;                            // from the results to the node
+    std::function<void()> edit, new_vault, open_vault;
+    std::function<void(wxButton *)> add_menu;              // below that button
+    std::function<void(const wxArrayString &)> files;      // dropped on the page
+};
+
+class Page : public wxScrolledWindow {
+public:
+    Page(wxWindow *parent, const PageLinks &);
+    // Another page takes this one's place, or the vault closes. This one is
+    // about to be hidden, and hidden controls must not hold content.
+    virtual void leave() { clear(); }
+
+protected:
+    // Replaces everything on the page. What fill() throws is shown as text.
+    void build();
+    virtual void fill(wxSizer *) = 0;
+    void clear();
+
+    // Labels whose lines are broken again whenever the page changes its width.
+    // The margin is what the page needs beside the label.
+    void wrap(wxStaticText *, const wxString &whole_text, int margin);
+    void wrap(wxStaticText *, const Secret &, int margin);
+    void wrap_all();
+
+    const PageLinks &links() const { return links_; }
+
+private:
+    struct Text { wxStaticText *label; wxString whole; int margin; };
+    struct SecretText { wxStaticText *label; int margin; };     // GTK keeps the text, see wrap_secret()
+    const PageLinks &links_;
+    std::vector<Text> texts_;
+    std::vector<SecretText> secrets_;
+};
+
+class WelcomePage : public Page {
+public:
+    WelcomePage(wxWindow *parent, const PageLinks &links, Icons &icons) : Page(parent, links), icons_(icons) {}
+    void show() { build(); }
+
+private:
+    void fill(wxSizer *) override;
+    Icons &icons_;
+};
+
+} // namespace npw

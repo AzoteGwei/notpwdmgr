@@ -3,7 +3,9 @@
 #include "assets.hpp"
 #include "text.hpp"
 #include "vault.hpp"
+#include <functional>
 #include <map>
+#include <wx/dnd.h>
 #include <wx/dialog.h>
 #include <wx/filedlg.h>
 #include <wx/wx.h>
@@ -25,6 +27,11 @@ wxColour card_colour();
 wxColour chip_colour();
 wxStaticText *label(wxWindow *, const wxString &, int bigger = 0, bool bold = false, bool dim = false);
 wxButton *button(wxWindow *, const wxString &);
+// Runs f after the click event is over, so it may open windows or delete this one.
+void clickable(wxWindow *, std::function<void()> f);
+wxWindow *chip(wxWindow *, const wxString &, std::function<void()> f);      // a tag that can be clicked
+// Files dropped on the window, and where. Also after the event.
+void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)> f);
 
 // Draws emoji and stored PNGs to bitmaps, and keeps them.
 class Icons {
@@ -96,6 +103,9 @@ public:
 void name_program();
 void add_fonts();      // before GTK starts
 void use_our_fonts();  // after GTK has started
+
+// No exception may pass through the event loop: shows it instead. False if there was one.
+bool attempt(wxWindow *, const std::function<void()> &);
 
 // Message windows with our own button texts (the toolkit's are not translated).
 void say(wxWindow *, const wxString &, long icon = wxICON_INFORMATION);
