@@ -8,21 +8,24 @@
 
 namespace npw {
 
-// Says which kind of trouble SQLite is in, with SQLite's own words as detail.
+// Which kind of trouble an extended result code means.
+inline Problem problem_of(int rc) {
+    if (rc == SQLITE_READONLY_ROLLBACK) return Problem::UnfinishedChanges;
+    switch (rc & 0xff) {                           // the rest is SQLite's finer distinction
+    case SQLITE_FULL: return Problem::DiskFull;
+    case SQLITE_BUSY:
+    case SQLITE_LOCKED: return Problem::Busy;
+    case SQLITE_READONLY: return Problem::ReadOnly;
+    case SQLITE_CORRUPT:
+    case SQLITE_NOTADB: return Problem::DamagedFile;
+    case SQLITE_IOERR: return Problem::Disk;
+    default: return Problem::Database;
+    }
+}
+
+// Says what went wrong last, with SQLite's own words as detail.
 [[noreturn]] inline void fail_sql(sqlite3 *db) {
-    const auto problem = [db] {
-        switch (sqlite3_errcode(db) & 0xff) {      // the rest is SQLite's finer distinction
-        case SQLITE_FULL: return Problem::DiskFull;
-        case SQLITE_BUSY:
-        case SQLITE_LOCKED: return Problem::Busy;
-        case SQLITE_READONLY: return Problem::ReadOnly;
-        case SQLITE_CORRUPT:
-        case SQLITE_NOTADB: return Problem::DamagedFile;
-        case SQLITE_IOERR: return Problem::Disk;
-        default: return Problem::Database;
-        }
-    }();
-    throw Error(problem, {}, 0, sqlite3_errmsg(db));
+    throw Error(problem_of(sqlite3_extended_errcode(db)), {}, 0, sqlite3_errmsg(db));
 }
 
 inline void run_sql(sqlite3 *db, const char *sql) {

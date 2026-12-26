@@ -188,6 +188,22 @@ int main() {
             CHECK(as_nobody([&] { auto v = Vault::open(ro); return v->read_only() && v->count() == 1 && !v->check(); }));
             std::ofstream(ro + "-wal") << "something";
             CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
+            // the journal is not beside a link, but beside the file
+            sh("ln -s '" + ro + "' '" + odd + "/link.npw'");
+            CHECK(as_nobody([&] { return refuses([&] { Vault::open(odd + "/link.npw"); }, Problem::UnfinishedChanges); }));
+            // stopped in the middle of a change: without its journal this file is damaged
+            sh("chmod 755 '" + odd + "/ro'; rm -f '" + odd + "/ro/'*");
+            { auto v = Vault::create(odd + "/hot.npw"); v->add(kRoot, F("big"), Kind::File, binary + binary); }
+            const pid_t c = fork();
+            if (!c) {
+                sqlite3 *db = nullptr;
+                sqlite3_open((odd + "/hot.npw").c_str(), &db);
+                sqlite3_exec(db, "PRAGMA cache_size=2; BEGIN; UPDATE node SET content=randomblob(140000)", nullptr, nullptr, nullptr);
+                sh("cp '" + odd + "/hot.npw' '" + ro + "'; cp '" + odd + "/hot.npw-journal' '" + ro + "-journal'");
+                _exit(0);
+            }
+            waitpid(c, nullptr, 0);
+            CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
         }
     }
 

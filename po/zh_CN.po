@@ -1459,8 +1459,8 @@ msgid "Technical details: %s"
 msgstr "技术细节：%s"
 
 #: src/messages.cpp
-msgid "The -wal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there."
-msgstr "库旁边的 -wal 文件里还有没写完的修改，而库是只读的，无法补上。请把这两个文件一起复制到可以写入的位置，再打开。"
+msgid "The -wal or -journal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there."
+msgstr "库旁边的 -wal 或 -journal 文件里还有没写完的修改，而库是只读的，无法补上。请把这两个文件一起复制到可以写入的位置，再打开。"
 
 #: src/messages.cpp
 msgid "The PGP content was changed or is incomplete, so nothing of it is shown. Get a new copy."

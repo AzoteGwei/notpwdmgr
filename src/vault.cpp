@@ -342,8 +342,10 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
     // A disc or another read-only copy cannot hold the shared memory that WAL
     // needs. SQLite reads it as an unchanging file, which would silently miss
     // whatever still waits in a journal beside it.
+    // SQLite follows links, and the journal is beside the file itself.
     std::error_code none;
-    const bool journal = std::filesystem::file_size(path + "-wal", none) > 0 && !none;
+    const std::string real = std::filesystem::canonical(path, none).string();
+    const bool journal = std::filesystem::file_size((none ? path : real) + "-wal", none) > 0 && !none;
     if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
     const std::string address = file_address(path) + (read_only_ && wal ? "?immutable=1" : "");
 
