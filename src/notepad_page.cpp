@@ -209,8 +209,8 @@ void NotepadPage::label_input() {
     title_->SetLabelText(tr("Notepad"));
     wrap(hint_, tr("Write a text, paste a message, or drop a file here. Nothing is stored until you say so."), FromDIP(40));
     text_->SetName(tr("Text or message"));
-    choose_->SetLabel(tr("Choose a file…"));
-    clean_->SetLabel(tr("Start over"));
+    relabel(choose_, tr("Choose a file…"));
+    relabel(clean_, tr("Start over"));
     const std::array names{tr("Encrypt"), tr("Sign"), tr("Decrypt or check")};
     for (std::size_t i = 0; i < names.size(); ++i) modes_.at(i)->SetLabel(names.at(i));
 }
@@ -225,7 +225,8 @@ void NotepadPage::language_changed() {
         remark_.clear();
     }
     show_files();
-    show_lower();
+    // The lower part follows in show(), when the window is not frozen any more:
+    // see set_secret().
 }
 
 void NotepadPage::set_mode(Mode m) {
@@ -847,8 +848,10 @@ wxString NotepadPage::result_file() const {
 }
 
 void NotepadPage::copy_result(wxButton *b) {
-    if (copy_secret(result_->result.data)) b->SetLabel(tr("Copied"));
-    else say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
+    if (copy_secret(result_->result.data)) {
+        relabel(b, tr("Copied"));
+        lower_->Layout();
+    } else say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
 }
 
 void NotepadPage::save_result() {

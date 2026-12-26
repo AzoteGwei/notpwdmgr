@@ -27,6 +27,7 @@ wxColour card_colour();
 wxColour chip_colour();
 wxStaticText *label(wxWindow *, const wxString &, int bigger = 0, bool bold = false, bool dim = false);
 wxButton *button(wxWindow *, const wxString &);
+void relabel(wxButton *, const wxString &text);         // for one of these: it gets the size for the new text
 // Runs f after the click event is over, so it may open windows or delete this one.
 void clickable(wxWindow *, std::function<void()> f);
 wxWindow *chip(wxWindow *, const wxString &, std::function<void()> f);      // a tag that can be clicked
