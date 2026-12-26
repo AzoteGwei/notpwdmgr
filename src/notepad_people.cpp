@@ -4,6 +4,7 @@
 
 #include <utility>
 #include <wx/dataview.h>
+#include <wx/settings.h>
 
 #pragma GCC diagnostic error "-Wswitch"
 
@@ -69,6 +70,13 @@ public:
         return true;
     }
     bool IsEnabledByRow(unsigned row, unsigned) const override { return list_.possible(list_.rows_.at(row)); }
+    // Not every theme shows a disabled row in another colour.
+    bool GetAttrByRow(unsigned row, unsigned, wxDataViewItemAttr &attr) const override {
+        if (list_.possible(list_.rows_.at(row))) return false;
+        attr.SetColour(mix(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT), card_colour(), 0.6));
+        attr.SetItalic(true);
+        return true;
+    }
 
 private:
     PeopleList &list_;
@@ -77,7 +85,7 @@ private:
 PeopleList::PeopleList(wxWindow *parent, Icons &icons, const std::vector<NoteKey> &keys, Receivers &receivers, std::function<void()> changed, std::function<void()> resized)
     : wxPanel(parent), icons_(icons), keys_(keys), groups_(key_groups(keys)), receivers_(receivers), changed_(std::move(changed)), resized_(std::move(resized)) {
     auto *s = new wxBoxSizer(wxVERTICAL);
-    list_ = new wxDataViewCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 190)), wxDV_ROW_LINES | wxDV_SINGLE | wxDV_NO_HEADER);
+    list_ = new wxDataViewCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 172)), wxDV_ROW_LINES | wxDV_SINGLE | wxDV_NO_HEADER);
     model_ = new Model(*this);
     list_->AssociateModel(model_);
     model_->DecRef();

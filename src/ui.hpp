@@ -130,6 +130,7 @@ bool copy_secret(const Secret &);                                        // to t
 // several copies of it, in UTF-32 and UTF-8, which wxWidgets frees as they are.
 // These talk to GTK directly. GTK overwrites the buffer of a one-line field
 // itself; what a label, a memo field and Pango free is left to the allocator.
+// Never use them on a field with several lines inside a wxWindowUpdateLocker.
 void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);

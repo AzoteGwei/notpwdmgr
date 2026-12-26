@@ -39,8 +39,11 @@ template <class T> T *as(GtkWidget *w, GType type) {
 GtkEntry *entry_of(const wxTextCtrl *c) {
     return is_a(c->m_widget, GTK_TYPE_ENTRY) ? as<GtkEntry>(c->m_widget, GTK_TYPE_ENTRY) : nullptr;
 }
-// wxWidgets puts the text view into a scrolled window.
+// wxWidgets puts the text view into a scrolled window. While a control is
+// frozen, itself or with its parents, wxWidgets shows another, empty buffer:
+// the text would be lost, or stay in memory although it was "cleared".
 GtkTextBuffer *buffer_of(const wxTextCtrl *c) {
+    wxASSERT_MSG(!c->IsFrozen(), "the text of a frozen field cannot be reached");
     GtkWidget *view = gtk_bin_get_child(as<GtkBin>(c->m_widget, GTK_TYPE_BIN));
     return gtk_text_view_get_buffer(as<GtkTextView>(view, GTK_TYPE_TEXT_VIEW));
 }

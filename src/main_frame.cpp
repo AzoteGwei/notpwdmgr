@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/splitter.h>
@@ -446,7 +447,9 @@ void MainFrame::turn_to(Page &next) {
 }
 
 void MainFrame::show_page() {
-    const wxWindowUpdateLocker still(split_);
+    // The Notepad moves its text in and out, which a frozen field cannot do.
+    std::optional<wxWindowUpdateLocker> still;
+    if (!at_notepad_ && page_ != notepad_) still.emplace(split_);
     if (!vault_) { turn_to(*welcome_); welcome_->show(); }
     else if (at_notepad_) { turn_to(*notepad_); notepad_->show(*vault_); }
     else if (!search_.empty()) { turn_to(*results_); results_->show(*vault_, search_); }

@@ -174,7 +174,7 @@ void NotepadPage::fill_input(wxSizer *s) {
     auto *about = label(input_, hint, 0, false, true);
     wrap(about, hint, FromDIP(40));
     s->Add(about);
-    text_ = new wxTextCtrl(input_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 150)), wxTE_MULTILINE);
+    text_ = new wxTextCtrl(input_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 120)), wxTE_MULTILINE);
     text_->SetMargins(8, 6);
     text_->SetName(tr("Text or message"));
     accept_files(text_, [this](const wxArrayString &files, wxPoint) { take_files(files); });
@@ -243,7 +243,7 @@ void NotepadPage::show_files() {
         s->Add(l, 0, wxTOP, FromDIP(4));
     }
     files_->SetSizer(s);
-    text_->SetMinSize(FromDIP(wxSize(-1, file_.empty() ? 150 : 60)));
+    text_->SetMinSize(FromDIP(wxSize(-1, file_.empty() ? 120 : 60)));
     wrap_all();
 }
 
@@ -339,8 +339,9 @@ void NotepadPage::look_at_text(bool may_start) {
 void NotepadPage::lower_later() { CallAfter([this] { if (lower_) show_lower(); }); }
 
 void NotepadPage::show_lower() {
-    const wxWindowUpdateLocker still(this);
     if (shown_) clear_secret(shown_);
+    // Until the fields get their text, see set_secret().
+    std::optional<wxWindowUpdateLocker> still(this);
     shown_ = nullptr;
     chosen_ = signing_ = nullptr;
     people_ = nullptr;
@@ -359,6 +360,8 @@ void NotepadPage::show_lower() {
     }
     lower_->SetSizer(s);
     wrap_all();
+    still.reset();
+    if (shown_) set_secret(shown_, result_->result.data);
 }
 
 void NotepadPage::line(wxSizer *s, const wxString &text, bool dim) {
@@ -610,7 +613,6 @@ void NotepadPage::fill_result(wxSizer *s) {
             shown_ = new wxTextCtrl(lower_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 220)), wxTE_MULTILINE | wxTE_READONLY);
             shown_->SetMargins(8, 6);
             shown_->SetName(tr("Result"));
-            set_secret(shown_, r.data);
             s->Add(shown_, 0, wxEXPAND | wxTOP, FromDIP(10));
             action(tr("Copy"), [this](wxButton *b) { copy_result(b); });
         } else {
