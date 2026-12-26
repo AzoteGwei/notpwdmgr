@@ -490,7 +490,14 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
     field->SetSelection(now == ids.end() ? 0 : static_cast<int>(now - ids.begin()));
     field->Bind(wxEVT_CHOICE, [this, ids, or_nobody](wxCommandEvent &e) {
         signer_ = ids.at(static_cast<std::size_t>(e.GetSelection()));
-        if (!or_nobody) lower_later();   // another method has other options
+        if (or_nobody) return;
+        CallAfter([this] {               // another method has other options
+            if (!lower_ || busy()) return;
+            show_lower();
+            // The field that had the focus is gone, and the keyboard with it.
+            if (passphrase_) passphrase_->SetFocus();
+            else if (signing_) signing_->SetFocus();
+        });
     });
     h->Add(field, 1, wxALIGN_CENTER_VERTICAL);
     s->Add(h, 0, wxEXPAND | wxTOP, FromDIP(10));
@@ -685,12 +692,13 @@ void NotepadPage::run_main() {
     const TraceWipe after;
     try {
         if (mode_ != Mode::Open && !has_subject()) throw Complaint(tr("There is nothing here yet. Write a text above, or choose a file."));
+        Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();         // now: the next line may make the fields anew
         look_at_text(false);             // the user may be faster than the pause
         if (!file_.empty() && !text_empty_ && !is_signature(text_kind_))
             throw Complaint(tr("There is a file and a text, and only one of them can be used. Remove the file or empty the text field."));
         switch (mode_) {
         case Mode::Encrypt: encrypt(); break;
-        case Mode::Sign: sign(); break;
+        case Mode::Sign: sign(std::move(passphrase)); break;
         case Mode::Open: open(); break;
         }
     } catch (const std::exception &e) {
@@ -708,9 +716,9 @@ void NotepadPage::encrypt() {
     });
 }
 
-void NotepadPage::sign() {
+void NotepadPage::sign(Secret passphrase) {
     struct All { NoteInput in; KeyText signer; Secret passphrase; };
-    auto all = std::make_shared<All>(All{input(), signer_text(), passphrase_ ? get_secret(passphrase_) : Secret()});
+    auto all = std::make_shared<All>(All{input(), signer_text(), std::move(passphrase)});
     if (signer()->signs_with() == SignMethod::Ssh) {
         if (passphrase_ && all->passphrase.empty()) {
             passphrase_->SetFocus();
@@ -791,7 +799,7 @@ void NotepadPage::begin(const wxString &what, Work work, Done done) {
             }
             finish(out);
             show_lower();
-            if (!result_) text_->SetFocus();
+            if (!result_) (passphrase_ ? passphrase_ : text_)->SetFocus();
             // The result may be below the edge of the window.
             int unit = 0;
             GetScrollPixelsPerUnit(nullptr, &unit);

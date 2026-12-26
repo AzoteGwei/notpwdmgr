@@ -84,7 +84,7 @@ private:
     // the work
     void run_main();                     // the button of the current mode
     void encrypt();
-    void sign();
+    void sign(Secret passphrase);
     void open();
     const NoteKey *signer() const;
     KeyText signer_text() const;
