@@ -84,6 +84,10 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_sig.cpp', link_with: age_lib),
   include_directories: 'src')
 
+# The Notepad without its window.
+notepad_dep = declare_dependency(link_with: static_library('npwnotepad', 'src/notepad_keys.cpp', 'src/notepad_work.cpp', dependencies: [core_dep, age_dep, pgp_dep]),
+  include_directories: 'src', dependencies: [core_dep, age_dep, pgp_dep])
+
 # The check of the program's own cosign signature. Without an identity the
 # program gets a stub.
 fs = import('fs')
@@ -158,6 +162,9 @@ test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep,
 test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), timeout: 60)
+test_notepad = executable('test_notepad', 'tests/test_notepad.cpp', dependencies: notepad_dep)
+test('notepad', test_notepad, depends: bundled + bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
+benchmark('notepad-500MB', test_notepad, args: '--large', depends: bundled + bundled_sq, timeout: 600)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)
 if get_option('fuzz')
