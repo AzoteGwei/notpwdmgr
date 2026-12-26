@@ -8,6 +8,7 @@
 #include <cerrno>
 #include <cstring>
 #include <ctime>
+#include <map>
 #include <set>
 
 #include <fcntl.h>
@@ -20,6 +21,9 @@
 
 namespace npw {
 namespace {
+
+// More than kMaxDepth, so that a vault somebody deepened by other means still opens.
+constexpr int kMaxReadDepth = kMaxDepth * 4;
 
 void fill_random(void *p, std::size_t n) {
     auto *b = static_cast<unsigned char *>(p);
@@ -65,8 +69,12 @@ Secret pack(std::string_view raw) {
 }
 
 Secret unpack(std::string_view stored, std::int64_t size) {
-    if (size < 0 || size > INT32_MAX) throw Error("內容長度不合理，庫可能已損壞");
     if (static_cast<std::int64_t>(stored.size()) == size) return Secret(stored);
+    // Before the memory is allocated: the size is only a claim of the file, and
+    // deflate makes at most 1032 bytes out of one.
+    constexpr std::uint64_t kMaxRatio = 1032;
+    if (size < 0 || static_cast<std::uint64_t>(size) > std::min<std::uint64_t>(kMaxContent, stored.size() * kMaxRatio))
+        throw Error("內容長度不合理，庫可能已損壞");
     Secret out(static_cast<std::size_t>(size));
     Secret nothing(1);                                  // zlib refuses a null output
     z_stream z = zlib_stream(stored, size ? out : nothing);
@@ -127,6 +135,40 @@ private:
     int n_ = 0;
 };
 
+// The schema in the file is program code by whoever wrote the file: a view or an
+// expression in it can run forever, fill the memory or show data that is not
+// there. So a vault has plain tables only, with the columns this program made.
+// The texts are not compared, because 0.1 or the sqlite3 tool may have written
+// them differently.
+void check_schema(sqlite3 *db) {
+    static const char *const kBad = "庫的結構不對，可能已損壞，或者被別的程序改過。爲了安全沒有打開它，請用備份";
+    if (Stmt(db, "SELECT 1 FROM pragma_table_list t WHERE t.schema='main' AND (t.type='virtual' OR t.type='table' AND"
+                 " (EXISTS(SELECT 1 FROM pragma_table_xinfo(t.name) WHERE hidden<>0) OR EXISTS(SELECT 1 FROM"
+                 " pragma_index_list(t.name) i, pragma_index_xinfo(i.name) x WHERE i.partial OR x.cid=-2)))").step())
+        throw Error(kBad);
+
+    sqlite3 *raw = nullptr;
+    const int rc = sqlite3_open(":memory:", &raw);
+    const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> model(raw, sqlite3_close);
+    if (rc != SQLITE_OK || sqlite3_exec(raw, kSchema, nullptr, nullptr, nullptr) != SQLITE_OK) throw Error("SQLite 不可用");
+    for (const char *table : {"node", "tag", "history", "icon"}) {
+        const auto columns = [&](sqlite3 *from) {
+            Stmt s(from, "SELECT c.name, c.type||' '||c.pk||' '||t.wr, c.dflt_value IS NOT NULL FROM pragma_table_list(?1) t,"
+                         " pragma_table_xinfo(?1) c WHERE t.schema='main' AND t.type='table'");
+            s.bind(std::string(table));
+            std::map<std::string, std::pair<std::string, bool>> out;
+            while (s.step()) out[s.bytes(0)] = {s.bytes(1), s.integer(2) != 0};
+            return out;
+        };
+        const auto want = columns(raw), have = columns(db);
+        for (const auto &[name, column] : want)
+            if (const auto it = have.find(name); it == have.end() || it->second.first != column.first) throw Error(kBad);
+        // INSERT computes the default of a column it does not know.
+        for (const auto &[name, column] : have)
+            if (!want.contains(name) && column.second) throw Error(kBad);
+    }
+}
+
 class Transaction {
 public:
     explicit Transaction(sqlite3 *db) : db_(db) { run("BEGIN IMMEDIATE"); }
@@ -186,6 +228,42 @@ Node read_node(const Stmt &s) {
     n.uuid = hex(s.bytes(11));
     n.children = static_cast<int>(s.integer(12));
     return n;
+}
+
+// How many nodes hang on the root. The window draws the tree by recursion, so a
+// tree that it cannot draw is an error: ids that occur twice (possible in a
+// damaged file), the id that stands for the root, or no end in sight.
+std::size_t count_in_tree(const std::vector<Node> &all) {
+    std::set<Id> ids;
+    std::map<Id, std::vector<Id>> kids;
+    for (const Node &n : all) {
+        if (n.id == kRoot || !ids.insert(n.id).second) throw Error("樹裏有重複的節點，庫已損壞，請用備份");
+        kids[n.parent].push_back(n.id);
+    }
+    std::size_t count = 0;
+    std::vector<Id> level{kRoot};
+    for (int depth = 0; !level.empty(); ++depth) {
+        if (depth > kMaxReadDepth) throw Error("樹太深，庫可能已損壞，請用備份");
+        std::vector<Id> next;
+        for (const Id id : level)
+            if (const auto it = kids.find(id); it != kids.end()) next.insert(next.end(), it->second.begin(), it->second.end());
+        count += next.size();
+        level = std::move(next);
+    }
+    return count;
+}
+
+// A PNG of a few bytes can claim a size that takes gigabytes to draw. The
+// program itself stores 128 x 128. What is not a PNG is refused by the decoder.
+bool drawable(const std::string &png) {
+    constexpr std::uint32_t kMaxSide = 4096;
+    if (png.size() < 24 || png.compare(0, 8, "\x89PNG\r\n\x1a\n") != 0) return true;
+    const auto side = [&](std::size_t at) {
+        std::uint32_t v = 0;
+        for (std::size_t i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(png[at + i]);
+        return v;
+    };
+    return side(16) <= kMaxSide && side(20) <= kMaxSide;
 }
 
 std::string like_pattern(const std::string &text) {
@@ -300,8 +378,13 @@ void Vault::open_db(const std::string &path, bool create) {
     sqlite3_busy_timeout(db_, 2000);
     sqlite3_db_config(db_, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
     sqlite3_db_config(db_, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
+    // This program has no triggers or CHECKs and never reads the view "files".
+    // Foreign keys do not depend on these.
+    sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_TRIGGER, 0, nullptr);
+    sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_VIEW, 0, nullptr);
     exec("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
-         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;");
+         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;"
+         "PRAGMA ignore_check_constraints=ON;");
 
     if (create) {
         exec("PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
@@ -320,6 +403,8 @@ void Vault::open_db(const std::string &path, bool create) {
     if (ver.integer(0) != kSchemaVersion)
         throw Error("庫的格式版本是 " + std::to_string(ver.integer(0)) + "，這個程序只認版本 " +
                     std::to_string(kSchemaVersion));
+    check_schema(db_);
+    all();                          // refuse now what the window could not show later
 }
 
 Vault::~Vault() {
@@ -335,6 +420,7 @@ std::string Vault::check() const {
     if (out != "ok") return out;
     Stmt f(db_, "PRAGMA foreign_key_check");
     if (f.step()) return "有節點指向不存在的上級";
+    if (const auto nodes = all(); count_in_tree(nodes) != nodes.size()) return "有些節點不在樹裏，它們的上級連成了環";
     // Decompress everything once: catches damage SQLite itself cannot see.
     Stmt n(db_, "SELECT name, content, sz FROM node WHERE kind<>'' UNION ALL SELECT '舊版本', content, sz FROM history");
     while (n.step()) {
@@ -383,12 +469,16 @@ std::vector<Node> Vault::children(Id parent) const {
     return out;
 }
 
-std::vector<Node> Vault::all() const { return query("ORDER BY parent, ord, id", {}); }
+std::vector<Node> Vault::all() const {
+    auto out = query("ORDER BY parent, ord, id", {});
+    count_in_tree(out);
+    return out;
+}
 
 std::vector<Node> Vault::path_to(Id id) const {
     std::vector<Node> out;
     for (Id at = id; at != kRoot;) {
-        if (out.size() > static_cast<std::size_t>(kMaxDepth) * 4) throw Error("樹裏有環，庫可能已損壞");
+        if (out.size() > static_cast<std::size_t>(kMaxReadDepth)) throw Error("樹裏有環，庫可能已損壞");
         out.push_back(get(at));
         at = out.back().parent;
     }
@@ -544,6 +634,8 @@ void Vault::shift(Id id, int delta) {
     check_writable();
     auto list = children(get(id).parent);
     auto at = std::find_if(list.begin(), list.end(), [&](const Node &n) { return n.id == id; }) - list.begin();
+    // children() goes through an index. A damaged one may not know this node.
+    if (at == static_cast<std::ptrdiff_t>(list.size())) throw Error("找不到節點的位置，庫可能已損壞");
     auto to = at + delta;
     if (delta == 0 || to < 0 || to >= static_cast<std::ptrdiff_t>(list.size())) return;
     std::swap(list[at], list[to]);
@@ -647,7 +739,9 @@ std::string Vault::add_icon(const std::string &png) {
 std::string Vault::icon_png(const std::string &icon) const {
     if (icon.rfind("i:", 0) != 0) return {};
     Stmt s(db_, "SELECT png FROM icon WHERE 'i:'||id=?");
-    return s.bind(icon).step() ? s.bytes(0) : std::string();
+    if (!s.bind(icon).step()) return {};
+    std::string png = s.bytes(0);
+    return drawable(png) ? png : std::string();
 }
 
 } // namespace npw
