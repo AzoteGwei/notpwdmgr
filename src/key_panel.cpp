@@ -154,8 +154,9 @@ void KeyPanel::fill_buttons(const Seen &s) {
     };
     const auto task = [this](KeyTask t) { return [this, t](wxButton *) { links_.key(node_.id, t); }; };
     add(tr("Copy public key"), [t = s.public_text](wxButton *b) { if (copy_secret(Secret(t))) b->SetLabel(tr("Copied")); });
+    const wxString ending = s.info.pgp ? U(".asc") : node_.kind == Kind::Ssh ? U(".pub") : U(".txt");
     // The dialog may outlive this card, when the vault closes under it.
-    add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + (s.info.pgp ? ".asc" : node_.kind == Kind::Ssh ? ".pub" : ".txt"), top = wxGetTopLevelParent(this)](wxButton *) {
+    add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + ending, top = wxGetTopLevelParent(this)](wxButton *) {
         wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
     });
     const bool writable = !vault_.read_only();

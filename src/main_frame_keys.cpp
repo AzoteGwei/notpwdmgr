@@ -20,7 +20,7 @@ void MainFrame::new_key(Id parent) {
     if (d.ShowModal() != wxID_OK || !vault_) return;
     std::vector<KeyDraft> one;
     one.push_back(d.take());
-    store_keys(std::move(one), parent);
+    store_keys(one, parent);
 }
 
 void MainFrame::import_key(Id parent, KeyPurpose purpose) {
