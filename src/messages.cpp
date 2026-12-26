@@ -32,7 +32,11 @@ wxString sentence(const Error &e) {
     case Problem::FileExists: return tr("同名文件已存在，不會覆蓋它。請換一個文件名。");
     case Problem::CannotCreate: return tr("不能建立這個文件。請確認文件夾可以寫入，或者換一個位置。");
     case Problem::CannotOpen: return tr("不能打開這個文件。請確認加密卷還掛載着，而且你有權限讀它。");
-    case Problem::NotVault: return tr("這不是裸庫。它可能是加密庫，但這個版本還不能打開加密庫；也可能選錯了文件，或者文件已損壞。");
+    case Problem::NotVault: return tr("這不是 notpwdmgr 的庫。可能選錯了文件，或者文件已損壞。");
+    case Problem::NeedsPassphrase: return tr("這個文件不是裸庫。如果它是加密庫，請輸入口令。");
+    case Problem::WrongPassphrase: return tr("打不開：口令不對，或者這個文件不是加密庫，或者它的開頭已損壞。加密之後這三種情況分不出來。請檢查大小寫和輸入法，再試一次。");
+    case Problem::BadPassphrase: return wxString::Format(tr("口令不能爲空，也不能超過 %zu 字節。"), kMaxPassphrase);
+    case Problem::NotEncrypted: return tr("這個庫沒有加密，沒有口令。如果你記得它是加密的，那麼文件已經被換掉了，請不要使用它。");
     case Problem::OtherDatabase: return tr("這是 SQLite 文件，但不是 notpwdmgr 的庫。請選別的文件。");
     case Problem::OtherVersion:
         return wxString::Format(tr("庫的格式版本是 %lld，這個程序不認識。請用新版的 notpwdmgr 打開它。"), static_cast<long long>(e.number));

@@ -20,6 +20,7 @@ using Id = std::int64_t;
 constexpr Id kRoot = 0;              // parent of top-level nodes; not a row
 constexpr int kMaxDepth = 16;
 constexpr std::size_t kMaxNameBytes = 200;
+constexpr std::size_t kMaxPassphrase = 4096;      // bytes
 constexpr std::size_t kMaxContent = 500u << 20;
 
 enum class Kind { None, Password, Memo, File };
@@ -42,7 +43,11 @@ enum class Problem : std::uint8_t {
     FileExists,
     CannotCreate,       // detail
     CannotOpen,         // detail
-    NotVault,           // not SQLite: anything, or encrypted
+    NotVault,           // neither SQLite nor something that could be encrypted
+    NeedsPassphrase,    // an encrypted vault, or some other file: only a passphrase can tell
+    WrongPassphrase,    // or not a vault, or its first page is damaged: all look the same
+    BadPassphrase,      // empty, or longer than kMaxPassphrase
+    NotEncrypted,       // a passphrase was given for a bare vault
     OtherDatabase,      // SQLite, but not ours
     OtherVersion,       // number: the version of its format
     OtherSchema,        // damaged, or changed by another program so that it could mislead ours
@@ -103,6 +108,10 @@ class Vault {
 public:
     static std::unique_ptr<Vault> create(const std::string &path);
     static std::unique_ptr<Vault> open(const std::string &path);
+    // Encrypted vaults. Both take about as long as SQLCipher needs for the key,
+    // a noticeable part of a second. Locking one means destroying the object.
+    static std::unique_ptr<Vault> create(const std::string &path, std::string_view passphrase);
+    static std::unique_ptr<Vault> open(const std::string &path, std::string_view passphrase);
     ~Vault() = default;
     Vault(const Vault &) = delete;
     Vault &operator=(const Vault &) = delete;
@@ -111,6 +120,12 @@ public:
 
     const std::string &path() const { return path_; }
     bool read_only() const { return read_only_; }
+    bool encrypted() const { return encrypted_; }
+    void change_passphrase(std::string_view);
+    // Writes everything into a new file, reads it back and checks it. This vault
+    // stays as it is; what becomes of its file is the user's decision.
+    void save_encrypted_copy(const std::string &path, std::string_view passphrase) const;
+    void save_bare_copy(const std::string &path) const;
     std::optional<Error> check() const;        // the first damage found; nothing when the file is sound
 
     Node get(Id) const;
@@ -151,7 +166,9 @@ public:
 
 private:
     Vault() = default;
-    void open_db(const std::string &path, bool create);
+    void open_db(const std::string &path, bool create, std::string_view passphrase = {});   // empty: a bare vault
+    void unlock(std::string_view passphrase);
+    void save_copy(const std::string &path, std::string_view passphrase) const;
     void check_writable() const;
     void keep_old_content(Id);
     void drop_unused_icons();
@@ -167,6 +184,7 @@ private:
     std::unique_ptr<sqlite3, Close> db_;
     std::string path_;
     bool read_only_ = false;
+    bool encrypted_ = false;
 };
 
 // "2026-12-26" is valid, "2026-02-30" is not. Empty is valid and means none.

@@ -56,9 +56,11 @@ amalgamation = custom_target('amalgamation', output: ['sqlite3.c', 'sqlite3.h', 
 deps = [crypto, cc.find_library('m', required: false), dependency('threads')]
 lib = static_library('sqlcipher', amalgamation[0], amalgamation[1], c_args: args + cc.get_supported_arguments(hardening),
   dependencies: deps, pic: true)
-sqlcipher_dep = declare_dependency(link_with: lib, sources: amalgamation[1], include_directories: '.', dependencies: deps)
+sqlcipher_dep = declare_dependency(link_with: lib, sources: amalgamation[1], include_directories: '.',
+  dependencies: deps, compile_args: '-DSQLITE_HAS_CODEC')   # declares sqlite3_key_v2
 
 # The project's own command, for the tests. Not shipped. It calls functions that
 # the library above leaves out, so it is a complete build of its own.
-command = executable('sqlcipher', amalgamation, dependencies: deps, build_by_default: false,
-  c_args: codec_args + ['-DSQLITE_TEMP_STORE=2'])
+zlib = dependency('zlib', static: get_option('static_crypto'))      # for sqlar_uncompress
+command = executable('sqlcipher', amalgamation, dependencies: [deps, zlib], build_by_default: false,
+  c_args: codec_args + ['-DSQLITE_TEMP_STORE=2', '-DSQLITE_HAVE_ZLIB=1'])

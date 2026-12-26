@@ -71,7 +71,7 @@ else
   allocator_text = 'C 庫自帶的 malloc'
 endif
 
-core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
+core = static_library('npwcore', 'src/vault.cpp', 'src/vault_crypt.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
 
@@ -157,6 +157,10 @@ test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: [al
 # Meson makes glibc fill freed blocks with a pattern, which would hide what our
 # own code forgot to wipe.
 test('wipe', executable('test_wipe', 'tests/test_wipe.cpp', dependencies: [allocator, core_dep]), timeout: 120,
+  env: ['MALLOC_PERTURB_=0'])
+test('crypt', executable('test_crypt', 'tests/test_crypt.cpp', dependencies: [allocator, core_dep]),
+  args: sqlcipher.get_variable('command'), timeout: 300)
+test('crypt_memory', executable('test_crypt_memory', 'tests/test_crypt_memory.cpp', dependencies: [allocator, core_dep, crypto]), timeout: 300,
   env: ['MALLOC_PERTURB_=0'])
 if not sanitizing      # they replace the functions this tests
   test('alloc', executable('test_alloc', 'tests/test_alloc.cpp', dependencies: allocator,
