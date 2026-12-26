@@ -95,7 +95,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     };
     wxString foot;
     switch (n.kind) {
-    case Kind::Age: case Kind::Otp: case Kind::Pgp:
+    case Kind::Age: case Kind::Otp: case Kind::Pgp: case Kind::Ssh:
     case Kind::Password: {
         auto *value = content(Secret(kDots));
         actions.push_back({tr("顯示"), [this, value, n, hidden = true](wxButton *b) mutable {
