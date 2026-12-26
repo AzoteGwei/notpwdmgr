@@ -134,7 +134,11 @@ void test_pipe() {
     signal(SIGUSR1, SIG_IGN);
     r = run("/bin/sh", {"-c", "ls /proc/self/fd | wc -l; tr '\\0' '\\n' </proc/self/environ | grep -c NPW; grep -E 'Seccomp:|NoNewPrivs|SigIgn|SigBlk' /proc/self/status; "
                               "ulimit -c; pwd; (exec </dev/tty) 2>/dev/null && echo tty"}, {a, "3"});
-    CHECK(r.out.view() == "5\n0\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000000000\nNoNewPrivs:\t1\nSeccomp:\t2\n0\n/\n");
+    // Docker starts programs with signals 32 and 33 ignored. They belong to
+    // glibc, which lets nobody reset them; every other signal must be back.
+    std::string seen(r.out.view());
+    if (const auto at = seen.find("SigIgn:\t0000000180000000"); at != std::string::npos) seen.replace(at + 8, 16, 16, '0');
+    CHECK(seen == "5\n0\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000000000\nNoNewPrivs:\t1\nSeccomp:\t2\n0\n/\n");
     if (g_failed) std::cerr << r.out.view();
     signal(SIGUSR1, SIG_DFL);
     unsetenv("NPW_TEST_SECRET");
