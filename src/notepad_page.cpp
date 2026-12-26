@@ -94,6 +94,7 @@ void NotepadPage::show(Vault &v) {
     if (!signer()) signer_ = 0;
     if (text_) { show_lower(); return; }
     build();
+    set_mode(mode_);                     // the new buttons do not know it
     set_secret(text_, draft_);
     draft_.clear();
     look_at_text(false);
@@ -132,7 +133,7 @@ void NotepadPage::forget() {
     receivers_.clear();
     signer_ = 0;
     filter_.clear();
-    mode_ = Mode::Encrypt;
+    set_mode(Mode::Encrypt);
     only_signature_ = false;
     work_ = NoteWork();                  // it remembers the certificates that it has seen
 }
@@ -353,6 +354,7 @@ void NotepadPage::show_lower() {
     if (busy()) fill_busy(s);
     else {
         if (!trouble_.empty()) picture_line(s, "❗", tr("It did not work."), trouble_);
+        if (!result_ && !remark_.empty()) line(s, remark_);
         if (result_) fill_result(s);
         else switch (mode_) {
             case Mode::Encrypt: fill_encrypt(s); break;
@@ -746,13 +748,14 @@ void NotepadPage::begin(const wxString &what, Work work, Done done) {
             const Done finish = std::exchange(done_, nullptr);
             pulse_.Stop();
             enable_input(true);
-            if (out->error) {
+            if (out->error && worker_.get_stop_token().stop_requested()) remark_ = words(NoteError(NoteProblem::Cancelled));
+            else if (out->error) {
                 try { std::rethrow_exception(out->error); }
                 catch (const std::exception &e) { trouble_ = explain_note(e); }
             }
             finish(out);
             show_lower();
-            if (!trouble_.empty()) text_->SetFocus();
+            if (!result_) text_->SetFocus();
             // The result may be below the edge of the window.
             int unit = 0;
             GetScrollPixelsPerUnit(nullptr, &unit);
