@@ -111,6 +111,22 @@ int main() {
         return v->check().empty();
     }));
 
+    // the tree is drawn by recursion
+    CHECK(not_opened("PRAGMA foreign_keys=OFF; UPDATE node SET id=0 WHERE id=4"));
+    CHECK(not_opened("PRAGMA foreign_keys=OFF; UPDATE node SET id=0, parent=0 WHERE id=4"));
+    const std::string chain = "INSERT INTO node(id,uuid,parent,ord,name,created,modified,written) WITH RECURSIVE c(i) AS"
+                              " (VALUES(1000) UNION ALL SELECT i+1 FROM c WHERE i<200000) SELECT i,randomblob(16),";
+    CHECK(not_opened(chain + "iif(i=1000,NULL,i-1),1,'x',0,0,0 FROM c"));
+    CHECK(not_opened(chain + "iif(i=1000,'text',i-0.5),1,'x',0,0,0 FROM c"));
+    CHECK(not_opened("UPDATE node SET kind='unknown' WHERE id=3"));
+    // A loop hangs nowhere in the tree: nothing to draw, but its nodes are lost to the user.
+    CHECK(survives([f = hostile("UPDATE node SET parent=3 WHERE id=1")] {
+        const auto v = Vault::open(f);
+        const bool told = v->check().find("環") != std::string::npos;
+        return told && throws([&] { v->path_to(3); }) && throws([&] { v->move(4, 3); }) && throws([&] { v->add(3, F("x")); }) &&
+               v->subtree_count(1) == 3 && v->subtree_height(1) == 100 && (v->remove(1), v->count() == 1) && v->check().empty();
+    }));
+
     if (std::system(("rm -r " + dir).c_str()) != 0) ++failed;
     std::cout << passed << " passed, " << failed << " failed\n";
     return failed != 0;

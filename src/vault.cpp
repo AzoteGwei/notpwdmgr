@@ -20,6 +20,9 @@
 namespace npw {
 namespace {
 
+// More than kMaxDepth, so that a vault somebody deepened by other means still opens.
+constexpr int kMaxReadDepth = kMaxDepth * 4;
+
 void fill_random(void *p, std::size_t n) {
     auto *b = static_cast<unsigned char *>(p);
     while (n) {
@@ -196,6 +199,29 @@ Node read_node(const Stmt &s) {
     return n;
 }
 
+// How many nodes hang on the root. The window draws the tree by recursion, so a
+// tree that it cannot draw is an error: ids that occur twice (possible in a
+// damaged file), the id that stands for the root, or no end in sight.
+std::size_t count_in_tree(const std::vector<Node> &all) {
+    std::set<Id> ids;
+    std::map<Id, std::vector<Id>> kids;
+    for (const Node &n : all) {
+        if (n.id == kRoot || !ids.insert(n.id).second) throw Error("樹裏有重複的節點，庫已損壞，請用備份");
+        kids[n.parent].push_back(n.id);
+    }
+    std::size_t count = 0;
+    std::vector<Id> level{kRoot};
+    for (int depth = 0; !level.empty(); ++depth) {
+        if (depth > kMaxReadDepth) throw Error("樹太深，庫可能已損壞，請用備份");
+        std::vector<Id> next;
+        for (const Id id : level)
+            if (const auto it = kids.find(id); it != kids.end()) next.insert(next.end(), it->second.begin(), it->second.end());
+        count += next.size();
+        level = std::move(next);
+    }
+    return count;
+}
+
 std::string like_pattern(const std::string &text) {
     std::string p = "%";
     for (char c : text) { if (c == '%' || c == '_' || c == '\\') p += '\\'; p += c; }
@@ -328,6 +354,7 @@ void Vault::open_db(const std::string &path, bool create) {
         throw Error("庫的格式版本是 " + std::to_string(ver.integer(0)) + "，這個程序只認版本 " +
                     std::to_string(kSchemaVersion));
     check_schema(db_);
+    all();                          // refuse now what the window could not show later
 }
 
 Vault::~Vault() {
@@ -342,6 +369,7 @@ std::string Vault::check() const {
     if (out != "ok") return out;
     Stmt f(db_, "PRAGMA foreign_key_check");
     if (f.step()) return "有節點指向不存在的上級";
+    if (const auto nodes = all(); count_in_tree(nodes) != nodes.size()) return "有些節點不在樹裏，它們的上級連成了環";
     // Decompress everything once: catches damage SQLite itself cannot see.
     Stmt n(db_, "SELECT name, content, sz FROM node WHERE kind<>'' UNION ALL SELECT '舊版本', content, sz FROM history");
     while (n.step()) {
@@ -390,12 +418,16 @@ std::vector<Node> Vault::children(Id parent) const {
     return out;
 }
 
-std::vector<Node> Vault::all() const { return query("ORDER BY parent, ord, id", {}); }
+std::vector<Node> Vault::all() const {
+    auto out = query("ORDER BY parent, ord, id", {});
+    count_in_tree(out);
+    return out;
+}
 
 std::vector<Node> Vault::path_to(Id id) const {
     std::vector<Node> out;
     for (Id at = id; at != kRoot;) {
-        if (out.size() > static_cast<std::size_t>(kMaxDepth) * 4) throw Error("樹裏有環，庫可能已損壞");
+        if (out.size() > static_cast<std::size_t>(kMaxReadDepth)) throw Error("樹裏有環，庫可能已損壞");
         out.push_back(get(at));
         at = out.back().parent;
     }
