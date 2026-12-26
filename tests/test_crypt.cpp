@@ -3,6 +3,7 @@
 // stock sqlite3. NPW_OLD_SQLCIPHER can name another one, for example Ubuntu's.
 #include "../src/idle.hpp"
 #include "../src/vault.hpp"
+#include <array>
 #include <algorithm>
 #include <csignal>
 #include <cstdio>
@@ -29,14 +30,14 @@ bool refuses(const std::function<void()> &f, Problem why) {
     }
     return false;
 }
-std::string slurp(const std::string &p) { std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
+std::string slurp(const std::string &p) { const std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
 void spit(const std::string &p, const std::string &s) { std::ofstream(p, std::ios::binary) << s; }
 Fields named(const std::string &n) { Fields f; f.name = n; return f; }
 std::string sh(const std::string &c) {
     std::string o;
     FILE *p = popen((c + " 2>&1").c_str(), "r");
-    char b[4096];
-    while (const std::size_t n = fread(b, 1, sizeof b, p)) o.append(b, n);
+    std::array<char, 4096> b{};
+    while (const std::size_t n = fread(b.data(), 1, b.size(), p)) o.append(b.data(), n);
     pclose(p);
     return o;
 }
@@ -48,11 +49,11 @@ std::string sql_text(const std::string &s) {
 // Runs SQL in a command such as sqlcipher; the script goes through a file, so
 // that no shell looks at the passphrase.
 std::string run(const std::string &tool, const std::string &file, const std::string &sql, const std::string &folder = ".") {
-    char name[] = "/tmp/npwsql.XXXXXX";
-    close(mkstemp(name));
+    std::string name = "/tmp/npwsql.XXXXXX";
+    close(mkstemp(name.data()));
     spit(name, sql);
     const std::string out = sh("cd '" + folder + "' && " + tool + " -batch '" + file + "' < " + name);
-    unlink(name);
+    unlink(name.c_str());
     return out;
 }
 std::string unlock(const std::string &passphrase) { return "PRAGMA key = " + sql_text(passphrase) + ";\n"; }
@@ -246,8 +247,8 @@ void change_passphrase() {
     for (int round = 0; round < 6; ++round) {
         const std::string copy = file + std::to_string(round);
         fs::copy_file(file, copy);
-        int ready[2];
-        if (pipe(ready)) std::abort();
+        std::array<int, 2> ready{};
+        if (pipe(ready.data())) std::abort();
         const pid_t child = fork();
         if (!child) {
             auto v = Vault::open(copy, "second 口令");
@@ -313,8 +314,8 @@ void idle() {
 int main(int argc, char **argv) {
     if (argc != 2) return 2;
     g_cli = "'" + fs::absolute(argv[1]).string() + "'";
-    char where[] = "/tmp/npwcrypt.XXXXXX";
-    g_dir = mkdtemp(where);
+    std::string where = "/tmp/npwcrypt.XXXXXX";
+    g_dir = mkdtemp(where.data());
     CHECK(run(g_cli, ":memory:", "PRAGMA cipher_version;").starts_with("4."));
     idle();
     basics();

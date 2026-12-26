@@ -42,6 +42,7 @@ static std::vector<Row> rows(const char *sql, const std::vector<std::string> &ar
     static sqlite3 *db = [] { sqlite3 *d = nullptr; sqlite3_open(":memory:", &d); return d; }();
     sqlite3_stmt *s = nullptr;
     if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) != SQLITE_OK) { std::cerr << sqlite3_errmsg(db) << "\n"; std::exit(2); }
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast,performance-no-int-to-ptr): how SQLITE_TRANSIENT is defined
     for (int i = 0; const auto &a : args) sqlite3_bind_text(s, ++i, a.data(), static_cast<int>(a.size()), SQLITE_TRANSIENT);
     std::vector<Row> out;
     int step = 0;

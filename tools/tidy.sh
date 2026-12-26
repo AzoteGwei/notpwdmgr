@@ -10,6 +10,9 @@ build=${BUILD:-build-tidy}
 [ -f "$build/compile_commands.json" ] ||
     CC=${CC:-gcc-14} CXX=${CXX:-g++-14} meson setup "$build" -Dallocator=system
 ninja -C "$build" build.ninja > /dev/null      # else a stale list of files
+# The sources include headers that the build makes, such as sqlite3.h.
+mapfile -t made < <(ninja -C "$build" -t targets all | sed -n 's/^\(.*\.h\(pp\)\?\): CUSTOM_COMMAND.*/\1/p')
+[ ${#made[@]} = 0 ] || ninja -C "$build" "${made[@]}" > /dev/null
 # The first version that knows a check may bring new warnings, so prefer 18.
 run=$(command -v run-clang-tidy-18 || command -v run-clang-tidy)
 words=$(IFS='|'; echo "$*")
