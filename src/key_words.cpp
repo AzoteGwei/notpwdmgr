@@ -9,7 +9,7 @@ wxString type_name(const KeyInfo &info) {
     case KeyType::AgeX25519: return tr("age key, classic");
     case KeyType::Pgp: {
         const int version = info.pgp ? info.pgp->primary().version : 0;
-        return wxString::Format(info.post_quantum() ? tr("OpenPGP key, version %d, post-quantum") : tr("OpenPGP key, version %d"), version);
+        return wxString::Format(info.post_quantum() ? tr("OpenPGP key v%d, post-quantum") : tr("OpenPGP key v%d"), version);
     }
     case KeyType::SshEd25519: return tr("SSH key, Ed25519");
     case KeyType::SshRsa: return tr("SSH key, RSA");

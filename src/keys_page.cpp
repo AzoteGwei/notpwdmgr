@@ -71,7 +71,7 @@ void KeysPage::fill(wxSizer *s) {
 
     list_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 200)), wxLC_REPORT | wxLC_SINGLE_SEL);
     struct Head { wxString name; int width; };
-    const std::array heads{Head{tr("Name"), 190}, Head{tr("Type"), 210}, Head{tr("Fingerprint or public key"), 240}, Head{tr("Last day"), 120}, Head{tr("Place in the tree"), 200}};
+    const std::array heads{Head{tr("Name"), 170}, Head{tr("Type"), 215}, Head{tr("Fingerprint or public key"), 215}, Head{tr("Last day"), 105}, Head{tr("Place in the tree"), 200}};
     for (const Head &c : heads) list_->AppendColumn(c.name, wxLIST_FORMAT_LEFT, FromDIP(c.width));
     s->Add(list_, 1, wxEXPAND | wxALL, m);
     list_->Bind(wxEVT_LIST_COL_CLICK, [this](wxListEvent &e) {
@@ -81,8 +81,16 @@ void KeysPage::fill(wxSizer *s) {
         sorted_by_ = c;
         arrange();
     });
-    // The arrow keys select too, and must not leave the page.
-    list_->Bind(wxEVT_LIST_ITEM_SELECTED, [this](wxListEvent &) { if (wxGetMouseState().LeftIsDown()) open_selected(); });
+    // The list has no event for a click alone: the arrow keys select too, and
+    // must not leave the page. Its rows are in a window inside it.
+    for (wxWindow *inner : list_->GetChildren())
+        inner->Bind(wxEVT_LEFT_UP, [this, inner](wxMouseEvent &e) {
+            e.Skip();
+            const long at = list_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
+            wxRect row;
+            // HitTest() of this version is wrong by the height of the header.
+            if (at >= 0 && list_->GetItemRect(at, row) && row.Contains(row.x, list_->ScreenToClient(inner->ClientToScreen(e.GetPosition())).y)) open_selected();
+        });
     list_->Bind(wxEVT_LIST_ITEM_ACTIVATED, [this](wxListEvent &) { open_selected(); });
 
     auto *pictures = new wxImageList(FromDIP(20), FromDIP(20), true, static_cast<int>(rows_.size()) + 1);
@@ -100,7 +108,7 @@ wxString KeysPage::cell(const Row &r, Column c) {
     switch (c) {
     case Name: return U(r.node.name);
     case Type: return r.info ? type_name(*r.info) : kind_name(r.node.kind);
-    case Key: return r.info ? U(short_form(*r.info)) : r.problem.empty() ? tr("reading…") : r.problem;
+    case Key: return r.info ? U(short_form(*r.info)) : r.problem.empty() ? tr("reading…") : tr("cannot be read");
     case Expires: {
         const KeyState state = r.info ? state_of(*r.info) : KeyState::Good;
         if (state == KeyState::Revoked || state == KeyState::Unusable) return state_words(state, {});
