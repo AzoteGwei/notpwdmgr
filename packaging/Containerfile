@@ -24,7 +24,7 @@ RUN echo "6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364  /opt
 
 COPY apt-snapshot.sh /usr/local/sbin/apt-snapshot
 RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
-    bzip2 ca-certificates capnproto curl desktop-file-utils file g++-14 gcc-14 libfontconfig-dev \
+    bzip2 ca-certificates capnproto curl desktop-file-utils file g++-14 gcc-14 gettext libfontconfig-dev \
     libclang-common-18-dev libclang1-18 libgtk-3-dev make meson ninja-build patch perl pkg-config python3 sqlite3 xz-utils
 ENV CC=gcc-14 CXX=g++-14 LC_ALL=C.UTF-8
 

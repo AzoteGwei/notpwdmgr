@@ -19,6 +19,7 @@ public:
     KeysPage(wxWindow *parent, const PageLinks &links, Icons &icons) : Page(parent, links), icons_(icons) {}
     void show(const Vault &);
     void leave() override;
+    void language_changed() override { if (vault_) show(*vault_); }       // the problems of the rows are sentences too
 
 private:
     enum Column : std::uint8_t { Name, Type, Key, Expires, Where };

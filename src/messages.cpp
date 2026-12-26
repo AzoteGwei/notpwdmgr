@@ -13,85 +13,85 @@ namespace {
 // What the system or another program said. It stays in its own language, so it
 // is kept apart from our sentence.
 wxString with_detail(const wxString &sentence, const std::string &detail) {
-    return detail.empty() ? sentence : sentence + "\n\n" + wxString::Format(tr("技術細節：%s"), U(detail));
+    return detail.empty() ? sentence : sentence + "\n\n" + wxString::Format(tr("Technical details: %s"), U(detail));
 }
 
-wxString node_name(const Error &e) { return e.name.empty() ? tr("這個節點") : wxString::Format(tr("「%s」"), U(e.name)); }
+wxString node_name(const Error &e) { return e.name.empty() ? tr("this node") : wxString::Format(tr("“%s”"), U(e.name)); }
 
 wxString sentence(const Error &e) {
     switch (e.problem) {
-    case Problem::NameEmpty: return tr("名稱不能爲空。請寫一個名稱。");
-    case Problem::NameTooLong: return wxString::Format(tr("名稱太長：最多 %zu 字節，約 %zu 個漢字。長的說明可以寫在描述裏。"), kMaxNameBytes, kMaxNameBytes / 3);
-    case Problem::NameLineBreak: return tr("名稱不能換行。長的說明可以寫在描述裏。");
-    case Problem::BadDay: return tr("看不懂這個到期日。請寫成 2027-03-01 這樣。");
-    case Problem::ContentTooBig: return wxString::Format(tr("內容太大：一份最多 %zu MB。請先把文件分開，或者存在別處。"), kMaxContent >> 20);
-    case Problem::TooDeep: return wxString::Format(tr("最多嵌套 %d 層，再往下放不了。請放到淺一點的地方。"), kMaxDepth);
-    case Problem::IntoItself: return tr("不能把節點移到它自己裏面。請選別的位置。");
-    case Problem::NoSuchNode: return tr("這個節點已經不存在。請在左邊的樹裏重新選一個。");
-    case Problem::NoSuchVersion: return tr("這個舊版本已經不存在，它可能剛被清除。");
-    case Problem::FileExists: return tr("同名文件已存在，不會覆蓋它。請換一個文件名。");
-    case Problem::CannotCreate: return tr("不能建立這個文件。請確認文件夾可以寫入，或者換一個位置。");
-    case Problem::CannotOpen: return tr("不能打開這個文件。請確認加密卷還掛載着，而且你有權限讀它。");
-    case Problem::NotVault: return tr("這不是 notpwdmgr 的庫。可能選錯了文件，或者文件已損壞。");
-    case Problem::NeedsPassphrase: return tr("這個文件不是裸庫。如果它是加密庫，請輸入口令。");
-    case Problem::WrongPassphrase: return tr("打不開：口令不對，或者這個文件不是加密庫，或者它的開頭已損壞。加密之後這三種情況分不出來。請檢查大小寫和輸入法，再試一次。");
-    case Problem::BadPassphrase: return wxString::Format(tr("口令不能爲空，也不能超過 %zu 字節。"), kMaxPassphrase);
-    case Problem::NotEncrypted: return tr("這個庫沒有加密，沒有口令。如果你記得它是加密的，那麼文件已經被換掉了，請不要使用它。");
-    case Problem::OtherDatabase: return tr("這是 SQLite 文件，但不是 notpwdmgr 的庫。請選別的文件。");
+    case Problem::NameEmpty: return tr("The name is empty. Please enter a name.");
+    case Problem::NameTooLong: return wxString::Format(tr("The name is too long. The limit is %zu bytes, about %zu Chinese characters. A long explanation can go into the description."), kMaxNameBytes, kMaxNameBytes / 3);
+    case Problem::NameLineBreak: return tr("A name cannot have line breaks. A long explanation can go into the description.");
+    case Problem::BadDay: return tr("This expiry date is not clear. Please write it like 2027-03-01.");
+    case Problem::ContentTooBig: return wxString::Format(tr("The content is too big. The limit is %zu MB for each node. Split the file first, or keep it somewhere else."), kMaxContent >> 20);
+    case Problem::TooDeep: return wxString::Format(tr("Nodes can be nested %d levels deep, and this would be deeper. Choose a place higher up."), kMaxDepth);
+    case Problem::IntoItself: return tr("A node cannot move into itself. Choose another place.");
+    case Problem::NoSuchNode: return tr("This node no longer exists. Choose another one in the tree on the left.");
+    case Problem::NoSuchVersion: return tr("This old version no longer exists. It may have been erased just now.");
+    case Problem::FileExists: return tr("A file with this name already exists, and it will not be overwritten. Choose another file name.");
+    case Problem::CannotCreate: return tr("The file could not be created. Check that the folder is writable, or choose another place.");
+    case Problem::CannotOpen: return tr("The file could not be opened. Check that the encrypted volume is still mounted and that you are allowed to read the file.");
+    case Problem::NotVault: return tr("This is not a notpwdmgr vault. It may be the wrong file, or the file is damaged.");
+    case Problem::NeedsPassphrase: return tr("This file is not a plain vault. If it is an encrypted vault, enter its passphrase.");
+    case Problem::WrongPassphrase: return tr("The vault does not open. The passphrase is wrong, or this file is not an encrypted vault, or its beginning is damaged. Encryption makes these three look the same. Check capital letters and the input method, then try again.");
+    case Problem::BadPassphrase: return wxString::Format(tr("The passphrase cannot be empty or longer than %zu bytes."), kMaxPassphrase);
+    case Problem::NotEncrypted: return tr("This vault is not encrypted and has no passphrase. If you remember it as encrypted, somebody has replaced the file. Do not use it.");
+    case Problem::OtherDatabase: return tr("This is an SQLite file, but not a notpwdmgr vault. Choose another file.");
     case Problem::OtherVersion:
-        return wxString::Format(tr("庫的格式版本是 %lld，這個程序不認識。請用新版的 notpwdmgr 打開它。"), static_cast<long long>(e.number));
-    case Problem::OtherSchema: return tr("庫的結構不對，可能已損壞，或者被別的程序改過。爲了安全沒有打開它，請用備份。");
+        return wxString::Format(tr("The vault has format version %lld, which this program does not know. Open it with a newer notpwdmgr."), static_cast<long long>(e.number));
+    case Problem::OtherSchema: return tr("The structure of the vault is wrong. It may be damaged, or another program has changed it. To be safe, it was not opened. Use a backup.");
     case Problem::UnfinishedChanges:
-        return tr("庫旁邊的 -wal 文件裏還有沒寫完的修改，而庫是只讀的，沒法補上。請把這兩個文件一起複製到可以寫入的位置，再打開。");
-    case Problem::AlreadyOpen: return tr("這個庫已經在另一個窗口裏打開。請用那個窗口，或者先把它關掉。");
-    case Problem::ReadOnly: return tr("庫是只讀的，不能修改。要修改，請把它複製到可以寫入的位置，再打開複製的那一份。");
-    case Problem::UnknownKind: return wxString::Format(tr("%s的內容類型不認識。它可能由新版本寫入，請用新版的 notpwdmgr 打開；否則就是庫已損壞，請用備份。"), node_name(e));
-    case Problem::DamagedContent: return wxString::Format(tr("%s的內容已損壞，讀不出來。請從備份取回這一份。"), node_name(e));
-    case Problem::DamagedOldVersion: return wxString::Format(tr("%s有一份舊版本已損壞，讀不出來。現在的內容不受影響，可以在歷史裏清除壞的那一份。"), node_name(e));
-    case Problem::DamagedTree: return tr("庫裏的樹結構已損壞：有節點的上級不對。請用備份。");
-    case Problem::DamagedFile: return tr("庫文件已損壞。請不要再往裏面寫東西，改用備份。");
-    case Problem::DiskFull: return tr("磁盤滿了，這次修改沒有存進去。請騰出空間再試。");
-    case Problem::Disk: return tr("讀寫磁盤時出錯，這次操作沒有完成。請確認加密卷還掛載着、介質沒有壞，再試一次。");
-    case Problem::Busy: return tr("別的程序正在使用這個庫文件，這次操作沒有完成。請關掉那個程序再試。");
-    case Problem::Database: return tr("數據庫出錯，這次操作沒有完成。請用「檢查庫是否完好」看看。");
-    case Problem::NoRandom: return tr("系統的隨機數不可用，所以沒有繼續。請重新啓動這台機器再試。");
-    case Problem::NoMemory: return tr("內存不夠，這次操作沒有完成。請關掉別的程序再試。");
+        return tr("The -wal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there.");
+    case Problem::AlreadyOpen: return tr("This vault is already open in another window. Use that window, or close it first.");
+    case Problem::ReadOnly: return tr("The vault is read-only and cannot be changed. To change it, copy it to a writable place and open the copy.");
+    case Problem::UnknownKind: return wxString::Format(tr("The type of the content of %s is unknown. A newer version may have written it: open the vault with a newer notpwdmgr. Otherwise the vault is damaged: use a backup."), node_name(e));
+    case Problem::DamagedContent: return wxString::Format(tr("The content of %s is damaged and cannot be read. Get it back from a backup."), node_name(e));
+    case Problem::DamagedOldVersion: return wxString::Format(tr("An old version of %s is damaged and cannot be read. The present content is not affected. You can erase the damaged version in the history."), node_name(e));
+    case Problem::DamagedTree: return tr("The tree in the vault is damaged: a node has a wrong parent. Use a backup.");
+    case Problem::DamagedFile: return tr("The vault file is damaged. Do not write to it any more, and use a backup.");
+    case Problem::DiskFull: return tr("The disk is full, and this change was not saved. Free some space and try again.");
+    case Problem::Disk: return tr("Reading or writing the disk failed, and nothing was completed. Check that the encrypted volume is still mounted and the disk is not broken, then try again.");
+    case Problem::Busy: return tr("Another program is using this vault file, and nothing was completed. Close that program and try again.");
+    case Problem::Database: return tr("The database reported an error, and nothing was completed. Use “Check the vault for damage” to find out more.");
+    case Problem::NoRandom: return tr("The random numbers of the system are not available, so nothing was done. Restart this machine and try again.");
+    case Problem::NoMemory: return tr("There is not enough memory, and nothing was completed. Close other programs and try again.");
     }
     return {};
 }
 
 wxString sentence(const PgpError &e) {
     switch (e.problem) {
-    case PgpProblem::WrongKey: return tr("手上的 PGP 私鑰都解不開它：它是加密給別人的。請確認對方用的是你的哪一把公鑰。");
-    case PgpProblem::PassphraseNeeded: return tr("它是用口令加密的，不是加密給公鑰的。這裏只能用私鑰解密，請對方改用你的公鑰。");
-    case PgpProblem::NotPgp: return tr("這裏面沒有要找的 PGP 內容。請確認複製時從頭到尾都選上了。");
-    case PgpProblem::Damaged: return tr("PGP 內容被改動過，或者不完整，所以沒有給出任何內容。請重新取一份。");
-    case PgpProblem::TooBig: return wxString::Format(tr("內容太大：PGP 一次最多處理 %zu MB。請先分成幾份。"), kMaxPgpPlain >> 20);
-    case PgpProblem::BadKey: return tr("這不是能用的 PGP 密鑰，可能不完整。請重新導出或重新複製一份。");
-    case PgpProblem::CannotEncrypt: return tr("不能加密給這把密鑰：它過期了、被吊銷了，或者沒有加密用的子鑰。請向對方要一份新的公鑰。");
-    case PgpProblem::CannotSign: return tr("不能用這把密鑰簽名：它過期了、被吊銷了，或者沒有簽名用的私鑰。請先延長有效期，或者換一把。");
-    case PgpProblem::LockedKey: return tr("這把私鑰有口令保護。請先用口令解鎖它。");
-    case PgpProblem::WrongPassphrase: return tr("私鑰的口令不對。請再試一次，留意大小寫和輸入法。");
-    case PgpProblem::NoPrimarySecret: return tr("這件事要用主鑰的私鑰來做，而這裏只有子鑰。請用完整的那一份私鑰。");
-    case PgpProblem::Unsupported: return tr("這把密鑰的版本或算法不支持這個操作。請換一把密鑰。");
-    case PgpProblem::BadUserId: return tr("用戶標識不能用：它是空的、太長，或者含有控制字符。請改短一點，例如「名字 <郵箱>」。");
-    case PgpProblem::BadDate: return tr("這個到期日不能用：它已經過去，或者早於密鑰的建立時間。請選以後的日子，並檢查這台電腦的時鐘。");
-    case PgpProblem::ProgramMissing: return tr("找不到隨包附帶的 sq 程序。請重新取一份完整的 notpwdmgr。");
-    case PgpProblem::TimedOut: return tr("sq 太久沒有回應，已經停下。請再試一次。");
-    case PgpProblem::Cancelled: return tr("已經取消。");
-    case PgpProblem::Killed: return tr("sq 程序中途被系統終止，可能是內存不夠。請關掉別的程序再試。");
-    case PgpProblem::Failed: return tr("sq 沒有成功。請看下面的技術細節。");
+    case PgpProblem::WrongKey: return tr("None of your PGP private keys can decrypt this: it was encrypted for somebody else. Ask the sender which of your public keys they used.");
+    case PgpProblem::PassphraseNeeded: return tr("This was encrypted with a passphrase, not for a public key. Only private keys can decrypt here. Ask the sender to use your public key.");
+    case PgpProblem::NotPgp: return tr("The expected PGP content is not in here. Check that you copied all of it, from the first line to the last.");
+    case PgpProblem::Damaged: return tr("The PGP content was changed or is incomplete, so nothing of it is shown. Get a new copy.");
+    case PgpProblem::TooBig: return wxString::Format(tr("The content is too big. PGP can handle %zu MB at a time. Split it first."), kMaxPgpPlain >> 20);
+    case PgpProblem::BadKey: return tr("This is not a usable PGP key. It may be incomplete. Export or copy it again.");
+    case PgpProblem::CannotEncrypt: return tr("Encrypting for this key is not possible. It has expired, was revoked, or has no subkey for encryption. Ask its owner for a new public key.");
+    case PgpProblem::CannotSign: return tr("This key cannot sign. It has expired, was revoked, or has no private key for signing. Extend it first, or use another key.");
+    case PgpProblem::LockedKey: return tr("This private key is protected by a passphrase. Unlock it with the passphrase first.");
+    case PgpProblem::WrongPassphrase: return tr("The passphrase of the private key is wrong. Check capital letters and the input method, then try again.");
+    case PgpProblem::NoPrimarySecret: return tr("This needs the private part of the primary key, and only subkeys are here. Use the complete private key.");
+    case PgpProblem::Unsupported: return tr("The version or algorithm of this key does not allow this. Use another key.");
+    case PgpProblem::BadUserId: return tr("The user ID cannot be used. It is empty, too long, or has control characters. Write something short, like “Name <mail address>”.");
+    case PgpProblem::BadDate: return tr("This expiry date cannot be used. It has passed, or it is before the key was made. Choose a later day, and check the clock of this computer.");
+    case PgpProblem::ProgramMissing: return tr("The sq program that comes with notpwdmgr is missing. Get a complete copy of notpwdmgr.");
+    case PgpProblem::TimedOut: return tr("sq did not answer for too long and was stopped. Try again.");
+    case PgpProblem::Cancelled: return tr("Cancelled.");
+    case PgpProblem::Killed: return tr("The system ended sq before it was done, perhaps for lack of memory. Close other programs and try again.");
+    case PgpProblem::Failed: return tr("sq did not succeed. See the technical details below.");
     }
     return {};
 }
 
 wxString sentence(const SshError &e) {
     switch (e.problem) {
-    case SshProblem::NotSignature: return tr("這不是 SSH 簽名。簽名以 -----BEGIN SSH SIGNATURE----- 開頭，請連同首尾兩行一起複製。");
-    case SshProblem::BadKey: return tr("這不是能用的 SSH 公鑰。公鑰是 .pub 文件裏的一整行，請重新複製。");
-    case SshProblem::ProgramMissing: return tr("這台電腦沒有 ssh-keygen，所以檢查不了 SSH 簽名。請先安裝 OpenSSH。");
-    case SshProblem::TimedOut: return tr("ssh-keygen 太久沒有回應，已經停下。請再試一次。");
-    case SshProblem::Cancelled: return tr("已經取消。");
+    case SshProblem::NotSignature: return tr("This is not an SSH signature. A signature begins with -----BEGIN SSH SIGNATURE-----. Copy it with its first and last line.");
+    case SshProblem::BadKey: return tr("This is not a usable SSH public key. A public key is one whole line of a .pub file. Copy it again.");
+    case SshProblem::ProgramMissing: return tr("This computer has no ssh-keygen, so SSH signatures cannot be made or checked. Install OpenSSH first.");
+    case SshProblem::TimedOut: return tr("ssh-keygen did not answer for too long and was stopped. Try again.");
+    case SshProblem::Cancelled: return tr("Cancelled.");
     case SshProblem::BadPrivateKey: return tr("This is not a working SSH private key. Copy it again, with its first and last lines.");
     case SshProblem::UnsupportedKey: return tr("This type or format of SSH private key is not supported. Make a new Ed25519 key, or convert a copy of this one with ssh-keygen -p.");
     case SshProblem::HardwareKey: return tr("This SSH key is inside a hardware security key, which cannot be used here. Choose another key.");
@@ -100,52 +100,52 @@ wxString sentence(const SshError &e) {
     case SshProblem::BadNamespace: return tr("The purpose of the signature is empty, too long, or has control characters. For a file, write: file");
     case SshProblem::BadComment: return tr("The comment of the SSH key is too long or has control characters. Write a short one, or leave it empty.");
     case SshProblem::TooBig: return wxString::Format(tr("This is too big to sign: the limit is %zu MB. Sign a checksum of it instead."), kMaxSshData >> 20);
-    case SshProblem::Failed: return tr("ssh-keygen 沒有成功。請看下面的技術細節。");
+    case SshProblem::Failed: return tr("ssh-keygen did not succeed. See the technical details below.");
     }
     return {};
 }
 
 wxString sentence(const AgeError &e) {
     switch (e.problem) {
-    case AgeProblem::WrongKey: return tr("手上的私鑰都解不開它：它是加密給別人的，或者開頭已損壞。請確認對方用的是你的哪一把公鑰。");
-    case AgeProblem::PassphraseNeeded: return tr("它是用口令加密的，不是加密給公鑰的。這裏只能用私鑰解密，請用命令行的 age 打開，或者請對方改用你的公鑰。");
-    case AgeProblem::NotAge: return tr("這不是 age 加密的內容。請確認複製時從頭到尾都選上了。");
-    case AgeProblem::Damaged: return tr("密文被改動過，或者不完整，所以沒有給出任何內容。請重新取一份。");
-    case AgeProblem::TooBig: return wxString::Format(tr("內容太大：最多 %zu MB。請先分成幾份。"), kMaxAgePlain >> 20);
-    case AgeProblem::BadIdentity: return tr("這不是能用的 age 私鑰。私鑰是 AGE-SECRET-KEY- 開頭的一整行，請重新複製。");
-    case AgeProblem::BadRecipient: return tr("這不是能用的公鑰，可能抄錯了字。age 的公鑰是 age1 開頭的一整行，請重新複製。");
-    case AgeProblem::PrivateKeyAsRecipient: return tr("這是私鑰，不是公鑰，不能當收件人。如果是別人發給你的，請告訴對方這把私鑰已經洩露，要換一把。");
-    case AgeProblem::HardwareKey: return tr("這是硬件密鑰裏的 SSH 密鑰，它只能簽名，沒法解密。請對方給你一把 age 公鑰。");
-    case AgeProblem::UnsupportedKey: return tr("不支持這種公鑰。請對方給你一把 age 公鑰，或者 ssh-ed25519、ssh-rsa 公鑰。");
-    case AgeProblem::MixedRecipients: return tr("抗量子的收件人不能和普通的混在一起，否則普通的那一把會拖垮整份密文。請分兩次加密。");
-    case AgeProblem::ProgramMissing: return tr("找不到隨包附帶的 age 程序。請重新取一份完整的 notpwdmgr。");
-    case AgeProblem::TimedOut: return tr("age 太久沒有回應，已經停下。請再試一次。");
-    case AgeProblem::Cancelled: return tr("已經取消。");
-    case AgeProblem::Killed: return tr("age 程序中途被系統終止，可能是內存不夠。請關掉別的程序再試。");
-    case AgeProblem::Failed: return tr("age 沒有成功。請看下面的技術細節。");
+    case AgeProblem::WrongKey: return tr("None of your private keys can decrypt this. It was encrypted for somebody else, or its beginning is damaged. Ask the sender which of your public keys they used.");
+    case AgeProblem::PassphraseNeeded: return tr("This was encrypted with a passphrase, not for a public key. Only private keys can decrypt here. Open it with age on the command line, or ask the sender to use your public key.");
+    case AgeProblem::NotAge: return tr("This was not encrypted with age. Check that you copied all of it, from the first line to the last.");
+    case AgeProblem::Damaged: return tr("The encrypted text was changed or is incomplete, so nothing of it is shown. Get a new copy.");
+    case AgeProblem::TooBig: return wxString::Format(tr("The content is too big. The limit is %zu MB. Split it first."), kMaxAgePlain >> 20);
+    case AgeProblem::BadIdentity: return tr("This is not a usable age private key. A private key is one whole line that begins with AGE-SECRET-KEY-. Copy it again.");
+    case AgeProblem::BadRecipient: return tr("This is not a usable public key. A character may be wrong. An age public key is one whole line that begins with age1. Copy it again.");
+    case AgeProblem::PrivateKeyAsRecipient: return tr("This is a private key, not a public key, so it cannot be a recipient. If somebody sent it to you, tell them that the key has leaked and must be replaced.");
+    case AgeProblem::HardwareKey: return tr("This SSH key lives in a hardware key. It can only sign, not decrypt. Ask its owner for an age public key.");
+    case AgeProblem::UnsupportedKey: return tr("This type of public key is not supported. Ask its owner for an age public key, or one of the types ssh-ed25519 and ssh-rsa.");
+    case AgeProblem::MixedRecipients: return tr("Post-quantum recipients cannot be mixed with ordinary ones, because one ordinary key would weaken the whole message. Encrypt twice instead.");
+    case AgeProblem::ProgramMissing: return tr("The age program that comes with notpwdmgr is missing. Get a complete copy of notpwdmgr.");
+    case AgeProblem::TimedOut: return tr("age did not answer for too long and was stopped. Try again.");
+    case AgeProblem::Cancelled: return tr("Cancelled.");
+    case AgeProblem::Killed: return tr("The system ended age before it was done, perhaps for lack of memory. Close other programs and try again.");
+    case AgeProblem::Failed: return tr("age did not succeed. See the technical details below.");
     }
     return {};
 }
 
 wxString broken_signature(SignatureReason why) {
     switch (why) {
-    case SignatureReason::None: return tr("原因不明。");
-    case SignatureReason::NotAppImage: return tr("程序不是從 AppImage 啓動的，沒有可以核對的文件。");
-    case SignatureReason::NoBundle: return tr("在程序旁邊找不到 .sigstore.json 簽名文件。請把它和 AppImage 放在同一個文件夾。");
-    case SignatureReason::FileUnreadable: return tr("程序的文件讀不完整，介質可能壞了。");
-    case SignatureReason::BundleUnreadable: return tr("簽名文件讀不出來，或者內容已損壞。");
-    case SignatureReason::UnsupportedFormat: return tr("簽名文件的格式比這個程序新，它不認識。");
-    case SignatureReason::Digest: return tr("程序的文件和簽名時的不一樣，多半是下載或燒錄時損壞了。");
-    case SignatureReason::Signature: return tr("簽名不對。");
-    case SignatureReason::Certificate: return tr("簽名用的證書不對，或者簽名時已經過期。");
-    case SignatureReason::CertificateLog: return tr("簽名用的證書沒有公開日誌的憑據。");
-    case SignatureReason::Identity: return tr("簽名的是別人，不是這個程序的發佈者。");
-    case SignatureReason::Issuer: return tr("簽名者的身份由另一個機構擔保，不是預期的那一個。");
-    case SignatureReason::LogEntry: return tr("公開日誌裏的記錄說的不是這個文件。");
-    case SignatureReason::LogProof: return tr("公開日誌的證明不對。");
-    case SignatureReason::Timestamp: return tr("簽名沒有可信的時間。");
-    case SignatureReason::TrustedRoot: return tr("程序內置的信任根用不了，請換一個新版本。");
-    case SignatureReason::Internal: return tr("檢查本身出錯了。");
+    case SignatureReason::None: return tr("The reason is unknown.");
+    case SignatureReason::NotAppImage: return tr("The program was not started from an AppImage, so there is no file to check.");
+    case SignatureReason::NoBundle: return tr("There is no .sigstore.json signature file beside the program. Put it into the same folder as the AppImage.");
+    case SignatureReason::FileUnreadable: return tr("The file of the program cannot be read to its end. The disk may be broken.");
+    case SignatureReason::BundleUnreadable: return tr("The signature file cannot be read, or it is damaged.");
+    case SignatureReason::UnsupportedFormat: return tr("The format of the signature file is newer than this program, which does not know it.");
+    case SignatureReason::Digest: return tr("The file of the program is not the one that was signed. Most likely it was damaged while downloading or burning.");
+    case SignatureReason::Signature: return tr("The signature is wrong.");
+    case SignatureReason::Certificate: return tr("The certificate of the signature is wrong, or had expired when it was used.");
+    case SignatureReason::CertificateLog: return tr("The certificate of the signature has no proof that it is in the public log.");
+    case SignatureReason::Identity: return tr("Somebody else signed it, not the publisher of this program.");
+    case SignatureReason::Issuer: return tr("The identity of the signer is vouched for by another organisation than the expected one.");
+    case SignatureReason::LogEntry: return tr("The entry in the public log is about another file.");
+    case SignatureReason::LogProof: return tr("The proof of the public log is wrong.");
+    case SignatureReason::Timestamp: return tr("The signature has no trusted time.");
+    case SignatureReason::TrustedRoot: return tr("The trusted root inside the program cannot be used. Get a newer version.");
+    case SignatureReason::Internal: return tr("The check itself failed.");
     }
     return {};
 }
@@ -168,19 +168,19 @@ wxString explain(KeyProblem p) {
 
 wxString explain(OtpProblem p) {
     switch (p) {
-    case OtpProblem::TooLong: return tr("這段文字太長，不是一次性密碼的網址。請只貼上 otpauth:// 開頭的那一行，或者只貼密鑰。");
-    case OtpProblem::NotOtp: return tr("這不是一次性密碼的網址。它應該以 otpauth:// 或 steam:// 開頭；如果只有密鑰，請用輸入密鑰的方式。");
-    case OtpProblem::BadType: return tr("不支持這一種一次性密碼。能用的是 TOTP、HOTP 和 Steam。");
-    case OtpProblem::BadText: return tr("網址裏的名稱讀不懂。請重新複製整個網址。");
-    case OtpProblem::Repeated: return tr("網址裏同一項寫了兩次，不知道該用哪一個。請向網站重新取一個。");
-    case OtpProblem::NoSecret: return tr("裏面沒有密鑰。請重新複製整個網址。");
-    case OtpProblem::BadSecret: return tr("密鑰不對，可能抄錯了字。密鑰只有字母 A 到 Z 和數字 2 到 7；Steam 的也可以是 Base64。");
-    case OtpProblem::BadAlgorithm: return tr("不支持這種算法。能用的是 SHA-1、SHA-256 和 SHA-512。");
-    case OtpProblem::BadDigits: return tr("位數不對。一次性密碼是 6 到 8 位。");
-    case OtpProblem::BadPeriod: return tr("更新週期不對。請填秒數，一般是 30。");
-    case OtpProblem::BadCounter: return tr("計數器的數值不對，或者已經用完。請向網站重新取一個密鑰。");
-    case OtpProblem::BadTime: return tr("這台機器的時間不對，算出來的代碼不能用。請先校正時間。");
-    case OtpProblem::NotTimeBased: return tr("這是按次數計算的一次性密碼（HOTP），沒有倒計時。請按一次取一個代碼。");
+    case OtpProblem::TooLong: return tr("This text is too long to be the address of a one-time password. Paste only the line that begins with otpauth://, or only the secret.");
+    case OtpProblem::NotOtp: return tr("This is not the address of a one-time password. It should begin with otpauth:// or steam://. If you only have the secret, enter it as a secret.");
+    case OtpProblem::BadType: return tr("This type of one-time password is not supported. TOTP, HOTP and Steam are.");
+    case OtpProblem::BadText: return tr("The name in the address cannot be read. Copy the whole address again.");
+    case OtpProblem::Repeated: return tr("The address gives the same item twice, and it is not clear which one counts. Get a new one from the website.");
+    case OtpProblem::NoSecret: return tr("There is no secret in it. Copy the whole address again.");
+    case OtpProblem::BadSecret: return tr("The secret is wrong. A character may be mistyped. A secret has only the letters A to Z and the digits 2 to 7. One for Steam can also be Base64.");
+    case OtpProblem::BadAlgorithm: return tr("This algorithm is not supported. SHA-1, SHA-256 and SHA-512 are.");
+    case OtpProblem::BadDigits: return tr("The number of digits is wrong. One-time passwords have 6 to 8 digits.");
+    case OtpProblem::BadPeriod: return tr("The period is wrong. Enter a number of seconds, usually 30.");
+    case OtpProblem::BadCounter: return tr("The value of the counter is wrong or used up. Get a new secret from the website.");
+    case OtpProblem::BadTime: return tr("The clock of this machine is wrong, so the codes would not work. Set the clock first.");
+    case OtpProblem::NotTimeBased: return tr("This one-time password counts uses (HOTP) and has no countdown. Press once for each code.");
     }
     return {};
 }
@@ -192,39 +192,39 @@ wxString explain(const SshError &e) { return with_detail(sentence(e), e.detail);
 
 wxString explain(PackProblem p) {
     switch (p) {
-    case PackProblem::TooLarge: return tr("圖標包太大。請選別的圖標包。");
-    case PackProblem::TooManyEntries: return tr("圖標包裏的文件太多。請選別的圖標包。");
-    case PackProblem::NotZip: return tr("這不是完整的 zip 文件。請重新下載圖標包，不要解壓，直接選 zip。");
-    case PackProblem::Zip64: return tr("這個 zip 用了給超大文件的 Zip64 格式，圖標包不需要它。請用普通格式重新壓縮。");
-    case PackProblem::Encrypted: return tr("這個 zip 有密碼。請解壓後重新壓縮成沒有密碼的 zip。");
-    case PackProblem::Unsupported: return tr("這個 zip 用了不支持的壓縮方法。請用普通的 deflate 重新壓縮。");
-    case PackProblem::BadName: return tr("圖標包裏有不安全的文件名，可能是有人動過手腳，所以沒有載入。請從原來的項目重新下載。");
-    case PackProblem::DuplicateName: return tr("圖標包裏有兩個同名的文件，不知道該用哪一個。請從原來的項目重新下載。");
-    case PackProblem::Overlap: return tr("圖標包裏的文件互相重疊，可能是惡意文件，所以沒有載入。請從原來的項目重新下載。");
-    case PackProblem::Damaged: return tr("圖標包已損壞。請重新下載。");
-    case PackProblem::SuspiciousRatio: return tr("圖標包解壓後會大得離譜，可能是惡意文件，所以沒有載入。請從原來的項目重新下載。");
-    case PackProblem::NoPackJson: return tr("這個 zip 裏沒有 pack.json，不是 Aegis 圖標包。請選別的文件。");
-    case PackProblem::BadPackJson: return tr("圖標包的 pack.json 讀不懂。請重新下載，或者選別的圖標包。");
-    case PackProblem::NoIcons: return tr("圖標包裏沒有能用的圖標。請選別的圖標包。");
-    case PackProblem::BadSvg: return tr("這個圖標不能用：它的 SVG 不完整或不安全。請選別的圖標。");
+    case PackProblem::TooLarge: return tr("The icon pack is too big. Choose another one.");
+    case PackProblem::TooManyEntries: return tr("The icon pack has too many files. Choose another one.");
+    case PackProblem::NotZip: return tr("This is not a complete zip file. Download the icon pack again and choose the zip itself, without unpacking it.");
+    case PackProblem::Zip64: return tr("This zip uses the Zip64 format for huge files, which an icon pack does not need. Pack it again in the ordinary format.");
+    case PackProblem::Encrypted: return tr("This zip has a password. Unpack it and pack it again without a password.");
+    case PackProblem::Unsupported: return tr("This zip uses a compression method that is not supported. Pack it again with ordinary deflate.");
+    case PackProblem::BadName: return tr("The icon pack has unsafe file names. Somebody may have tampered with it, so it was not loaded. Download it again from the original project.");
+    case PackProblem::DuplicateName: return tr("The icon pack has two files with the same name, and it is not clear which one counts. Download it again from the original project.");
+    case PackProblem::Overlap: return tr("Files in the icon pack overlap. It may be malicious, so it was not loaded. Download it again from the original project.");
+    case PackProblem::Damaged: return tr("The icon pack is damaged. Download it again.");
+    case PackProblem::SuspiciousRatio: return tr("The icon pack would unpack to an absurd size. It may be malicious, so it was not loaded. Download it again from the original project.");
+    case PackProblem::NoPackJson: return tr("This zip has no pack.json, so it is not an Aegis icon pack. Choose another file.");
+    case PackProblem::BadPackJson: return tr("The pack.json of the icon pack cannot be understood. Download it again, or choose another icon pack.");
+    case PackProblem::NoIcons: return tr("The icon pack has no usable icons. Choose another one.");
+    case PackProblem::BadSvg: return tr("This icon cannot be used: its SVG is incomplete or unsafe. Choose another icon.");
     }
     return {};
 }
 
 wxString explain(SvgProblem p) {
     switch (p) {
-    case SvgProblem::None: return tr("這個 SVG 可以用。");
-    case SvgProblem::TooLarge: return wxString::Format(tr("SVG 太大：最多 %zu KB。請選簡單一點的圖標。"), kMaxSvg >> 10);
-    case SvgProblem::NotText: return tr("這不是文字格式的 SVG。如果是 .svgz，請先解壓。");
-    case SvgProblem::NotSvg: return tr("這個文件不是 SVG 圖片。請選別的文件。");
-    case SvgProblem::Malformed: return tr("這個 SVG 的格式有錯。請重新下載，或者選別的圖標。");
-    case SvgProblem::Doctype: return tr("這個 SVG 帶有 DOCTYPE 或實體定義，爲了安全沒有載入。請在繪圖程序裏另存爲純 SVG。");
-    case SvgProblem::Script: return tr("這個 SVG 裏有腳本或動畫，爲了安全沒有載入。請在繪圖程序裏另存爲純 SVG。");
-    case SvgProblem::Image: return tr("這個 SVG 裏嵌了另一張圖片，不能用。請選純線條和色塊的圖標。");
-    case SvgProblem::ExternalReference: return tr("這個 SVG 要引用外面的文件，爲了安全沒有載入。請選別的圖標。");
-    case SvgProblem::TooComplex: return tr("這個 SVG 太複雜。請選簡單一點的圖標。");
-    case SvgProblem::BadSize: return tr("這個 SVG 沒有寫明能用的尺寸。請選別的圖標。");
-    case SvgProblem::WildNumber: return tr("這個 SVG 裏的座標大得離譜，沒法畫。請選別的圖標。");
+    case SvgProblem::None: return tr("This SVG can be used.");
+    case SvgProblem::TooLarge: return wxString::Format(tr("The SVG is too big. The limit is %zu KB. Choose a simpler icon."), kMaxSvg >> 10);
+    case SvgProblem::NotText: return tr("This is not an SVG in text form. If it is a .svgz file, unpack it first.");
+    case SvgProblem::NotSvg: return tr("This file is not an SVG picture. Choose another file.");
+    case SvgProblem::Malformed: return tr("This SVG is malformed. Download it again, or choose another icon.");
+    case SvgProblem::Doctype: return tr("This SVG has a DOCTYPE or defines entities. To be safe, it was not loaded. Save it as plain SVG in a drawing program.");
+    case SvgProblem::Script: return tr("This SVG has a script or an animation. To be safe, it was not loaded. Save it as plain SVG in a drawing program.");
+    case SvgProblem::Image: return tr("This SVG has another picture inside and cannot be used. Choose an icon made only of lines and areas.");
+    case SvgProblem::ExternalReference: return tr("This SVG refers to other files. To be safe, it was not loaded. Choose another icon.");
+    case SvgProblem::TooComplex: return tr("This SVG is too complex. Choose a simpler icon.");
+    case SvgProblem::BadSize: return tr("This SVG does not state a usable size. Choose another icon.");
+    case SvgProblem::WildNumber: return tr("The coordinates in this SVG are absurdly large, so it cannot be drawn. Choose another icon.");
     }
     return {};
 }
@@ -233,28 +233,28 @@ wxString explain(SvgProblem p) {
 // remove this check. See signature.hpp.
 wxString explain(const SignatureResult &r) {
     switch (r.state) {
-    case SignatureState::NotConfigured: return tr("這個構建沒有設定簽名驗證。");
+    case SignatureState::NotConfigured: return tr("This build was made without a signature check.");
     case SignatureState::Valid:
-        return wxString::Format(tr("文件完好，和簽名時的一樣。\n簽名者：%s\n簽名時間：%s"), U(r.identity),
+        return wxString::Format(tr("The file is intact, the same as when it was signed.\nSigned by: %s\nSigned at: %s"), U(r.identity),
                                 wxDateTime(static_cast<time_t>(r.signed_at)).Format("%Y-%m-%d %H:%M"));
     case SignatureState::Missing:
-        return tr("沒有檢查程序是否完好。") + "\n" + broken_signature(r.reason);
+        return tr("The program was not checked for damage.") + "\n" + broken_signature(r.reason);
     case SignatureState::Invalid:
-        return tr("這個程序可能已損壞，或者不是正式發佈的版本。請在聯網的機器上重新下載，並用 cosign 驗證。") + "\n" + broken_signature(r.reason);
+        return tr("This program may be damaged, or it is not an official release. Download it again on a machine that is online, and verify it with cosign.") + "\n" + broken_signature(r.reason);
     }
     return {};
 }
 
 wxString describe(const Location &l) {
     switch (l.medium) {
-    case Medium::VeraCrypt: return tr("在 VeraCrypt 卷內");
-    case Medium::Luks: return tr("在 LUKS 加密卷內");
-    case Medium::OtherCrypt: return tr("在加密卷內");
-    case Medium::Memory: return tr("在內存盤上，關機就會消失");
-    case Medium::PlainDisk: return tr("在未加密的磁盤上");
-    case Medium::FileSystem: return wxString::Format(tr("在 %s 上，看不出是否加密"), U(l.type));
-    case Medium::UnknownDisk: return tr("看不出磁盤是否加密");
-    case Medium::NotFound: return tr("看不出文件所在位置");
+    case Medium::VeraCrypt: return tr("in a VeraCrypt volume");
+    case Medium::Luks: return tr("in a LUKS encrypted volume");
+    case Medium::OtherCrypt: return tr("in an encrypted volume");
+    case Medium::Memory: return tr("in memory, lost at shutdown");
+    case Medium::PlainDisk: return tr("on a disk without encryption");
+    case Medium::FileSystem: return wxString::Format(tr("on %s, encryption unknown"), U(l.type));
+    case Medium::UnknownDisk: return tr("encryption of the disk unknown");
+    case Medium::NotFound: return tr("place of the file unknown");
     }
     return {};
 }
@@ -269,7 +269,7 @@ wxString explain(const std::exception &e) {
     if (const auto *known = dynamic_cast<const OtpError *>(&e)) return explain(known->problem);
     if (const auto *known = dynamic_cast<const PackError *>(&e)) return explain(known->problem);
     if (dynamic_cast<const std::bad_alloc *>(&e)) return explain(Error(Problem::NoMemory));
-    return with_detail(tr("程序出錯，這次操作沒有完成。請再試一次。"), e.what());
+    return with_detail(tr("The program made an error, and nothing was completed. Try again."), e.what());
 }
 
 } // namespace npw
