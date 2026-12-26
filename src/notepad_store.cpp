@@ -15,7 +15,8 @@ struct NodeRef : wxTreeItemData {
 }
 
 NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, const wxString &name, Kind kind, std::shared_ptr<const Secret> content)
-    : wxDialog(parent, wxID_ANY, tr("Store in the vault"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+    // The page itself may be emptied while this is open, and with it its children.
+    : wxDialog(wxGetTopLevelParent(parent), wxID_ANY, tr("Store in the vault"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       vault_(&vault), icons_(icons), kind_(kind), content_(std::move(content)) {
     const int m = FromDIP(14);
     auto *s = new wxBoxSizer(wxVERTICAL);
