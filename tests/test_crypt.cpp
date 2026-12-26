@@ -152,8 +152,8 @@ void commands_agree(const std::string &cli) {
         CHECK(run(cli, ours, unlock(pass + "x") + "SELECT count(*) FROM node;").find("not a database") != std::string::npos);
         // the command's, read by us
         const std::string theirs = g_dir + "/theirs" + std::to_string(n) + ".npw";
-        const std::string said = run(cli, bare, "ATTACH '" + theirs + "' AS e KEY " + sql_text(pass) + ";\nSELECT sqlcipher_export('e');\n"
-            "PRAGMA e.application_id=" + std::to_string(0x6e707764) + "; PRAGMA e.user_version=1;");
+        CHECK(run(cli, bare, "ATTACH '" + theirs + "' AS e KEY " + sql_text(pass) + ";\nSELECT sqlcipher_export('e');\n"
+            "PRAGMA e.application_id=" + std::to_string(0x6e707764) + "; PRAGMA e.user_version=1;") == "\n");
         auto v = Vault::open(theirs, pass);
         CHECK(!v->check() && v->count() == 5);
         v->add(kRoot, named("written by us"));
