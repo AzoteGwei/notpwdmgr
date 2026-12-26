@@ -17,6 +17,12 @@ if get_option('buildtype') != 'debug' and not sanitizing
   hardening += ['-U_FORTIFY_SOURCE', '-D_FORTIFY_SOURCE=3']
 endif
 add_project_arguments(cxx.get_supported_arguments(hardening), language: 'cpp')
+if get_option('fuzz')
+  if cxx.get_id() != 'clang' or not sanitizing or get_option('allocator') != 'system'
+    error('fuzz needs clang, -Db_sanitize=address,undefined and -Dallocator=system')
+  endif
+  add_project_arguments('-fsanitize=fuzzer-no-link', '-fno-sanitize-recover=all', language: 'cpp')
+endif
 add_project_link_arguments('-Wl,-z,relro,-z,now,-z,noexecstack', language: 'cpp')
 
 wx = dependency('wxwidgets', version: '>=3.2', modules: ['core', 'base'], static: static_deps)
@@ -60,6 +66,9 @@ test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: cor
 test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
+if get_option('fuzz')
+  executable('fuzz_vault', 'tests/fuzz/fuzz_vault.cpp', dependencies: core_dep, link_args: '-fsanitize=fuzzer', build_by_default: false)
+endif
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
 install_data('packaging/notpwdmgr.png', install_dir: get_option('datadir') / 'icons/hicolor/256x256/apps')

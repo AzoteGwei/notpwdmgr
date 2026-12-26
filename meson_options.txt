@@ -4,3 +4,5 @@ option('allocator', type: 'combo', choices: ['hardened_malloc', 'system'], value
   description: 'hardened_malloc zeroes memory when it is freed; use system for the sanitizers')
 option('assets', type: 'string', value: 'assets',
   description: 'Folder filled by tools/fetch_assets.py; without it the system fonts and emoji are used')
+option('fuzz', type: 'boolean', value: false,
+  description: 'Build the harnesses in tests/fuzz: clang, allocator=system and -Db_sanitize=address,undefined')
