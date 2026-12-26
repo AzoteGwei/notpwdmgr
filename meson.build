@@ -117,9 +117,9 @@ endif
 
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
-  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
+  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
-  dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, age_dep, pgp_dep, notepad_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
@@ -195,6 +195,7 @@ test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/mes
 test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
+executable('make_keys_demo', 'tests/make_keys_demo.cpp', dependencies: notepad_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
 install_data('packaging/notpwdmgr.png', install_dir: get_option('datadir') / 'icons/hicolor/256x256/apps')

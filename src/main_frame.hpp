@@ -3,6 +3,7 @@
 #pragma once
 #include "guard.hpp"
 #include "node_page.hpp"
+#include "notepad_page.hpp"
 #include "page.hpp"
 #include "tree_pane.hpp"
 #include "ui.hpp"
@@ -52,6 +53,8 @@ private:
     void clear_search();
     void refresh_all();                 // after the vault has changed
     void show_page();
+    void open_notepad();
+    bool may_drop_note();               // asks the user when the Notepad holds a text of theirs
     void turn_to(Page &);                // makes that page the visible one
 
     const bool sandboxed_;
@@ -67,6 +70,8 @@ private:
     WelcomePage *welcome_ = nullptr;
     NodePage *node_ = nullptr;
     ResultsPage *results_ = nullptr;
+    NotepadPage *notepad_ = nullptr;
+    bool at_notepad_ = false;           // until a node or a search is asked for
     Page *page_ = nullptr;              // the visible one of them
     std::vector<std::pair<int, std::string>> tools_;     // toolbar button, emoji
     wxSearchCtrl *search_box_ = nullptr;

@@ -56,6 +56,9 @@ enum class KeyTrouble : std::uint8_t {
     Mixed,              // several keys of different families in one node
 };
 
+// How a key signs. Each method has options of its own on the page.
+enum class SignMethod : std::uint8_t { None, Pgp };
+
 struct NoteKey {
     Id id = 0;
     Kind kind = Kind::Recipient;
@@ -70,7 +73,7 @@ struct NoteKey {
 
     bool own() const { return kind != Kind::Recipient; }
     bool can_receive() const { return family != KeyFamily::None; }
-    bool can_sign() const { return kind == Kind::Pgp && trouble == KeyTrouble::None; }
+    SignMethod signs_with() const { return kind == Kind::Pgp && trouble == KeyTrouble::None ? SignMethod::Pgp : SignMethod::None; }
 };
 
 // Judges the content of one node of kind Recipient, Age or Pgp. Keeps only what

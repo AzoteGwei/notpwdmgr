@@ -196,22 +196,22 @@ void test_judging(const Keys &k) {
     one = read(Kind::Recipient, k.carol.key.view());
     CHECK(one.trouble == KeyTrouble::PrivateKey && one.certificate.empty() && !one.can_receive());
     one = read(Kind::Recipient, "Carol's key:\n" + k.carol_public);
-    CHECK(one.family == KeyFamily::Pgp && one.certificate == k.carol_public && !one.can_sign());
+    CHECK(one.family == KeyFamily::Pgp && one.certificate == k.carol_public && one.signs_with() == SignMethod::None);
 
     one = read(Kind::Age, k.alice_file.view());
-    CHECK(one.family == KeyFamily::Age && one.lines == std::vector{k.alice} && one.own() && !one.can_sign());
+    CHECK(one.family == KeyFamily::Age && one.lines == std::vector{k.alice} && one.own() && one.signs_with() == SignMethod::None);
     CHECK(read(Kind::Age, k.quantum_file.view()).family == KeyFamily::AgePostQuantum);
     CHECK(read(Kind::Age, "nonsense").trouble == KeyTrouble::NotKey);
 
     // The revocation certificate is below the key and must stay there.
     const std::string node = pgp_node(k.carol);
     one = read(Kind::Pgp, node);
-    CHECK(one.family == KeyFamily::Pgp && one.can_sign() && one.certificate.empty());
+    CHECK(one.family == KeyFamily::Pgp && one.signs_with() == SignMethod::Pgp && one.certificate.empty());
     const std::string_view block = pgp_private_block(node);
     CHECK(block == std::string_view(k.carol.key.view()).substr(0, block.size()) && block.ends_with("-----END PGP PRIVATE KEY BLOCK-----"));
     CHECK(node.contains("PUBLIC KEY BLOCK") && !block.contains("PUBLIC KEY BLOCK"));
     CHECK(pgp_private_block(std::string(k.carol.revocation.view()) + node).empty());       // the certificate first: no guessing
-    CHECK(pgp_private_block(k.carol_public).empty() && !read(Kind::Pgp, k.carol.revocation.view()).can_sign());
+    CHECK(pgp_private_block(k.carol_public).empty() && read(Kind::Pgp, k.carol.revocation.view()).signs_with() == SignMethod::None);
     CHECK(pgp_private_block(node.substr(0, 200)).empty());
 }
 

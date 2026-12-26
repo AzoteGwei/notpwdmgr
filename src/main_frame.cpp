@@ -15,7 +15,8 @@ namespace npw {
 enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile,
     ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find,
-    ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
+    ID_Twemoji, ID_Lucide, ID_System,     // same order as IconStyle
+    ID_Notepad
 };
 
 MainFrame::MainFrame(bool sandboxed)
@@ -58,6 +59,8 @@ void MainFrame::build_tools() {
     tool(ID_Edit, "✏️", tr("編輯節點"));
     tool(ID_Delete, "🗑️", tr("刪除節點"));
     bar->AddSeparator();
+    tool(ID_Notepad, "🗒️", tr("Notepad: encrypt, decrypt and sign"));
+    bar->AddSeparator();
     search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(420, -1)));
     search_box_->SetDescriptiveText(tr("搜尋名稱、描述、標籤（Ctrl+F）"));
     search_box_->ShowCancelButton(true);
@@ -66,7 +69,7 @@ void MainFrame::build_tools() {
     search_box_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { search_wait_.StartOnce(180); });
     search_box_->Bind(wxEVT_SEARCH_CANCEL, [this](wxCommandEvent &) { search_box_->Clear(); });
     search_wait_.SetOwner(this);
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; show_page(); }, search_wait_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); }, search_wait_.GetId());
 }
 
 void MainFrame::build_content() {
@@ -75,7 +78,8 @@ void MainFrame::build_content() {
     page_ = welcome_ = new WelcomePage(split_, links_, icons_);
     node_ = new NodePage(split_, links_, icons_);
     results_ = new ResultsPage(split_, links_, icons_);
-    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_)}) p->Hide();
+    notepad_ = new NotepadPage(split_, links_, icons_);
+    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_)}) p->Hide();
     split_->SplitVertically(tree_, page_, FromDIP(290));
     split_->SetMinimumPaneSize(FromDIP(180));
 }
@@ -83,7 +87,7 @@ void MainFrame::build_content() {
 TreeEvents MainFrame::tree_events() {
     const auto guarded = [this](auto f) { return [this, f](auto... a) { attempt(this, [&] { f(a...); }); }; };
     return {
-        .selected = [this](Id id) { selected_ = id; clear_search(); show_page(); },
+        .selected = [this](Id id) { selected_ = id; at_notepad_ = false; clear_search(); show_page(); },
         .menu = [this](Id id) {
             open(id);
             wxMenu m;
@@ -112,6 +116,7 @@ PageLinks MainFrame::page_links() {
     to.new_vault = later([this] { new_vault(); });
     to.open_vault = later([this] { ask_open(); });
     to.add_menu = [this](wxButton *b) { add_menu(b); };
+    to.changed = later([this] { refresh_all(); });
     to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
     return to;
 }
@@ -138,6 +143,7 @@ void MainFrame::build_menu() {
     node->AppendSeparator();
     node->Append(ID_Delete, tr("刪除…"));
     view->Append(ID_Find, tr("搜尋\tCtrl+F"));
+    view->Append(ID_Notepad, tr("Notepad\tCtrl+E"));
     view->Append(ID_Expand, tr("全部展開"));
     view->Append(ID_Collapse, tr("全部收起"));
     auto *icons = new wxMenu;
@@ -156,7 +162,12 @@ void MainFrame::build_menu() {
     auto on = [this](int id, auto f) { Bind(wxEVT_MENU, [this, f](wxCommandEvent &) { attempt(this, f); }, id); };
     on(ID_NewVault, [this] { new_vault(); });
     on(wxID_OPEN, [this] { ask_open(); });
-    on(ID_CloseVault, [this] { close_vault(); });
+    on(ID_CloseVault, [this] { if (may_drop_note()) close_vault(); });
+    on(ID_Notepad, [this] { open_notepad(); });
+    Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &e) {
+        if (e.CanVeto() && !may_drop_note()) e.Veto();
+        else e.Skip();
+    });
     on(ID_Check, [this] {
         const wxBusyCursor busy;
         const std::optional<Error> bad = vault_->check();
@@ -193,7 +204,7 @@ void MainFrame::build_menu() {
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
         const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
-        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Expand || id == ID_Collapse) e.Enable(open);
+        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
         if (id >= ID_AddFolder && id <= ID_AddTop) e.Enable(writable);
         if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
         if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
@@ -229,7 +240,7 @@ void MainFrame::new_vault() {
     if (d.ShowModal() != wxID_OK) return;
     wxString path = d.GetPath();
     if (!path.Lower().EndsWith(".npw")) path += ".npw";
-    if (!accept_place(path, true)) return;
+    if (!accept_place(path, true) || !may_drop_note()) return;
     use(Vault::create(S(path)));
 }
 
@@ -241,13 +252,15 @@ void MainFrame::ask_open() {
 void MainFrame::open_vault(const wxString &path) {
     attempt(this, [&] {
         if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("找不到 %s"), path));
-        if (!accept_place(path, false)) return;
+        if (!accept_place(path, false) || !may_drop_note()) return;
         use(Vault::open(S(path)));
     });
 }
 
 void MainFrame::use(std::unique_ptr<Vault> v) {
     page_->leave();                      // it refers to the old one
+    notepad_->forget();
+    at_notepad_ = false;
     vault_ = std::move(v);
     IconStyle style = icons_.style();
     if (const std::string s = vault_ ? vault_->setting("icons") : ""; s == "0" || s == "1" || s == "2")
@@ -381,6 +394,7 @@ void MainFrame::add_menu(wxButton *under) {
 
 void MainFrame::open(Id id) {
     clear_search();
+    at_notepad_ = false;
     selected_ = id;
     tree_->select(id);
     show_page();
@@ -388,8 +402,23 @@ void MainFrame::open(Id id) {
 
 void MainFrame::find(const Search &what) {
     clear_search();
+    at_notepad_ = false;
     search_ = what;
     show_page();
+}
+
+void MainFrame::open_notepad() {
+    if (!vault_) return;
+    clear_search();
+    at_notepad_ = true;
+    selected_ = kRoot;                   // "Delete" must not mean a node that nobody sees any more
+    tree_->select(kRoot);
+    show_page();
+}
+
+bool MainFrame::may_drop_note() {
+    if (!notepad_->unsaved()) return true;
+    return ask(this, tr("The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."), tr("Throw it away"), true);
 }
 
 void MainFrame::clear_search() {
@@ -419,6 +448,7 @@ void MainFrame::turn_to(Page &next) {
 void MainFrame::show_page() {
     const wxWindowUpdateLocker still(split_);
     if (!vault_) { turn_to(*welcome_); welcome_->show(); }
+    else if (at_notepad_) { turn_to(*notepad_); notepad_->show(*vault_); }
     else if (!search_.empty()) { turn_to(*results_); results_->show(*vault_, search_); }
     else { turn_to(*node_); node_->show(*vault_, selected_); }
 }

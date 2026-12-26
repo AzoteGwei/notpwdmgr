@@ -24,6 +24,7 @@ struct PageLinks {
     std::function<void()> edit, new_vault, open_vault;
     std::function<void(wxButton *)> add_menu;              // below that button
     std::function<void(const wxArrayString &)> files;      // dropped on the page
+    std::function<void()> changed;                         // the page has added something to the vault
 };
 
 class Page : public wxScrolledWindow {
@@ -38,6 +39,7 @@ protected:
     void build();
     virtual void fill(wxSizer *) = 0;
     void clear();
+    void clear(wxWindow *part);          // the same for what is inside one window of the page
 
     // Labels whose lines are broken again whenever the page changes its width.
     // The margin is what the page needs beside the label.

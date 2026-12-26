@@ -20,6 +20,13 @@ void Page::clear() {
     secrets_.clear();
 }
 
+void Page::clear(wxWindow *part) {
+    const auto inside = [&](const auto &t) { return t.label->IsDescendant(part); };
+    std::erase_if(texts_, inside);
+    std::erase_if(secrets_, inside);
+    part->DestroyChildren();
+}
+
 void Page::build() {
     const wxWindowUpdateLocker quiet(this);
     clear();
