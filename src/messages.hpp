@@ -6,6 +6,7 @@
 #include "age.hpp"
 #include "guard.hpp"
 #include "icon_pack.hpp"
+#include "otp.hpp"
 #include "signature.hpp"
 #include "svg_check.hpp"
 #include "text.hpp"
@@ -27,6 +28,7 @@ wxString explain(const std::exception &);
 
 wxString explain(const Error &);
 wxString explain(const AgeError &);
+wxString explain(OtpProblem);
 wxString explain(PackProblem);
 wxString explain(SvgProblem);
 wxString explain(const SignatureResult &);

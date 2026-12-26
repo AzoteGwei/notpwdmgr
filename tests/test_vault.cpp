@@ -140,6 +140,44 @@ int main() {
     }
     CHECK(Vault::open(dir + "/set.npw")->setting("icons") == "2");
 
+    {   // damage is found, named, and can be repaired
+        const std::string bad = dir + "/bad.npw";
+        { auto v = Vault::create(bad); const Id a = v->add(kRoot, F("a"), Kind::Memo, "old"); v->set_content(a, Kind::Memo, "new"); v->add(a, F("b"), Kind::Memo, "b"); }
+        const auto problem = [&](const std::string &sql) {
+            sh("cp " + bad + " " + bad + "2; sqlite3 " + bad + "2 \"" + sql + "\"");
+            return Vault::open(bad + "2")->check();
+        };
+        auto e = problem("UPDATE history SET content=x'00', sz=5"); CHECK(e && e->problem == Problem::DamagedOldVersion && e->name == "a");
+        e = problem("DELETE FROM node WHERE name='a'"); CHECK(e && e->problem == Problem::DamagedTree);
+        e = problem("UPDATE node SET content=x'0102', sz=5 WHERE name='a'"); CHECK(e && e->problem == Problem::DamagedContent && e->name == "a");
+        auto v = Vault::open(bad + "2"); const Id a = v->search("a")[0].id;
+        CHECK(refuses([&] { v->content(a); }, Problem::DamagedContent));
+        v->set_content(a, Kind::Memo, "good"); CHECK(v->content(a) == "good" && v->history(a).size() == 2);
+        CHECK(refuses([&] { v->version_content(v->history(a)[0].id); }, Problem::DamagedContent));
+        CHECK(sh("sqlite3 " + bad + "2 'SELECT hex(content) FROM history ORDER BY id DESC LIMIT 1'") == "0102\n");
+    }
+
+    {   // a vault that another tool has switched to WAL, in a folder with an awkward name
+        const std::string odd = dir + "/100% #1?a=b", wal = odd + "/w.npw", q = "'" + wal + "'";
+        sh("mkdir '" + odd + "'"); Vault::create(wal)->add(kRoot, F("one"));
+        CHECK(sh("sqlite3 " + q + " 'PRAGMA journal_mode=WAL'") == "wal\n");
+        sh("mkdir '" + odd + "/ro'; cp " + q + " '" + odd + "/ro/'");
+        { auto v = Vault::open(wal); v->add(kRoot, F("two")); CHECK(v->count() == 2 && sh("ls '" + odd + "'") == "ro\nw.npw\n"); }
+        CHECK(sh("sqlite3 " + q + " 'PRAGMA journal_mode'") == "delete\n");
+        const std::string ro = odd + "/ro/w.npw";
+        if (geteuid() == 0) {
+            const auto as_nobody = [&](const std::function<bool()> &f) {
+                sh("chmod 755 " + dir + " '" + odd + "'; chmod 444 '" + odd + "/ro/'*; chmod 555 '" + odd + "/ro'");
+                const pid_t c = fork();
+                if (!c) { bool ok = false; try { ok = !setgid(65534) && !setuid(65534) && f(); } catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; } _exit(ok ? 0 : 1); }
+                int st = 0; waitpid(c, &st, 0); return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+            };
+            CHECK(as_nobody([&] { auto v = Vault::open(ro); return v->read_only() && v->count() == 1 && !v->check(); }));
+            std::ofstream(ro + "-wal") << "something";
+            CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
+        }
+    }
+
     // killed in the middle of many writes: the file opens and is sound
     for (int round = 0; round < 5; ++round) {
         std::string k = dir + "/kill" + std::to_string(round);

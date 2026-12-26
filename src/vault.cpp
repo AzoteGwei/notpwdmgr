@@ -9,6 +9,8 @@
 #include <cerrno>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
+#include <map>
 #include <set>
 
 #include <fcntl.h>
@@ -21,6 +23,9 @@
 
 namespace npw {
 namespace {
+
+// More than kMaxDepth, so that a vault somebody deepened by other means still opens.
+constexpr int kMaxReadDepth = kMaxDepth * 4;
 
 void fill_random(void *p, std::size_t n) {
     auto *b = static_cast<unsigned char *>(p);
@@ -66,8 +71,12 @@ Secret pack(std::string_view raw) {
 }
 
 Secret unpack(std::string_view stored, std::int64_t size) {
-    if (size < 0 || size > INT32_MAX) throw Error(Problem::DamagedContent);
     if (static_cast<std::int64_t>(stored.size()) == size) return Secret(stored);
+    // Before the memory is allocated: the size is only a claim of the file, and
+    // deflate makes at most 1032 bytes out of one.
+    constexpr std::uint64_t kMaxRatio = 1032;
+    if (size < 0 || static_cast<std::uint64_t>(size) > std::min<std::uint64_t>(kMaxContent, stored.size() * kMaxRatio))
+        throw Error(Problem::DamagedContent);
     Secret out(static_cast<std::size_t>(size));
     Secret nothing(1);                                  // zlib refuses a null output
     z_stream z = zlib_stream(stored, size ? out : nothing);
@@ -78,6 +87,40 @@ Secret unpack(std::string_view stored, std::int64_t size) {
     inflateEnd(&z);
     if (!whole) throw Error(Problem::DamagedContent);
     return out;
+}
+
+// The schema in the file is program code by whoever wrote the file: a view or an
+// expression in it can run forever, fill the memory or show data that is not
+// there. So a vault has plain tables only, with the columns this program made.
+// The texts are not compared, because 0.1 or the sqlite3 tool may have written
+// them differently.
+void check_schema(sqlite3 *db) {
+    if (Stmt(db, "SELECT 1 FROM pragma_table_list t WHERE t.schema='main' AND (t.type='virtual' OR t.type='table' AND"
+                 " (EXISTS(SELECT 1 FROM pragma_table_xinfo(t.name) WHERE hidden<>0) OR EXISTS(SELECT 1 FROM"
+                 " pragma_index_list(t.name) i, pragma_index_xinfo(i.name) x WHERE i.partial OR x.cid=-2)))").step())
+        throw Error(Problem::OtherSchema);
+
+    sqlite3 *raw = nullptr;
+    const int rc = sqlite3_open(":memory:", &raw);
+    const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> model(raw, sqlite3_close);
+    if (rc != SQLITE_OK) throw Error(raw ? Problem::Database : Problem::NoMemory);
+    run_sql(raw, kSchema);
+    for (const char *table : {"node", "tag", "history", "icon"}) {
+        const auto columns = [&](sqlite3 *from) {
+            Stmt s(from, "SELECT c.name, c.type||' '||c.pk||' '||t.wr, c.dflt_value IS NOT NULL FROM pragma_table_list(?1) t,"
+                         " pragma_table_xinfo(?1) c WHERE t.schema='main' AND t.type='table'");
+            s.bind(std::string(table));
+            std::map<std::string, std::pair<std::string, bool>> out;
+            while (s.step()) out[s.bytes(0)] = {s.bytes(1), s.integer(2) != 0};
+            return out;
+        };
+        const auto want = columns(raw), have = columns(db);
+        for (const auto &[name, column] : want)
+            if (const auto it = have.find(name); it == have.end() || it->second.first != column.first) throw Error(Problem::OtherSchema);
+        // INSERT computes the default of a column it does not know.
+        for (const auto &[name, column] : have)
+            if (!want.contains(name) && column.second) throw Error(Problem::OtherSchema);
+    }
 }
 
 std::string hex(const std::string &b) {
@@ -123,6 +166,52 @@ Node read_node(const Stmt &s) {
     n.uuid = hex(s.bytes(11));
     n.children = static_cast<int>(s.integer(12));
     return n;
+}
+
+// How many nodes hang on the root. The window draws the tree by recursion, so a
+// tree that it cannot draw is an error: ids that occur twice (possible in a
+// damaged file), the id that stands for the root, or no end in sight.
+std::size_t count_in_tree(const std::vector<Node> &all) {
+    std::set<Id> ids;
+    std::map<Id, std::vector<Id>> kids;
+    for (const Node &n : all) {
+        if (n.id == kRoot || !ids.insert(n.id).second) throw Error(Problem::DamagedTree);
+        kids[n.parent].push_back(n.id);
+    }
+    std::size_t count = 0;
+    std::vector<Id> level{kRoot};
+    for (int depth = 0; !level.empty(); ++depth) {
+        if (depth > kMaxReadDepth) throw Error(Problem::DamagedTree);
+        std::vector<Id> next;
+        for (const Id id : level)
+            if (const auto it = kids.find(id); it != kids.end()) next.insert(next.end(), it->second.begin(), it->second.end());
+        count += next.size();
+        level = std::move(next);
+    }
+    return count;
+}
+
+// A PNG of a few bytes can claim a size that takes gigabytes to draw. The
+// program itself stores 128 x 128. What is not a PNG is refused by the decoder.
+bool drawable(const std::string &png) {
+    constexpr std::uint32_t kMaxSide = 4096;
+    if (png.size() < 24 || png.compare(0, 8, "\x89PNG\r\n\x1a\n") != 0) return true;
+    const auto side = [&](std::size_t at) {
+        std::uint32_t v = 0;
+        for (std::size_t i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(png[at + i]);
+        return v;
+    };
+    return side(16) <= kMaxSide && side(20) <= kMaxSide;
+}
+
+// For a file: address.
+std::string escaped(const std::string &path) {
+    std::string out;
+    for (const char c : path) {
+        if (c == '%' || c == '?' || c == '#') out += "%" + hex(std::string(1, c));
+        else out += c;
+    }
+    return out;
 }
 
 std::string like_pattern(const std::string &text) {
@@ -213,6 +302,7 @@ void Vault::open_db(const std::string &path, bool create) {
     path_ = path;
     const auto open_file = [&](int flags) { lock_ = Fd(::open(path.c_str(), flags | O_CLOEXEC, S_IRUSR | S_IWUSR)); return lock_.open(); };
     const auto reason = [](int error) { return std::generic_category().message(error); };
+    bool wal = false;
     if (create) {
         if (!open_file(O_RDWR | O_CREAT | O_EXCL)) {
             if (errno == EEXIST) throw Error(Problem::FileExists);
@@ -222,23 +312,37 @@ void Vault::open_db(const std::string &path, bool create) {
         if (!open_file(O_RDWR) && (errno == EACCES || errno == EROFS || errno == EPERM)) read_only_ = open_file(O_RDONLY);
         if (!lock_.open()) throw Error(Problem::CannotOpen, {}, 0, reason(errno));
         constexpr std::string_view kMagic("SQLite format 3\0", 16);
-        std::array<char, kMagic.size()> head{};
-        if (pread(lock_.get(), head.data(), head.size(), 0) != std::ssize(head) || std::string_view(head.data(), head.size()) != kMagic)
+        std::array<char, 100> head{};
+        if (pread(lock_.get(), head.data(), head.size(), 0) != std::ssize(head) || !std::string_view(head.data(), head.size()).starts_with(kMagic))
             throw Error(Problem::NotVault);
+        wal = head[19] == 2;             // "file format read version", see sqlite.org/fileformat.html
     }
     // SQLite uses fcntl locks; flock is independent of them.
     if (flock(lock_.get(), LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK) throw Error(Problem::AlreadyOpen);
 
+    // A disc or another read-only copy cannot hold the shared memory that WAL
+    // needs. SQLite reads it as an unchanging file, which would silently miss
+    // whatever still waits in a journal beside it.
+    std::error_code none;
+    const bool journal = std::filesystem::file_size(path + "-wal", none) > 0 && !none;
+    if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
+    const std::string address = "file:" + escaped(std::filesystem::absolute(path).string()) + (read_only_ && wal ? "?immutable=1" : "");
+
     sqlite3 *db = nullptr;
-    const int opened = sqlite3_open_v2(path.c_str(), &db, read_only_ ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE, nullptr);
+    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | (read_only_ ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE), nullptr);
     db_.reset(db);                       // also after an error there is something to close
     if (!db) throw Error(Problem::NoMemory);
     if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
     sqlite3_busy_timeout(db, 2000);
     sqlite3_db_config(db, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
     sqlite3_db_config(db, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
-    run_sql(db_.get(), "PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
-                 "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;");
+    // This program has no triggers or CHECKs and never reads the view "files".
+    // Foreign keys do not depend on these.
+    sqlite3_db_config(db, SQLITE_DBCONFIG_ENABLE_TRIGGER, 0, nullptr);
+    sqlite3_db_config(db, SQLITE_DBCONFIG_ENABLE_VIEW, 0, nullptr);
+    run_sql(db, "PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
+                "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;"
+                "PRAGMA ignore_check_constraints=ON;");
 
     if (create) {
         run_sql(db_.get(), "PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
@@ -249,12 +353,14 @@ void Vault::open_db(const std::string &path, bool create) {
         t.commit();
         return;
     }
-    Stmt app(db_.get(), "PRAGMA application_id");
-    app.step();
-    if (app.integer(0) != kAppId) throw Error(Problem::OtherDatabase);
-    Stmt ver(db_.get(), "PRAGMA user_version");
-    ver.step();
-    if (ver.integer(0) != kSchemaVersion) throw Error(Problem::OtherVersion, {}, ver.integer(0));
+    const auto pragma = [db](const char *sql) { Stmt q(db, sql); q.step(); return q.integer(0); };
+    if (pragma("PRAGMA application_id") != kAppId) throw Error(Problem::OtherDatabase);
+    if (const std::int64_t version = pragma("PRAGMA user_version"); version != kSchemaVersion) throw Error(Problem::OtherVersion, {}, version);
+    check_schema(db);
+    // Another tool may have switched to WAL, which keeps deleted content in a
+    // second file. Only now: a file that is not a vault must stay as it is.
+    if (!read_only_) run_sql(db, "PRAGMA journal_mode=DELETE");
+    all();                          // refuse now what the window could not show later
 }
 
 // Never refuses, unlike sqlite3_close: if a statement were still open, its end
@@ -268,6 +374,7 @@ std::optional<Error> Vault::check() const {
     while (s.step()) out += (out.empty() ? "" : "\n") + s.bytes(0);
     if (out != "ok") return Error(Problem::DamagedFile, {}, 0, out);
     if (Stmt(db_.get(), "PRAGMA foreign_key_check").step()) return Error(Problem::DamagedTree);
+    if (const auto nodes = all(); count_in_tree(nodes) != nodes.size()) return Error(Problem::DamagedTree);
     // Decompress everything once: catches damage SQLite itself cannot see.
     Stmt n(db_.get(), "SELECT 0, name, content, sz FROM node WHERE kind<>'' UNION ALL"
                       " SELECT 1, node.name, history.content, history.sz FROM history JOIN node ON node.id=history.node");
@@ -312,12 +419,16 @@ std::vector<Node> Vault::children(Id parent) const {
     return out;
 }
 
-std::vector<Node> Vault::all() const { return query("ORDER BY parent, ord, id", {}); }
+std::vector<Node> Vault::all() const {
+    auto out = query("ORDER BY parent, ord, id", {});
+    count_in_tree(out);
+    return out;
+}
 
 std::vector<Node> Vault::path_to(Id id) const {
     std::vector<Node> out;
     for (Id at = id; at != kRoot;) {
-        if (out.size() > static_cast<std::size_t>(kMaxDepth) * 4) throw Error(Problem::DamagedTree);
+        if (out.size() > static_cast<std::size_t>(kMaxReadDepth)) throw Error(Problem::DamagedTree);
         out.push_back(get(at));
         at = out.back().parent;
     }
@@ -441,7 +552,16 @@ void Vault::set_content(Id id, Kind kind, std::string_view data) {
     const TraceWipe after;
     check_writable();
     Node old = get(id);
-    if (old.kind == kind && (kind == Kind::None || content(id) == data)) return;
+    const auto unchanged = [&] {
+        if (old.kind != kind) return false;
+        if (kind == Kind::None) return true;
+        try { return content(id) == data; }
+        catch (const Error &e) {
+            if (e.problem != Problem::DamagedContent) throw;
+            return false;                // so that good content can take its place
+        }
+    };
+    if (unchanged()) return;
     const Secret packed = pack(data);
     Transaction t(db_.get());
     keep_old_content(id);
@@ -473,6 +593,8 @@ void Vault::shift(Id id, int delta) {
     check_writable();
     auto list = children(get(id).parent);
     auto at = std::find_if(list.begin(), list.end(), [&](const Node &n) { return n.id == id; }) - list.begin();
+    // children() goes through an index. A damaged one may not know this node.
+    if (at == static_cast<std::ptrdiff_t>(list.size())) throw Error(Problem::DamagedTree);
     auto to = at + delta;
     if (delta == 0 || to < 0 || to >= static_cast<std::ptrdiff_t>(list.size())) return;
     std::swap(list[at], list[to]);
@@ -576,7 +698,9 @@ std::string Vault::add_icon(const std::string &png) {
 std::string Vault::icon_png(const std::string &icon) const {
     if (icon.rfind("i:", 0) != 0) return {};
     Stmt s(db_.get(), "SELECT png FROM icon WHERE 'i:'||id=?");
-    return s.bind(icon).step() ? s.bytes(0) : std::string();
+    if (!s.bind(icon).step()) return {};
+    std::string png = s.bytes(0);
+    return drawable(png) ? png : std::string();
 }
 
 } // namespace npw

@@ -36,6 +36,9 @@ wxString sentence(const Error &e) {
     case Problem::OtherDatabase: return tr("這是 SQLite 文件，但不是 notpwdmgr 的庫。請選別的文件。");
     case Problem::OtherVersion:
         return wxString::Format(tr("庫的格式版本是 %lld，這個程序不認識。請用新版的 notpwdmgr 打開它。"), static_cast<long long>(e.number));
+    case Problem::OtherSchema: return tr("庫的結構不對，可能已損壞，或者被別的程序改過。爲了安全沒有打開它，請用備份。");
+    case Problem::UnfinishedChanges:
+        return tr("庫旁邊的 -wal 文件裏還有沒寫完的修改，而庫是只讀的，沒法補上。請把這兩個文件一起複製到可以寫入的位置，再打開。");
     case Problem::AlreadyOpen: return tr("這個庫已經在另一個窗口裏打開。請用那個窗口，或者先把它關掉。");
     case Problem::ReadOnly: return tr("庫是只讀的，不能修改。要修改，請把它複製到可以寫入的位置，再打開複製的那一份。");
     case Problem::UnknownKind: return wxString::Format(tr("%s的內容類型不認識。它可能由新版本寫入，請用新版的 notpwdmgr 打開；否則就是庫已損壞，請用備份。"), node_name(e));
@@ -99,6 +102,25 @@ wxString broken_signature(SignatureReason why) {
 }
 
 } // namespace
+
+wxString explain(OtpProblem p) {
+    switch (p) {
+    case OtpProblem::TooLong: return tr("這段文字太長，不是一次性密碼的網址。請只貼上 otpauth:// 開頭的那一行，或者只貼密鑰。");
+    case OtpProblem::NotOtp: return tr("這不是一次性密碼的網址。它應該以 otpauth:// 或 steam:// 開頭；如果只有密鑰，請用輸入密鑰的方式。");
+    case OtpProblem::BadType: return tr("不支持這一種一次性密碼。能用的是 TOTP、HOTP 和 Steam。");
+    case OtpProblem::BadText: return tr("網址裏的名稱讀不懂。請重新複製整個網址。");
+    case OtpProblem::Repeated: return tr("網址裏同一項寫了兩次，不知道該用哪一個。請向網站重新取一個。");
+    case OtpProblem::NoSecret: return tr("裏面沒有密鑰。請重新複製整個網址。");
+    case OtpProblem::BadSecret: return tr("密鑰不對，可能抄錯了字。密鑰只有字母 A 到 Z 和數字 2 到 7；Steam 的也可以是 Base64。");
+    case OtpProblem::BadAlgorithm: return tr("不支持這種算法。能用的是 SHA-1、SHA-256 和 SHA-512。");
+    case OtpProblem::BadDigits: return tr("位數不對。一次性密碼是 6 到 8 位。");
+    case OtpProblem::BadPeriod: return tr("更新週期不對。請填秒數，一般是 30。");
+    case OtpProblem::BadCounter: return tr("計數器的數值不對，或者已經用完。請向網站重新取一個密鑰。");
+    case OtpProblem::BadTime: return tr("這台機器的時間不對，算出來的代碼不能用。請先校正時間。");
+    case OtpProblem::NotTimeBased: return tr("這是按次數計算的一次性密碼（HOTP），沒有倒計時。請按一次取一個代碼。");
+    }
+    return {};
+}
 
 wxString explain(const Error &e) { return with_detail(sentence(e), e.detail); }
 wxString explain(const AgeError &e) { return with_detail(sentence(e), e.detail); }
@@ -176,6 +198,7 @@ wxString explain(const std::exception &e) {
     if (const auto *known = dynamic_cast<const Complaint *>(&e)) return known->sentence;
     if (const auto *known = dynamic_cast<const Error *>(&e)) return explain(*known);
     if (const auto *known = dynamic_cast<const AgeError *>(&e)) return explain(*known);
+    if (const auto *known = dynamic_cast<const OtpError *>(&e)) return explain(known->problem);
     if (const auto *known = dynamic_cast<const PackError *>(&e)) return explain(known->problem);
     if (dynamic_cast<const std::bad_alloc *>(&e)) return explain(Error(Problem::NoMemory));
     return with_detail(tr("程序出錯，這次操作沒有完成。請再試一次。"), e.what());

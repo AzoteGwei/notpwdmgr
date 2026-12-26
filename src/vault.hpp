@@ -45,6 +45,8 @@ enum class Problem : std::uint8_t {
     NotVault,           // not SQLite: anything, or encrypted
     OtherDatabase,      // SQLite, but not ours
     OtherVersion,       // number: the version of its format
+    OtherSchema,        // damaged, or changed by another program so that it could mislead ours
+    UnfinishedChanges,  // read-only, with changes in a journal beside it that only a writer can apply
     AlreadyOpen,        // in another window
     ReadOnly,
     // damage

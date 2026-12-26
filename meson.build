@@ -17,14 +17,21 @@ if get_option('buildtype') != 'debug' and not sanitizing
   hardening += ['-U_FORTIFY_SOURCE', '-D_FORTIFY_SOURCE=3']
 endif
 add_project_arguments(cxx.get_supported_arguments(hardening), language: 'cpp')
+if get_option('fuzz')
+  if cxx.get_id() != 'clang' or not sanitizing or get_option('allocator') != 'system'
+    error('fuzz needs clang, -Db_sanitize=address,undefined and -Dallocator=system')
+  endif
+  add_project_arguments('-fsanitize=fuzzer-no-link', '-fno-sanitize-recover=all', language: 'cpp')
+endif
 add_project_link_arguments('-Wl,-z,relro,-z,now,-z,noexecstack', language: 'cpp')
 
 wx = dependency('wxwidgets', version: '>=3.2', modules: ['core', 'base'], static: static_deps)
 gtk = dependency('gtk+-3.0')
 fontconfig = dependency('fontconfig')
 if static_deps
-  sqlite = cxx.find_library('sqlite3', static: true)
-  zlib = cxx.find_library('z', static: true)
+  # From subprojects/*.wrap, never the distribution's copies: same version everywhere.
+  sqlite = subproject('sqlite3').get_variable('sqlite3_dep')
+  zlib = subproject('zlib').get_variable('zlib_dep')
   add_project_link_arguments('-static-libstdc++', '-static-libgcc', language: 'cpp')
 else
   sqlite = dependency('sqlite3')
@@ -63,6 +70,7 @@ endif
 
 core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
+otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
 
 # age runs as a separate program; see tools/fetch_programs.py.
 age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
@@ -107,7 +115,7 @@ pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
-  dependencies: [allocator, core_dep, age_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
@@ -162,6 +170,8 @@ if not sanitizing      # they replace the functions this tests
     cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
     timeout: 120)
 endif
+test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
+test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
