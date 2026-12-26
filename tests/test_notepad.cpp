@@ -439,7 +439,7 @@ void test_large(NoteWork &work, const Keys &k, const fs::path &dir) {
     const auto timed = [](const char *what, const auto &f) {
         const auto from = std::chrono::steady_clock::now();
         auto r = f();
-        std::cout << what << ": " << std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count() << " s" << std::endl;
+        std::cout << what << ": " << std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count() << " s\n";
         return r;
     };
     const std::string same = "cmp " + plain.string() + " " + (dir / "back").string();
