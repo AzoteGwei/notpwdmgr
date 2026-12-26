@@ -95,6 +95,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     };
     wxString foot;
     switch (n.kind) {
+    case Kind::Age: case Kind::Otp: case Kind::Pgp:
     case Kind::Password: {
         auto *value = content(Secret(kDots));
         actions.push_back({tr("顯示"), [this, value, n, hidden = true](wxButton *b) mutable {
@@ -106,9 +107,10 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             wrap_all();
         }});
         actions.push_back({tr("複製"), copy});
-        foot = wxString::Format(tr("口令 · 改於 %s"), nice_time(n.written).Left(10));
+        foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("改於 %s"), nice_time(n.written).Left(10));
         break;
     }
+    case Kind::Recipient:
     case Kind::Memo: {
         // One that cannot be read must not hide the others.
         try {
@@ -118,7 +120,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             else explanation(tr("這份備忘不是文字，顯示不了。可以把它另存成文件，用別的程序打開。"));
             actions.push_back(readable ? Action{tr("複製"), copy} : save);
         } catch (const Error &e) { explanation(explain(e)); }
-        foot = tr("備忘");
+        foot = kind_name(n.kind);
         break;
     }
     case Kind::File:

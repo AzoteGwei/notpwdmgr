@@ -23,7 +23,13 @@ constexpr std::size_t kMaxNameBytes = 200;
 constexpr std::size_t kMaxPassphrase = 4096;      // bytes
 constexpr std::size_t kMaxContent = 500u << 20;
 
-enum class Kind : std::uint8_t { None, Password, Memo, File };
+enum class Kind : std::uint8_t {
+    None, Password, Memo, File,
+    Age,                // one age identity as age-keygen writes it: the private key, the public one in a comment
+    Recipient,          // somebody's public key as text: age, SSH or OpenPGP
+    Otp,                // an otpauth:// address
+    Pgp,                // an armored OpenPGP private key, and below it its revocation certificate
+};
 const char *kind_code(Kind);         // as stored
 std::optional<Kind> kind_from(const std::string &);
 

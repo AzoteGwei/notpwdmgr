@@ -13,7 +13,18 @@
 
 namespace npw {
 namespace {
-constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File};
+constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp};
+
+enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor };       // in the order of their pages
+Editor editor_for(Kind k) {
+    switch (k) {
+    case Kind::None: break;
+    case Kind::Password: return PasswordEditor;
+    case Kind::File: return FileEditor;
+    case Kind::Memo: case Kind::Age: case Kind::Recipient: case Kind::Otp: case Kind::Pgp: return TextEditor;
+    }
+    return NoEditor;
+}
 
 constexpr std::array kEmoji{
     "📁", "📂", "🗂️", "🔑", "🗝️", "🔒", "🔐", "🛡️", "🪪", "📝", "📄", "📎", "📜", "🧾", "💾", "💿",
@@ -235,8 +246,8 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
 }
 
 void EditDialog::show_editor(Kind k) {
-    for (int i = 0; i < 4; ++i)
-        if (kKinds[i] == k) { kind_->SetSelection(i); editor_->ChangeSelection(i); }
+    for (std::size_t i = 0; i < kKinds.size(); ++i) if (kKinds[i] == k) kind_->SetSelection(static_cast<int>(i));
+    editor_->ChangeSelection(editor_for(k));
     if (icon_.empty()) mark_icon();
     show_notice();
 }
@@ -248,7 +259,7 @@ void EditDialog::show_notice() {
 
 // Where this kind is typed; null for the others.
 wxTextCtrl *EditDialog::content_field(Kind k) const {
-    if (k == Kind::Memo) return memo_;
+    if (editor_for(k) == TextEditor) return memo_;
     if (k == Kind::Password) return password_->IsShown() ? password_ : password_open_;
     return nullptr;
 }

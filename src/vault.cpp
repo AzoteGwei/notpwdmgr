@@ -232,13 +232,17 @@ const char *kind_code(Kind k) {
     case Kind::Password: return "password";
     case Kind::Memo: return "memo";
     case Kind::File: return "file";
+    case Kind::Age: return "age";
+    case Kind::Recipient: return "recipient";
+    case Kind::Otp: return "otp";
+    case Kind::Pgp: return "pgp";
     case Kind::None: break;
     }
     return "";
 }
 
 std::optional<Kind> kind_from(const std::string &s) {
-    for (Kind k : {Kind::None, Kind::Password, Kind::Memo, Kind::File})
+    for (Kind k : {Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp})
         if (s == kind_code(k)) return k;
     return std::nullopt;
 }
