@@ -28,13 +28,16 @@ add_project_link_arguments('-Wl,-z,relro,-z,now,-z,noexecstack', language: 'cpp'
 wx = dependency('wxwidgets', version: '>=3.2', modules: ['core', 'base'], static: static_deps)
 gtk = dependency('gtk+-3.0')
 fontconfig = dependency('fontconfig')
+# SQLCipher contains SQLite. Always this copy, because distributions have old
+# versions, and one that cannot encrypt would only show when it is too late.
+sqlcipher = subproject('sqlcipher', default_options: {'static_crypto': static_deps})
+sqlite = sqlcipher.get_variable('sqlcipher_dep')
+crypto = sqlcipher.get_variable('crypto')   # libcrypto, which SQLCipher needs
 if static_deps
-  # From subprojects/*.wrap, never the distribution's copies: same version everywhere.
-  sqlite = subproject('sqlite3').get_variable('sqlite3_dep')
+  # From subprojects/zlib.wrap, never the distribution's copy: same version everywhere.
   zlib = subproject('zlib').get_variable('zlib_dep')
   add_project_link_arguments('-static-libstdc++', '-static-libgcc', language: 'cpp')
 else
-  sqlite = dependency('sqlite3')
   zlib = dependency('zlib')
 endif
 libm = cxx.find_library('m', required: false)
@@ -68,7 +71,7 @@ else
   allocator_text = 'C 庫自帶的 malloc'
 endif
 
-core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
+core = static_library('npwcore', 'src/vault.cpp', 'src/vault_crypt.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
 
@@ -82,7 +85,7 @@ pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 
   include_directories: 'src')
 
 # The check of the program's own cosign signature. Without an identity the
-# program gets a stub, and nothing of libcrypto.
+# program gets a stub.
 fs = import('fs')
 identity = get_option('signing_identity')
 issuer = get_option('signing_issuer')
@@ -96,16 +99,8 @@ foreach line : fs.read('tools/trusted_root.lock').split('\n')
 endforeach
 signature_config = configure_file(input: 'src/signature_config.hpp.in', output: 'signature_config.hpp',
   configuration: {'TRUSTED_ROOT': fs.read('src/trusted_root.json')})
-# Development builds test the check when libcrypto is there; a release needs it.
-crypto = dependency('libcrypto', version: '>=3.0', static: static_deps, required: identity != '')
-if crypto.found()
-  if static_deps
-    # GTK may load the system's libcrypto into the same process: keep them apart.
-    crypto = declare_dependency(dependencies: crypto, link_args: '-Wl,--exclude-libs,libcrypto.a')
-  endif
-  verify = static_library('npwverify', 'src/signature_verify.cpp', dependencies: [crypto, sqlite, libm])
-  verify_dep = declare_dependency(link_with: verify, include_directories: 'src', dependencies: [crypto, sqlite, libm])
-endif
+verify = static_library('npwverify', 'src/signature_verify.cpp', dependencies: [crypto, sqlite, libm])
+verify_dep = declare_dependency(link_with: verify, include_directories: 'src', dependencies: [crypto, sqlite, libm])
 if identity == ''
   signature = static_library('npwsignature', 'src/signature.cpp')
   signature_dep = declare_dependency(link_with: signature, include_directories: 'src')
@@ -169,18 +164,20 @@ if get_option('fuzz')
   subdir('tests/fuzz')
 endif
 test('signature_off', executable('test_signature_off', 'tests/test_signature_off.cpp', 'src/signature.cpp', include_directories: 'src'))
-if crypto.found()
-  # Built for an identity that has signed the small file in tests/data/sigstore.
-  beacon = 'https://github.com/sigstore-conformance/extremely-dangerous-public-oidc-beacon/.github/workflows/extremely-dangerous-oidc-beacon.yml@refs/heads/main'
-  test('signature', executable('test_signature', 'tests/test_signature.cpp', 'src/signature.cpp', signature_config,
-    cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(beacon), '-DNPW_SIGNING_ISSUER="https://token.actions.githubusercontent.com"'],
-    dependencies: verify_dep), args: meson.current_source_dir() / 'tests/data/sigstore', timeout: 300)
-  executable('verify_bundle', 'tests/verify_bundle.cpp', 'src/signature.cpp', signature_config, dependencies: verify_dep, build_by_default: false)
-endif
+# Built for an identity that has signed the small file in tests/data/sigstore.
+beacon = 'https://github.com/sigstore-conformance/extremely-dangerous-public-oidc-beacon/.github/workflows/extremely-dangerous-oidc-beacon.yml@refs/heads/main'
+test('signature', executable('test_signature', 'tests/test_signature.cpp', 'src/signature.cpp', signature_config,
+  cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(beacon), '-DNPW_SIGNING_ISSUER="https://token.actions.githubusercontent.com"'],
+  dependencies: verify_dep), args: meson.current_source_dir() / 'tests/data/sigstore', timeout: 300)
+executable('verify_bundle', 'tests/verify_bundle.cpp', 'src/signature.cpp', signature_config, dependencies: verify_dep, build_by_default: false)
 test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: [allocator, core_dep]), timeout: 120)
 # Meson makes glibc fill freed blocks with a pattern, which would hide what our
 # own code forgot to wipe.
 test('wipe', executable('test_wipe', 'tests/test_wipe.cpp', dependencies: [allocator, core_dep]), timeout: 120,
+  env: ['MALLOC_PERTURB_=0'])
+test('crypt', executable('test_crypt', 'tests/test_crypt.cpp', dependencies: [allocator, core_dep]),
+  args: sqlcipher.get_variable('command'), timeout: 300)
+test('crypt_memory', executable('test_crypt_memory', 'tests/test_crypt_memory.cpp', dependencies: [allocator, core_dep, crypto]), timeout: 300,
   env: ['MALLOC_PERTURB_=0'])
 if not sanitizing      # they replace the functions this tests
   test('alloc', executable('test_alloc', 'tests/test_alloc.cpp', dependencies: allocator,

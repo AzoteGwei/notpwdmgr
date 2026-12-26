@@ -29,6 +29,9 @@ inline void run_sql(sqlite3 *db, const char *sql) {
     if (sqlite3_exec(db, sql, nullptr, nullptr, nullptr) != SQLITE_OK) fail_sql(db);
 }
 
+// For SQLite's URI file names, which are on in every connection, also for ATTACH.
+std::string file_address(const std::string &path);
+
 class Stmt {
 public:
     Stmt(sqlite3 *db, const std::string &sql) : db_(db) {

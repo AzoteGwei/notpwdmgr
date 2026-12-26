@@ -114,7 +114,7 @@ packaging/reproduce.sh
 
 不用 GitHub 也可以，例如用郵箱帳號在本機跑 `cosign sign-blob --bundle`：身份填證書裏的郵箱，簽發者填登錄用的那個，例如 `https://github.com/login/oauth`。
 
-靜態構建（`-Dstatic_deps=true`）設定身份時需要靜態的 libcrypto：`DEPS=~/npw-deps tools/build-openssl.sh`。普通的開發構建用系統的 `libssl-dev`；沒有它，就跳過簽名的測試。
+靜態構建（`-Dstatic_deps=true`）需要靜態的 libcrypto，不設定身份時也要，因為加密庫也用它：`DEPS=~/npw-deps tools/build-openssl.sh`。普通的開發構建用系統的 `libssl-dev`。
 
 ## 更新 Sigstore 的公鑰
 

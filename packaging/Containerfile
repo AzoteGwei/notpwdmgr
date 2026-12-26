@@ -30,7 +30,7 @@ ENV CC=gcc-14 CXX=g++-14 LC_ALL=C.UTF-8
 
 FROM build AS ci
 RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
-    clang-tidy git libsqlite3-dev libssl-dev libwxgtk3.2-dev zlib1g-dev
+    clang-tidy git libssl-dev libwxgtk3.2-dev zlib1g-dev
 
 FROM build AS diff
 RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \

@@ -9,7 +9,7 @@ export DEPS="$PWD/deps" HOME="${TMPDIR:-/tmp}"
 case ${1:-} in
 fetch)
     tools/build-deps.sh --fetch-only
-    [ -z "${NPW_SIGNING_IDENTITY:-}" ] || tools/build-openssl.sh --fetch-only
+    tools/build-openssl.sh --fetch-only
     python3 tools/fetch_assets.py
     python3 tools/fetch_programs.py
     DEPS="$DEPS/sq" tools/build-sq.sh fetch
@@ -17,9 +17,7 @@ fetch)
     ;;
 build)
     tools/build-deps.sh > deps/build.log 2>&1 || { tail -n 50 deps/build.log; exit 1; }
-    if [ -n "${NPW_SIGNING_IDENTITY:-}" ]; then
-        tools/build-openssl.sh > deps/openssl.log 2>&1 || { tail -n 50 deps/openssl.log; exit 1; }
-    fi
+    tools/build-openssl.sh > deps/openssl.log 2>&1 || { tail -n 50 deps/openssl.log; exit 1; }
     DEPS="$DEPS/sq" tools/build-sq.sh > deps/sq.log 2>&1 || { tail -n 50 deps/sq.log; exit 1; }
     packaging/build-appimage.sh
     ;;

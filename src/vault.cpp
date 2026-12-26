@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <sys/file.h>
 #include <sys/random.h>
+#include <sys/stat.h>
 #include <system_error>
 #include <unistd.h>
 #define ZLIB_CONST      // next_in points to const
@@ -26,6 +27,8 @@ namespace {
 
 // More than kMaxDepth, so that a vault somebody deepened by other means still opens.
 constexpr int kMaxReadDepth = kMaxDepth * 4;
+
+constexpr off_t kEncryptedPage = 4096;      // the default of SQLCipher 4
 
 void fill_random(void *p, std::size_t n) {
     auto *b = static_cast<unsigned char *>(p);
@@ -222,6 +225,8 @@ std::string like_pattern(const std::string &text) {
 
 } // namespace
 
+std::string file_address(const std::string &path) { return "file:" + escaped(std::filesystem::absolute(path).string()); }
+
 const char *kind_code(Kind k) {
     switch (k) {
     case Kind::Password: return "password";
@@ -297,7 +302,7 @@ std::unique_ptr<Vault> Vault::open(const std::string &path) {
     return v;
 }
 
-void Vault::open_db(const std::string &path, bool create) {
+void Vault::open_db(const std::string &path, bool create, std::string_view passphrase) {
     sqlite_uses_wiped_memory();
     path_ = path;
     const auto open_file = [&](int flags) { lock_ = Fd(::open(path.c_str(), flags | O_CLOEXEC, S_IRUSR | S_IWUSR)); return lock_.open(); };
@@ -313,9 +318,18 @@ void Vault::open_db(const std::string &path, bool create) {
         if (!lock_.open()) throw Error(Problem::CannotOpen, {}, 0, reason(errno));
         constexpr std::string_view kMagic("SQLite format 3\0", 16);
         std::array<char, 100> head{};
-        if (pread(lock_.get(), head.data(), head.size(), 0) != std::ssize(head) || !std::string_view(head.data(), head.size()).starts_with(kMagic))
-            throw Error(Problem::NotVault);
-        wal = head[19] == 2;             // "file format read version", see sqlite.org/fileformat.html
+        if (pread(lock_.get(), head.data(), head.size(), 0) != std::ssize(head)) throw Error(Problem::NotVault);
+        if (std::string_view(head.data(), head.size()).starts_with(kMagic)) {
+            // Not opened anyway: it may stand where an encrypted vault was.
+            if (!passphrase.empty()) throw Error(Problem::NotEncrypted);
+            wal = head[19] == 2;         // "file format read version", see sqlite.org/fileformat.html
+        } else {
+            // An encrypted file starts with 16 random bytes, and there is no
+            // smaller one than a page.
+            struct stat info{};
+            if (fstat(lock_.get(), &info) != 0 || info.st_size < kEncryptedPage) throw Error(Problem::NotVault);
+            if (passphrase.empty()) throw Error(Problem::NeedsPassphrase);
+        }
     }
     // SQLite uses fcntl locks; flock is independent of them.
     if (flock(lock_.get(), LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK) throw Error(Problem::AlreadyOpen);
@@ -326,10 +340,12 @@ void Vault::open_db(const std::string &path, bool create) {
     std::error_code none;
     const bool journal = std::filesystem::file_size(path + "-wal", none) > 0 && !none;
     if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
-    const std::string address = "file:" + escaped(std::filesystem::absolute(path).string()) + (read_only_ && wal ? "?immutable=1" : "");
+    const std::string address = file_address(path) + (read_only_ && wal ? "?immutable=1" : "");
 
     sqlite3 *db = nullptr;
-    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | (read_only_ ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE), nullptr);
+    // Never READONLY: ATTACH would inherit it, and a read-only vault could not
+    // be copied. SQLite notices by itself that it cannot write the file.
+    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | SQLITE_OPEN_READWRITE, nullptr);
     db_.reset(db);                       // also after an error there is something to close
     if (!db) throw Error(Problem::NoMemory);
     if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
@@ -340,6 +356,7 @@ void Vault::open_db(const std::string &path, bool create) {
     // Foreign keys do not depend on these.
     sqlite3_db_config(db, SQLITE_DBCONFIG_ENABLE_TRIGGER, 0, nullptr);
     sqlite3_db_config(db, SQLITE_DBCONFIG_ENABLE_VIEW, 0, nullptr);
+    if (!passphrase.empty()) unlock(passphrase);      // before anything reads the file
     run_sql(db, "PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
                 "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;"
                 "PRAGMA ignore_check_constraints=ON;");
@@ -369,6 +386,11 @@ void Vault::Close::operator()(sqlite3 *db) const noexcept { sqlite3_close_v2(db)
 
 std::optional<Error> Vault::check() const {
     const TraceWipe after;
+    if (encrypted_) {
+        // Also covers unused pages, which the next check does not read.
+        Stmt pages(db_.get(), "PRAGMA cipher_integrity_check");
+        if (pages.step()) return Error(Problem::DamagedFile, {}, 0, pages.bytes(0));
+    }
     Stmt s(db_.get(), "PRAGMA integrity_check(5)");
     std::string out;
     while (s.step()) out += (out.empty() ? "" : "\n") + s.bytes(0);

@@ -5,5 +5,5 @@
 /subprojects/hardened_malloc-*/
 /programs/
 /subprojects/mimalloc-*/
-/subprojects/sqlite-amalgamation-*/
+/subprojects/sqlcipher-*/
 /subprojects/zlib-*/
