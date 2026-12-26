@@ -19,7 +19,7 @@ constexpr std::size_t kMaxDepth = 64;
 constexpr std::size_t kMaxAttributes = 64;
 constexpr double kReach = 16;             // how many pictures away a coordinate may be
 constexpr double kMaxShape = 16;          // longest side : shortest side
-constexpr double kMaxDashes = 500000;
+constexpr double kMaxDashes = 10000;       // drawing time grows with the square
 constexpr double kMaxPlain = 1e7;         // for numbers that cannot cost anything
 constexpr std::size_t kMaxDigits = 40;    // nanosvg reads the first 63 characters of a number and drops the rest
 
@@ -278,6 +278,8 @@ private:
         if (name == "stroke-width") {
             stroke_ = std::max(stroke_, std::fabs(single(value)));
         } else if (name == "stroke-dasharray" && !value.starts_with("none")) {
+            // nanosvg has no style sheets, so what stands there costs nothing.
+            if (!open_.empty() && open_.back().name == "style") return;
             Numbers n(value);
             double shortest = 0;
             while (!n.done()) {

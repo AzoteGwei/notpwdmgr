@@ -241,7 +241,7 @@ static void test_svg() {
     for (const char *s : {"<path d=\"M0 0h1e9\"/>", "<path d=\"M0 0h1e999\"/>", "<circle r=\"99999\"/>", "<circle r=\"20in\"/>", "<circle r=\"nan\"/>", "<path stroke-width=\"1000\"/>",
                           "<path style=\"stroke-width: 9e9\"/>", "<style>a{stroke-width:9e9}</style>", "<path stroke-width=\"5em\"/>",
                           "<g transform=\"scale(100)\"><g transform=\"matrix(100 0 0 100 0 0)\"><path d=\"M0 0h1\"/></g></g>", "<g transform=\"skewX(89.99999)\"><path d=\"M0 0h1\"/></g>",
-                          "<path style=\"transform:scale(9999)\"/>", "<path d=\"M0 0h300h300\" stroke-dasharray=\".001\"/>", "<path d=\"M0 0h10\" stroke-dasharray=\"0 1e-9\"/>",
+                          "<path style=\"transform:scale(9999)\"/>", "<path d=\"M0 0h300h300\" stroke-dasharray=\".001\"/>", "<path d=\"M0 0h10\" stroke-dasharray=\"0 1e-9\"/>", "<path d=\"M0 0h99h99h99\" style=\"stroke-dasharray:.05\"/>",
                           "<path d=\"M100000000000000000000000000000000000000000000000000000000000000000000e-70 0\"/>", "<polygon points=\"0 0 1e8 5\"/>"})
         CHECK(svg_is(WildNumber, svg(s)));
     std::string many, deep, wide = "<g";
