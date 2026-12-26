@@ -45,7 +45,7 @@ std::string inverted_zlib(std::string_view text) {
     close(ends[1]);
     std::string all;
     std::array<char, 4096> part{};
-    for (ssize_t n; (n = read(ends[0], part.data(), part.size())) > 0;) all.append(part.data(), static_cast<std::size_t>(n));
+    for (ssize_t n = 0; (n = read(ends[0], part.data(), part.size())) > 0;) all.append(part.data(), static_cast<std::size_t>(n));
     close(ends[0]);
     int status = 1;
     waitpid(child, &status, 0);

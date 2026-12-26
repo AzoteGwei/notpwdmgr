@@ -104,16 +104,16 @@ TreeEvents MainFrame::tree_events() {
 }
 
 PageLinks MainFrame::page_links() {
-    return {
-        .open = [this](Id id) { later([this, id] { open(id); })(); },
-        .show_tag = [this](const std::string &t) { later([this, t] { find({.text = {}, .tag = t}); })(); },
-        .back = later([this] { open(selected_); }),
-        .edit = later([this] { edit(); }),
-        .new_vault = later([this] { new_vault(); }),
-        .open_vault = later([this] { ask_open(); }),
-        .add_menu = [this](wxButton *b) { add_menu(b); },
-        .files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); },
-    };
+    PageLinks to;
+    to.open = [this](Id id) { later([this, id] { open(id); })(); };
+    to.show_tag = [this](const std::string &t) { later([this, t] { find({.text = {}, .tag = t}); })(); };
+    to.back = later([this] { open(selected_); });
+    to.edit = later([this] { edit(); });
+    to.new_vault = later([this] { new_vault(); });
+    to.open_vault = later([this] { ask_open(); });
+    to.add_menu = [this](wxButton *b) { add_menu(b); };
+    to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
+    return to;
 }
 
 void MainFrame::build_menu() {

@@ -135,7 +135,9 @@ static void tamper(const Signed &s, const std::vector<std::string> &optional) {
 
 // Each kind of trusted key has a time. Outside of it, its signatures do not count.
 static void windows(const Signed &s, const std::string &time, const std::string &before, const std::string &after, const std::vector<std::pair<std::string, R>> &keys) {
-    for (const auto &[at, why] : keys) {
+    for (const auto &key : keys) {
+        const std::string &at = key.first;
+        const R why = key.second;
         Signed w = s;
         const auto with = [&](const std::string &start, const std::string &end) {
             w.root = put(s.root, at + ".validFor", end.empty() ? R"({"start":")" + start + "\"}" : R"({"start":")" + start + R"(","end":")" + end + "\"}");
