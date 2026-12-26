@@ -5,3 +5,4 @@
 /subprojects/hardened_malloc-*/
 /programs/
 /subprojects/mimalloc-*/
+/subprojects/sqlcipher-*/

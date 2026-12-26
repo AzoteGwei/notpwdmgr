@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds dist/notpwdmgr-<version>-x86_64.AppImage. Same inputs, same bytes.
-# DEPS holds wx/ (static wxWidgets, see README), appimagetool and runtime-x86_64.
+# DEPS is the folder that tools/build-deps.sh and tools/build-openssl.sh filled.
 # The C library of the build machine sets the oldest system the result runs on.
 set -euo pipefail
 umask 022
@@ -16,6 +16,7 @@ python3 tools/fetch_assets.py
 work=$(mktemp -d); chmod 755 "$work"; trap 'rm -rf "$work"' EXIT
 printf "[binaries]\nwx-config = '%s'\n" "$DEPS/wx/bin/wx-config" > "$work/native.ini"
 map="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$work=. -ffile-prefix-map=$DEPS=deps"
+export PKG_CONFIG_PATH="$DEPS/openssl/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 CFLAGS="$map" CXXFLAGS="$map" meson setup "$work/build" . --prefix=/usr --native-file "$work/native.ini" -Dstatic_deps=true
 meson compile -C "$work/build"
 meson test -C "$work/build" --print-errorlogs
