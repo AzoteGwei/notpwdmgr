@@ -84,6 +84,7 @@ void KeyDialog::close_all() {
 
 void KeyDialog::finish(const wxString &yes, bool can_cancel) {
     auto *all = new wxBoxSizer(wxVERTICAL);
+    form_->SetMinSize(FromDIP(wxSize(kTextWidth, -1)));
     all->Add(form_, 1, wxEXPAND | wxALL, FromDIP(kEdge));
     status_ = label(this, "");
     gauge_ = new wxGauge(this, wxID_ANY, 100, wxDefaultPosition, FromDIP(wxSize(-1, 6)));
@@ -375,7 +376,8 @@ void ImportKeyDialog::look() {
 void ImportKeyDialog::show_problem(const std::exception &e) {
     const auto *pgp = dynamic_cast<const PgpError *>(&e);
     const bool locked = pgp && (pgp->problem == PgpProblem::LockedKey || pgp->problem == PgpProblem::WrongPassphrase);
-    set_text(result_, pgp && pgp->problem == PgpProblem::LockedKey ? wxString() : explain(e));
+    // The words of sq add nothing to either of them.
+    set_text(result_, !locked ? explain(e) : pgp->problem == PgpProblem::WrongPassphrase ? explain(PgpError(PgpProblem::WrongPassphrase)) : wxString());
     show_all({locked_, unlock_}, locked);
     node_->Hide();
     lay_out();
@@ -409,7 +411,10 @@ void ImportKeyDialog::show_found() {
     show_all({locked_, unlock_}, false);
     node_->Show(!replaced_ && found_.size() == 1);
     if (found_.size() == 1) {
-        name_->ChangeValue(!one.name.empty() ? U(one.name) : !file_name_.empty() ? file_name_ : type_name(one.info));
+        // A public key without a name in it: only the user can know whose it is.
+        const wxString other = one.kind == Kind::Recipient ? wxString() : type_name(one.info);
+        name_->ChangeValue(!one.name.empty() ? U(one.name) : !file_name_.empty() ? file_name_ : other);
+        name_->SetHint(one.kind == Kind::Recipient ? tr("Whose key is it?") : wxString());
         show_icon();
     }
     yes()->Enable();
@@ -465,7 +470,9 @@ ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content)
     : KeyDialog(parent, tr("Extend key")), content_(std::make_shared<Secret>(std::move(content))) {
     rows()->Add(text(n.expires.empty() ? wxString::Format(tr("The key in “%s” never expires."), U(n.name))
                                        : wxString::Format(tr("The last day of the key in “%s” is %s."), U(n.name), U(n.expires))));
-    rows()->Add(day_ = new DayField(form(), S(today_plus(2))), 0, wxTOP, FromDIP(kGap));
+    wxString later = today_plus(2);
+    for (const int years : {3, 5}) if (later <= U(n.expires)) later = today_plus(years);
+    rows()->Add(day_ = new DayField(form(), S(later)), 0, wxTOP, FromDIP(kGap));
     all_ = new wxRadioButton(form(), wxID_ANY, tr("The primary key and all subkeys"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
     some_ = new wxRadioButton(form(), wxID_ANY, tr("Only these:"));
     rows()->Add(all_, 0, wxTOP, FromDIP(kEdge));
@@ -510,7 +517,7 @@ void ExtendDialog::accept() {
 
 HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret content)
     : KeyDialog(parent, tr("Hot package")), content_(std::make_shared<Secret>(std::move(content))) {
-    rows()->Add(text(wxString::Format(tr("The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: whoever steals the package cannot change your key or extend it."), U(n.name))));
+    rows()->Add(text(wxString::Format(tr("The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."), U(n.name))));
     rows()->Add(text(tr("You can protect the package with a passphrase on its way. GnuPG will ask for it.")), 0, wxTOP, FromDIP(kGap));
     auto *g = new wxFlexGridSizer(2, FromDIP(kGap), FromDIP(kGap));
     g->AddGrowableCol(1);
