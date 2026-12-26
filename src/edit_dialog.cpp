@@ -173,7 +173,12 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     for (const Kind k : kinds_) kind_->Append(kind_name(k));
     g->Add(label(p, tr("內容")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
     g->Add(kind_);
-    kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { show_editor(chosen_kind()); });
+    kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
+        show_editor(chosen_kind());
+        // Other content has no date of its own, so the user chooses it again.
+        if (holds_key(chosen_kind())) load_key();
+        else expires_->GetParent()->Enable();
+    });
 
     g->AddSpacer(0);
     auto *content = new wxBoxSizer(wxVERTICAL);

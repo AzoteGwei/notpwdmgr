@@ -39,7 +39,11 @@ wxString state_words(KeyState state, const std::string &day) {
     return {};
 }
 
-wxString state_words(const PgpIdentity &id, const PgpKey &k) { return state_words(state_of(id, k), k.expires ? last_day(*k.expires) : ""); }
+wxString state_words(const PgpIdentity &id, const PgpKey &k) {
+    const KeyState state = state_of(id, k);
+    if (state == KeyState::Good && !k.expires && id.primary().expires) return tr("Ends with the primary key");
+    return state_words(state, k.expires ? last_day(*k.expires) : "");
+}
 
 wxString key_warning(const KeyInfo &info) {
     if (info.type == KeyType::SshHardware)
