@@ -131,7 +131,7 @@ int FileDialog::ShowModal() {
     // GTK writes these two itself, and in English where it has no translations.
     // The rest of the dialog cannot be helped.
     if (is_a(m_widget, GTK_TYPE_DIALOG)) {
-        g_signal_connect(m_widget, "confirm-overwrite", G_CALLBACK(ask_before_overwriting), static_cast<wxWindow *>(this));
+        g_signal_connect(m_widget, "confirm-overwrite", reinterpret_cast<GCallback>(&ask_before_overwriting), static_cast<wxWindow *>(this));
         const auto name = [this](int response, const wxString &text) {
             GtkWidget *b = gtk_dialog_get_widget_for_response(as<GtkDialog>(m_widget, GTK_TYPE_DIALOG), response);
             if (b && is_a(b, GTK_TYPE_BUTTON)) gtk_button_set_label(as<GtkButton>(b, GTK_TYPE_BUTTON), S(text).c_str());
