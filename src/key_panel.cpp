@@ -97,17 +97,19 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
     const int gap = FromDIP(8);
     const auto fact = [&](const wxString &name, const wxString &value) {
         body_->Add(label(this, name, -1, false, true), 0, wxTOP, gap);
-        body_->Add(text(this, value), 0, wxTOP, FromDIP(1));
+        auto *l = text(this, value);
+        body_->Add(l, 0, wxTOP, FromDIP(1));
+        return l;
     };
     if (const wxString warning = key_warning(node_.kind, info); !warning.empty()) body_->Add(text(this, U("⚠️ ") + warning), 0, wxTOP, gap);
     fact(tr("Type"), type_name(info));
     if (!info.public_key.empty()) {
         // A post-quantum key is two thousand characters long.
         constexpr std::size_t most = 800;
-        fact(tr("Public key"), U(info.public_key.size() > most ? short_form(info) : info.public_key));
+        use_mono(fact(tr("Public key"), U(info.public_key.size() > most ? short_form(info) : info.public_key)));
     }
     if (info.pgp) {
-        fact(tr("Fingerprint"), U(grouped(info.fingerprint)));
+        use_mono(fact(tr("Fingerprint"), U(grouped(info.fingerprint))));
         wxString names;
         for (const PgpUserId &u : info.pgp->user_ids) {
             if (!names.empty()) names += "\n";
@@ -119,7 +121,7 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
                                     wxString::Format(tr("made on %s"), nice_time(primary.created).Left(10)));
         if (node_.kind == Kind::Pgp && primary.secret == PgpSecret::Elsewhere)
             body_->Add(text(this, tr("The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."), true), 0, wxTOP, gap);
-    } else if (!info.fingerprint.empty()) fact(tr("Fingerprint"), U(info.fingerprint));
+    } else if (!info.fingerprint.empty()) use_mono(fact(tr("Fingerprint"), U(info.fingerprint)));
     if (node_.kind == Kind::Ssh)
         fact(tr("Passphrase"), info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("None: the vault protects the private key."));
 }
@@ -176,6 +178,7 @@ void KeyPanel::fill_private() {
     dots_ = label(this, U("••••••••••••"));
     body_->Add(dots_, 0, wxTOP, FromDIP(2));
     secret_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxSize(-1, FromDIP(170)), wxTE_MULTILINE | wxTE_READONLY);
+    use_mono(secret_);
     secret_->Hide();
     body_->Add(secret_, 0, wxEXPAND | wxTOP, FromDIP(2));
     auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);

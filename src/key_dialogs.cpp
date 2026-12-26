@@ -276,6 +276,7 @@ ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const Node &old
 void ImportKeyDialog::build(const wxString &intro) {
     rows()->Add(text(intro), 0, wxBOTTOM, FromDIP(kGap));
     paste_ = new wxTextCtrl(form(), wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 130)), wxTE_MULTILINE);
+    use_mono(paste_);
     rows()->Add(paste_, 1, wxEXPAND);
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     auto *pick = button(form(), tr("Choose file…"));
@@ -293,6 +294,7 @@ void ImportKeyDialog::build(const wxString &intro) {
     unlock_ = new wxPanel(form());
     auto *u = new wxBoxSizer(wxHORIZONTAL);
     passphrase_ = new wxTextCtrl(unlock_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(260, -1)), wxTE_PASSWORD | wxTE_PROCESS_ENTER);
+    use_mono(passphrase_);
     auto *open = button(unlock_, tr("Unlock"));
     u->Add(passphrase_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     u->Add(open, 0, wxALIGN_CENTER_VERTICAL);
@@ -526,6 +528,7 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
     g->AddGrowableCol(1);
     const auto row = [&](const wxString &l) {
         auto *t = new wxTextCtrl(form(), wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
+        use_mono(t);
         g->Add(label(form(), l), 0, wxALIGN_CENTER_VERTICAL);
         g->Add(t, 1, wxEXPAND);
         return t;
@@ -559,6 +562,7 @@ KeyTextDialog::KeyTextDialog(wxWindow *parent, const wxString &title, const wxSt
     : KeyDialog(parent, title), text_(std::move(content)) {
     rows()->Add(text(explanation));
     field_ = new wxTextCtrl(form(), wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 220)), wxTE_MULTILINE | wxTE_READONLY);
+    use_mono(field_);
     set_secret(field_, text_);
     rows()->Add(field_, 1, wxEXPAND | wxTOP, FromDIP(kGap));
     auto *h = new wxBoxSizer(wxHORIZONTAL);

@@ -130,14 +130,15 @@ wxBitmap Icons::emoji(const wxWindow *w, const std::string &text, int size) {
     const std::string key = "e" + std::to_string(size) + "@" + std::to_string(scale) + text;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     const int px = std::max(1, static_cast<int>(size * scale));
-    if (style_ == IconStyle::System) return cache_[key] = from_image(system_emoji(text, px), scale);
+    if (style_ == IconStyle::System)
+        if (const wxImage own = system_emoji(text, px); own.IsOk()) return cache_[key] = from_image(own, scale);
     const Assets &assets = Assets::get();
     std::string svg;
     if (style_ == IconStyle::Lucide) {
         const std::string colour = S(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT).GetAsString(wxC2S_HTML_SYNTAX));
         svg = assets.lucide(Assets::lucide_for(text), colour);
     }
-    // Lucide has no icon for most emoji; the coloured one is better than none.
+    // Lucide and old fonts lack some emoji; the coloured one is better than none.
     if (svg.empty()) svg = assets.twemoji(text);
     if (!svg.empty()) {
         const wxSize box(px, px);

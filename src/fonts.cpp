@@ -115,6 +115,7 @@ wxImage system_emoji(const std::string &text, int size) {
         pango_font_description_set_absolute_size(font.get(), size * 0.75 * PANGO_SCALE);
         pango_layout_set_font_description(l, font.get());
         pango_layout_set_text(l, text.data(), static_cast<int>(text.size()));
+        if (pango_layout_get_unknown_glyphs_count(l) > 0) return {};
         const wxColour ink = wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT);      // of a font without colours
         constexpr double kMost = 255;
         cairo_set_source_rgb(pen.get(), ink.Red() / kMost, ink.Green() / kMost, ink.Blue() / kMost);
