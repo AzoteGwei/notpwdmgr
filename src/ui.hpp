@@ -36,6 +36,11 @@ void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)
 // count as dropped on the window. Text can no longer be dropped on it.
 void leave_drops_to_parent(wxTextCtrl *);
 
+// Call it when a window was shown or got its first controls. wxGTK decides once
+// which children the Tab key can reach, and forgets those that were empty or
+// hidden at that moment.
+void renew_tab_order(wxWindow *);
+
 // Draws emoji and stored PNGs to bitmaps, and keeps them.
 class Icons {
 public:

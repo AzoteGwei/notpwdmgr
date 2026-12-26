@@ -107,6 +107,11 @@ struct Drop : wxFileDropTarget {
 
 void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) { w->SetDropTarget(new Drop(std::move(f))); }
 
+void renew_tab_order(wxWindow *w) {
+    if (wxWindow *before = w->GetPrevSibling()) w->MoveAfterInTabOrder(before);
+    else if (wxWindow *after = w->GetNextSibling()) w->MoveBeforeInTabOrder(after);
+}
+
 // ---- icons ----
 
 std::string Icons::automatic(Kind k) {

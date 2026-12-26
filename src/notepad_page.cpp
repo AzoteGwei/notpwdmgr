@@ -240,6 +240,7 @@ void NotepadPage::show_files() {
         s->Add(l, 0, wxTOP, FromDIP(4));
     }
     files_->SetSizer(s);
+    renew_tab_order(files_);
     text_->SetMinSize(FromDIP(wxSize(-1, file_.empty() ? 120 : 60)));
     wrap_all();
 }
@@ -360,6 +361,7 @@ void NotepadPage::show_lower() {
         }
     }
     lower_->SetSizer(s);
+    renew_tab_order(lower_);
     wrap_all();
     still.reset();
     if (shown_) set_secret(shown_, result_->result.data);
@@ -458,6 +460,7 @@ void NotepadPage::fill_receivers() {
     auto *below = new wxBoxSizer(wxVERTICAL);
     if (receivers_.family() == KeyFamily::Pgp) add_signers(below, tr("Sign it with:"), true);
     signing_->SetSizer(below);
+    renew_tab_order(signing_);
     wrap_all();
 }
 

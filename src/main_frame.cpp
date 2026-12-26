@@ -443,6 +443,7 @@ void MainFrame::turn_to(Page &next) {
     split_->ReplaceWindow(page_, &next);
     page_->Hide();
     next.Show();
+    renew_tab_order(&next);
     page_ = &next;
 }
 
