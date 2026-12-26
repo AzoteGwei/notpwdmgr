@@ -94,7 +94,8 @@ int main() {
     CHECK(not_opened("DROP TABLE node; CREATE VIEW node AS " + forever + " SELECT i id,NULL uuid,NULL parent,1 ord,'x' name,'' kind,"
                      "NULL content,0 sz,'' descr,'' icon,'' expires,0 created,0 modified,0 written FROM c"));
     CHECK(not_opened("DROP TABLE tag; CREATE VIEW tag AS " + forever + " SELECT i node, i name FROM c"));
-    CHECK(not_opened("DROP TABLE tag; CREATE VIRTUAL TABLE tag USING fts5(node,name)"));
+    // Written by hand, because the SQLite of the AppImage has no fts5 to create one with.
+    CHECK(not_opened("DROP TABLE tag; INSERT INTO sqlite_schema VALUES('table','tag','tag',0,'CREATE VIRTUAL TABLE tag USING fts5(node,name)')"));
     CHECK(not_opened("DROP TABLE history"));
     CHECK(not_opened("ALTER TABLE node DROP COLUMN descr"));
     CHECK(not_opened("ALTER TABLE node ADD COLUMN x AS (hex(zeroblob(400000000)))"));
