@@ -74,6 +74,7 @@ endif
 core = static_library('npwcore', 'src/vault.cpp', 'src/vault_crypt.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
+otp_session_dep = declare_dependency(sources: files('src/otp_session.cpp'), dependencies: [otp_dep, core_dep])
 
 # age runs as a separate program; see tools/fetch_programs.py.
 age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
@@ -115,7 +116,7 @@ pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
-  dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, age_dep, otp_dep, otp_session_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
@@ -186,6 +187,9 @@ if not sanitizing      # they replace the functions this tests
 endif
 test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', dependencies: [core_dep, age_dep, pgp_dep, otp_dep, icons_dep, signature_dep, wx]))
 test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
+test('otp_session', executable('test_otp_session', 'tests/test_otp_session.cpp', dependencies: otp_session_dep), timeout: 60)
+test('icon_catalogue', executable('test_icon_catalogue', 'tests/test_icon_catalogue.cpp', 'src/icon_catalogue.cpp', 'src/assets.cpp',
+  dependencies: [icons_dep, core_dep]), timeout: 60)
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 

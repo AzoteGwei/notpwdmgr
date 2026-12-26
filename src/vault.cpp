@@ -587,10 +587,19 @@ void Vault::set_content(Id id, Kind kind, std::string_view data) {
             return false;                // so that good content can take its place
         }
     };
-    if (unchanged()) return;
+    if (!unchanged()) write_content(id, kind, data, true);
+}
+
+void Vault::replace_content(Id id, std::string_view data) {
+    const TraceWipe after;
+    check_writable();
+    write_content(id, get(id).kind, data, false);
+}
+
+void Vault::write_content(Id id, Kind kind, std::string_view data, bool keep_old) {
     const Secret packed = pack(data);
     Transaction t(db_.get());
-    keep_old_content(id);
+    if (keep_old) keep_old_content(id);
     Stmt s(db_.get(), "UPDATE node SET kind=?, content=?, sz=?, modified=?, written=? WHERE id=?");
     s.bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
