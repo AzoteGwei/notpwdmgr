@@ -64,11 +64,16 @@ void MainFrame::extend_key(const Node &n) {
         longer = d.take();
     }
     vault_->set_content(n.id, Kind::Pgp, longer.content.view(), longer.info.expires);
+    std::string certificate;
+    {
+        const wxBusyCursor busy;
+        const Secret whole = std::move(longer.content);     // not kept while the question waits
+        certificate = Pgp().public_certificate(split_pgp(whole.view()).key);
+    }
     refresh_all();
     const wxString now = longer.info.expires.empty() ? tr("The key never expires now.") : wxString::Format(tr("The last day of the key is now %s."), U(longer.info.expires));
     if (!ask(this, now + "\n\n" + tr("Other people do not know that yet. Send your new public key to everybody who has the old one, and to your other devices."), tr("Copy public key"))) return;
-    const wxBusyCursor busy;
-    copy_secret(Secret(Pgp().public_certificate(split_pgp(longer.content.view()).key)));
+    copy_secret(Secret(certificate));
 }
 
 void MainFrame::replace_key(const Node &n) {
@@ -93,15 +98,15 @@ void MainFrame::replace_key(const Node &n) {
 }
 
 void MainFrame::show_revocation(const Node &n) {
-    const Secret content = vault_->content(n.id);
-    const std::string_view certificate = split_pgp(content.view()).revocation;
-    if (certificate.empty())
+    // The private key is not kept while the question waits: the vault may close meanwhile.
+    if (split_pgp(vault_->content(n.id).view()).revocation.empty())
         throw Complaint(tr("There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."));
     if (!ask(this, tr("Whoever has the revocation certificate can end this key for everybody, and nobody can undo that. You need it when the private key is lost or stolen: then you publish it.\n\nKeep a copy in another safe place, for example on paper. Never publish it as long as the key is good."), tr("Show it"), true))
         return;
     if (!vault_) return;
+    Secret certificate = join_pgp(split_pgp(vault_->content(n.id).view()).revocation, {});
     KeyTextDialog(this, tr("Revocation certificate"), wxString::Format(tr("This ends the key in “%s” when it is published. Keep it in a safe place."), U(n.name)),
-                  join_pgp(certificate, {}), U(n.name) + "-revocation.asc").ShowModal();
+                  std::move(certificate), U(n.name) + "-revocation.asc").ShowModal();
 }
 
 void MainFrame::make_hot_package(const Node &n) {
