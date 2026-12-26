@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "node_page.hpp"
+#include "key_panel.hpp"
 #include "messages.hpp"
 
 #include <algorithm>
@@ -95,7 +96,17 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     };
     wxString foot;
     switch (n.kind) {
-    case Kind::Age: case Kind::Otp: case Kind::Pgp:
+    case Kind::Age: case Kind::Recipient: case Kind::Pgp:
+        // Only what may be given away: the rest is on the node's own page.
+        try {
+            KeyGlance key = glance_words(n.kind, vault().content(n.id));
+            explanation(key.line);
+            if (!key.public_key.empty())
+                actions.push_back({tr("Copy public key"), [t = std::make_shared<const Secret>(std::move(key.public_key))](wxButton *b) { if (copy_secret(*t)) b->SetLabel(tr("Copied")); }});
+        } catch (const Error &e) { explanation(explain(e)); }
+        foot = kind_name(n.kind);
+        break;
+    case Kind::Otp:
     case Kind::Password: {
         auto *value = content(Secret(kDots));
         actions.push_back({tr("顯示"), [this, value, n, hidden = true](wxButton *b) mutable {
@@ -110,7 +121,6 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("改於 %s"), nice_time(n.written).Left(10));
         break;
     }
-    case Kind::Recipient:
     case Kind::Memo: {
         // One that cannot be read must not hide the others.
         try {
@@ -202,7 +212,8 @@ void NodePage::fill(wxSizer *s) {
         const auto way = vault().path_to(id_);
         const Node &n = way.back();
         fill_head(s, way);
-        if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        if (holds_key(n.kind)) s->Add(new KeyPanel(this, vault(), n, links()), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        else if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (kids.empty()) s->Add(label(this, tr("這裏還是空的。用「加子節點」，或直接把文件拖進來。"), 0, false, true), 0, wxLEFT, m);
     } else {
         auto *h = new wxBoxSizer(wxHORIZONTAL);

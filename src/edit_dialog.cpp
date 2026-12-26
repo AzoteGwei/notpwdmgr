@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "key_words.hpp"
 #include "messages.hpp"
 #include "ui.hpp"
 
@@ -15,13 +16,15 @@ namespace npw {
 namespace {
 constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp};
 
-enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor };       // in the order of their pages
+enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor, KeyEditor };       // in the order of their pages
 Editor editor_for(Kind k) {
     switch (k) {
     case Kind::None: break;
     case Kind::Password: return PasswordEditor;
     case Kind::File: return FileEditor;
-    case Kind::Memo: case Kind::Age: case Kind::Recipient: case Kind::Otp: case Kind::Pgp: return TextEditor;
+    case Kind::Memo: case Kind::Otp: return TextEditor;
+    // One wrong letter ends a key, and its text need not be on the screen.
+    case Kind::Age: case Kind::Recipient: case Kind::Pgp: return KeyEditor;
     }
     return NoEditor;
 }
@@ -165,7 +168,9 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     row(tr("到期"), ex);
 
     kind_ = new wxChoice(p, wxID_ANY);
-    for (const Kind k : kKinds) kind_->Append(kind_name(k));
+    // A key has windows of its own that look whether it is one. Here it can only stay.
+    for (const Kind k : kKinds) if (!holds_key(k) || k == node_.kind) kinds_.push_back(k);
+    for (const Kind k : kinds_) kind_->Append(kind_name(k));
     g->Add(label(p, tr("內容")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
     g->Add(kind_);
     kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { show_editor(chosen_kind()); });
@@ -237,6 +242,14 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         pick->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_file(); });
         editor_->AddPage(q, "");
     }
+    {   // key
+        auto *q = new wxPanel(editor_);
+        auto *v = new wxBoxSizer(wxVERTICAL);
+        key_info_ = label(q, "", 0, false, true);
+        v->Add(key_info_, 0, wxEXPAND);
+        q->SetSizer(v);
+        editor_->AddPage(q, "");
+    }
     g->Add(content, 1, wxEXPAND);
     g->AddGrowableRow(5);
     auto *o = new wxBoxSizer(wxVERTICAL);
@@ -246,7 +259,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
 }
 
 void EditDialog::show_editor(Kind k) {
-    for (std::size_t i = 0; i < kKinds.size(); ++i) if (kKinds[i] == k) kind_->SetSelection(static_cast<int>(i));
+    for (std::size_t i = 0; i < kinds_.size(); ++i) if (kinds_[i] == k) kind_->SetSelection(static_cast<int>(i));
     editor_->ChangeSelection(editor_for(k));
     if (icon_.empty()) mark_icon();
     show_notice();
@@ -264,7 +277,7 @@ wxTextCtrl *EditDialog::content_field(Kind k) const {
     return nullptr;
 }
 
-Kind EditDialog::chosen_kind() const { return kKinds[std::max(0, kind_->GetSelection())]; }
+Kind EditDialog::chosen_kind() const { return kinds_[std::max(0, kind_->GetSelection())]; }
 
 void EditDialog::load_content() {
     if (id_) node_ = vault_.get(id_);
@@ -288,6 +301,24 @@ void EditDialog::load_content() {
     }
     if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("現在存着 %s，選新文件會替換它"), nice_size(node_.size)));
     file_loaded_ = false;
+    if (holds_key(node_.kind)) load_key();
+}
+
+// The key itself is not shown. Its date belongs to it: only the key can change it.
+void EditDialog::load_key() {
+    wxString about = tr("The key stays as it is. To see, copy, extend or replace it, close this window and use the buttons on the page of the node.");
+    bool dated = node_.kind == Kind::Pgp;
+    try { dated = dated || pgp_armor(vault_.content(id_).view()) != PgpArmor::None; }
+    catch (const Error &e) { about = explain(e); }
+    if (dated) {
+        about += "\n" + tr("The last day comes from the key, so it cannot be changed here.");
+        expires_->GetParent()->Disable();
+        has_expiry_->SetValue(!node_.expires.empty());
+        expires_->ChangeValue(U(node_.expires));
+    }
+    key_info_->SetLabelText(about);
+    key_info_->Wrap(FromDIP(560));
+    key_info_->GetParent()->Layout();
 }
 
 void EditDialog::choose_file() {
@@ -494,12 +525,15 @@ bool EditDialog::save() {
         const Kind k = chosen_kind();
         Secret typed;
         if (const wxTextCtrl *field = content_field(k)) typed = get_secret(field);
-        const bool keep = id_ && k == node_.kind && (k == Kind::File ? !file_loaded_ : untouchable_ && typed.empty());
+        const bool keep = id_ && k == node_.kind && (holds_key(k) || (k == Kind::File ? !file_loaded_ : untouchable_ && typed.empty()));
+        if (id_ && holds_private_key(node_.kind) && k != node_.kind &&
+            !ask(this, tr("There is a private key in this node, and another type of content would take its place. The key would move to the history. Without it, nothing that was encrypted to it can be opened.\n\nReplace the private key?"), tr("Replace"), true))
+            return false;
         if (k == Kind::File && !keep) {
             if (!file_loaded_) throw Complaint(tr("還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"));
         }
         const std::string_view data = k == Kind::File ? file_data_.view() : typed.view();
-        if (id_ && node_.kind != Kind::None && k == Kind::None &&
+        if (id_ && node_.kind != Kind::None && !holds_private_key(node_.kind) && k == Kind::None &&
             !ask(this, tr("內容改成「無」之後，現在的內容會移到歷史裏。繼續？"), tr("繼續")))
             return false;
         if (!id_) id_ = vault_.add(parent_, f, k, data);

@@ -163,12 +163,14 @@ std::string grouped(std::string_view fingerprint) {
     return s;
 }
 
+std::string short_form(std::string_view f) {
+    constexpr std::size_t half = 8;
+    return f.size() <= 2 * half ? std::string(f) : grouped(f.substr(0, half)) + " … " + grouped(f.substr(f.size() - half));
+}
+
 std::string short_form(const KeyInfo &info) {
     constexpr std::size_t half = 8;
-    if (info.type == KeyType::Pgp) {
-        const std::string_view f = info.fingerprint;
-        return f.size() <= 2 * half ? std::string(f) : grouped(f.substr(0, half)) + " … " + grouped(f.substr(f.size() - half));
-    }
+    if (info.type == KeyType::Pgp) return short_form(info.fingerprint);
     if (!info.fingerprint.empty()) {
         constexpr std::size_t shown = 18;
         return info.fingerprint.size() <= shown ? info.fingerprint : info.fingerprint.substr(0, shown) + "…";

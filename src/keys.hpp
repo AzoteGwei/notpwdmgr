@@ -65,6 +65,7 @@ KeyState state_of(const KeyInfo &);
 // "1234 5678 … 9ABC DEF0", or the two ends of a public key. To tell keys apart
 // in a list, not to compare them for safety.
 std::string short_form(const KeyInfo &);
+std::string short_form(std::string_view pgp_fingerprint);
 std::string grouped(std::string_view fingerprint);   // in blocks of four
 
 // One node that does not exist yet.
