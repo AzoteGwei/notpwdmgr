@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The vault: one SQLite file holding one tree. No GUI code in here.
 #pragma once
+#include "secret.hpp"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct sqlite3;
@@ -71,10 +73,10 @@ public:
     std::int64_t subtree_count(Id) const;      // includes the node
     std::int64_t count() const;
 
-    Id add(Id parent, const Fields &, Kind = Kind::None, const std::string &content = {});
+    Id add(Id parent, const Fields &, Kind = Kind::None, std::string_view content = {});
     void update(Id, const Fields &);
-    void set_content(Id, Kind, const std::string &content);
-    std::string content(Id) const;
+    void set_content(Id, Kind, std::string_view content);
+    Secret content(Id) const;
     void move(Id, Id new_parent);
     void shift(Id, int delta);                 // reorder among siblings
     void remove(Id);
@@ -86,7 +88,7 @@ public:
     std::vector<Node> expiring_by(const std::string &day) const;
 
     std::vector<Version> history(Id) const;
-    std::string version_content(Id version) const;
+    Secret version_content(Id version) const;
     void restore(Id version);
     void purge_version(Id version);
 
@@ -117,6 +119,6 @@ private:
 // "2026-12-26" is valid, "2026-02-30" is not. Empty is valid and means none.
 bool valid_day(const std::string &);
 std::vector<std::string> split_tags(const std::string &);
-std::string random_password(int length, bool symbols);
+Secret random_password(int length, bool symbols);
 
 } // namespace npw

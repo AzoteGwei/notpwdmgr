@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "assets.hpp"
 #include "icon_name.hpp"
+#include "wiped_memory.hpp"
 
 #include <algorithm>
 #include <array>
@@ -115,6 +116,7 @@ Assets::Assets() {
     for (const fs::path &dir : {here / "../share/notpwdmgr", here}) {
         if (!fs::exists(dir / "icons.db", none)) continue;
         folder_ = dir.lexically_normal().string();
+        sqlite_uses_wiped_memory();       // tests come here first
         // immutable: the file sits in a read-only image, so no lock files.
         sqlite3 *db = nullptr;
         const int rc = sqlite3_open_v2(("file:" + folder_ + "/icons.db?immutable=1").c_str(), &db,

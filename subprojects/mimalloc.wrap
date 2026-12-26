@@ -1,0 +1,9 @@
+[wrap-file]
+directory = mimalloc-3.7.3
+source_url = https://github.com/microsoft/mimalloc/archive/refs/tags/v3.7.3.tar.gz
+source_filename = mimalloc-3.7.3.tar.gz
+source_hash = c588f4c202a6e009258125f163b4964a435aa2c9abc0f158de2a7c8d2682e684
+patch_directory = mimalloc
+
+[provide]
+mimalloc = mimalloc_dep

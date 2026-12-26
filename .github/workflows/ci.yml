@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        # tidy is strict: one clang-tidy warning fails it.
+        check: [test, sanitize, tidy]
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The tools come from the same pinned container as the release build, so
+      # a new compiler or clang-tidy never turns up by itself.
+      - name: Build the container
+        run: docker build --target ci -t npw-ci -f packaging/Containerfile packaging
+      - name: Run
+        env:
+          CHECK: ${{ matrix.check }}
+        run: docker run --rm -v "$PWD:/src:ro" npw-ci /src/packaging/ci.sh "$CHECK"

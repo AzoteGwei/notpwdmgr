@@ -4,6 +4,9 @@
 #include <fontconfig/fontconfig.h>
 #include <gtk/gtk.h>
 #include <set>
+#include <string.h>
+#include <wx/stattext.h>
+#include <wx/textctrl.h>
 
 namespace npw {
 namespace {
@@ -16,7 +19,59 @@ std::set<std::string> recent_files() {
     return out;
 }
 
+// GTK wants valid UTF-8 that ends with a zero byte. Content that is not text
+// becomes empty, as it does in wxString.
+Secret for_gtk(const Secret &s) {
+    Secret z;
+    z.reserve(s.size() + 1);
+    if (!s.empty() && g_utf8_validate(s.data(), static_cast<gssize>(s.size()), nullptr)) z.append(s.view());
+    z.push_back('\0');
+    return z;
+}
+
+// The entry, or null for a field with several lines.
+GtkEntry *entry_of(const wxTextCtrl *c) { return GTK_IS_ENTRY(c->m_widget) ? GTK_ENTRY(c->m_widget) : nullptr; }
+// wxWidgets puts the text view into a scrolled window.
+GtkTextBuffer *buffer_of(const wxTextCtrl *c) { return gtk_text_view_get_buffer(GTK_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(c->m_widget)))); }
+
 } // namespace
+
+void set_secret(wxTextCtrl *c, const Secret &s) {
+    const wxEventBlocker quiet(c);
+    const Secret z = for_gtk(s);
+    if (GtkEntry *e = entry_of(c)) gtk_entry_set_text(e, z.data());
+    else gtk_text_buffer_set_text(buffer_of(c), z.data(), static_cast<gint>(z.size() - 1));
+}
+
+void clear_secret(wxTextCtrl *c) { set_secret(c, Secret()); }
+
+Secret get_secret(const wxTextCtrl *c) {
+    if (GtkEntry *e = entry_of(c)) return Secret(std::string_view(gtk_entry_get_text(e)));    // not a copy
+    GtkTextBuffer *b = buffer_of(c);
+    GtkTextIter from, to;
+    gtk_text_buffer_get_bounds(b, &from, &to);
+    gchar *copy = gtk_text_buffer_get_text(b, &from, &to, TRUE);
+    const std::string_view text(copy);
+    Secret out(text);
+    secure_zero(copy, text.size());
+    g_free(copy);
+    return out;
+}
+
+void set_secret(wxStaticText *l, const Secret &s) { gtk_label_set_text(GTK_LABEL(l->m_widget), for_gtk(s).data()); }
+
+// GTK breaks the lines, so nobody has to keep the text to break it again.
+void wrap_secret(wxStaticText *l, int width) {
+    GtkLabel *label = GTK_LABEL(l->m_widget);
+    gtk_label_set_line_wrap_mode(label, PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_line_wrap(label, FALSE);
+    int natural = 0, height = 0;
+    gtk_widget_get_preferred_width(l->m_widget, nullptr, &natural);
+    gtk_label_set_line_wrap(label, TRUE);
+    const int w = std::min(natural, width);
+    gtk_widget_get_preferred_height_for_width(l->m_widget, w, nullptr, &height);
+    l->SetMinSize(wxSize(w, height));
+}
 
 // GTK notes every chosen file in ~/.local/share/recently-used.xbel, a moment
 // after the dialog closes. Taking the new entries back before that moment

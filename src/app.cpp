@@ -2,6 +2,7 @@
 #include "guard.hpp"
 #include "icon_png.hpp"
 #include "main_frame.hpp"
+#include "wiped_memory.hpp"
 
 #include <iostream>
 #include <sys/resource.h>
@@ -49,6 +50,7 @@ int main(int argc, char **argv) {
             return 0;
         }
     }
+    npw::sqlite_uses_wiped_memory();             // before the icons, the first use of SQLite
     npw::name_program();
     npw::add_fonts();
     return wxEntry(argc, argv);

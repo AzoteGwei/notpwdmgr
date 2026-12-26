@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "vault.hpp"
 #include "schema.hpp"
+#include "wiped_memory.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cerrno>
 #include <cstring>
 #include <ctime>
+#include <map>
 #include <set>
 
 #include <fcntl.h>
@@ -14,10 +16,14 @@
 #include <sys/file.h>
 #include <sys/random.h>
 #include <unistd.h>
+#define ZLIB_CONST      // next_in points to const
 #include <zlib.h>
 
 namespace npw {
 namespace {
+
+// More than kMaxDepth, so that a vault somebody deepened by other means still opens.
+constexpr int kMaxReadDepth = kMaxDepth * 4;
 
 void fill_random(void *p, std::size_t n) {
     auto *b = static_cast<unsigned char *>(p);
@@ -32,26 +38,52 @@ void fill_random(void *p, std::size_t n) {
     }
 }
 
-std::string pack(const std::string &raw) {
-    if (raw.size() > kMaxContent) throw Error("內容太大：一份最多 500 MB");
-    uLongf len = compressBound(raw.size());
-    std::string out(len, '\0');
-    if (compress2(reinterpret_cast<Bytef *>(out.data()), &len,
-                  reinterpret_cast<const Bytef *>(raw.data()), raw.size(), 9) != Z_OK)
-        throw Error("壓縮失敗");
-    out.resize(len);
-    return out.size() < raw.size() ? out : raw;
+// zlib keeps up to 64 KB of the text in its window, so its memory is wiped too.
+voidpf zlib_alloc(voidpf, uInt count, uInt size) { return wiped_alloc(std::size_t{count} * size); }
+void zlib_free(voidpf, voidpf p) { wiped_free(p); }
+
+z_stream zlib_stream(std::string_view in, Secret &out) {
+    z_stream z{};
+    z.zalloc = zlib_alloc;
+    z.zfree = zlib_free;
+    z.next_in = reinterpret_cast<const Bytef *>(in.data());
+    z.avail_in = static_cast<uInt>(in.size());          // both sizes are far below 4 GB
+    z.next_out = reinterpret_cast<Bytef *>(out.data());
+    z.avail_out = static_cast<uInt>(out.size());
+    return z;
 }
 
-std::string unpack(const std::string &stored, std::int64_t size) {
-    if (size < 0 || size > INT32_MAX) throw Error("內容長度不合理，庫可能已損壞");
-    if (static_cast<std::int64_t>(stored.size()) == size) return stored;
-    std::string out(static_cast<std::size_t>(size), '\0');
-    uLongf len = out.size();
-    if (uncompress(reinterpret_cast<Bytef *>(out.data()), &len,
-                   reinterpret_cast<const Bytef *>(stored.data()), stored.size()) != Z_OK ||
-        len != out.size())
-        throw Error("內容解壓失敗，庫可能已損壞");
+// Empty when compression does not help: then the raw bytes are stored.
+Secret pack(std::string_view raw) {
+    if (raw.size() > kMaxContent) throw Error("內容太大：一份最多 500 MB");
+    Secret out(compressBound(raw.size()));
+    z_stream z = zlib_stream(raw, out);
+    if (deflateInit(&z, 9) != Z_OK) throw Error("壓縮失敗");
+    const int end = deflate(&z, Z_FINISH);
+    const std::size_t len = z.total_out;
+    deflateEnd(&z);
+    if (end != Z_STREAM_END) throw Error("壓縮失敗");
+    if (len >= raw.size()) return {};
+    out.resize(len);
+    return out;
+}
+
+Secret unpack(std::string_view stored, std::int64_t size) {
+    if (static_cast<std::int64_t>(stored.size()) == size) return Secret(stored);
+    // Before the memory is allocated: the size is only a claim of the file, and
+    // deflate makes at most 1032 bytes out of one.
+    constexpr std::uint64_t kMaxRatio = 1032;
+    if (size < 0 || static_cast<std::uint64_t>(size) > std::min<std::uint64_t>(kMaxContent, stored.size() * kMaxRatio))
+        throw Error("內容長度不合理，庫可能已損壞");
+    Secret out(static_cast<std::size_t>(size));
+    Secret nothing(1);                                  // zlib refuses a null output
+    z_stream z = zlib_stream(stored, size ? out : nothing);
+    if (!size) z.avail_out = 0;
+    if (inflateInit(&z) != Z_OK) throw Error("內容解壓失敗，庫可能已損壞");
+    const int end = inflate(&z, Z_FINISH);
+    const bool whole = end == Z_STREAM_END && z.total_out == out.size();
+    inflateEnd(&z);
+    if (!whole) throw Error("內容解壓失敗，庫可能已損壞");
     return out;
 }
 
@@ -68,9 +100,14 @@ public:
     Stmt &bind(const std::string &v) {
         return ok(sqlite3_bind_text64(st_, ++n_, v.data(), v.size(), SQLITE_TRANSIENT, SQLITE_UTF8));
     }
-    Stmt &blob(const std::string &v) {
-        return ok(sqlite3_bind_blob64(st_, ++n_, v.data(), v.size(), SQLITE_TRANSIENT));
+    // SQLite reads the caller's memory instead of copying it, so the bytes must
+    // outlive this statement: declare their owner first.
+    Stmt &blob(std::string_view v) {
+        // A null pointer would store NULL, not an empty blob.
+        return ok(sqlite3_bind_blob64(st_, ++n_, v.empty() ? "" : v.data(), v.size(), SQLITE_STATIC));
     }
+    Stmt &blob(std::string &&) = delete;
+    Stmt &blob(Secret &&) = delete;
     Stmt &null() { return ok(sqlite3_bind_null(st_, ++n_)); }
     Stmt &parent(Id id) { return id == kRoot ? null() : bind(id); }
 
@@ -83,9 +120,11 @@ public:
     void run() { while (step()) {} }
 
     std::int64_t integer(int c) const { return sqlite3_column_int64(st_, c); }
-    std::string bytes(int c) const {
-        const void *p = sqlite3_column_blob(st_, c);
-        return p ? std::string(static_cast<const char *>(p), sqlite3_column_bytes(st_, c)) : std::string();
+    std::string bytes(int c) const { return std::string(view(c)); }
+    // SQLite's own memory, valid until the next step.
+    std::string_view view(int c) const {
+        const auto *p = static_cast<const char *>(sqlite3_column_blob(st_, c));
+        return p ? std::string_view(p, static_cast<std::size_t>(sqlite3_column_bytes(st_, c))) : std::string_view();
     }
 
 private:
@@ -95,6 +134,40 @@ private:
     sqlite3_stmt *st_ = nullptr;
     int n_ = 0;
 };
+
+// The schema in the file is program code by whoever wrote the file: a view or an
+// expression in it can run forever, fill the memory or show data that is not
+// there. So a vault has plain tables only, with the columns this program made.
+// The texts are not compared, because 0.1 or the sqlite3 tool may have written
+// them differently.
+void check_schema(sqlite3 *db) {
+    static const char *const kBad = "庫的結構不對，可能已損壞，或者被別的程序改過。爲了安全沒有打開它，請用備份";
+    if (Stmt(db, "SELECT 1 FROM pragma_table_list t WHERE t.schema='main' AND (t.type='virtual' OR t.type='table' AND"
+                 " (EXISTS(SELECT 1 FROM pragma_table_xinfo(t.name) WHERE hidden<>0) OR EXISTS(SELECT 1 FROM"
+                 " pragma_index_list(t.name) i, pragma_index_xinfo(i.name) x WHERE i.partial OR x.cid=-2)))").step())
+        throw Error(kBad);
+
+    sqlite3 *raw = nullptr;
+    const int rc = sqlite3_open(":memory:", &raw);
+    const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> model(raw, sqlite3_close);
+    if (rc != SQLITE_OK || sqlite3_exec(raw, kSchema, nullptr, nullptr, nullptr) != SQLITE_OK) throw Error("SQLite 不可用");
+    for (const char *table : {"node", "tag", "history", "icon"}) {
+        const auto columns = [&](sqlite3 *from) {
+            Stmt s(from, "SELECT c.name, c.type||' '||c.pk||' '||t.wr, c.dflt_value IS NOT NULL FROM pragma_table_list(?1) t,"
+                         " pragma_table_xinfo(?1) c WHERE t.schema='main' AND t.type='table'");
+            s.bind(std::string(table));
+            std::map<std::string, std::pair<std::string, bool>> out;
+            while (s.step()) out[s.bytes(0)] = {s.bytes(1), s.integer(2) != 0};
+            return out;
+        };
+        const auto want = columns(raw), have = columns(db);
+        for (const auto &[name, column] : want)
+            if (const auto it = have.find(name); it == have.end() || it->second.first != column.first) throw Error(kBad);
+        // INSERT computes the default of a column it does not know.
+        for (const auto &[name, column] : have)
+            if (!want.contains(name) && column.second) throw Error(kBad);
+    }
+}
 
 class Transaction {
 public:
@@ -157,6 +230,42 @@ Node read_node(const Stmt &s) {
     return n;
 }
 
+// How many nodes hang on the root. The window draws the tree by recursion, so a
+// tree that it cannot draw is an error: ids that occur twice (possible in a
+// damaged file), the id that stands for the root, or no end in sight.
+std::size_t count_in_tree(const std::vector<Node> &all) {
+    std::set<Id> ids;
+    std::map<Id, std::vector<Id>> kids;
+    for (const Node &n : all) {
+        if (n.id == kRoot || !ids.insert(n.id).second) throw Error("樹裏有重複的節點，庫已損壞，請用備份");
+        kids[n.parent].push_back(n.id);
+    }
+    std::size_t count = 0;
+    std::vector<Id> level{kRoot};
+    for (int depth = 0; !level.empty(); ++depth) {
+        if (depth > kMaxReadDepth) throw Error("樹太深，庫可能已損壞，請用備份");
+        std::vector<Id> next;
+        for (const Id id : level)
+            if (const auto it = kids.find(id); it != kids.end()) next.insert(next.end(), it->second.begin(), it->second.end());
+        count += next.size();
+        level = std::move(next);
+    }
+    return count;
+}
+
+// A PNG of a few bytes can claim a size that takes gigabytes to draw. The
+// program itself stores 128 x 128. What is not a PNG is refused by the decoder.
+bool drawable(const std::string &png) {
+    constexpr std::uint32_t kMaxSide = 4096;
+    if (png.size() < 24 || png.compare(0, 8, "\x89PNG\r\n\x1a\n") != 0) return true;
+    const auto side = [&](std::size_t at) {
+        std::uint32_t v = 0;
+        for (std::size_t i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(png[at + i]);
+        return v;
+    };
+    return side(16) <= kMaxSide && side(20) <= kMaxSide;
+}
+
 std::string like_pattern(const std::string &text) {
     std::string p = "%";
     for (char c : text) { if (c == '%' || c == '_' || c == '\\') p += '\\'; p += c; }
@@ -207,16 +316,21 @@ std::vector<std::string> split_tags(const std::string &text) {
     return out;
 }
 
-std::string random_password(int length, bool symbols) {
+Secret random_password(int length, bool symbols) {
     // No 0 O 1 l I: these get copied off a screen by hand.
     std::string set = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     if (symbols) set += "!#$%&*+-=?@_";
     const unsigned limit = 256 - 256 % set.size();
-    std::string out;
-    while (static_cast<int>(out.size()) < length) {
-        unsigned char b;
-        fill_random(&b, 1);
-        if (b < limit) out += set[b % set.size()];
+    const auto want = static_cast<std::size_t>(std::max(length, 0));
+    Secret out;
+    out.reserve(want);
+    Secret random(64);                  // whoever has these bytes has the password
+    while (out.size() < want) {
+        fill_random(random.data(), random.size());
+        for (const char c : random.view()) {
+            const auto b = static_cast<unsigned char>(c);
+            if (b < limit && out.size() < want) out.push_back(set[b % set.size()]);
+        }
     }
     return out;
 }
@@ -236,6 +350,7 @@ std::unique_ptr<Vault> Vault::open(const std::string &path) {
 }
 
 void Vault::open_db(const std::string &path, bool create) {
+    sqlite_uses_wiped_memory();
     path_ = path;
     if (create) {
         lock_fd_ = ::open(path.c_str(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
@@ -263,8 +378,13 @@ void Vault::open_db(const std::string &path, bool create) {
     sqlite3_busy_timeout(db_, 2000);
     sqlite3_db_config(db_, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
     sqlite3_db_config(db_, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
+    // This program has no triggers or CHECKs and never reads the view "files".
+    // Foreign keys do not depend on these.
+    sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_TRIGGER, 0, nullptr);
+    sqlite3_db_config(db_, SQLITE_DBCONFIG_ENABLE_VIEW, 0, nullptr);
     exec("PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON; PRAGMA temp_store=MEMORY;"
-         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;");
+         "PRAGMA synchronous=EXTRA; PRAGMA cell_size_check=ON;"
+         "PRAGMA ignore_check_constraints=ON;");
 
     if (create) {
         exec("PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
@@ -283,6 +403,8 @@ void Vault::open_db(const std::string &path, bool create) {
     if (ver.integer(0) != kSchemaVersion)
         throw Error("庫的格式版本是 " + std::to_string(ver.integer(0)) + "，這個程序只認版本 " +
                     std::to_string(kSchemaVersion));
+    check_schema(db_);
+    all();                          // refuse now what the window could not show later
 }
 
 Vault::~Vault() {
@@ -291,16 +413,18 @@ Vault::~Vault() {
 }
 
 std::string Vault::check() const {
+    const TraceWipe after;
     Stmt s(db_, "PRAGMA integrity_check(5)");
     std::string out;
     while (s.step()) out += (out.empty() ? "" : "\n") + s.bytes(0);
     if (out != "ok") return out;
     Stmt f(db_, "PRAGMA foreign_key_check");
     if (f.step()) return "有節點指向不存在的上級";
+    if (const auto nodes = all(); count_in_tree(nodes) != nodes.size()) return "有些節點不在樹裏，它們的上級連成了環";
     // Decompress everything once: catches damage SQLite itself cannot see.
     Stmt n(db_, "SELECT name, content, sz FROM node WHERE kind<>'' UNION ALL SELECT '舊版本', content, sz FROM history");
     while (n.step()) {
-        try { unpack(n.bytes(1), n.integer(2)); }
+        try { unpack(n.view(1), n.integer(2)); }
         catch (const Error &e) { return "「" + n.bytes(0) + "」：" + e.what(); }
     }
     return {};
@@ -345,12 +469,16 @@ std::vector<Node> Vault::children(Id parent) const {
     return out;
 }
 
-std::vector<Node> Vault::all() const { return query("ORDER BY parent, ord, id", {}); }
+std::vector<Node> Vault::all() const {
+    auto out = query("ORDER BY parent, ord, id", {});
+    count_in_tree(out);
+    return out;
+}
 
 std::vector<Node> Vault::path_to(Id id) const {
     std::vector<Node> out;
     for (Id at = id; at != kRoot;) {
-        if (out.size() > static_cast<std::size_t>(kMaxDepth) * 4) throw Error("樹裏有環，庫可能已損壞");
+        if (out.size() > static_cast<std::size_t>(kMaxReadDepth)) throw Error("樹裏有環，庫可能已損壞");
         out.push_back(get(at));
         at = out.back().parent;
     }
@@ -380,10 +508,11 @@ std::int64_t Vault::count() const {
     return s.integer(0);
 }
 
-std::string Vault::content(Id id) const {
+Secret Vault::content(Id id) const {
+    const TraceWipe after;
     Stmt s(db_, "SELECT content, sz FROM node WHERE id=?");
     if (!s.bind(id).step()) throw Error("節點不存在");
-    return unpack(s.bytes(0), s.integer(1));
+    return unpack(s.view(0), s.integer(1));
 }
 
 std::vector<std::string> Vault::tags(Id id) const {
@@ -425,7 +554,8 @@ void Vault::set_tags(Id id, const std::vector<std::string> &tags) {
         Stmt(db_, "INSERT INTO tag(node,name) VALUES(?,?)").bind(id).bind(t).run();
 }
 
-Id Vault::add(Id parent, const Fields &f, Kind kind, const std::string &data) {
+Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
+    const TraceWipe after;
     check_writable();
     std::string name = checked_name(f.name);
     if (!valid_day(f.expires)) throw Error("到期日要寫成 2027-03-01 這樣");
@@ -435,12 +565,13 @@ Id Vault::add(Id parent, const Fields &f, Kind kind, const std::string &data) {
     uuid[6] = static_cast<char>((uuid[6] & 0x0f) | 0x40);
     uuid[8] = static_cast<char>((uuid[8] & 0x3f) | 0x80);
     const std::int64_t now = std::time(nullptr);
+    const Secret packed = pack(data);
     Transaction t(db_);
     Stmt s(db_, "INSERT INTO node(uuid,parent,ord,name,kind,content,sz,descr,icon,expires,created,modified,written)"
                 " VALUES(?,?,(SELECT ifnull(max(ord),0)+1 FROM node WHERE parent IS ?),?,?,?,?,?,?,?,?,?,?)");
     s.blob(uuid).parent(parent).parent(parent).bind(name).bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
-    else s.blob(pack(data)).bind(static_cast<std::int64_t>(data.size()));
+    else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     s.bind(f.descr).bind(f.icon).bind(f.expires).bind(now).bind(now).bind(now).run();
     Id id = sqlite3_last_insert_rowid(db_);
     set_tags(id, f.tags);
@@ -467,16 +598,18 @@ void Vault::keep_old_content(Id id) {
         .bind(std::int64_t{std::time(nullptr)}).bind(id).run();
 }
 
-void Vault::set_content(Id id, Kind kind, const std::string &data) {
+void Vault::set_content(Id id, Kind kind, std::string_view data) {
+    const TraceWipe after;
     check_writable();
     Node old = get(id);
     if (old.kind == kind && (kind == Kind::None || content(id) == data)) return;
+    const Secret packed = pack(data);
     Transaction t(db_);
     keep_old_content(id);
     Stmt s(db_, "UPDATE node SET kind=?, content=?, sz=?, modified=?, written=? WHERE id=?");
     s.bind(std::string(kind_code(kind)));
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
-    else s.blob(pack(data)).bind(static_cast<std::int64_t>(data.size()));
+    else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     const std::int64_t now = std::time(nullptr);
     s.bind(now).bind(now).bind(id).run();
     t.commit();
@@ -501,6 +634,8 @@ void Vault::shift(Id id, int delta) {
     check_writable();
     auto list = children(get(id).parent);
     auto at = std::find_if(list.begin(), list.end(), [&](const Node &n) { return n.id == id; }) - list.begin();
+    // children() goes through an index. A damaged one may not know this node.
+    if (at == static_cast<std::ptrdiff_t>(list.size())) throw Error("找不到節點的位置，庫可能已損壞");
     auto to = at + delta;
     if (delta == 0 || to < 0 || to >= static_cast<std::ptrdiff_t>(list.size())) return;
     std::swap(list[at], list[to]);
@@ -511,6 +646,7 @@ void Vault::shift(Id id, int delta) {
 }
 
 void Vault::remove(Id id) {
+    const TraceWipe after;
     check_writable();
     Transaction t(db_);
     Stmt(db_, "DELETE FROM node WHERE id=?").bind(id).run();
@@ -539,13 +675,15 @@ std::vector<Version> Vault::history(Id id) const {
     return out;
 }
 
-std::string Vault::version_content(Id v) const {
+Secret Vault::version_content(Id v) const {
+    const TraceWipe after;
     Stmt s(db_, "SELECT content, sz FROM history WHERE id=?");
     if (!s.bind(v).step()) throw Error("這個舊版本已不存在");
-    return unpack(s.bytes(0), s.integer(1));
+    return unpack(s.view(0), s.integer(1));
 }
 
 void Vault::restore(Id v) {
+    const TraceWipe after;
     check_writable();
     Transaction t(db_);
     Stmt s(db_, "SELECT node FROM history WHERE id=?");
@@ -559,6 +697,7 @@ void Vault::restore(Id v) {
 }
 
 void Vault::purge_version(Id v) {
+    const TraceWipe after;
     check_writable();
     Transaction t(db_);
     Stmt(db_, "DELETE FROM history WHERE id=?").bind(v).run();
@@ -600,7 +739,9 @@ std::string Vault::add_icon(const std::string &png) {
 std::string Vault::icon_png(const std::string &icon) const {
     if (icon.rfind("i:", 0) != 0) return {};
     Stmt s(db_, "SELECT png FROM icon WHERE 'i:'||id=?");
-    return s.bind(icon).step() ? s.bytes(0) : std::string();
+    if (!s.bind(icon).step()) return {};
+    std::string png = s.bytes(0);
+    return drawable(png) ? png : std::string();
 }
 
 } // namespace npw

@@ -75,6 +75,7 @@ private:
     wxTimer watch_, search_wait_;
     // texts that must be re-wrapped when the page changes width: control, full text, margin
     std::vector<std::pair<std::pair<wxStaticText *, wxString>, int>> wrapped_;
+    std::vector<std::pair<wxStaticText *, int>> secrets_;       // the same for content: control, margin
 };
 
 } // namespace npw

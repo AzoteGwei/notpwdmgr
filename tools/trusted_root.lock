@@ -1,0 +1,5 @@
+# src/trusted_root.json: the public keys that a cosign keyless signature is
+# checked against. Source: the TUF repository of the Sigstore public good
+# instance. Change it only with tools/update_trusted_root.sh.
+# name  sha256  url
+trusted_root.json 6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66 https://raw.githubusercontent.com/sigstore/root-signing/cedd3d439f461493cac1cfadf14a84bc34d4136c/targets/trusted_root.json

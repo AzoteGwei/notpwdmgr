@@ -17,28 +17,60 @@ if get_option('buildtype') != 'debug' and not sanitizing
   hardening += ['-U_FORTIFY_SOURCE', '-D_FORTIFY_SOURCE=3']
 endif
 add_project_arguments(cxx.get_supported_arguments(hardening), language: 'cpp')
+if get_option('fuzz')
+  if cxx.get_id() != 'clang' or not sanitizing or get_option('allocator') != 'system'
+    error('fuzz needs clang, -Db_sanitize=address,undefined and -Dallocator=system')
+  endif
+  add_project_arguments('-fsanitize=fuzzer-no-link', '-fno-sanitize-recover=all', language: 'cpp')
+endif
 add_project_link_arguments('-Wl,-z,relro,-z,now,-z,noexecstack', language: 'cpp')
 
 wx = dependency('wxwidgets', version: '>=3.2', modules: ['core', 'base'], static: static_deps)
 gtk = dependency('gtk+-3.0')
 fontconfig = dependency('fontconfig')
 if static_deps
-  sqlite = cxx.find_library('sqlite3', static: true)
-  zlib = cxx.find_library('z', static: true)
+  # From subprojects/*.wrap, never the distribution's copies: same version everywhere.
+  sqlite = subproject('sqlite3').get_variable('sqlite3_dep')
+  zlib = subproject('zlib').get_variable('zlib_dep')
   add_project_link_arguments('-static-libstdc++', '-static-libgcc', language: 'cpp')
 else
   sqlite = dependency('sqlite3')
   zlib = dependency('zlib')
 endif
 libm = cxx.find_library('m', required: false)
-allocator = get_option('allocator') == 'hardened_malloc' ? dependency('hardened_malloc') : dependency('', required: false)
 
 # Icons without wx: the packs that come with the program, and those of the user.
 icons = static_library('npwicons', 'src/icon_name.cpp', 'src/icon_pack.cpp', 'src/svg_check.cpp', dependencies: [sqlite, zlib])
 icons_dep = declare_dependency(link_with: icons, include_directories: 'src', dependencies: [sqlite, zlib])
 
-core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', dependencies: [sqlite, zlib, libm])
+# Our own code wipes its secrets itself, in every build. An allocator that wipes
+# is a second layer, for the copies inside GTK and other libraries.
+allocator_name = get_option('allocator')
+if sanitizing and allocator_name != 'system'
+  error('The sanitizers bring their own malloc: use -Dallocator=system with -Db_sanitize')
+endif
+if allocator_name == 'mimalloc'
+  mimalloc = dependency('mimalloc')
+  # link_whole: nothing refers to malloc by a name the linker would look up here.
+  # no-builtin: the compiler must not reason about malloc inside malloc.
+  wipe = static_library('alloc_wipe', 'src/alloc_wipe.cpp', dependencies: mimalloc, pic: true,
+    cpp_args: ['-fno-builtin', '-fvisibility=default'])
+  # The linker exports malloc because libc.so has one too. These two are only in
+  # newer C libraries than the one we build with.
+  allocator = declare_dependency(link_whole: wipe, dependencies: mimalloc,
+    link_args: ['-Wl,--export-dynamic-symbol=free_sized', '-Wl,--export-dynamic-symbol=free_aligned_sized'])
+  allocator_text = 'mimalloc ' + mimalloc.version()
+elif allocator_name == 'hardened_malloc'
+  allocator = dependency('hardened_malloc')
+  allocator_text = 'hardened_malloc ' + allocator.version()
+else
+  allocator = dependency('', required: false)
+  allocator_text = 'C 庫自帶的 malloc'
+endif
+
+core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
+otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
 
 # age runs as a separate program; see tools/fetch_programs.py.
 age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
@@ -49,16 +81,50 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_sig.cpp', link_with: age_lib),
   include_directories: 'src')
 
+# The check of the program's own cosign signature. Without an identity the
+# program gets a stub, and nothing of libcrypto.
+fs = import('fs')
+identity = get_option('signing_identity')
+issuer = get_option('signing_issuer')
+if (identity == '') != (issuer == '')
+  error('Set both signing_identity and signing_issuer, or neither. See DEVELOPMENT_SIGNING.md.')
+endif
+foreach line : fs.read('tools/trusted_root.lock').split('\n')
+  if line.startswith('trusted_root.json ') and line.split(' ')[1] != fs.hash('src/trusted_root.json', 'sha256')
+    error('src/trusted_root.json is not the file in tools/trusted_root.lock')
+  endif
+endforeach
+signature_config = configure_file(input: 'src/signature_config.hpp.in', output: 'signature_config.hpp',
+  configuration: {'TRUSTED_ROOT': fs.read('src/trusted_root.json')})
+# Development builds test the check when libcrypto is there; a release needs it.
+crypto = dependency('libcrypto', version: '>=3.0', static: static_deps, required: identity != '')
+if crypto.found()
+  if static_deps
+    # GTK may load the system's libcrypto into the same process: keep them apart.
+    crypto = declare_dependency(dependencies: crypto, link_args: '-Wl,--exclude-libs,libcrypto.a')
+  endif
+  verify = static_library('npwverify', 'src/signature_verify.cpp', dependencies: [crypto, sqlite, libm])
+  verify_dep = declare_dependency(link_with: verify, include_directories: 'src', dependencies: [crypto, sqlite, libm])
+endif
+if identity == ''
+  signature = static_library('npwsignature', 'src/signature.cpp')
+  signature_dep = declare_dependency(link_with: signature, include_directories: 'src')
+else
+  summary({'identity': identity, 'issuer': issuer}, section: 'Signature check')
+  signature = static_library('npwsignature', 'src/signature.cpp', signature_config,
+    cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(identity), '-DNPW_SIGNING_ISSUER="@0@"'.format(issuer)])
+  signature_dep = declare_dependency(link_with: signature, dependencies: verify_dep)
+endif
+
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
-  cpp_args: '-DNPW_VERSION="@0@"'.format(meson.project_version()),
-  dependencies: [allocator, core_dep, icons_dep, wx, gtk, fontconfig],
+  cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
+  dependencies: [allocator, core_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
 assets = get_option('assets')
-fs = import('fs')
 if fs.exists(assets / 'icons.db')
   foreach f : ['icons.db', 'NotoSans.ttf', 'NotoSansMono.ttf', 'NotoSansCJK-VF.ttc', 'TwemojiMozilla.ttf']
     install_data(assets / f, install_dir: pkgdata)
@@ -89,7 +155,6 @@ else
   warning('No sq in the programs folder: run tools/build-sq.sh. This build cannot use PGP.')
 endif
 
-test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: core_dep), timeout: 120)
 test_age = executable('test_age', 'tests/test_age.cpp', dependencies: [core_dep, age_dep])
 # Meson makes glibc overwrite freed memory, which would hide what we forgot to wipe.
 test('age', test_age, depends: bundled, env: {'MALLOC_PERTURB_': '0'}, timeout: 120)
@@ -99,10 +164,31 @@ test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeou
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), timeout: 60)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
-test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: icons_dep), timeout: 120)
+test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)
 if get_option('fuzz')
   subdir('tests/fuzz')
 endif
+test('signature_off', executable('test_signature_off', 'tests/test_signature_off.cpp', 'src/signature.cpp', include_directories: 'src'))
+if crypto.found()
+  # Built for an identity that has signed the small file in tests/data/sigstore.
+  beacon = 'https://github.com/sigstore-conformance/extremely-dangerous-public-oidc-beacon/.github/workflows/extremely-dangerous-oidc-beacon.yml@refs/heads/main'
+  test('signature', executable('test_signature', 'tests/test_signature.cpp', 'src/signature.cpp', signature_config,
+    cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(beacon), '-DNPW_SIGNING_ISSUER="https://token.actions.githubusercontent.com"'],
+    dependencies: verify_dep), args: meson.current_source_dir() / 'tests/data/sigstore', timeout: 300)
+  executable('verify_bundle', 'tests/verify_bundle.cpp', 'src/signature.cpp', signature_config, dependencies: verify_dep, build_by_default: false)
+endif
+test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: [allocator, core_dep]), timeout: 120)
+# Meson makes glibc fill freed blocks with a pattern, which would hide what our
+# own code forgot to wipe.
+test('wipe', executable('test_wipe', 'tests/test_wipe.cpp', dependencies: [allocator, core_dep]), timeout: 120,
+  env: ['MALLOC_PERTURB_=0'])
+if not sanitizing      # they replace the functions this tests
+  test('alloc', executable('test_alloc', 'tests/test_alloc.cpp', dependencies: allocator,
+    cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
+    timeout: 120)
+endif
+test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
+test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
