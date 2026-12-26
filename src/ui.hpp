@@ -54,6 +54,10 @@ class EditDialog : public wxDialog {
 public:
     EditDialog(wxWindow *parent, Vault &, Icons &, Id id, Id parent_node, Kind preset);
     ~EditDialog() override;        // empties the fields that show content
+    EditDialog(const EditDialog &) = delete;
+    EditDialog &operator=(const EditDialog &) = delete;
+    EditDialog(EditDialog &&) = delete;
+    EditDialog &operator=(EditDialog &&) = delete;
     Id result() const { return id_; }
 
 private:

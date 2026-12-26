@@ -3,6 +3,7 @@
 // is forgotten is the compiler's work; see messages.cpp.
 #include "../src/messages.hpp"
 
+#include <bit>
 #include <cstdint>
 #include <iostream>
 #include <set>
@@ -38,7 +39,7 @@ int main() {
     CHECK(all_worded(SvgProblem::WildNumber, [](SvgProblem p) { return explain(p); }));
     CHECK(all_worded(Medium::NotFound, [](Medium m) { return describe({.medium = m, .type = "nfs"}); }));
     for (const SignatureState state : {SignatureState::Missing, SignatureState::Invalid}) {
-        const wxString unknown = explain(SignatureResult{.state = state, .reason = static_cast<SignatureReason>(UINT8_MAX), .identity = {}, .detail = {}});
+        const wxString unknown = explain(SignatureResult{.state = state, .reason = std::bit_cast<SignatureReason>(std::uint8_t{UINT8_MAX}), .identity = {}, .detail = {}});
         CHECK(all_worded(SignatureReason::Internal, [&](SignatureReason r) {
             const wxString text = explain(SignatureResult{.state = state, .reason = r, .identity = {}, .detail = {}});
             return text == unknown ? wxString() : text;

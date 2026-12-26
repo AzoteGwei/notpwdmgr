@@ -74,7 +74,10 @@ static std::string decoded(const std::string &base64) {
         const auto v = std::string_view("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/").find(c);
         if (v == std::string_view::npos) break;
         acc = acc << 6 | static_cast<unsigned>(v);
-        if ((bits += 6) >= 8) out += static_cast<char>(acc >> (bits -= 8));
+        bits += 6;
+        if (bits < 8) continue;
+        bits -= 8;
+        out += static_cast<char>(acc >> bits);
     }
     return out;
 }

@@ -1,7 +1,8 @@
 // Made from packaging/notpwdmgr.svg (64 px PNG).
 #pragma once
+#include <array>
 namespace npw {
-inline constexpr unsigned char kIconPng[] = {
+inline constexpr auto kIconPng = std::to_array<unsigned char>({
     137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,64,
     0,0,0,64,8,6,0,0,0,170,105,113,222,0,0,0,6,98,75,71,
     68,0,255,0,255,0,255,160,189,167,147,0,0,4,234,73,68,65,84,120,
@@ -69,5 +70,5 @@ inline constexpr unsigned char kIconPng[] = {
     254,235,26,170,95,149,114,32,1,32,12,130,9,2,58,8,183,48,120,253,
     251,94,237,175,177,28,28,28,28,28,128,127,0,223,141,85,111,32,125,134,
     108,0,0,0,0,73,69,78,68,174,66,96,130,
-};
+});
 } // namespace npw

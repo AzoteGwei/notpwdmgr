@@ -242,7 +242,7 @@ void put_escaped(Secret &out, char c) {
 }
 
 void escape(Secret &out, std::string_view s) {
-    for (char c : s) {
+    for (const char c : s) {
         const char l = lower(c);
         if ((l >= 'a' && l <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_' || c == '~') out.push_back(c);
         else put_escaped(out, c);
@@ -325,7 +325,7 @@ std::optional<Secret> decode(std::string_view s, unsigned bits, int (*value)(cha
     std::uint32_t hold = 0;
     unsigned have = 0;
     std::size_t digits = 0, padding = 0;
-    for (char c : s) {
+    for (const char c : s) {
         if (gaps.find(c) != std::string_view::npos) continue;
         if (c == '=') { ++padding; continue; }
         const int v = value(c);
@@ -414,7 +414,7 @@ void Otp::read_query(std::string_view query, bool steam_host) {
         }
         (void)unescape(value);           // refuses a broken escape
         extra_.push_back('&');
-        for (char c : part) {
+        for (const char c : part) {
             if (c > ' ' && c < 0x7f) extra_.push_back(c);
             else put_escaped(extra_, c);
         }
@@ -497,7 +497,7 @@ Secret Otp::to_uri() const {
     out.append("?secret=");
     std::uint32_t hold = 0;
     unsigned have = 0;
-    for (char c : key_.view()) {
+    for (const char c : key_.view()) {
         hold = (hold << 8 | static_cast<unsigned char>(c)) & 0xfff;
         for (have += 8; have >= 5; have -= 5) out.push_back(kBase32[hold >> (have - 5) & 31]);
     }

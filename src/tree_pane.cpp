@@ -13,7 +13,7 @@ namespace {
 
 struct NodeRef : wxTreeItemData {
     explicit NodeRef(Id i) : id(i) {}
-    const Id id;
+    Id id;
 };
 
 // True until the end of the block, also when an exception ends it.

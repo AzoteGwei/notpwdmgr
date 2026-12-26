@@ -1,0 +1,19 @@
+# On top of ../.clang-tidy, off in the tests:
+#   macro-usage: CHECK prints its own expression and line.
+#   avoid-non-const-global-variables, err58-cpp: the counters behind CHECK, and
+#     constant texts; a test that throws before main() fails, as it should.
+#   env33-c, err34-c, err33-c: the tests run shell commands on files of their own
+#     and read numbers from /proc.
+#   msc32-c, msc51-cpp: a fixed seed, so that a failure can be repeated.
+#   inefficient-*: nobody waits for these.
+#   pro-type-union-access: glibc's rusage is made of unions.
+#   no-malloc, realloc, multi-level pointers, strcpy, unix.Malloc: test_alloc.cpp
+#     tests malloc itself, also when it fails.
+InheritParentConfig: true
+Checks: >
+  -cppcoreguidelines-macro-usage,-cppcoreguidelines-avoid-non-const-global-variables,-cert-err58-cpp,
+  -cert-env33-c,-cert-err34-c,-cert-err33-c,-cert-msc32-c,-cert-msc51-cpp,
+  -performance-inefficient-string-concatenation,-performance-inefficient-vector-operation,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-no-malloc,-bugprone-suspicious-realloc-usage,-bugprone-multi-level-implicit-pointer-conversion,
+  -clang-analyzer-security.insecureAPI.strcpy,-clang-analyzer-unix.Malloc

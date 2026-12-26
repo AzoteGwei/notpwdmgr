@@ -32,8 +32,8 @@ void watch(std::vector<Watched> &list, const char *what, std::string_view text, 
 // The zlib form with every byte inverted, computed in another process so that
 // the only copies here are the ones under test.
 std::string inverted_zlib(std::string_view text) {
-    int ends[2];
-    if (pipe(ends)) std::abort();
+    std::array<int, 2> ends{};
+    if (pipe(ends.data())) std::abort();
     const pid_t child = fork();
     if (!child) {
         std::string out(compressBound(text.size()), '\0');
@@ -44,7 +44,7 @@ std::string inverted_zlib(std::string_view text) {
     }
     close(ends[1]);
     std::string all;
-    std::array<char, 4096> part;
+    std::array<char, 4096> part{};
     for (ssize_t n; (n = read(ends[0], part.data(), part.size())) > 0;) all.append(part.data(), static_cast<std::size_t>(n));
     close(ends[0]);
     int status = 1;
@@ -67,7 +67,7 @@ Needle compressed_piece(std::string_view text) {
     const Secret text = fresh_text(3000);
     auto learn = [&](std::string_view s, std::uint64_t flip) {
         for (std::size_t i = 0; i + 8 <= s.size(); ++i) {
-            std::uint64_t v;
+            std::uint64_t v = 0;
             std::memcpy(&v, s.data() + i, 8);
             inverted.insert(v ^ flip);
         }
@@ -92,7 +92,7 @@ void stack_is_clean(const std::string &file) {
     close(mem);
     long hits = 0;
     for (std::size_t i = 0; i + 8 <= stack.size(); ++i) {
-        std::uint64_t v;
+        std::uint64_t v = 0;
         std::memcpy(&v, stack.data() + i, 8);
         hits += static_cast<long>(inverted.count(~v));
     }
@@ -116,7 +116,7 @@ void use_a_vault(const std::string &file, std::vector<Watched> &watched) {
     // Random bytes: zlib cannot shorten them, so they are stored as they are.
     Secret attachment(300000);
     for (std::size_t at = 0; at < attachment.size();) at += static_cast<std::size_t>(getrandom(attachment.data() + at, attachment.size() - at, 0));
-    for (std::size_t at : {std::size_t{64}, attachment.size() / 2, attachment.size() - 64})
+    for (const std::size_t at : {std::size_t{64}, attachment.size() / 2, attachment.size() - 64})
         watched.push_back({"attachment", Needle(attachment.view().substr(at))});
 
     {
@@ -162,7 +162,7 @@ void write_once(const std::string &file, std::vector<Watched> &watched) {
 void read_once(const std::string &file, std::vector<Watched> &watched) {
     {
         auto v = Vault::create(file);
-        for (std::size_t size : {33, 100, 700, 3000, 9000, 40000, 200000}) {
+        for (const std::size_t size : {33, 100, 700, 3000, 9000, 40000, 200000}) {
             const Secret text = fresh_text(size);
             watch(watched, "content read once", text.view(), size / 2);
             v->add(kRoot, named("n"), Kind::Memo, text.view());
@@ -189,8 +189,8 @@ int main() {
     // that was freed without wiping. Other allocators ignore this.
     mallopt(M_TRIM_THRESHOLD, 1 << 30);
     mallopt(M_MMAP_THRESHOLD, 32 << 20);
-    char where[] = "/tmp/npwwipe.XXXXXX";
-    const std::string dir = mkdtemp(where);
+    std::string where = "/tmp/npwwipe.XXXXXX";
+    const std::string dir = mkdtemp(where.data());
     stack_is_clean(dir + "/stack.npw");
     nothing_left_after(write_once, dir + "/once.npw");
     nothing_left_after(read_once, dir + "/read.npw");

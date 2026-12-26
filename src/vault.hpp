@@ -22,7 +22,7 @@ constexpr int kMaxDepth = 16;
 constexpr std::size_t kMaxNameBytes = 200;
 constexpr std::size_t kMaxContent = 500u << 20;
 
-enum class Kind { None, Password, Memo, File };
+enum class Kind : std::uint8_t { None, Password, Memo, File };
 const char *kind_code(Kind);         // as stored
 std::optional<Kind> kind_from(const std::string &);
 

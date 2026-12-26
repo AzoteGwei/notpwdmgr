@@ -34,7 +34,7 @@ void note_size(void *base, std::size_t n) noexcept { std::memcpy(base, &n, sizeo
 #endif
 
 [[gnu::noinline]] void overwrite_stack() noexcept {
-    std::array<char, 1 << 16> below;            // deeper than SQLite goes here
+    std::array<char, 1 << 16> below{};            // deeper than SQLite goes here
     secure_zero(below.data(), below.size());
 }
 
@@ -56,7 +56,7 @@ std::size_t wiped_size(const void *p) noexcept {
 
 void *wiped_alloc(std::size_t n) noexcept {
     if (n > SIZE_MAX - kHeader) return nullptr;
-    auto *base = static_cast<char *>(std::malloc(n + kHeader));
+    auto *base = static_cast<char *>(std::malloc(n + kHeader));    // NOLINT(cppcoreguidelines-no-malloc): this is the allocator
     if (!base) return nullptr;
     note_size(base, n);
     return base + kHeader;
@@ -65,7 +65,7 @@ void *wiped_alloc(std::size_t n) noexcept {
 void wiped_free(void *p) noexcept {
     if (!p) return;
     secure_zero(p, wiped_size(p));
-    std::free(base_of(p));
+    std::free(base_of(p));      // NOLINT(cppcoreguidelines-no-malloc): this is the allocator
 }
 
 // Never the C library's realloc: it would free the old place with the data in it.

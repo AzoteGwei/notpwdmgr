@@ -30,7 +30,7 @@ constexpr int kMaxReadDepth = kMaxDepth * 4;
 void fill_random(void *p, std::size_t n) {
     auto *b = static_cast<unsigned char *>(p);
     while (n) {
-        ssize_t got = getrandom(b, n, 0);
+        const ssize_t got = getrandom(b, n, 0);
         if (got < 0) {
             if (errno == EINTR) continue;
             throw Error(Problem::NoRandom);
@@ -126,7 +126,7 @@ void check_schema(sqlite3 *db) {
 std::string hex(const std::string &b) {
     static const char *d = "0123456789abcdef";
     std::string s;
-    for (unsigned char c : b) { s += d[c >> 4]; s += d[c & 15]; }
+    for (const unsigned char c : b) { s += d[c >> 4]; s += d[c & 15]; }
     return s;
 }
 
@@ -144,7 +144,7 @@ std::string checked_name(const std::string &raw) {
     return n;
 }
 
-const char *kNodeColumns =
+constexpr const char *kNodeColumns =
     "SELECT id, ifnull(parent,0), name, kind, sz, descr, icon, expires, created, modified, written, uuid,"
     " (SELECT count(*) FROM node k WHERE k.parent = node.id) FROM node ";
 
@@ -216,7 +216,7 @@ std::string escaped(const std::string &path) {
 
 std::string like_pattern(const std::string &text) {
     std::string p = "%";
-    for (char c : text) { if (c == '%' || c == '_' || c == '\\') p += '\\'; p += c; }
+    for (const char c : text) { if (c == '%' || c == '_' || c == '\\') p += '\\'; p += c; }
     return p + "%";
 }
 
@@ -241,12 +241,12 @@ std::optional<Kind> kind_from(const std::string &s) {
 bool valid_day(const std::string &s) {
     if (s.empty()) return true;
     if (s.size() != 10 || s[4] != '-' || s[7] != '-') return false;
-    for (int i : {0, 1, 2, 3, 5, 6, 8, 9})
+    for (const int i : {0, 1, 2, 3, 5, 6, 8, 9})
         if (s[i] < '0' || s[i] > '9') return false;
-    int y = std::stoi(s.substr(0, 4)), m = std::stoi(s.substr(5, 2)), d = std::stoi(s.substr(8, 2));
+    const int y = std::stoi(s.substr(0, 4)), m = std::stoi(s.substr(5, 2)), d = std::stoi(s.substr(8, 2));
     if (y < 1970 || m < 1 || m > 12 || d < 1) return false;
     static const std::array<int, 12> days{31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    const bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     return d <= days[m - 1] + (m == 2 && leap);
 }
 
@@ -254,10 +254,10 @@ std::vector<std::string> split_tags(const std::string &text) {
     std::vector<std::string> out;
     std::string s = text;
     for (const char *sep : {"，", "、", ";", "；", "\n"})
-        for (std::size_t p; (p = s.find(sep)) != std::string::npos;) s.replace(p, std::strlen(sep), ",");
+        for (std::size_t p = s.find(sep); p != std::string::npos; p = s.find(sep, p)) s.replace(p, std::strlen(sep), ",");
     for (std::size_t a = 0; a <= s.size();) {
         auto b = std::min(s.find(',', a), s.size());
-        std::string t = trim(s.substr(a, b - a));
+        const std::string t = trim(s.substr(a, b - a));
         if (!t.empty() && std::find(out.begin(), out.end(), t) == out.end()) out.push_back(t);
         a = b + 1;
     }
@@ -483,7 +483,7 @@ std::vector<std::string> Vault::all_tags() const {
 std::vector<Node> Vault::search(const std::string &text) const {
     // Names, descriptions and tags only. Contents are never searched, so a
     // secret typed into the search box cannot reveal which node holds it.
-    std::string p = like_pattern(trim(text));
+    const std::string p = like_pattern(trim(text));
     return query("WHERE name LIKE ? ESCAPE '\\' OR descr LIKE ? ESCAPE '\\' OR id IN"
                  " (SELECT node FROM tag WHERE name LIKE ? ESCAPE '\\') ORDER BY name LIMIT 500", {p, p, p});
 }
@@ -507,7 +507,7 @@ void Vault::set_tags(Id id, const std::vector<std::string> &tags) {
 Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
     const TraceWipe after;
     check_writable();
-    std::string name = checked_name(f.name);
+    const std::string name = checked_name(f.name);
     if (!valid_day(f.expires)) throw Error(Problem::BadDay);
     if (depth(parent) >= kMaxDepth) throw Error(Problem::TooDeep);
     std::string uuid(16, '\0');
@@ -523,7 +523,7 @@ Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
     if (kind == Kind::None) s.null().bind(std::int64_t{0});
     else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     s.bind(f.descr).bind(f.icon).bind(f.expires).bind(now).bind(now).bind(now).run();
-    Id id = sqlite3_last_insert_rowid(db_.get());
+    const Id id = sqlite3_last_insert_rowid(db_.get());
     set_tags(id, f.tags);
     t.commit();
     return id;
@@ -531,7 +531,7 @@ Id Vault::add(Id parent, const Fields &f, Kind kind, std::string_view data) {
 
 void Vault::update(Id id, const Fields &f) {
     check_writable();
-    std::string name = checked_name(f.name);
+    const std::string name = checked_name(f.name);
     if (!valid_day(f.expires)) throw Error(Problem::BadDay);
     if (!exists(id)) throw Error(Problem::NoSuchNode);
     Transaction t(db_.get());
@@ -576,7 +576,7 @@ void Vault::set_content(Id id, Kind kind, std::string_view data) {
 
 void Vault::move(Id id, Id to) {
     check_writable();
-    Node n = get(id);
+    const Node n = get(id);
     if (n.parent == to) return;
     auto way = path_to(to);
     for (auto &p : way)
@@ -647,7 +647,7 @@ void Vault::restore(Id v) {
     Transaction t(db_.get());
     Stmt s(db_.get(), "SELECT node FROM history WHERE id=?");
     if (!s.bind(v).step()) throw Error(Problem::NoSuchVersion);
-    Id id = s.integer(0);
+    const Id id = s.integer(0);
     keep_old_content(id);
     const std::int64_t now = std::time(nullptr);
     Stmt(db_.get(), "UPDATE node SET (kind,content,sz)=(SELECT kind,content,sz FROM history WHERE id=?), modified=?, written=? WHERE id=?")
@@ -699,7 +699,7 @@ std::string Vault::icon_png(const std::string &icon) const {
     if (icon.rfind("i:", 0) != 0) return {};
     Stmt s(db_.get(), "SELECT png FROM icon WHERE 'i:'||id=?");
     if (!s.bind(icon).step()) return {};
-    std::string png = s.bytes(0);
+    const std::string png = s.bytes(0);
     return drawable(png) ? png : std::string();
 }
 

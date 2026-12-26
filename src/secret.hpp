@@ -58,7 +58,7 @@ public:
     explicit Secret(std::string_view s) : b_(s.begin(), s.end()) {}
     // Takes over what a C++ library returned, and wipes the original.
     static Secret take(std::string &&s) {
-        struct Wipe { std::string &s; ~Wipe() { wipe(s); } } const after{s};
+        const std::unique_ptr<std::string, decltype([](std::string *p) { wipe(*p); })> after(&s);
         return Secret(std::string_view(s));
     }
     ~Secret() = default;

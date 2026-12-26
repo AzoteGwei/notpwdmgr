@@ -2,6 +2,8 @@
 #include "main_frame.hpp"
 #include "messages.hpp"
 
+#include <array>
+#include <cstdint>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/splitter.h>
@@ -10,7 +12,7 @@
 
 namespace npw {
 
-enum {
+enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile,
     ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find,
     ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
@@ -22,8 +24,8 @@ MainFrame::MainFrame(bool sandboxed)
     build_tools();
     build_content();
     CreateStatusBar(3);
-    const int widths[] = {-4, -3, -1};
-    SetStatusWidths(3, widths);
+    const std::array widths{-4, -3, -1};
+    SetStatusWidths(static_cast<int>(widths.size()), widths.data());
 
     watch_.SetOwner(this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { watch(); }, watch_.GetId());
@@ -156,7 +158,7 @@ void MainFrame::build_menu() {
     on(wxID_OPEN, [this] { ask_open(); });
     on(ID_CloseVault, [this] { close_vault(); });
     on(ID_Check, [this] {
-        wxBusyCursor busy;
+        const wxBusyCursor busy;
         const std::optional<Error> bad = vault_->check();
         say(this, bad ? tr("發現問題：") + "\n" + explain(*bad) : tr("庫是完好的，每一份內容都讀得出來。"),
             bad ? wxICON_ERROR : wxICON_INFORMATION);
@@ -175,7 +177,7 @@ void MainFrame::build_menu() {
     on(ID_Find, [this] { search_box_->SetFocus(); });
     on(ID_Expand, [this] { tree_->expand_all(); });
     on(ID_Collapse, [this] { tree_->collapse_all(); });
-    for (int id : {ID_Twemoji, ID_Lucide, ID_System})
+    for (const int id : {ID_Twemoji, ID_Lucide, ID_System})
         on(id, [this, id] {
             use_icons(static_cast<IconStyle>(id - ID_Twemoji));
             refresh_all();
@@ -269,8 +271,9 @@ void MainFrame::watch() {
     }
     wxString where = tr("沒有打開庫");
     if (vault_) {
-        const char *light = place_.place() == Place::Encrypted ? "🟢 " : place_.place() == Place::Plain ? "🔴 " : "🟡 ";
-        where = U(light) + wxFileName(U(vault_->path())).GetFullName() + U(" · ") + describe(place_);
+        const Place safety = place_.place();
+        const wxString light = safety == Place::Encrypted ? U("🟢 ") : safety == Place::Plain ? U("🔴 ") : U("🟡 ");
+        where = light + wxFileName(U(vault_->path())).GetFullName() + U(" · ") + describe(place_);
         if (vault_->read_only()) where += U(" · ") + tr("只讀");
     }
     auto nics = online_interfaces();
@@ -278,10 +281,12 @@ void MainFrame::watch() {
     for (auto &n : nics) names += U(n) + " ";
     wxString net = nics.empty() ? U("🟢 ") + tr("沒有網卡在線") : U(vault_ ? "🔴 " : "🟡 ") + wxString::Format(tr("網卡在線：%s"), names);
     if (!sandboxed_) net += U("⚠️ ") + tr("本程序的斷網限制沒有生效");
-    wxString count = vault_ ? wxString::Format(tr("%zu 個節點"), tree_->size()) : wxString();
-    const wxString now[] = {where, net, count};
-    for (int i = 0; i < 3; ++i)
-        if (GetStatusBar()->GetStatusText(i) != now[i]) SetStatusText(now[i], i);
+    const wxString count = vault_ ? wxString::Format(tr("%zu 個節點"), tree_->size()) : wxString();
+    int field = 0;
+    for (const wxString &now : {where, net, count}) {
+        if (GetStatusBar()->GetStatusText(field) != now) SetStatusText(now, field);
+        ++field;
+    }
 }
 
 // ---- nodes ----
@@ -305,7 +310,7 @@ void MainFrame::add_files(Id parent) {
 void MainFrame::store_files(const wxArrayString &paths, Id parent) {
     int stored = 0;
     attempt(this, [&] {
-        wxBusyCursor busy;
+        const wxBusyCursor busy;
         for (auto &p : paths) {
             Secret data;
             if (!read_file(this, p, data)) continue;
@@ -330,8 +335,8 @@ void MainFrame::dropped(const wxArrayString &paths, Id onto) {
     }
     if (!vault_) { say(this, tr("先打開一個庫，才能把文件存進去。")); return; }
     if (vault_->read_only()) { say(this, tr("庫是只讀的，不能修改。")); return; }
-    wxString into = onto != kRoot ? wxString::Format(tr("「%s」"), U(vault_->get(onto).name)) : tr("最上層");
-    wxString what = paths.size() == 1 ? wxFileName(paths[0]).GetFullName() : wxString::Format(tr("%zu 個文件"), paths.size());
+    const wxString into = onto != kRoot ? wxString::Format(tr("「%s」"), U(vault_->get(onto).name)) : tr("最上層");
+    const wxString what = paths.size() == 1 ? wxFileName(paths[0]).GetFullName() : wxString::Format(tr("%zu 個文件"), paths.size());
     if (ask(this, wxString::Format(tr("把 %s 存到%s？\n\n原文件不會被刪除。"), what, into), tr("存進去")))
         store_files(paths, onto);
 }
@@ -356,7 +361,7 @@ void MainFrame::move(Id id, Id to) {
 
 void MainFrame::remove_selected() {
     if (selected_ == kRoot) return;
-    Node n = vault_->get(selected_);
+    const Node n = vault_->get(selected_);
     const auto below = vault_->subtree_count(selected_) - 1;
     const wxString q = below ? wxString::Format(tr("刪除「%s」和它下面的 %lld 個節點？"), U(n.name), static_cast<long long>(below))
                              : wxString::Format(tr("刪除「%s」？"), U(n.name));
@@ -368,7 +373,7 @@ void MainFrame::remove_selected() {
 
 void MainFrame::add_menu(wxButton *under) {
     wxMenu m;
-    for (int id : {ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
+    for (const int id : {ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
     under->PopupMenu(&m, 0, under->GetSize().y);
 }
 

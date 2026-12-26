@@ -3,6 +3,7 @@
 #include "fd.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <csignal>
 #include <ctime>
@@ -34,8 +35,8 @@ struct Pipe {
 };
 
 Pipe make_pipe(bool we_write) {
-    int ends[2];
-    if (pipe2(ends, O_CLOEXEC) != 0) fail(errno, "pipe2");
+    std::array<int, 2> ends{};
+    if (pipe2(ends.data(), O_CLOEXEC) != 0) fail(errno, "pipe2");
     Fd reads(ends[0]);
     Fd writes(ends[1]);
     fcntl(ends[0], F_SETPIPE_SZ, kPipeBytes);     // only for speed; may be refused
@@ -164,11 +165,11 @@ pid_t start(const std::string &program, const std::vector<std::string> &args, co
     argv.reserve(words.size() + 1);
     for (std::string &w : words) argv.push_back(w.data());
     argv.push_back(nullptr);
-    char *no_environment[] = {nullptr};
+    std::array<char *, 1> no_environment{};
     pid_t pid = -1;
     // Unlike fork, this does not copy the page tables of a process that may
     // hold a gigabyte of secrets.
-    if (const int e = posix_spawn(&pid, program.c_str(), files.get(), attributes.get(), argv.data(), no_environment)) fail(e, "posix_spawn");
+    if (const int e = posix_spawn(&pid, program.c_str(), files.get(), attributes.get(), argv.data(), no_environment.data())) fail(e, "posix_spawn");
     return pid;
 }
 

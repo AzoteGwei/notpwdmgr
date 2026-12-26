@@ -2,6 +2,7 @@
 #include "messages.hpp"
 #include "ui.hpp"
 
+#include <array>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/listctrl.h>
@@ -12,9 +13,9 @@
 
 namespace npw {
 namespace {
-const Kind kKinds[] = {Kind::None, Kind::Password, Kind::Memo, Kind::File};
+constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File};
 
-const char *kEmoji[] = {
+constexpr std::array kEmoji{
     "📁", "📂", "🗂️", "🔑", "🗝️", "🔒", "🔐", "🛡️", "🪪", "📝", "📄", "📎", "📜", "🧾", "💾", "💿",
     "🖥️", "💻", "📱", "🌐", "☁️", "📡", "✉️", "💬", "👤", "👥", "🏠", "🏢", "🏦", "💳", "🪙", "🪟",
     "🐧", "🤖", "🍎", "🐙", "🎮", "🛒", "✈️", "🚗", "🔍", "⏱️", "⚙️", "🧰", "🧪", "📦", "🗄️", "⭐",
@@ -47,8 +48,8 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     auto *side = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME);
     side->SetBackgroundColour(card_colour());
     auto *ss = new wxBoxSizer(wxVERTICAL);
-    const wxString titles[] = {tr("節點"), tr("圖標"), tr("歷史"), tr("屬性")};
-    const char *pics[] = {"✏️", "🙂", "🕘", "ℹ️"};
+    const std::array titles{tr("節點"), tr("圖標"), tr("歷史"), tr("屬性")};
+    constexpr std::array pics{"✏️", "🙂", "🕘", "ℹ️"};
     for (int i = 0; i < (id_ ? 4 : 2); ++i) {
         auto *c = new wxPanel(side);
         auto *cs = new wxBoxSizer(wxVERTICAL);
@@ -139,7 +140,9 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     ex->SetSizer(es);
     has_expiry_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { expires_->Enable(e.IsChecked()); });
     later->Bind(wxEVT_BUTTON, [this, later](wxCommandEvent &) {
-        struct { wxString text; int y, m; } const choice[] = {{tr("3 個月後"), 0, 3}, {tr("6 個月後"), 0, 6}, {tr("1 年後"), 1, 0}, {tr("2 年後"), 2, 0}, {tr("5 年後"), 5, 0}};
+        struct Choice { wxString text; int y, m; };
+        const std::array choice{Choice{tr("3 個月後"), 0, 3}, Choice{tr("6 個月後"), 0, 6}, Choice{tr("1 年後"), 1, 0},
+                                Choice{tr("2 年後"), 2, 0}, Choice{tr("5 年後"), 5, 0}};
         wxMenu m;
         for (int i = 0; i < 5; ++i) m.Append(1000 + i, choice[i].text);
         const int got = later->GetPopupMenuSelectionFromUser(m, 0, later->GetSize().y);
@@ -151,7 +154,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     row(tr("到期"), ex);
 
     kind_ = new wxChoice(p, wxID_ANY);
-    for (Kind k : kKinds) kind_->Append(kind_name(k));
+    for (const Kind k : kKinds) kind_->Append(kind_name(k));
     g->Add(label(p, tr("內容")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
     g->Add(kind_);
     kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { show_editor(chosen_kind()); });
@@ -310,7 +313,7 @@ wxWindow *EditDialog::page_icon(wxWindow *book) {
         auto *b = new wxStaticBitmap(cell, wxID_ANY, icons_.emoji(this, e, FromDIP(28)));
         cs->Add(b, 0, wxALL, FromDIP(6));
         cell->SetSizer(cs);
-        std::string value = std::string("e:") + e;
+        const std::string value = std::string("e:") + e;
         for (wxWindow *x : {static_cast<wxWindow *>(cell), static_cast<wxWindow *>(b)}) {
             x->Bind(wxEVT_LEFT_UP, [this, value](wxMouseEvent &) { icon_ = value; mark_icon(); });
             x->SetCursor(wxCURSOR_HAND);
@@ -344,7 +347,7 @@ wxWindow *EditDialog::page_icon(wxWindow *book) {
     icon_png_->Bind(wxEVT_RADIOBUTTON, choose);
     pick->Bind(wxEVT_BUTTON, choose);
     emoji_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
-        wxString t = emoji_->GetValue().Strip(wxString::both);
+        const wxString t = emoji_->GetValue().Strip(wxString::both);
         if (t.empty() || t.length() > 12) return;
         icon_ = "e:" + S(t);
         mark_icon();
@@ -398,7 +401,7 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
     versions_->Bind(wxEVT_LIST_ITEM_DESELECTED, [enable](wxListEvent &) { enable(); });
     auto guarded = [this, enable](auto action) {
         return [this, enable, action](wxCommandEvent &) {
-            try { if (Id v2 = chosen_version()) action(v2); }
+            try { if (const Id v2 = chosen_version()) action(v2); }
             catch (const std::exception &e) { say(this, explain(e), wxICON_ERROR); }
             enable();
             versions_->SetFocus();   // the button may be disabled now, and would swallow Esc
@@ -422,7 +425,7 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
 }
 
 Id EditDialog::chosen_version() const {
-    long at = versions_ ? versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED) : -1;
+    const long at = versions_ ? versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED) : -1;
     return at < 0 || at >= static_cast<long>(history_.size()) ? 0 : history_[at].id;
 }
 
@@ -430,7 +433,7 @@ void EditDialog::load_history() {
     history_ = vault_.history(id_);
     versions_->DeleteAllItems();
     for (std::size_t i = 0; i < history_.size(); ++i) {
-        long at = versions_->InsertItem(static_cast<long>(i), nice_time(history_[i].written));
+        const long at = versions_->InsertItem(static_cast<long>(i), nice_time(history_[i].written));
         versions_->SetItem(at, 1, nice_time(history_[i].replaced));
         versions_->SetItem(at, 2, kind_name(history_[i].kind));
         versions_->SetItem(at, 3, nice_size(history_[i].size));

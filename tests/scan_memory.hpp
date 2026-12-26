@@ -3,6 +3,7 @@
 #pragma once
 #include "../src/secret.hpp"
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -49,8 +50,8 @@ inline std::vector<long> scan_own_memory(const std::vector<Needle> &needles) {
         std::ifstream maps("/proc/self/maps");
         for (std::string line; std::getline(maps, line);) {
             unsigned long a = 0, b = 0;
-            char mode[5] = {};
-            if (std::sscanf(line.c_str(), "%lx-%lx %4s", &a, &b, mode) != 3 || mode[0] != 'r' || mode[1] != 'w') continue;
+            std::array<char, 5> mode{};
+            if (std::sscanf(line.c_str(), "%lx-%lx %4s", &a, &b, mode.data()) != 3 || mode[0] != 'r' || mode[1] != 'w') continue;
 #ifdef __SANITIZE_ADDRESS__
             if (b - a > 1ul << 36) continue;    // the sanitizer's shadow: terabytes, and never a copy of the data
 #endif

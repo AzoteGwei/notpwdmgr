@@ -217,7 +217,7 @@ static void test_svg() {
     CHECK(svg_is(None, svg("<path d=\"M0 0a5000 5000 0 0 1 9 9\"/>")) && svg_is(WildNumber, svg("<path d=\"M0 0a5000 5000 0 1 1 9 9\"/>")));
     CHECK(svg_is(TooLarge, svg(std::string(kMaxSvg, ' '))));
     CHECK(svg_is(NotText, svg("\xff")) && svg_is(NotText, svg(std::string("\0", 1))) && svg_is(NotText, svg("\x1b")));
-    CHECK(svg_is(NotText, "\xff\xfe<\0s\0v\0g\0"));
+    CHECK(svg_is(NotText, std::string("\xff\xfe<\0s\0v\0g\0", 10)));
     CHECK(svg_is(NotSvg, "") && svg_is(NotSvg, "hello") && svg_is(NotSvg, "<html></html>") && svg_is(NotSvg, "<!-- x -->"));
     CHECK(svg_is(Doctype, "<!DOCTYPE svg [<!ENTITY a \"b\">]>" + kSvg) && svg_is(Doctype, svg("<![CDATA[x]]>")) && svg_is(Doctype, svg("<title>&lol;</title>")));
     for (const char *s : {"<script>1</script>", "<SCRIPT/>", "<svg:script/>", "<foreignObject/>", "<animate/>", "<animateTransform/>", "<set/>",
@@ -270,7 +270,7 @@ static void test_names() {
 
 static int show(int count, char **paths) {
     for (int i = 1; i < count; ++i) {
-        std::ifstream f(paths[i], std::ios::binary);
+        const std::ifstream f(paths[i], std::ios::binary);
         std::stringstream s;
         s << f.rdbuf();
         try {

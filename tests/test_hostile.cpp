@@ -61,8 +61,8 @@ static bool throws(const std::function<void()> &f) { try { f(); } catch (const E
 }
 
 int main() {
-    char tmpl[] = "/tmp/npwhostile.XXXXXX";
-    dir = mkdtemp(tmpl);
+    std::string tmpl = "/tmp/npwhostile.XXXXXX";
+    dir = mkdtemp(tmpl.data());
 
     CHECK(survives([f = hostile("")] { const auto v = Vault::open(f); return !v->check() && v->all().size() == 4; }));
 

@@ -23,7 +23,7 @@ void *hide(void *p) { sink = p; return sink; }
 std::size_t volatile huge = SIZE_MAX / 2;
 
 void basics() {
-    for (std::size_t n : {0, 1, 8, 24, 100, 1000, 5000, 70000, 3000000}) {
+    for (const std::size_t n : {0, 1, 8, 24, 100, 1000, 5000, 70000, 3000000}) {
         void *p = malloc(n);
         CHECK(p && aligned(p, n < 16 ? 8 : 16) && malloc_usable_size(p) >= n);
         std::memset(p, 0xa5, malloc_usable_size(p));       // all of it is ours
@@ -51,7 +51,7 @@ void sizes_change() {
     p[0] = 1;
     std::size_t have = 1;
     bool same = true;
-    for (std::size_t want : {2, 30, 31, 200, 150, 149, 4000, 100000, 90000, 2000000, 5, 6, 4096}) {
+    for (const std::size_t want : {2, 30, 31, 200, 150, 149, 4000, 100000, 90000, 2000000, 5, 6, 4096}) {
         p = static_cast<unsigned char *>(realloc(p, want));
         for (std::size_t i = 0; i < std::min(have, want); ++i) same = same && p[i] == static_cast<unsigned char>(i * 7 + 1);
         for (std::size_t i = 0; i < want; ++i) p[i] = static_cast<unsigned char>(i * 7 + 1);

@@ -17,6 +17,7 @@
 #include <ctime>
 #include <exception>
 #include <fstream>
+#include <initializer_list>
 #include <map>
 #include <memory>
 #include <optional>
@@ -454,6 +455,11 @@ public:
 private:
     std::string_view s_;
 };
+std::string joined(std::initializer_list<std::string_view> parts) {
+    std::string out;
+    for (const auto part : parts) out += part;
+    return out;
+}
 std::string big_endian(std::uint64_t v, unsigned n) {
     std::string out;
     while (n-- > 0) out += static_cast<char>(v >> (8 * n) & 0xff);
@@ -464,11 +470,11 @@ std::string big_endian(std::uint64_t v, unsigned n) {
 // were put into it. Every timestamp has to come from a trusted log.
 void check_certificate_log(X509 *leaf, X509 *issuer, Json &root) {
     constexpr const char *kOid = "1.3.6.1.4.1.11129.2.4.2";
-    const auto ext = extension(leaf, kOid);
-    need(ext.has_value(), Reason::CertificateLog, "no certificate timestamp");
-    const auto *p = bytes(*ext);
-    const Handle<ASN1_OCTET_STRING, ASN1_OCTET_STRING_free> list(d2i_ASN1_OCTET_STRING(nullptr, &p, static_cast<long>(ext->size())));
-    need(list && p == bytes(*ext) + ext->size(), Reason::CertificateLog, "bad certificate timestamp");
+    const std::string ext = extension(leaf, kOid).value_or("");
+    need(!ext.empty(), Reason::CertificateLog, "no certificate timestamp");
+    const auto *p = bytes(ext);
+    const Handle<ASN1_OCTET_STRING, ASN1_OCTET_STRING_free> list(d2i_ASN1_OCTET_STRING(nullptr, &p, static_cast<long>(ext.size())));
+    need(list && p == bytes(ext) + ext.size(), Reason::CertificateLog, "bad certificate timestamp");
 
     const Cert before(X509_dup(leaf));
     const Oid oid(OBJ_txt2obj(kOid, 1));
@@ -490,8 +496,8 @@ void check_certificate_log(X509 *leaf, X509 *issuer, Json &root) {
         const auto algorithm = sct.num(2);
         const auto sig = sct.block();
         need(sct.done() && algorithm == 0x0403 && log.md == EVP_sha256(), Reason::CertificateLog, "unknown signature algorithm of a certificate timestamp");
-        const std::string data = std::string(2, '\0') + big_endian(time, 8) + big_endian(1, 2) + key_hash +
-                                 big_endian(body.size(), 3) + body + big_endian(extensions.size(), 2) + std::string(extensions);
+        const std::string data = joined({std::string(2, '\0'), big_endian(time, 8), big_endian(1, 2), key_hash,
+                                         big_endian(body.size(), 3), body, big_endian(extensions.size(), 2), extensions});
         need(log.signed_this(data, sig), Reason::CertificateLog, "wrong signature of a certificate timestamp");
         need(time <= static_cast<std::uint64_t>(INT64_MAX) && log.valid.contains(static_cast<Millis>(time)),
              Reason::CertificateLog, "certificate timestamp outside the time of its log");
@@ -548,9 +554,9 @@ std::string tree_root(std::string hash, std::uint64_t index, std::uint64_t size,
     for (const auto &p : path) {
         need(sn != 0 && p.size() == 32, Reason::LogProof, "bad inclusion proof");
         if ((fn & 1) || fn == sn) {
-            hash = sha256("\x01" + p + hash);
+            hash = sha256(joined({"\x01", p, hash}));
             while (!(fn & 1) && fn != 0) { fn >>= 1; sn >>= 1; }
-        } else hash = sha256("\x01" + hash + p);
+        } else hash = sha256(joined({"\x01", hash, p}));
         fn >>= 1;
         sn >>= 1;
     }

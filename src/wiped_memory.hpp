@@ -28,6 +28,8 @@ public:
     ~TraceWipe();
     TraceWipe(const TraceWipe &) = delete;
     TraceWipe &operator=(const TraceWipe &) = delete;
+    TraceWipe(TraceWipe &&) = delete;
+    TraceWipe &operator=(TraceWipe &&) = delete;
 };
 
 } // namespace npw

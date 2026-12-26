@@ -33,8 +33,9 @@ wxString kind_name(Kind k) {
 
 wxString nice_size(std::int64_t n) {
     if (n < 1024) return wxString::Format(tr("%lld 字節"), static_cast<long long>(n));
-    if (n < 1024 * 1024) return wxString::Format("%.1f KB", n / 1024.0);
-    return wxString::Format("%.1f MB", n / 1048576.0);
+    const auto size = static_cast<double>(n);
+    if (n < std::int64_t{1024} * 1024) return wxString::Format("%.1f KB", size / 1024);
+    return wxString::Format("%.1f MB", size / (1024 * 1024));
 }
 
 wxString nice_time(std::int64_t t) {
@@ -79,7 +80,7 @@ wxButton *button(wxWindow *p, const wxString &text) {
 
 void clickable(wxWindow *w, std::function<void()> f) {
     w->SetCursor(wxCURSOR_HAND);
-    w->Bind(wxEVT_LEFT_UP, [f = std::move(f)](wxMouseEvent &) { wxTheApp->CallAfter(f); });
+    w->Bind(wxEVT_LEFT_UP, [f = std::move(f)](wxMouseEvent &) { wxApp::GetInstance()->CallAfter(f); });
 }
 
 wxWindow *chip(wxWindow *p, const wxString &text, std::function<void()> f) {
@@ -93,7 +94,7 @@ namespace {
 struct Drop : wxFileDropTarget {
     explicit Drop(std::function<void(const wxArrayString &, wxPoint)> f) : take(std::move(f)) {}
     bool OnDropFiles(wxCoord x, wxCoord y, const wxArrayString &files) override {
-        wxTheApp->CallAfter([f = take, files, at = wxPoint(x, y)] { f(files, at); });
+        wxApp::GetInstance()->CallAfter([f = take, files, at = wxPoint(x, y)] { f(files, at); });
         return true;
     }
     std::function<void(const wxArrayString &, wxPoint)> take;
@@ -118,7 +119,7 @@ static wxBitmap from_image(const wxImage &img, double scale) { return wxBitmap(i
 
 wxBitmap Icons::emoji(const wxWindow *w, const std::string &text, int size) {
     const double scale = w->GetContentScaleFactor();
-    std::string key = "e" + std::to_string(size) + "@" + std::to_string(scale) + text;
+    const std::string key = "e" + std::to_string(size) + "@" + std::to_string(scale) + text;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     const int px = std::max(1, static_cast<int>(size * scale));
     const Assets &assets = Assets::get();
@@ -157,12 +158,12 @@ wxBitmap Icons::get(const wxWindow *w, const Node &n, int size) {
     if (n.icon.rfind("e:", 0) == 0) return emoji(w, n.icon.substr(2), size);
     if (n.icon.rfind("i:", 0) == 0 && vault_) {
         const double scale = w->GetContentScaleFactor();
-        std::string key = n.icon + "/" + std::to_string(size) + "@" + std::to_string(scale);
+        const std::string key = n.icon + "/" + std::to_string(size) + "@" + std::to_string(scale);
         if (auto it = cache_.find(key); it != cache_.end()) return it->second;
         std::string png = vault_->icon_png(n.icon);
         wxMemoryInputStream in(png.data(), png.size());
         wxImage img;
-        wxLogNull quiet;
+        const wxLogNull quiet;
         if (!png.empty() && img.LoadFile(in, wxBITMAP_TYPE_PNG)) {
             const int px = std::max(1, static_cast<int>(size * scale));
             return cache_[key] = from_image(img.Scale(px, px, wxIMAGE_QUALITY_HIGH), scale);
@@ -184,14 +185,14 @@ std::string Icons::shrink_png(const wxString &path) {
     if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("圖片太大：邊長最多 4096。請先縮小它。"));
     wxMemoryInputStream in(raw.data(), raw.size());
     wxImage img;
-    wxLogNull quiet;
+    const wxLogNull quiet;
     if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("這張 PNG 打不開，可能已損壞。請選別的圖片。"));
     if (!img.HasAlpha()) img.InitAlpha();
     const double k = 128.0 / std::max(img.GetWidth(), img.GetHeight());
-    img.Rescale(std::max(1, int(img.GetWidth() * k + .5)), std::max(1, int(img.GetHeight() * k + .5)), wxIMAGE_QUALITY_HIGH);
+    img.Rescale(std::max(1, wxRound(img.GetWidth() * k)), std::max(1, wxRound(img.GetHeight() * k)), wxIMAGE_QUALITY_HIGH);
     wxImage square(128, 128);
     square.InitAlpha();
-    std::memset(square.GetAlpha(), 0, 128 * 128);
+    std::memset(square.GetAlpha(), 0, std::size_t{128} * 128);
     square.Paste(img, (128 - img.GetWidth()) / 2, (128 - img.GetHeight()) / 2);
     wxMemoryOutputStream out;
     if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("圖標轉換失敗。請選別的圖片。"));
@@ -266,7 +267,7 @@ bool copy_secret(const Secret &text) {
 // ---- files ----
 
 bool read_file(wxWindow *w, const wxString &path, Secret &out) {
-    wxLogNull quiet;
+    const wxLogNull quiet;
     wxFFile f;
     const wxString name = wxFileName(path).GetFullName();
     auto fail = [&](const wxString &why) {
@@ -275,7 +276,8 @@ bool read_file(wxWindow *w, const wxString &path, Secret &out) {
     };
     if (wxDirExists(path)) return fail(tr("這是文件夾，不能當附件"));
     if (!f.Open(path, "rb")) return fail(tr("打不開"));
-    std::setvbuf(f.fp(), nullptr, _IONBF, 0);      // or stdio keeps a piece of the file in its own buffer
+    // or stdio keeps a piece of the file in its own buffer
+    if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("打不開"));
     const wxFileOffset len = f.Length();
     if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("太大，一份最多 500 MB"));
     out.resize(static_cast<std::size_t>(len));
@@ -295,7 +297,7 @@ bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     Fd fd(::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
     bool ok = fd.open();
     for (std::size_t at = 0; ok && at < data.size();) {
-        ssize_t n = ::write(fd.get(), data.data() + at, data.size() - at);
+        const ssize_t n = ::write(fd.get(), data.data() + at, data.size() - at);
         if (n < 0 && errno == EINTR) continue;
         if (n <= 0) ok = false; else at += static_cast<std::size_t>(n);
     }
