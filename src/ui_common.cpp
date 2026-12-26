@@ -79,8 +79,13 @@ wxStaticText *label(wxWindow *p, const wxString &text, int bigger, bool bold, bo
 
 wxButton *button(wxWindow *p, const wxString &text) {
     auto *b = new wxButton(p, wxID_ANY, text);
-    b->SetMinSize(wxSize(b->GetTextExtent(text).x + p->FromDIP(30), p->FromDIP(32)));
+    relabel(b, text);
     return b;
+}
+
+void relabel(wxButton *b, const wxString &text) {
+    b->SetLabel(text);
+    b->SetMinSize(wxSize(b->GetTextExtent(text).x + b->FromDIP(30), b->FromDIP(32)));
 }
 
 void clickable(wxWindow *w, std::function<void()> f) {
@@ -107,6 +112,11 @@ struct Drop : wxFileDropTarget {
 } // namespace
 
 void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) { w->SetDropTarget(new Drop(std::move(f))); }
+
+void renew_tab_order(wxWindow *w) {
+    if (wxWindow *before = w->GetPrevSibling()) w->MoveAfterInTabOrder(before);
+    else if (wxWindow *after = w->GetNextSibling()) w->MoveBeforeInTabOrder(after);
+}
 
 // ---- icons ----
 

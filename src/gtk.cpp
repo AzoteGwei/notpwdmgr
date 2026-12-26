@@ -47,8 +47,11 @@ template <class T> T *as(GtkWidget *w, GType type) {
 GtkEntry *entry_of(const wxTextCtrl *c) {
     return is_a(c->m_widget, GTK_TYPE_ENTRY) ? as<GtkEntry>(c->m_widget, GTK_TYPE_ENTRY) : nullptr;
 }
-// wxWidgets puts the text view into a scrolled window.
+// wxWidgets puts the text view into a scrolled window. While a control is
+// frozen, itself or with its parents, wxWidgets shows another, empty buffer:
+// the text would be lost, or stay in memory although it was "cleared".
 GtkTextBuffer *buffer_of(const wxTextCtrl *c) {
+    wxASSERT_MSG(!c->IsFrozen(), "the text of a frozen field cannot be reached");
     GtkWidget *view = gtk_bin_get_child(as<GtkBin>(c->m_widget, GTK_TYPE_BIN));
     return gtk_text_view_get_buffer(as<GtkTextView>(view, GTK_TYPE_TEXT_VIEW));
 }
@@ -102,6 +105,10 @@ Secret get_secret(const wxTextCtrl *c) {
     g_free(copy);
     return out;
 }
+
+// The text view takes every drag first and refuses files, so the window behind
+// it would never see them.
+void leave_drops_to_parent(wxTextCtrl *c) { if (!entry_of(c)) gtk_drag_dest_unset(gtk_bin_get_child(as<GtkBin>(c->m_widget, GTK_TYPE_BIN))); }
 
 void set_secret(wxStaticText *l, const Secret &s) { gtk_label_set_text(as<GtkLabel>(l->m_widget, GTK_TYPE_LABEL), for_gtk(s).data()); }
 

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/splitter.h>
@@ -17,7 +18,7 @@ namespace npw {
 
 enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile, ID_AddOtp,
-    ID_NewKey, ID_ImportKey, ID_AddRecipient, ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find, ID_Keys,
+    ID_NewKey, ID_ImportKey, ID_AddRecipient, ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find, ID_Keys, ID_Notepad,
     ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
 };
 
@@ -35,7 +36,7 @@ MainFrame::MainFrame(bool sandboxed)
     watch_.SetOwner(this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { watch(); }, watch_.GetId());
     search_wait_.SetOwner(this);
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; show_page(); }, search_wait_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); }, search_wait_.GetId());
     watch_.Start(2000);
     SetSize(FromDIP(wxSize(1180, 760)));
     SetMinSize(FromDIP(wxSize(720, 460)));
@@ -67,6 +68,8 @@ void MainFrame::build_tools() {
     tool(ID_Edit, "✏️", tr("Edit node"));
     tool(ID_Delete, "🗑️", tr("Delete node"));
     bar->AddSeparator();
+    tool(ID_Notepad, "🗒️", tr("Notepad: encrypt, decrypt and sign"));
+    bar->AddSeparator();
     search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(370, -1)));
     search_box_->SetDescriptiveText(tr("Search names, descriptions, tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
@@ -82,8 +85,9 @@ void MainFrame::build_content() {
     page_ = welcome_ = new WelcomePage(split_, links_, icons_);
     node_ = new NodePage(split_, links_, icons_);
     results_ = new ResultsPage(split_, links_, icons_);
+    notepad_ = new NotepadPage(split_, links_, icons_);
     keys_ = new KeysPage(split_, links_, icons_);
-    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(keys_)}) p->Hide();
+    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_), static_cast<Page *>(keys_)}) p->Hide();
     split_->SplitVertically(tree_, page_, FromDIP(290));
     split_->SetMinimumPaneSize(FromDIP(180));
 }
@@ -91,7 +95,7 @@ void MainFrame::build_content() {
 TreeEvents MainFrame::tree_events() {
     const auto guarded = [this](auto f) { return [this, f](auto... a) { attempt(this, [&] { f(a...); }); }; };
     return {
-        .selected = [this](Id id) { selected_ = id; clear_search(); show_page(); },
+        .selected = [this](Id id) { selected_ = id; at_notepad_ = false; clear_search(); show_page(); },
         .menu = [this](Id id) {
             open(id);
             wxMenu m;
@@ -122,6 +126,7 @@ PageLinks MainFrame::page_links() {
     to.new_vault = later([this] { new_vault(); });
     to.open_vault = later([this] { ask_open(); });
     to.add_menu = [this](wxButton *b) { add_menu(b); };
+    to.changed = later([this] { refresh_all(); });
     to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
     to.next_code = [this](Id id) { return take_next_code(*vault_, id); };
     to.new_key = later([this] { new_key(selected_); });
@@ -159,6 +164,7 @@ void MainFrame::build_menu() {
     node->AppendSeparator();
     node->Append(ID_Delete, tr("Delete…"));
     view->Append(ID_Find, tr("Search\tCtrl+F"));
+    view->Append(ID_Notepad, tr("Notepad\tCtrl+E"));
     view->Append(ID_Keys, tr("Keys and recipients\tCtrl+K"));
     view->Append(ID_Expand, tr("Expand all"));
     view->Append(ID_Collapse, tr("Collapse all"));
@@ -192,7 +198,12 @@ void MainFrame::bind_menu() {
     auto on = [this](int id, auto f) { Bind(wxEVT_MENU, [this, f](wxCommandEvent &) { attempt(this, f); }, id); };
     on(ID_NewVault, [this] { new_vault(); });
     on(wxID_OPEN, [this] { ask_open(); });
-    on(ID_CloseVault, [this] { close_vault(); });
+    on(ID_CloseVault, [this] { if (may_drop_note()) close_vault(); });
+    on(ID_Notepad, [this] { open_notepad(); });
+    Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &e) {
+        if (e.CanVeto() && !may_drop_note()) e.Veto();
+        else e.Skip();
+    });
     on(ID_Check, [this] {
         const wxBusyCursor busy;
         const std::optional<Error> bad = vault_->check();
@@ -234,7 +245,7 @@ void MainFrame::bind_menu() {
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
         const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
-        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Expand || id == ID_Collapse) e.Enable(open);
+        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
         if (id >= ID_AddFolder && id <= ID_AddTop) e.Enable(writable);
         if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
         if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
@@ -266,7 +277,8 @@ bool MainFrame::switch_language(const std::string &code) {
     use_icons(icons_.style());
     for (wxWindow *w : split_->GetChildren())
         if (auto *page = dynamic_cast<Page *>(w)) page->language_changed();
-    SendSizeEvent();
+    // No SendSizeEvent() here: GTK would lay out nothing more until the user
+    // changes the size of the window, and every page would stay empty.
     return true;
 }
 
@@ -299,7 +311,7 @@ void MainFrame::new_vault() {
     if (d.ShowModal() != wxID_OK) return;
     wxString path = d.GetPath();
     if (!path.Lower().EndsWith(".npw")) path += ".npw";
-    if (!accept_place(path, true)) return;
+    if (!accept_place(path, true) || !may_drop_note()) return;
     auto fresh = Vault::create(S(path));
     if (language() != kEnglish) fresh->set_setting("language", language());
     use(std::move(fresh));
@@ -313,13 +325,15 @@ void MainFrame::ask_open() {
 void MainFrame::open_vault(const wxString &path) {
     attempt(this, [&] {
         if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("%s was not found. Check that the volume is mounted."), path));
-        if (!accept_place(path, false)) return;
+        if (!accept_place(path, false) || !may_drop_note()) return;
         use(Vault::open(S(path)));
     });
 }
 
 void MainFrame::use(std::unique_ptr<Vault> v) {
     page_->leave();                      // it refers to the old one
+    notepad_->forget();
+    at_notepad_ = false;
     KeyDialog::close_all();
     vault_ = std::move(v);
     IconStyle style = icons_.style();
@@ -461,6 +475,7 @@ void MainFrame::add_menu(wxButton *under) {
 
 void MainFrame::open(Id id) {
     clear_search();
+    at_notepad_ = false;
     selected_ = id;
     tree_->select(id);
     show_page();
@@ -468,8 +483,23 @@ void MainFrame::open(Id id) {
 
 void MainFrame::find(const Search &what) {
     clear_search();
+    at_notepad_ = false;
     search_ = what;
     show_page();
+}
+
+void MainFrame::open_notepad() {
+    if (!vault_) return;
+    clear_search();
+    at_notepad_ = true;
+    selected_ = kRoot;                   // "Delete" must not mean a node that nobody sees any more
+    tree_->select(kRoot);
+    show_page();
+}
+
+bool MainFrame::may_drop_note() {
+    if (!notepad_->unsaved()) return true;
+    return ask(this, tr("The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."), tr("Throw it away"), true);
 }
 
 void MainFrame::clear_search() {
@@ -494,12 +524,16 @@ void MainFrame::turn_to(Page &next) {
     split_->ReplaceWindow(page_, &next);
     page_->Hide();
     next.Show();
+    renew_tab_order(&next);
     page_ = &next;
 }
 
 void MainFrame::show_page() {
-    const wxWindowUpdateLocker still(split_);
+    // The Notepad moves its text in and out, which a frozen field cannot do.
+    std::optional<wxWindowUpdateLocker> still;
+    if (!at_notepad_ && page_ != notepad_) still.emplace(split_);
     if (!vault_) { turn_to(*welcome_); welcome_->show(); }
+    else if (at_notepad_) { turn_to(*notepad_); notepad_->show(*vault_); }
     else if (!search_.empty()) { turn_to(*results_); results_->show(*vault_, search_); }
     else if (all_keys_) { turn_to(*keys_); keys_->show(*vault_); }
     else { turn_to(*node_); node_->show(*vault_, selected_); }

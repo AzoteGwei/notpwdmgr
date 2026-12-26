@@ -21,6 +21,13 @@ void Page::clear() {
     secrets_.clear();
 }
 
+void Page::clear(wxWindow *part) {
+    const auto inside = [&](const auto &t) { return part->IsDescendant(t.label); };
+    std::erase_if(texts_, inside);
+    std::erase_if(secrets_, inside);
+    part->DestroyChildren();
+}
+
 void Page::build() {
     const wxWindowUpdateLocker quiet(this);
     clear();
@@ -33,7 +40,10 @@ void Page::build() {
     wrap_all();
 }
 
-void Page::wrap(wxStaticText *l, const wxString &whole_text, int margin) { texts_.push_back({l, whole_text, margin}); }
+void Page::wrap(wxStaticText *l, const wxString &whole_text, int margin) {
+    std::erase_if(texts_, [l](const Text &t) { return t.label == l; });          // it may get another text
+    texts_.push_back({l, whole_text, margin});
+}
 
 void Page::wrap(wxStaticText *l, const Secret &text, int margin) {
     set_secret(l, text);

@@ -31,11 +31,20 @@ wxColour card_colour();
 wxColour chip_colour();
 wxStaticText *label(wxWindow *, const wxString &, int bigger = 0, bool bold = false, bool dim = false);
 wxButton *button(wxWindow *, const wxString &);
+void relabel(wxButton *, const wxString &text);         // for one of these: it gets the size for the new text
 // Runs f after the click event is over, so it may open windows or delete this one.
 void clickable(wxWindow *, std::function<void()> f);
 wxWindow *chip(wxWindow *, const wxString &, std::function<void()> f);      // a tag that can be clicked
 // Files dropped on the window, and where. Also after the event.
 void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)> f);
+// For a field with several lines on such a window: files dropped on the field
+// count as dropped on the window. Text can no longer be dropped on it.
+void leave_drops_to_parent(wxTextCtrl *);
+
+// Call it when a window was shown or got its first controls. wxGTK decides once
+// which children the Tab key can reach, and forgets those that were empty or
+// hidden at that moment.
+void renew_tab_order(wxWindow *);
 
 // Draws emoji and stored PNGs to bitmaps, and keeps them.
 class Icons {
@@ -139,6 +148,7 @@ bool copy_secret(const Secret &);                                        // to t
 // several copies of it, in UTF-32 and UTF-8, which wxWidgets frees as they are.
 // These talk to GTK directly. GTK overwrites the buffer of a one-line field
 // itself; what a label, a memo field and Pango free is left to the allocator.
+// Never use them on a field with several lines inside a wxWindowUpdateLocker.
 void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);
