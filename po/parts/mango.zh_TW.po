@@ -1,0 +1,520 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "The key stays as it is. To see, copy, extend or replace it, close this window and use the buttons on the page of the node."
+msgstr "金鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
+
+msgid "The last day comes from the key, so it cannot be changed here."
+msgstr "最後一天由金鑰決定，所以不能在這裏改。"
+
+msgid "There is a private key in this node, and another type of content would take its place. The key would move to the history. Without it, nothing that was encrypted to it can be opened.\n\nReplace the private key?"
+msgstr "這個節點裏有一把私鑰，另一種內容會取代它。私鑰會移到歷史裏。沒有它，加密給它的東西都打不開。\n\n要替換這把私鑰嗎？"
+
+msgid "Replace"
+msgstr "替換"
+
+msgid "Ends on"
+msgstr "到期日"
+
+msgid "Quick choice ▾"
+msgstr "快選 ▾"
+
+msgid "In 1 year"
+msgstr "1 年後"
+
+msgid "In 2 years"
+msgstr "2 年後"
+
+msgid "In 3 years"
+msgstr "3 年後"
+
+msgid "In 5 years"
+msgstr "5 年後"
+
+msgid "The last day cannot be read. Please write it like 2030-12-31."
+msgstr "看不懂這個最後一天。請寫成 2030-12-31 這樣。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "New key"
+msgstr "新金鑰"
+
+msgid "The key will be stored in: %s"
+msgstr "金鑰會存在：%s"
+
+msgid "age, post-quantum (recommended)"
+msgstr "age，抗量子（建議）"
+
+msgid "To encrypt text and files. What is encrypted to it stays secret even when quantum computers exist. Your partners need age 1.3 or newer."
+msgstr "用來加密文字和文件。即使將來有了量子電腦，加密給它的內容仍然保密。對方需要 age 1.3 或更新的版本。"
+
+msgid "age, classic (X25519)"
+msgstr "age，傳統（X25519）"
+
+msgid "For partners with an older age. One message cannot go to classic and post-quantum keys together."
+msgstr "給還在用舊版 age 的人。同一則訊息不能同時加密給傳統金鑰和抗量子金鑰。"
+
+msgid "OpenPGP for GnuPG and YubiKey (version 4)"
+msgstr "給 GnuPG 和 YubiKey 用的 OpenPGP（第 4 版）"
+
+msgid "To encrypt, sign and log in, with almost every other OpenPGP program. A quantum computer could one day open what is encrypted to it."
+msgstr "用來加密、簽名和登入，幾乎所有其他 OpenPGP 程式都能用。將來的量子電腦也許能打開加密給它的內容。"
+
+msgid "OpenPGP, post-quantum (version 6)"
+msgstr "OpenPGP，抗量子（第 6 版）"
+
+msgid "To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet."
+msgstr "用來長期加密和簽名。GnuPG 和 YubiKey 目前還讀不了。"
+
+msgid "You can have both kinds of OpenPGP key side by side: keep the version 6 key only here, in the cold store, and take the subkeys of the version 4 key out as a hot package."
+msgstr "兩種 OpenPGP 金鑰可以並存：第 6 版的金鑰只留在這個冷庫裏，第 4 版的子金鑰則做成熱包帶出去。"
+
+msgid "Your name"
+msgstr "你的名字"
+
+msgid "Your mail address"
+msgstr "你的郵件地址"
+
+msgid "may be left empty"
+msgstr "可以留空"
+
+msgid "Last day"
+msgstr "最後一天"
+
+msgid "Name in the tree"
+msgstr "在樹裏的名稱"
+
+msgid "Make key"
+msgstr "製作金鑰"
+
+msgid "age key"
+msgstr "age 金鑰"
+
+msgid "age key, classic"
+msgstr "age 金鑰，傳統"
+
+msgid "OpenPGP key"
+msgstr "OpenPGP 金鑰"
+
+msgid "OpenPGP key, version 6"
+msgstr "OpenPGP 金鑰，第 6 版"
+
+msgid "Making the key…"
+msgstr "正在製作金鑰…"
+
+msgid "An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."
+msgstr "OpenPGP 金鑰需要主人的名字或郵件地址，也可以兩樣都有。請至少填一項。"
+
+msgid "The name must not contain < or >. Please write the mail address into its own field."
+msgstr "名字裏不能有 < 或 >。請把郵件地址寫在它自己的欄位裏。"
+
+msgid "This does not look like a mail address. Please write it like alice@example.org, or leave the field empty."
+msgstr "這不像郵件地址。請寫成 alice@example.org 這樣，或者把這一欄留空。"
+
+msgid "Import private key"
+msgstr "匯入私鑰"
+
+msgid "Add recipient"
+msgstr "加收件人"
+
+msgid "Paste your private key: from age, or from OpenPGP. Or choose its file."
+msgstr "貼上你的私鑰：age 的或 OpenPGP 的。也可以選擇它的文件。"
+
+msgid "Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file."
+msgstr "貼上你想寫信給他的人的公鑰：age1…、SSH .pub 文件裏的一行，或者 OpenPGP 公鑰。也可以選擇它的文件。"
+
+msgid "Replace key"
+msgstr "替換金鑰"
+
+msgid "Paste the newer copy of the key in “%s”, or choose its file. The present one moves to the history of the node."
+msgstr "貼上「%s」裏那把金鑰的較新版本，或者選擇它的文件。現在這一份會移到節點的歷史裏。"
+
+msgid "Choose file…"
+msgstr "選擇文件…"
+
+msgid "This key is protected by a passphrase. It will be stored without it, because the vault protects it. Please type the passphrase to unlock the key."
+msgstr "這把金鑰有口令保護。存進來時會去掉口令，因為有保險庫保護它。請輸入口令來解鎖金鑰。"
+
+msgid "Unlock"
+msgstr "解鎖"
+
+msgid "Choose an icon"
+msgstr "選擇圖示"
+
+msgid "Store"
+msgstr "儲存"
+
+msgid "Choose a key file"
+msgstr "選擇金鑰文件"
+
+msgid "Reading the key…"
+msgstr "正在讀取金鑰…"
+
+msgid "This is another kind of key, or more than one. Please give exactly one key of the same kind, or import it as a new node."
+msgstr "這是另一種金鑰，或者不止一把。請只給一把同類的金鑰，或者把它匯入成新節點。"
+
+msgid "And %zu more."
+msgstr "還有 %zu 把。"
+
+msgid "Each key becomes a node of its own."
+msgstr "每把金鑰成為一個獨立的節點。"
+
+msgid "The passphrase fits. The key will be stored without it, because the vault protects it."
+msgstr "口令正確。金鑰存進來時會去掉口令，因為有保險庫保護它。"
+
+msgid "This is a public key, so it will be stored as a recipient."
+msgstr "這是公鑰，所以會存成收件人。"
+
+msgid "The primary secret is not in it, so there is no revocation certificate, and its dates cannot be changed here."
+msgstr "裏面沒有主私鑰，所以沒有撤銷證書，也不能在這裏改日期。"
+
+msgid "Whose key is it?"
+msgstr "這是誰的金鑰？"
+
+msgid "By type"
+msgstr "依種類"
+
+msgid "Extend key"
+msgstr "延長金鑰"
+
+msgid "The key in “%s” never expires."
+msgstr "「%s」裏的金鑰永不到期。"
+
+msgid "The last day of the key in “%s” is %s."
+msgstr "「%s」裏的金鑰，最後一天是 %s。"
+
+msgid "The primary key and all subkeys"
+msgstr "主金鑰和所有子金鑰"
+
+msgid "Only these:"
+msgstr "只有這些："
+
+msgid "A subkey ends with the primary key at the latest. The revocation certificate stays valid."
+msgstr "子金鑰最晚和主金鑰同時到期。撤銷證書仍然有效。"
+
+msgid "Afterwards, send your new public key to everybody who has the old one. In their copy, the old last day still counts."
+msgstr "延期之後，請把新的公鑰發給每個有舊公鑰的人。在他們那一份裏，仍然算舊的最後一天。"
+
+msgid "Extend"
+msgstr "延期"
+
+msgid "Primary key"
+msgstr "主金鑰"
+
+msgid "No subkey is chosen. Please tick at least one, or choose all of them."
+msgstr "沒有選子金鑰。請至少勾選一把，或者選擇全部。"
+
+msgid "Changing the last day…"
+msgstr "正在更改最後一天…"
+
+msgid "Hot package"
+msgstr "熱包"
+
+msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
+msgstr "「%s」的熱包給你每天用的電腦或 YubiKey 使用。裏面有子金鑰，用來簽名、解密和登入。主私鑰留在這裏：偷到熱包的人能用它解密和簽名，但是不能更改或延長你的金鑰。"
+
+msgid "You can protect the package with a passphrase on its way. GnuPG will ask for it."
+msgstr "你可以用口令保護路上的熱包。GnuPG 會問這個口令。"
+
+msgid "Passphrase (may be left empty)"
+msgstr "口令（可以留空）"
+
+msgid "The same again"
+msgstr "再輸入一次"
+
+msgid "Make package"
+msgstr "製作熱包"
+
+msgid "The two passphrases are not the same. Please type them again."
+msgstr "兩次輸入的口令不一樣。請重新輸入。"
+
+msgid "Making the package…"
+msgstr "正在製作熱包…"
+
+msgid "Copy"
+msgstr "複製"
+
+msgid "Save as…"
+msgstr "另存為…"
+
+msgid "Copied"
+msgstr "已複製"
+
+msgid "Close"
+msgstr "關閉"
+
+msgid "Replace…"
+msgstr "替換…"
+
+msgid "Type"
+msgstr "種類"
+
+msgid "Public key"
+msgstr "公鑰"
+
+msgid "Fingerprint"
+msgstr "指紋"
+
+msgid "%s (revoked)"
+msgstr "%s（已撤銷）"
+
+msgid "%s (not valid)"
+msgstr "%s（無效）"
+
+msgid "User IDs"
+msgstr "使用者 ID"
+
+msgid "none"
+msgstr "無"
+
+msgid "made on %s"
+msgstr "製作於 %s"
+
+msgid "The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."
+msgstr "這個節點裏沒有主私鑰。它可以簽名和解密，但是不能在這裏改日期。"
+
+msgid "Subkeys"
+msgstr "子金鑰"
+
+msgid "Copy public key"
+msgstr "複製公鑰"
+
+msgid "Save public key…"
+msgstr "儲存公鑰…"
+
+msgid "Extend…"
+msgstr "延期…"
+
+msgid "Hot package…"
+msgstr "熱包…"
+
+msgid "Revocation certificate…"
+msgstr "撤銷證書…"
+
+msgid "Private key"
+msgstr "私鑰"
+
+msgid "Show private key"
+msgstr "顯示私鑰"
+
+msgid "Copy private key"
+msgstr "複製私鑰"
+
+msgid "Hide private key"
+msgstr "隱藏私鑰"
+
+msgid "age key, post-quantum"
+msgstr "age 金鑰，抗量子"
+
+msgid "OpenPGP key v%d, post-quantum"
+msgstr "OpenPGP 金鑰 v%d，抗量子"
+
+msgid "OpenPGP key v%d"
+msgstr "OpenPGP 金鑰 v%d"
+
+msgid "SSH key, Ed25519"
+msgstr "SSH 金鑰，Ed25519"
+
+msgid "SSH key, RSA"
+msgstr "SSH 金鑰，RSA"
+
+msgid "SSH key, ECDSA"
+msgstr "SSH 金鑰，ECDSA"
+
+msgid "SSH key inside a security key"
+msgstr "安全金鑰裝置裏的 SSH 金鑰"
+
+msgid "certify"
+msgstr "認證"
+
+msgid "sign"
+msgstr "簽名"
+
+msgid "encrypt"
+msgstr "加密"
+
+msgid "log in"
+msgstr "登入"
+
+msgid "no use"
+msgstr "沒有用途"
+
+msgid "Never expires"
+msgstr "永不到期"
+
+msgid "Good until %s"
+msgstr "有效至 %s"
+
+msgid "Expired"
+msgstr "已到期"
+
+msgid "Expired after %s"
+msgstr "%s 之後到期"
+
+msgid "Revoked"
+msgstr "已撤銷"
+
+msgid "Cannot be used"
+msgstr "不能使用"
+
+msgid "Ends with the primary key"
+msgstr "和主金鑰同時到期"
+
+msgid "The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
+msgstr "這把金鑰的私鑰從不離開安全金鑰裝置，而那個裝置只能簽名。所以 age 不能加密給它。你可以用這把金鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 金鑰。"
+
+msgid "age cannot encrypt to an ECDSA key. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
+msgstr "age 不能加密給 ECDSA 金鑰。你可以用這把金鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 金鑰。"
+
+msgid "This key was revoked: its owner says that nobody should use it any more. Please ask for the new one."
+msgstr "這把金鑰已經撤銷：主人說誰都不該再用它。請向對方要新的金鑰。"
+
+msgid "This key, or an important part of it, has expired. Other people cannot use it until it is extended."
+msgstr "這把金鑰，或者它的重要部分，已經到期。延期之前，別人不能使用它。"
+
+msgid "This key cannot be used: the programs of today reject its signatures or its algorithm. Please replace it."
+msgstr "這把金鑰不能使用：現在的程式不接受它的簽名或演算法。請換一把。"
+
+msgid "Nobody can encrypt to this key: it has no part for that which works today."
+msgstr "沒有人能加密給這把金鑰：裏面沒有現在還能用來加密的部分。"
+
+msgid "OpenPGP public key"
+msgstr "OpenPGP 公鑰"
+
+msgid "OpenPGP private key. Open it to see its fingerprint and its dates."
+msgstr "OpenPGP 私鑰。打開它可以看到指紋和日期。"
+
+msgid "This is not a key that the program can read. Open it to see why."
+msgstr "程式讀不懂這把金鑰。打開它可以看到原因。"
+
+msgid "Keys and recipients"
+msgstr "金鑰和收件人"
+
+msgid "New key…"
+msgstr "新金鑰…"
+
+msgid "Import private key…"
+msgstr "匯入私鑰…"
+
+msgid "Add recipient…"
+msgstr "加收件人…"
+
+msgid "Filter the table"
+msgstr "篩選這張表"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Private keys"
+msgstr "私鑰"
+
+msgid "Recipients"
+msgstr "收件人"
+
+msgid "Expired, revoked or soon to end"
+msgstr "已到期、已撤銷或快到期"
+
+msgid "Name"
+msgstr "名稱"
+
+msgid "Fingerprint or public key"
+msgstr "指紋或公鑰"
+
+msgid "Place in the tree"
+msgstr "在樹裏的位置"
+
+msgid "reading…"
+msgstr "讀取中…"
+
+msgid "cannot be read"
+msgstr "讀不出來"
+
+msgid "top level"
+msgstr "最上層"
+
+msgid "There are no keys yet. Make one, or import one."
+msgstr "還沒有金鑰。請製作一把，或者匯入一把。"
+
+msgid "%zu of %zu"
+msgstr "%zu / %zu"
+
+msgid "%zu still being read"
+msgstr "還有 %zu 把在讀取"
+
+msgid "New key…\tCtrl+Shift+K"
+msgstr "新金鑰…\tCtrl+Shift+K"
+
+msgid "Import private key…\tCtrl+Shift+I"
+msgstr "匯入私鑰…\tCtrl+Shift+I"
+
+msgid "Add recipient…\tCtrl+Shift+R"
+msgstr "加收件人…\tCtrl+Shift+R"
+
+msgid "Keys and recipients\tCtrl+K"
+msgstr "金鑰和收件人\tCtrl+K"
+
+msgid "Vault"
+msgstr "保險庫"
+
+msgid "The key never expires now."
+msgstr "這把金鑰現在永不到期。"
+
+msgid "The last day of the key is now %s."
+msgstr "這把金鑰的最後一天現在是 %s。"
+
+msgid "Other people do not know that yet. Send your new public key to everybody who has the old one, and to your other devices."
+msgstr "別人還不知道這件事。請把新的公鑰發給每個有舊公鑰的人，也傳到你的其他裝置上。"
+
+msgid "This is a different key, not a newer copy of the same one. If somebody sent it to you, check its fingerprint with them first, by phone or in person.\n\nReplace the key in the node?"
+msgstr "這是另一把金鑰，不是同一把金鑰的較新版本。如果是別人傳給你的，請先用電話或當面和對方核對指紋。\n\n要替換節點裏的金鑰嗎？"
+
+msgid "There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."
+msgstr "這個節點裏沒有撤銷證書。如果你有完整的私鑰，請再匯入一次：會同時製作證書。"
+
+msgid "Whoever has the revocation certificate can end this key for everybody, and nobody can undo that. You need it when the private key is lost or stolen: then you publish it.\n\nKeep a copy in another safe place, for example on paper. Never publish it as long as the key is good."
+msgstr "拿到撤銷證書的人，可以讓所有人不再使用這把金鑰，而且誰都不能恢復。私鑰遺失或被偷時你會需要它：那時就公布它。\n\n請在另一個安全的地方留一份，例如寫在紙上。金鑰還好的時候，千萬不要公布它。"
+
+msgid "Show it"
+msgstr "顯示"
+
+msgid "Revocation certificate"
+msgstr "撤銷證書"
+
+msgid "This ends the key in “%s” when it is published. Keep it in a safe place."
+msgstr "一旦公布，「%s」裏的金鑰就作廢。請把它放在安全的地方。"
+
+msgid "The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”."
+msgstr "熱包裏只有子金鑰：主私鑰留在這個保險庫裏。在另一台電腦上用「gpg --import」匯入。"
+
+msgid "It has no passphrase, so whoever finds it can use it. Delete the file when you have imported it."
+msgstr "它沒有口令，誰找到都能用。匯入之後請刪除這個文件。"
+
+msgid "GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."
+msgstr "GnuPG 會問你選的口令。匯入之後請刪除這個文件。"
+
+msgid "There is no key yet. Please paste one, or choose a file."
+msgstr "還沒有金鑰。請貼上一把，或者選擇文件。"
+
+msgid "This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH public keys. Please copy the whole key, with its first and last line."
+msgstr "程式不認得這種金鑰。它能讀 age 金鑰、OpenPGP 金鑰和 SSH 公鑰。請複製整把金鑰，包括第一行和最後一行。"
+
+msgid "This is a private key, and nothing was stored. A recipient needs the public key only. If somebody sent you this, tell them that their private key is no longer secret and must be replaced. If it is your own, use “Import private key…” instead."
+msgstr "這是私鑰，什麼都沒有存下來。收件人只需要公鑰。如果是別人傳給你的，請告訴對方這把私鑰已經洩露，必須換掉。如果是你自己的，請改用「匯入私鑰…」。"
+
+msgid "This is an SSH private key. This program cannot use it as a key. You can keep it as an attachment, and store its public key as a recipient."
+msgstr "這是 SSH 私鑰。這個程式不能把它當金鑰使用。你可以把它存成附件，把它的公鑰存成收件人。"
+
+msgid "This age file is encrypted, so the key in it cannot be read. Please decrypt it first with “age --decrypt”, and import the result."
+msgstr "這個 age 文件是加密的，所以讀不到裏面的金鑰。請先用「age --decrypt」解密，再匯入解出來的內容。"
+
+msgid "There are several OpenPGP keys in it. Please import one private key at a time, without the public keys of other people."
+msgstr "裏面有好幾把 OpenPGP 金鑰。請一次匯入一把私鑰，不要帶上別人的公鑰。"
+
+msgid "Below the private key is something that is not its revocation certificate. Please paste the private key alone: a new revocation certificate will be made."
+msgstr "私鑰下面的內容不是它的撤銷證書。請只貼上私鑰：程式會製作新的撤銷證書。"
+
+msgid "This is too large to be a key: at most %zu MB. Please choose another file."
+msgstr "這個文件太大，不會是金鑰：最多 %zu MB。請選擇別的文件。"
