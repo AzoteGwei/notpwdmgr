@@ -44,8 +44,12 @@ std::string pack(const std::string &raw) {
 }
 
 std::string unpack(const std::string &stored, std::int64_t size) {
-    if (size < 0 || size > INT32_MAX) throw Error("內容長度不合理，庫可能已損壞");
     if (static_cast<std::int64_t>(stored.size()) == size) return stored;
+    // Before the memory is allocated: the size is only a claim of the file, and
+    // deflate makes at most 1032 bytes out of one.
+    constexpr std::uint64_t kMaxRatio = 1032;
+    if (size < 0 || static_cast<std::uint64_t>(size) > std::min<std::uint64_t>(kMaxContent, stored.size() * kMaxRatio))
+        throw Error("內容長度不合理，庫可能已損壞");
     std::string out(static_cast<std::size_t>(size), '\0');
     uLongf len = out.size();
     if (uncompress(reinterpret_cast<Bytef *>(out.data()), &len,
