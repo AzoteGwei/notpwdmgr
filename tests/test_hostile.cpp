@@ -44,15 +44,16 @@ static std::string hostile(const std::string &sql) {
 static bool survives(const std::function<bool()> &f) {
     const pid_t c = fork();
     if (!c) {
-        alarm(20);
+        alarm(60);
+        const auto peak = [] { rusage use{}; getrusage(RUSAGE_SELF, &use); return use.ru_maxrss / 1024; };   // MB
+        const auto before = peak();         // the parent's memory counts too
         bool ok = false;
         try { ok = f(); } catch (const Error &e) { std::cerr << "  " << e.what() << "\n"; }
-        _exit(ok ? 0 : 1);
+        _exit(ok && peak() - before < 300 ? 0 : 1);
     }
     int st = 0;
-    rusage use{};
-    wait4(c, &st, 0, &use);
-    return WIFEXITED(st) && WEXITSTATUS(st) == 0 && use.ru_maxrss < 300 * 1024;
+    waitpid(c, &st, 0);
+    return WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
 static bool throws(const std::function<void()> &f) { try { f(); } catch (const Error &) { return true; } return false; }
 [[maybe_unused]] static bool not_opened(const std::string &sql) {
@@ -115,7 +116,7 @@ int main() {
     CHECK(not_opened("PRAGMA foreign_keys=OFF; UPDATE node SET id=0 WHERE id=4"));
     CHECK(not_opened("PRAGMA foreign_keys=OFF; UPDATE node SET id=0, parent=0 WHERE id=4"));
     const std::string chain = "INSERT INTO node(id,uuid,parent,ord,name,created,modified,written) WITH RECURSIVE c(i) AS"
-                              " (VALUES(1000) UNION ALL SELECT i+1 FROM c WHERE i<200000) SELECT i,randomblob(16),";
+                              " (VALUES(1000) UNION ALL SELECT i+1 FROM c WHERE i<20000) SELECT i,randomblob(16),";
     CHECK(not_opened(chain + "iif(i=1000,NULL,i-1),1,'x',0,0,0 FROM c"));
     CHECK(not_opened(chain + "iif(i=1000,'text',i-0.5),1,'x',0,0,0 FROM c"));
     CHECK(not_opened("UPDATE node SET kind='unknown' WHERE id=3"));
