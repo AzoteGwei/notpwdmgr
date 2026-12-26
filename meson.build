@@ -44,6 +44,11 @@ core_dep = declare_dependency(link_with: core, include_directories: 'src', depen
 age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
 age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 
+# sq runs as a separate program too, see tools/build-sq.sh; so does the
+# ssh-keygen of the system.
+pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_sig.cpp', link_with: age_lib),
+  include_directories: 'src')
+
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
@@ -76,11 +81,23 @@ else
   warning('No programs folder: run tools/fetch_programs.py. This build cannot use age.')
 endif
 
+bundled_sq = []
+if fs.exists(programs / 'sq')
+  install_data(programs / 'sq', install_dir: 'libexec/notpwdmgr', install_mode: 'rwxr-xr-x')
+  bundled_sq += fs.copyfile(programs / 'sq', 'bundled-sq')
+else
+  warning('No sq in the programs folder: run tools/build-sq.sh. This build cannot use PGP.')
+endif
+
 test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: core_dep), timeout: 120)
 test_age = executable('test_age', 'tests/test_age.cpp', dependencies: [core_dep, age_dep])
 # Meson makes glibc overwrite freed memory, which would hide what we forgot to wipe.
 test('age', test_age, depends: bundled, env: {'MALLOC_PERTURB_': '0'}, timeout: 120)
 benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600)
+test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep, pgp_dep])
+test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
+benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
+test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), timeout: 60)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: icons_dep), timeout: 120)
 if get_option('fuzz')
