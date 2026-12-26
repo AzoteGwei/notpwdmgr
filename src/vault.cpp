@@ -222,6 +222,19 @@ std::size_t count_in_tree(const std::vector<Node> &all) {
     return count;
 }
 
+// A PNG of a few bytes can claim a size that takes gigabytes to draw. The
+// program itself stores 128 x 128. What is not a PNG is refused by the decoder.
+bool drawable(const std::string &png) {
+    constexpr std::uint32_t kMaxSide = 4096;
+    if (png.size() < 24 || png.compare(0, 8, "\x89PNG\r\n\x1a\n") != 0) return true;
+    const auto side = [&](std::size_t at) {
+        std::uint32_t v = 0;
+        for (std::size_t i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(png[at + i]);
+        return v;
+    };
+    return side(16) <= kMaxSide && side(20) <= kMaxSide;
+}
+
 std::string like_pattern(const std::string &text) {
     std::string p = "%";
     for (char c : text) { if (c == '%' || c == '_' || c == '\\') p += '\\'; p += c; }
@@ -679,7 +692,9 @@ std::string Vault::add_icon(const std::string &png) {
 std::string Vault::icon_png(const std::string &icon) const {
     if (icon.rfind("i:", 0) != 0) return {};
     Stmt s(db_, "SELECT png FROM icon WHERE 'i:'||id=?");
-    return s.bind(icon).step() ? s.bytes(0) : std::string();
+    if (!s.bind(icon).step()) return {};
+    std::string png = s.bytes(0);
+    return drawable(png) ? png : std::string();
 }
 
 } // namespace npw

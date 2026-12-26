@@ -127,6 +127,14 @@ int main() {
                v->subtree_count(1) == 3 && v->subtree_height(1) == 100 && (v->remove(1), v->count() == 1) && v->check().empty();
     }));
 
+    // an icon of 30000 x 30000 pixels in 33 bytes
+    CHECK(survives([f = hostile("INSERT INTO icon VALUES(7,x'89504e470d0a1a0a0000000d49484452000075300000753001000000001122334400000000');"
+                                "INSERT INTO icon VALUES(8,x'89504e470d0a1a0a0000000d49484452000000400000004001000000001122334400000000');"
+                                "UPDATE node SET icon='i:7' WHERE id=1; UPDATE node SET icon='i:8' WHERE id=2")] {
+        const auto v = Vault::open(f);
+        return v->icon_png("i:7").empty() && v->icon_png("i:8").size() == 37;
+    }));
+
     if (std::system(("rm -r " + dir).c_str()) != 0) ++failed;
     std::cout << passed << " passed, " << failed << " failed\n";
     return failed != 0;
