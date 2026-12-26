@@ -256,7 +256,8 @@ bool MainFrame::switch_language(const std::string &code) {
     use_icons(icons_.style());
     for (wxWindow *w : split_->GetChildren())
         if (auto *page = dynamic_cast<Page *>(w)) page->language_changed();
-    SendSizeEvent();
+    // No SendSizeEvent() here: GTK would lay out nothing more until the user
+    // changes the size of the window, and every page would stay empty.
     return true;
 }
 
