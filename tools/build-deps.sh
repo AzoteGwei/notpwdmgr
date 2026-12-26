@@ -46,5 +46,10 @@ flags="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIC -ffile-prefix-map=
     --disable-webview --disable-stc --disable-ribbon --disable-propgrid --disable-aui --disable-xrc --disable-richtext \
     --disable-html --disable-printarch --disable-ipc --disable-joystick --disable-sound --disable-help \
     --without-subdirs --disable-tests CXXFLAGS="$flags" CFLAGS="${flags/-D_FORTIFY_SOURCE=3 /}"
+# wx compiles its prefix in, as a place to look for translations and plug-ins.
+# $DEPS there would change the result with the folder, and make the program load
+# files from a path that only exists on the build machine.
+sed -i 's|^#define wxINSTALL_PREFIX .*|#define wxINSTALL_PREFIX "/usr"|' lib/wx/include/*/wx/setup.h
+grep -q '^#define wxINSTALL_PREFIX "/usr"$' lib/wx/include/*/wx/setup.h
 make -j"$(nproc)"
 make install

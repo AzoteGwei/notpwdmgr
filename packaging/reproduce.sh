@@ -11,6 +11,9 @@
 #
 #   NPW_ENGINE     docker or podman; default: the first one found
 #   NPW_MIRROR     see tools/build-deps.sh
+#   NPW_SIGNING_IDENTITY, NPW_SIGNING_ISSUER
+#                  whose signature the program checks, compiled in. Public
+#                  values; to reproduce a signed release, set what it was built with.
 #   NPW_WORKDIR    path of the source inside the container; must not matter
 #   NPW_RUN_ARGS   more arguments for the build container; must not matter either
 #   NPW_EXTRA_CA   PEM file, when a proxy re-signs TLS. HTTPS_PROXY is passed on.
@@ -47,11 +50,12 @@ image=$(cat "$work/image")
 
 # The files made in the container should belong to the caller, not to root.
 as_caller=(--user "$(id -u):$(id -g)")
-if "$engine" --version | grep -qi podman; then as_caller+=(--userns=keep-id); fi
+case "$("$engine" --version)" in *podman*) as_caller+=(--userns=keep-id) ;; esac
 in_container() { "$engine" run --rm --security-opt label=disable "${as_caller[@]}" -v "$work/src:$inside" "$@"; }
-in_container "${run_net[@]}" "$image" "$inside/packaging/container-build.sh" fetch
+signing=(-e "NPW_SIGNING_IDENTITY=${NPW_SIGNING_IDENTITY:-}" -e "NPW_SIGNING_ISSUER=${NPW_SIGNING_ISSUER:-}")
 read -ra more <<< "${NPW_RUN_ARGS:-}"
-in_container --network none "${more[@]}" "$image" "$inside/packaging/container-build.sh" build
+in_container "${run_net[@]}" "${signing[@]}" "$image" "$inside/packaging/container-build.sh" fetch
+in_container --network none "${signing[@]}" "${more[@]}" "$image" "$inside/packaging/container-build.sh" build
 
 mkdir -p "$out"
 cp "$work"/src/dist/* "$out/"
