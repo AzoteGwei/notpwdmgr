@@ -57,6 +57,8 @@ void set_secret(wxTextCtrl *c, const Secret &s) {
     else gtk_text_buffer_set_text(buffer_of(c), z.data(), static_cast<gint>(z.size() - 1));
 }
 
+void hide_text(wxTextCtrl *c, bool hide) { gtk_entry_set_visibility(entry_of(c), hide ? FALSE : TRUE); }
+
 void clear_secret(wxTextCtrl *c) { set_secret(c, Secret()); }
 
 Secret get_secret(const wxTextCtrl *c) {

@@ -13,7 +13,7 @@
 namespace npw {
 
 enum : std::uint16_t {
-    ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile,
+    ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile, ID_AddOtp,
     ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find,
     ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
 };
@@ -88,7 +88,7 @@ TreeEvents MainFrame::tree_events() {
             open(id);
             wxMenu m;
             const auto add = [&](std::initializer_list<int> ids) { for (const int i : ids) m.Append(i, GetMenuBar()->FindItem(i)->GetItemLabel()); };
-            add({ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile});
+            add({ID_AddFolder, ID_AddPassword, ID_AddOtp, ID_AddMemo, ID_AddFile});
             m.AppendSeparator();
             add({ID_Edit, ID_Up, ID_Down, ID_ToTop, ID_Delete});
             tree_->PopupMenu(&m);
@@ -113,6 +113,7 @@ PageLinks MainFrame::page_links() {
     to.open_vault = later([this] { ask_open(); });
     to.add_menu = [this](wxButton *b) { add_menu(b); };
     to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
+    to.next_code = [this](Id id) { return take_next_code(*vault_, id); };
     return to;
 }
 
@@ -127,6 +128,7 @@ void MainFrame::build_menu() {
     file->Append(wxID_EXIT, tr("退出\tCtrl+Q"));
     node->Append(ID_AddFolder, tr("加文件夾…\tCtrl+Shift+N"));
     node->Append(ID_AddPassword, tr("加口令…\tCtrl+Shift+P"));
+    node->Append(ID_AddOtp, tr("Add one-time password…\tCtrl+Shift+O"));
     node->Append(ID_AddMemo, tr("加備忘…\tCtrl+Shift+M"));
     node->Append(ID_AddFile, tr("加附件…\tCtrl+Shift+A"));
     node->Append(ID_AddTop, tr("在最上層加節點…"));
@@ -166,6 +168,7 @@ void MainFrame::build_menu() {
     on(wxID_EXIT, [this] { Close(); });
     on(ID_AddFolder, [this] { add_node(selected_, Kind::None); });
     on(ID_AddPassword, [this] { add_node(selected_, Kind::Password); });
+    on(ID_AddOtp, [this] { add_node(selected_, Kind::Otp); });
     on(ID_AddMemo, [this] { add_node(selected_, Kind::Memo); });
     on(ID_AddFile, [this] { add_files(selected_); });
     on(ID_AddTop, [this] { add_node(kRoot, Kind::None); });
@@ -373,7 +376,7 @@ void MainFrame::remove_selected() {
 
 void MainFrame::add_menu(wxButton *under) {
     wxMenu m;
-    for (const int id : {ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
+    for (const int id : {ID_AddFolder, ID_AddPassword, ID_AddOtp, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
     under->PopupMenu(&m, 0, under->GetSize().y);
 }
 

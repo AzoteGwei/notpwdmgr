@@ -115,6 +115,7 @@ endif
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
+  'src/otp_view.cpp', 'src/otp_editor.cpp', 'src/icon_catalogue.cpp', 'src/icon_picker.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
   dependencies: [allocator, core_dep, age_dep, otp_dep, otp_session_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)

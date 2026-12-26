@@ -14,6 +14,9 @@ class wxSimplebook;
 class wxListCtrl;
 
 namespace npw {
+class IconPicker;
+class IconSuggestion;
+class OtpEditor;
 
 wxString kind_name(Kind);
 wxString nice_size(std::int64_t bytes);
@@ -62,7 +65,6 @@ public:
 
 private:
     wxWindow *page_node(wxWindow *);
-    wxWindow *page_icon(wxWindow *);
     wxWindow *page_history(wxWindow *);
     wxWindow *page_properties(wxWindow *);
     void select_page(int);
@@ -71,7 +73,7 @@ private:
     void load_content();
     void load_history();
     void choose_file();
-    void mark_icon();
+    void suggest_icons();
     bool save();
     Kind chosen_kind() const;
     wxTextCtrl *content_field(Kind) const;
@@ -81,7 +83,6 @@ private:
     Icons &icons_;
     Id id_, parent_;
     Node node_;
-    std::string icon_;
     Secret file_data_;
     bool file_loaded_ = false;
     bool untouchable_ = false;     // the stored content cannot be shown, so an empty field does not mean empty content
@@ -95,10 +96,10 @@ private:
     wxSimplebook *editor_ = nullptr;
     wxTextCtrl *password_ = nullptr, *password_open_ = nullptr, *memo_ = nullptr;
     wxStaticText *file_info_ = nullptr, *notice_ = nullptr;
-    wxRadioButton *icon_auto_ = nullptr, *icon_emoji_ = nullptr, *icon_png_ = nullptr;
-    wxTextCtrl *emoji_ = nullptr;
-    wxStaticBitmap *icon_preview_ = nullptr;
-    std::vector<std::pair<std::string, wxPanel *>> emoji_cells_;
+    wxBoxSizer *name_box_ = nullptr;      // below the name is room for the suggested icon
+    IconPicker *icon_ = nullptr;
+    IconSuggestion *suggestion_ = nullptr;
+    OtpEditor *otp_ = nullptr;
     wxListCtrl *versions_ = nullptr;
     std::vector<Version> history_;
 };
@@ -133,6 +134,7 @@ bool copy_secret(const Secret &);                                        // to t
 void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);
+void hide_text(wxTextCtrl *, bool hide);                 // dots instead of letters, in a one-line field
 bool is_text(const Secret &);                            // else the controls above show nothing
 void set_secret(wxStaticText *, const Secret &);
 void wrap_secret(wxStaticText *, int width);             // also gives the label its size

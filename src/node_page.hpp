@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The pages that show nodes as cards.
 #pragma once
+#include "otp_view.hpp"
 #include "page.hpp"
 
 namespace npw {
@@ -17,6 +18,8 @@ protected:
         Found,     // a search hit: says where it is
     };
     wxWindow *card(const Node &, Card);
+    // Where the clock goes when one of the cards after it has a code.
+    void time_bar(wxSizer *);
     wxSizer *path_line(wxWindow *, const std::vector<Node> &way);      // without the last one
 
     void use(const Vault &v) { vault_ = &v; }
@@ -26,6 +29,8 @@ protected:
 private:
     const Vault *vault_ = nullptr;      // while the page is visible
     Icons &icons_;
+    std::shared_ptr<OtpTicker> ticker_ = std::make_shared<OtpTicker>(this);
+    OtpTimeBar *time_bar_ = nullptr;    // while the page is filled
 };
 
 // One node, or the root, with what is below it.

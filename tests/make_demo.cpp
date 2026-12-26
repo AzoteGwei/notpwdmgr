@@ -27,6 +27,11 @@ int main(int argc, char **argv) {
     const Id old = v->add(ms, F("舊裝置", "", "", {}, "2026-11-01"));
     v->add(old, F("筆電"), Kind::Memo, "序號 123");
     v->add(accounts, F("Google", "", "e:🔍", {"個人"}));
+    const Id codes = v->add(kRoot, F("Codes", "", "e:⏱️"));       // the key of RFC 6238
+    const std::string key = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+    v->add(codes, F("GitHub"), Kind::Otp, "otpauth://totp/GitHub:alice@example.org?secret=" + key + "&digits=8");
+    v->add(codes, F("Steam"), Kind::Otp, "otpauth://totp/Steam:alice?secret=" + key + "&encoder=steam");
+    v->add(codes, F("Bank"), Kind::Otp, "otpauth://hotp/Bank:alice?secret=" + key + "&counter=1");
     const Id backup = v->add(kRoot, F("備份", "", "e:💾"));
     v->add(backup, F("日常密碼.kdbx"), Kind::File, std::string(1 << 20, 'k'));
     const Id people = v->add(kRoot, F("收件人", "", "e:👥"));

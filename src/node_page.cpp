@@ -60,6 +60,13 @@ wxSizer *CardPage::path_line(wxWindow *p, const std::vector<Node> &way) {
     return h;
 }
 
+void CardPage::time_bar(wxSizer *s) {
+    time_bar_ = new OtpTimeBar(this, ticker_, [this] { build(); });
+    time_bar_->Hide();
+    wrap(time_bar_->hint(), OtpTimeBar::hint_text(), FromDIP(60));
+    s->Add(time_bar_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+}
+
 wxWindow *CardPage::card(const Node &n, Card what) {
     const bool self = what == Card::Self;
     auto *c = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME);
@@ -95,7 +102,25 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     };
     wxString foot;
     switch (n.kind) {
-    case Kind::Age: case Kind::Otp: case Kind::Pgp:
+    case Kind::Otp: {
+        foot = kind_name(n.kind);
+        try {
+            auto *code = new OtpView(c, Otp::parse(vault().content(n.id).view()), ticker_, self ? 12 : 7);
+            v->Add(code, 0, wxTOP, gap);
+            if (code->timed()) time_bar_->Show();
+            else {
+                actions.push_back({tr("Next code"), [this, code, id = n.id](wxButton *) { code->show(links().next_code(id)); }});
+                if (vault().read_only()) explanation(tr("The vault is read-only, so the counter cannot be stored and there is no code."));
+            }
+            actions.push_back({tr("Copy"), [code](wxButton *b) { code->copy(b); }});
+            if (const wxString whose = code->whose(); !whose.empty()) foot = self ? whose : foot + U(" · ") + whose;
+            break;
+        } catch (const OtpError &e) { explanation(explain(e.problem)); }
+        catch (const Error &e) { explanation(explain(e)); }
+        actions.push_back({tr("Copy the stored text"), copy});
+        break;
+    }
+    case Kind::Age: case Kind::Pgp:
     case Kind::Password: {
         auto *value = content(Secret(kDots));
         actions.push_back({tr("顯示"), [this, value, n, hidden = true](wxButton *b) mutable {
@@ -202,6 +227,7 @@ void NodePage::fill(wxSizer *s) {
         const auto way = vault().path_to(id_);
         const Node &n = way.back();
         fill_head(s, way);
+        time_bar(s);
         if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (kids.empty()) s->Add(label(this, tr("這裏還是空的。用「加子節點」，或直接把文件拖進來。"), 0, false, true), 0, wxLEFT, m);
     } else {
@@ -212,6 +238,7 @@ void NodePage::fill(wxSizer *s) {
         a->Bind(wxEVT_BUTTON, [this, a](wxCommandEvent &) { links().add_menu(a); });
         h->Add(a, 0, wxALIGN_CENTER_VERTICAL);
         s->Add(h, 0, wxEXPAND | wxALL, m);
+        time_bar(s);
         if (kids.empty()) s->Add(label(this, tr("還沒有節點。先加一個，比如「PGP」或「帳號」。"), 0, false, true), 0, wxLEFT, m);
     }
     for (std::size_t i = 0; i < std::min(kids.size(), kMostCards); ++i)
@@ -247,6 +274,7 @@ void ResultsPage::fill(wxSizer *s) {
     x->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().back(); });
     h->Add(x);
     s->Add(h, 0, wxEXPAND | wxALL, FromDIP(18));
+    time_bar(s);
     for (std::size_t i = 0; i < std::min(found.size(), kMostCards); ++i)
         s->Add(card(found[i], Card::Found), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
 }
