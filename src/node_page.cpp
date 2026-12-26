@@ -96,7 +96,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     };
     wxString foot;
     switch (n.kind) {
-    case Kind::Age: case Kind::Recipient: case Kind::Pgp:
+    case Kind::Age: case Kind::Recipient: case Kind::Pgp: case Kind::Ssh:
         // Only what may be given away: the rest is on the node's own page.
         try {
             KeyGlance key = glance_words(n.kind, vault().content(n.id));

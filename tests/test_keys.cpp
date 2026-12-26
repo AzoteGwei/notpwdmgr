@@ -141,7 +141,16 @@ void test_ssh(const Keys &keys, const Folder &dir) {
         CHECK(d.kind == Kind::Recipient && d.name == "bob@laptop" && d.icon == "e:💻" && line == std::string(d.content.view()) + "\n");
         CHECK(d.info.can_encrypt() == (type != "ecdsa") && sh("ssh-keygen -l -f " + file + ".pub").contains(d.info.fingerprint) && !d.info.fingerprint.empty());
         CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(slurp(file), KeyPurpose::Recipient); }));
-        CHECK(problem<KeyError>(KeyProblem::SshPrivateKey, [&] { keys.recognise(slurp(file), KeyPurpose::Own); }));
+        // The private key, with something around it, and then the same one locked.
+        const KeyDraft own = std::move(keys.recognise("My key:\r\n" + slurp(file) + "bye\n", KeyPurpose::Own).at(0));
+        CHECK(own.kind == Kind::Ssh && own.name == "bob@laptop" && own.icon.empty() && !own.info.locked && own.content.view() == slurp(file));
+        CHECK(own.info.public_key + "\n" == line && own.info.id() == d.info.id() && own.info.fingerprint == d.info.fingerprint && own.info.type == d.info.type);
+        CHECK(own.info.expires.empty() && glance(Kind::Ssh, own.content.view())->public_key == own.info.public_key);
+        CHECK(problem<SshError>(SshProblem::BadPrivateKey, [&] { keys.recognise(slurp(file).substr(0, 200), KeyPurpose::Own); }));
+        CHECK(keys.recognise(slurp(file) + "\n" + slurp(file), KeyPurpose::Own).size() == 2);
+        CHECK(!sh("ssh-keygen -q -p -P '' -N secret -f " + file).contains("[status"));
+        const KeyDraft locked = std::move(keys.recognise(slurp(file), KeyPurpose::Own).at(0));
+        CHECK(locked.info.locked && !locked.unlocked && locked.name.empty() && locked.info.id() == d.info.id() && locked.content.view() == slurp(file));
         // Another comment is the same key.
         CHECK(glance(Kind::Recipient, line.substr(0, line.find(" bob")))->id() == d.info.id());
         CHECK(problem<AgeError>(AgeProblem::BadRecipient, [&] { keys.recognise(line.substr(0, 40), KeyPurpose::Recipient); }));
@@ -152,6 +161,20 @@ void test_ssh(const Keys &keys, const Folder &dir) {
     CHECK(d.info.type == KeyType::SshHardware && !d.info.can_encrypt() && d.icon == "e:🗝️" && d.name == "yubi");
     const Keys without(Age(), Pgp(), SshSig("/nonexistent"));
     CHECK(without.describe(Kind::Recipient, sk).fingerprint.empty());
+    // Formats that are only explained.
+    const std::string pem = (dir / "pem").string();
+    CHECK(!sh("ssh-keygen -q -N '' -m PEM -t rsa -f " + pem).contains("[status"));
+    CHECK(problem<SshError>(SshProblem::UnsupportedKey, [&] { keys.recognise(slurp(pem), KeyPurpose::Own); }));
+    const std::string putty = "PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: none\n";
+    CHECK(problem<SshError>(SshProblem::UnsupportedKey, [&] { keys.recognise(putty, KeyPurpose::Own); }));
+    CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(putty, KeyPurpose::Recipient); }));
+    // A new one, and ssh-keygen agrees about its public half.
+    const KeyDraft made = keys.new_ssh("eve@desk");
+    const std::string mine = (dir / "made").string();
+    { std::ofstream(mine) << made.content.view(); }
+    CHECK(!sh("chmod 600 " + mine).contains("[status") && sh("ssh-keygen -y -f " + mine) == made.info.public_key + "\n");
+    CHECK(made.kind == Kind::Ssh && made.name == "eve@desk" && made.info.type == KeyType::SshEd25519);
+    CHECK(problem<SshError>(SshProblem::BadComment, [&] { keys.new_ssh("a\nb"); }));
     // Several in one file.
     CHECK(keys.recognise("# team\n" + sk + "\n\n" + slurp(dir / "rsa.pub"), KeyPurpose::Recipient).size() == 2);
 }

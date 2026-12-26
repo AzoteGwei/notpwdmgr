@@ -99,7 +99,7 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
         body_->Add(label(this, name, -1, false, true), 0, wxTOP, gap);
         body_->Add(text(this, value), 0, wxTOP, FromDIP(1));
     };
-    if (const wxString warning = key_warning(info); !warning.empty()) body_->Add(text(this, U("⚠️ ") + warning), 0, wxTOP, gap);
+    if (const wxString warning = key_warning(node_.kind, info); !warning.empty()) body_->Add(text(this, U("⚠️ ") + warning), 0, wxTOP, gap);
     fact(tr("Type"), type_name(info));
     if (!info.public_key.empty()) {
         // A post-quantum key is two thousand characters long.
@@ -120,6 +120,8 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
         if (node_.kind == Kind::Pgp && primary.secret == PgpSecret::Elsewhere)
             body_->Add(text(this, tr("The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."), true), 0, wxTOP, gap);
     } else if (!info.fingerprint.empty()) fact(tr("Fingerprint"), U(info.fingerprint));
+    if (node_.kind == Kind::Ssh)
+        fact(tr("Passphrase"), info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("None: the vault protects the private key."));
 }
 
 void KeyPanel::fill_subkeys(const PgpIdentity &id) {
@@ -153,7 +155,7 @@ void KeyPanel::fill_buttons(const Seen &s) {
     const auto task = [this](KeyTask t) { return [this, t](wxButton *) { links_.key(node_.id, t); }; };
     add(tr("Copy public key"), [t = s.public_text](wxButton *b) { if (copy_secret(Secret(t))) b->SetLabel(tr("Copied")); });
     // The dialog may outlive this card, when the vault closes under it.
-    add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + (s.info.pgp ? ".asc" : ".txt"), top = wxGetTopLevelParent(this)](wxButton *) {
+    add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + (s.info.pgp ? ".asc" : node_.kind == Kind::Ssh ? ".pub" : ".txt"), top = wxGetTopLevelParent(this)](wxButton *) {
         wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
     });
     const bool writable = !vault_.read_only();

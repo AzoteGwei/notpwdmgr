@@ -81,7 +81,7 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 
 # sq runs as a separate program too, see tools/build-sq.sh; so does the
 # ssh-keygen of the system.
-pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_sig.cpp', link_with: age_lib),
+pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
   include_directories: 'src')
 # What the nodes with keys contain, on top of both.
 keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
@@ -161,7 +161,7 @@ test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep,
 test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
 test('keys', executable('test_keys', 'tests/test_keys.cpp', dependencies: [allocator, keys_dep]), depends: [bundled, bundled_sq], env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
-test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), timeout: 60)
+test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 60)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)
 if get_option('fuzz')

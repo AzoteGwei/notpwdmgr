@@ -79,15 +79,15 @@ public:
     KeyDraft take() { return std::move(made_); }
 
 private:
-    enum Choice : std::uint8_t { Hybrid, X25519, V4, V6 };
+    enum Choice : std::uint8_t { Hybrid, X25519, V4, V6, Ssh };
     Choice chosen() const;
     void chose();
     void accept() override;
     void forget() override { made_ = {}; }
 
     std::vector<wxRadioButton *> choices_;
-    std::vector<wxWindow *> for_pgp_;
-    wxTextCtrl *name_ = nullptr, *owner_ = nullptr, *mail_ = nullptr;
+    std::vector<wxWindow *> for_pgp_, for_ssh_;
+    wxTextCtrl *name_ = nullptr, *owner_ = nullptr, *mail_ = nullptr, *remark_ = nullptr;
     DayField *day_ = nullptr;
     bool name_typed_ = false;
     KeyDraft made_;

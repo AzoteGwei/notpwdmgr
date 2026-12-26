@@ -45,7 +45,8 @@ wxString state_words(const PgpIdentity &id, const PgpKey &k) {
     return state_words(state, k.expires ? last_day(*k.expires) : "");
 }
 
-wxString key_warning(const KeyInfo &info) {
+wxString key_warning(Kind kind, const KeyInfo &info) {
+    if (kind == Kind::Ssh) return {};        // it is there to sign, whatever its type
     if (info.type == KeyType::SshHardware)
         return tr("The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key.");
     if (info.type == KeyType::SshEcdsa)

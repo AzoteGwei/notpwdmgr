@@ -23,7 +23,6 @@ enum class KeyProblem : std::uint8_t {
     Nothing,            // empty
     Unknown,            // no key of any type that we know
     PrivateNotPublic,   // a private key where somebody's public key was asked for
-    SshPrivateKey,      // nothing here can use one
     EncryptedIdentity,  // an identity file of age that is itself encrypted
     SeveralKeys,        // two PGP private keys, or a private key and somebody else's public one
     NotItsRevocation,   // what follows a PGP private key belongs to no key or to another one
@@ -53,6 +52,7 @@ struct KeyInfo {
     const PgpIdentity &identity() const;     // KeyError when it is no PGP key
     std::string owner;                   // the name in the user ID or the SSH comment. May be empty
     std::string expires;                 // as Node::expires
+    bool locked = false;                 // an SSH private key with a passphrase, which is stored as it is
 
     bool can_encrypt() const;            // to it
     bool post_quantum() const;
@@ -103,9 +103,13 @@ public:
     KeyDraft new_age(AgeKeyType, const std::stop_token & = {}) const;
     KeyDraft new_pgp(PgpProfile, std::string_view user_id, std::optional<PgpTime> expires, const std::stop_token & = {}) const;
 
+    // Ed25519, without a passphrase. Others see the comment.
+    KeyDraft new_ssh(std::string_view comment, const std::stop_token & = {}) const;
+
     // Pasted text or a file. Several age keys or recipients give several
     // drafts. Throws PgpError LockedKey when it needs a passphrase, and
-    // WrongPassphrase.
+    // WrongPassphrase. A locked SSH key stays locked: ssh-keygen can only unlock
+    // one in a file. SshError says why an SSH private key cannot be used.
     std::vector<KeyDraft> recognise(std::string_view text, KeyPurpose, std::string_view passphrase = {}, const std::stop_token & = {}) const;
 
     // What a node holds. The public key of an age identity is computed: the

@@ -29,6 +29,7 @@ enum class Kind : std::uint8_t {
     Recipient,          // somebody's public key as text: age, SSH or OpenPGP
     Otp,                // an otpauth:// address
     Pgp,                // an armored OpenPGP private key, and below it its revocation certificate
+    Ssh,                // one OpenSSH private key as text, with or without a passphrase
 };
 const char *kind_code(Kind);         // as stored
 std::optional<Kind> kind_from(const std::string &);

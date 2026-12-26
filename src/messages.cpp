@@ -92,6 +92,14 @@ wxString sentence(const SshError &e) {
     case SshProblem::ProgramMissing: return tr("這台電腦沒有 ssh-keygen，所以檢查不了 SSH 簽名。請先安裝 OpenSSH。");
     case SshProblem::TimedOut: return tr("ssh-keygen 太久沒有回應，已經停下。請再試一次。");
     case SshProblem::Cancelled: return tr("已經取消。");
+    case SshProblem::BadPrivateKey: return tr("This is not a working SSH private key. Copy it again, with its first and last lines.");
+    case SshProblem::UnsupportedKey: return tr("This type or format of SSH private key is not supported. Make a new Ed25519 key, or convert a copy of this one with ssh-keygen -p.");
+    case SshProblem::HardwareKey: return tr("This SSH key is inside a hardware security key, which cannot be used here. Choose another key.");
+    case SshProblem::LockedKey: return tr("This SSH private key is protected by a passphrase. Enter it to sign. The key in the vault stays protected.");
+    case SshProblem::WrongPassphrase: return tr("The passphrase of the SSH private key is wrong. Check upper and lower case and the input method, then try again.");
+    case SshProblem::BadNamespace: return tr("The purpose of the signature is empty, too long, or has control characters. For a file, write: file");
+    case SshProblem::BadComment: return tr("The comment of the SSH key is too long or has control characters. Write a short one, or leave it empty.");
+    case SshProblem::TooBig: return wxString::Format(tr("This is too big to sign: the limit is %zu MB. Sign a checksum of it instead."), kMaxSshData >> 20);
     case SshProblem::Failed: return tr("ssh-keygen 沒有成功。請看下面的技術細節。");
     }
     return {};
@@ -147,9 +155,8 @@ wxString broken_signature(SignatureReason why) {
 wxString explain(KeyProblem p) {
     switch (p) {
     case KeyProblem::Nothing: return tr("There is no key yet. Please paste one, or choose a file.");
-    case KeyProblem::Unknown: return tr("This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH public keys. Please copy the whole key, with its first and last line.");
+    case KeyProblem::Unknown: return tr("This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH keys. Please copy the whole key, with its first and last line.");
     case KeyProblem::PrivateNotPublic: return tr("This is a private key, and nothing was stored. A recipient needs the public key only. If somebody sent you this, tell them that their private key is no longer secret and must be replaced. If it is your own, use “Import private key…” instead.");
-    case KeyProblem::SshPrivateKey: return tr("This is an SSH private key. This program cannot use it as a key. You can keep it as an attachment, and store its public key as a recipient.");
     case KeyProblem::EncryptedIdentity: return tr("This age file is encrypted, so the key in it cannot be read. Please decrypt it first with “age --decrypt”, and import the result.");
     case KeyProblem::SeveralKeys: return tr("There are several OpenPGP keys in it. Please import one private key at a time, without the public keys of other people.");
     case KeyProblem::NotItsRevocation: return tr("Below the private key is something that is not its revocation certificate. Please paste the private key alone: a new revocation certificate will be made.");

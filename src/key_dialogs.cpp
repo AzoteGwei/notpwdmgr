@@ -174,6 +174,7 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
         Offer{tr("age, classic (X25519)"), tr("For partners with an older age. One message cannot go to classic and post-quantum keys together.")},
         Offer{tr("OpenPGP for GnuPG and YubiKey (version 4)"), tr("To encrypt, sign and log in, with almost every other OpenPGP program. A quantum computer could one day open what is encrypted to it.")},
         Offer{tr("OpenPGP, post-quantum (version 6)"), tr("To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet.")},
+        Offer{tr("SSH (Ed25519)"), tr("To sign files and to log in to servers. It cannot decrypt anything.")},
     };
     for (const Offer &o : offers) {
         auto *r = new wxRadioButton(form(), wxID_ANY, o.name, wxDefaultPosition, wxDefaultSize, choices_.empty() ? wxRB_GROUP : 0);
@@ -198,10 +199,15 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
     row(tr("Your mail address"), mail_ = new wxTextCtrl(form(), wxID_ANY, ""), true);
     mail_->SetHint(tr("may be left empty"));
     row(tr("Last day"), day_ = new DayField(form(), S(today_plus(2))), true);
+    auto *remark_name = label(form(), tr("Comment"));
+    g->Add(remark_name, 0, wxALIGN_CENTER_VERTICAL);
+    g->Add(remark_ = new wxTextCtrl(form(), wxID_ANY, ""), 1, wxEXPAND);
+    remark_->SetHint(tr("Everybody who gets the public key can read it"));
+    for_ssh_ = {remark_name, remark_};
     row(tr("Name in the tree"), name_ = new wxTextCtrl(form(), wxID_ANY, ""), false);
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
     name_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { name_typed_ = true; });
-    owner_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { chose(); });
+    for (wxTextCtrl *t : {owner_, remark_}) t->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { chose(); });
     choices_.front()->SetValue(true);
     finish(tr("Make key"));
     chose();
@@ -218,11 +224,13 @@ void NewKeyDialog::chose() {
     const Choice c = chosen();
     const bool pgp = c == V4 || c == V6;
     if (!name_typed_) {
-        const wxString owner = trimmed(owner_);
-        name_->ChangeValue(!pgp ? c == Hybrid ? tr("age key") : tr("age key, classic") : !owner.empty() ? owner : c == V4 ? tr("OpenPGP key") : tr("OpenPGP key, version 6"));
+        const wxString owner = pgp ? trimmed(owner_) : c == Ssh ? trimmed(remark_) : wxString();
+        const std::array by_type{tr("age key"), tr("age key, classic"), tr("OpenPGP key"), tr("OpenPGP key, version 6"), tr("SSH key")};
+        name_->ChangeValue(owner.empty() ? by_type.at(c) : owner);
     }
-    if (day_->IsShown() == pgp && IsShownOnScreen()) return;
+    if (day_->IsShown() == pgp && remark_->IsShown() == (c == Ssh) && IsShownOnScreen()) return;
     show_all(for_pgp_, pgp);
+    show_all(for_ssh_, c == Ssh);
     lay_out();
 }
 
@@ -241,6 +249,10 @@ void NewKeyDialog::accept() {
     };
     if (c == Hybrid || c == X25519) {
         work([type = c == Hybrid ? AgeKeyType::Hybrid : AgeKeyType::X25519](const Keys &k, const std::stop_token &stop) { return k.new_age(type, stop); });
+        return;
+    }
+    if (c == Ssh) {
+        work([comment = S(trimmed(remark_))](const Keys &k, const std::stop_token &stop) { return k.new_ssh(comment, stop); });
         return;
     }
     const wxString owner = trimmed(owner_), mail = trimmed(mail_);
@@ -262,7 +274,7 @@ ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString 
 ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString &place, KeyPurpose purpose)
     : ImportKeyDialog(parent, icons, purpose == KeyPurpose::Own ? tr("Import private key") : tr("Add recipient"), purpose, std::nullopt) {
     const wxString where = "\n" + wxString::Format(tr("The key will be stored in: %s"), place);
-    build((purpose == KeyPurpose::Own ? tr("Paste your private key: from age, or from OpenPGP. Or choose its file.")
+    build((purpose == KeyPurpose::Own ? tr("Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file.")
                                       : tr("Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file.")) + where);
 }
 
@@ -401,7 +413,8 @@ void ImportKeyDialog::show_found() {
     if (found_.size() > most) lines += "\n" + wxString::Format(tr("And %zu more."), found_.size() - most);
     if (found_.size() > 1) lines += "\n" + tr("Each key becomes a node of its own.");
     const KeyDraft &one = found_.front();
-    if (const wxString warning = key_warning(one.info); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
+    if (const wxString warning = key_warning(one.kind, one.info); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
+    if (one.info.locked) lines += "\n" + tr("This key has a passphrase, and it is stored with it. You will need the passphrase for every signature, so keep it as well.");
     if (one.unlocked) lines += "\n" + tr("The passphrase fits. The key will be stored without it, because the vault protects it.");
     if (purpose_ == KeyPurpose::Own && one.kind == Kind::Recipient) lines += "\n" + tr("This is a public key, so it will be stored as a recipient.");
     if (one.kind == Kind::Pgp && split_pgp(one.content.view()).revocation.empty())

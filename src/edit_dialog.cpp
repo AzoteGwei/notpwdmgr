@@ -14,7 +14,7 @@
 
 namespace npw {
 namespace {
-constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp};
+constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp, Kind::Ssh};
 
 enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor, KeyEditor };       // in the order of their pages
 Editor editor_for(Kind k) {
@@ -24,7 +24,7 @@ Editor editor_for(Kind k) {
     case Kind::File: return FileEditor;
     case Kind::Memo: case Kind::Otp: return TextEditor;
     // One wrong letter ends a key, and its text need not be on the screen.
-    case Kind::Age: case Kind::Recipient: case Kind::Pgp: return KeyEditor;
+    case Kind::Age: case Kind::Recipient: case Kind::Pgp: case Kind::Ssh: return KeyEditor;
     }
     return NoEditor;
 }

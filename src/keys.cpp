@@ -62,10 +62,11 @@ std::string node_name(std::string s) {
 }
 
 std::string icon_for(Kind kind, const KeyInfo &info) {
+    if (kind == Kind::Ssh) return {};    // that of the kind
     if (info.type == KeyType::SshHardware) return "e:🗝️";
     if (info.type == KeyType::SshEd25519 || info.type == KeyType::SshRsa || info.type == KeyType::SshEcdsa) return "e:💻";
     if (kind != Kind::Recipient && info.post_quantum()) return "e:🛡️";
-    return {};                           // that of the kind
+    return {};
 }
 
 KeyDraft draft(Kind kind, Secret content, KeyInfo info) {
@@ -109,9 +110,32 @@ std::string_view without_caption(std::string_view line) {
     return line;
 }
 
-bool has_private_ssh(std::string_view text) {
-    const std::size_t from = text.find("-----BEGIN ");
-    return from != text.npos && text.substr(from, text.find('\n', from) - from).contains("PRIVATE KEY-----");
+// SSH private keys, also of the formats that are not supported: PEM and PuTTY.
+Views ssh_blocks(std::string_view text) {
+    constexpr std::string_view begin = "-----BEGIN ", end = "-----END ", what = "PRIVATE KEY-----", putty = "PuTTY-User-Key-File-";
+    if (text.starts_with(putty)) return {text};
+    Views all;
+    for (std::size_t from = 0; (from = text.find(begin, from)) != text.npos;) {
+        const std::size_t line = std::min(text.find('\n', from), text.size());
+        if (!text.substr(from, line - from).contains(what)) { from = line; continue; }
+        std::size_t last = text.find(end, line);
+        if (last != text.npos) last = text.find(kDashes, last + end.size());
+        last = last == text.npos ? text.size() : last + kDashes.size();          // cut short: the parser says so
+        all.push_back(text.substr(from, last - from));
+        from = last;
+    }
+    return all;
+}
+
+KeyInfo ssh_private_info(const SshPrivateKey &k) {
+    const std::optional<KeyType> type = ssh_type(k.public_key);
+    if (!type) throw SshError(SshProblem::UnsupportedKey);
+    KeyInfo info;
+    info.type = *type;
+    info.public_key = k.public_key.line();
+    info.owner = k.public_key.comment;
+    info.locked = k.locked;
+    return info;
 }
 
 } // namespace
@@ -208,6 +232,10 @@ Secret join_pgp(std::string_view key, std::string_view revocation) {
 std::optional<KeyInfo> glance(Kind kind, std::string_view content) {
     if (content.size() > kMaxKeyText) return std::nullopt;
     if (kind == Kind::Recipient) return glance_line(trim(content));
+    if (kind == Kind::Ssh) {
+        try { return ssh_private_info(parse_ssh_private_key(content)); }
+        catch (const SshError &) { return std::nullopt; }
+    }
     if (kind != Kind::Age) return std::nullopt;
     try {
         const std::vector<AgeIdentity> ids = parse_identities(content);
@@ -239,7 +267,7 @@ KeyInfo Keys::describe(Kind kind, std::string_view content, const std::stop_toke
     if (content.size() > kMaxKeyText) throw KeyError(KeyProblem::TooBig);
     if (kind == Kind::Pgp) return describe_pgp(split_pgp(content).key, stop);
     if (kind == Kind::Recipient && pgp_armor(content) != PgpArmor::None) return describe_pgp(content, stop);
-    std::optional<KeyInfo> info = glance(kind, content);
+    std::optional<KeyInfo> info = kind == Kind::Ssh ? ssh_private_info(parse_ssh_private_key(content)) : glance(kind, content);
     if (!info) throw KeyError(KeyProblem::Unknown);
     if (kind == Kind::Age) info->public_key = age_.public_keys(content, stop).front();
     else if (info->type != KeyType::AgeX25519 && info->type != KeyType::AgeHybrid) {
@@ -255,6 +283,12 @@ KeyDraft Keys::new_age(AgeKeyType type, const std::stop_token &stop) const {
     Secret made = age_.generate(type, stop);
     KeyInfo info = describe(Kind::Age, made.view(), stop);
     return draft(Kind::Age, std::move(made), std::move(info));
+}
+
+KeyDraft Keys::new_ssh(std::string_view comment, const std::stop_token &stop) const {
+    Secret made = new_ssh_key(pgp_, comment, stop);
+    KeyInfo info = describe(Kind::Ssh, made.view(), stop);
+    return draft(Kind::Ssh, std::move(made), std::move(info));
 }
 
 KeyDraft Keys::new_pgp(PgpProfile profile, std::string_view user_id, std::optional<PgpTime> expires, const std::stop_token &stop) const {
@@ -326,7 +360,16 @@ std::vector<KeyDraft> Keys::recognise(std::string_view text, KeyPurpose purpose,
         if (all.empty()) throw KeyError(KeyProblem::Unknown);
         return all;
     }
-    if (has_private_ssh(text)) throw KeyError(own ? KeyProblem::SshPrivateKey : KeyProblem::PrivateNotPublic);
+    if (const Views private_ssh = ssh_blocks(text); !private_ssh.empty()) {
+        if (!own) throw KeyError(KeyProblem::PrivateNotPublic);
+        if (private_ssh.size() > kMostKeys) throw KeyError(KeyProblem::SeveralKeys);
+        for (const std::string_view b : private_ssh) {
+            Secret key = parse_ssh_private_key(b).text;
+            KeyInfo info = describe(Kind::Ssh, key.view(), stop);
+            all.push_back(draft(Kind::Ssh, std::move(key), std::move(info)));
+        }
+        return all;
+    }
     if (text.contains("AGE-SECRET-KEY-") || text.contains("AGE-PLUGIN-")) {
         if (!own) throw KeyError(KeyProblem::PrivateNotPublic);
         std::vector<Secret> files = age_.identity_files(text, stop);
