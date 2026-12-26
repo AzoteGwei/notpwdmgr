@@ -12,6 +12,7 @@ fetch)
     [ -z "${NPW_SIGNING_IDENTITY:-}" ] || tools/build-openssl.sh --fetch-only
     python3 tools/fetch_assets.py
     python3 tools/fetch_programs.py
+    DEPS="$DEPS/sq" tools/build-sq.sh fetch
     meson subprojects download
     ;;
 build)
@@ -19,6 +20,7 @@ build)
     if [ -n "${NPW_SIGNING_IDENTITY:-}" ]; then
         tools/build-openssl.sh > deps/openssl.log 2>&1 || { tail -n 50 deps/openssl.log; exit 1; }
     fi
+    DEPS="$DEPS/sq" tools/build-sq.sh > deps/sq.log 2>&1 || { tail -n 50 deps/sq.log; exit 1; }
     packaging/build-appimage.sh
     ;;
 *)
