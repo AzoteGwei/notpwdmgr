@@ -157,7 +157,8 @@ void NotepadPage::start_over() {
 void NotepadPage::fill(wxSizer *s) {
     const int m = FromDIP(18);
     auto *h = new wxBoxSizer(wxHORIZONTAL);
-    h->Add(label(this, tr("Notepad"), 7, true), 1, wxALIGN_CENTER_VERTICAL);
+    title_ = label(this, "", 7, true);
+    h->Add(title_, 1, wxALIGN_CENTER_VERTICAL);
     s->Add(h, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, m);
     input_ = new wxPanel(this);
     auto *inner = new wxBoxSizer(wxVERTICAL);
@@ -169,13 +170,10 @@ void NotepadPage::fill(wxSizer *s) {
 }
 
 void NotepadPage::fill_input(wxSizer *s) {
-    const wxString hint = tr("Write a text, paste a message, or drop a file here. Nothing is stored until you say so.");
-    auto *about = label(input_, hint, 0, false, true);
-    wrap(about, hint, FromDIP(40));
-    s->Add(about);
+    hint_ = label(input_, "", 0, false, true);
+    s->Add(hint_);
     text_ = new wxTextCtrl(input_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 120)), wxTE_MULTILINE);
     text_->SetMargins(8, 6);
-    text_->SetName(tr("Text or message"));
     leave_drops_to_parent(text_);
     text_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
         unsaved_ = true;                 // look_at_text() knows better a moment later
@@ -186,14 +184,13 @@ void NotepadPage::fill_input(wxSizer *s) {
     s->Add(files_, 0, wxEXPAND);
 
     auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    auto *choose = button(input_, tr("Choose a file…"));
-    auto *clean = button(input_, tr("Start over"));
-    choose->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { choose_file(); }); });
-    clean->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { start_over(); }); });
-    for (wxButton *b : {choose, clean}) row->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
-    const std::array names{tr("Encrypt"), tr("Sign"), tr("Decrypt or check")};
-    for (std::size_t i = 0; i < names.size(); ++i) {
-        modes_.at(i) = new wxRadioButton(input_, wxID_ANY, names.at(i), wxDefaultPosition, wxDefaultSize, i == 0 ? wxRB_GROUP : 0);
+    choose_ = button(input_, "");
+    clean_ = button(input_, "");
+    choose_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { choose_file(); }); });
+    clean_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { CallAfter([this] { start_over(); }); });
+    for (wxButton *b : {choose_, clean_}) row->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
+    for (std::size_t i = 0; i < modes_.size(); ++i) {
+        modes_.at(i) = new wxRadioButton(input_, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, i == 0 ? wxRB_GROUP : 0);
         modes_.at(i)->Bind(wxEVT_RADIOBUTTON, [this, i](wxCommandEvent &) {
             CallAfter([this, i] {
                 result_.reset();
@@ -205,6 +202,30 @@ void NotepadPage::fill_input(wxSizer *s) {
         row->Add(modes_.at(i), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP, FromDIP(12));
     }
     s->Add(row, 0, wxEXPAND);
+    label_input();
+}
+
+void NotepadPage::label_input() {
+    title_->SetLabelText(tr("Notepad"));
+    wrap(hint_, tr("Write a text, paste a message, or drop a file here. Nothing is stored until you say so."), FromDIP(40));
+    text_->SetName(tr("Text or message"));
+    choose_->SetLabel(tr("Choose a file…"));
+    clean_->SetLabel(tr("Start over"));
+    const std::array names{tr("Encrypt"), tr("Sign"), tr("Decrypt or check")};
+    for (std::size_t i = 0; i < names.size(); ++i) modes_.at(i)->SetLabel(names.at(i));
+}
+
+// The text, the files and the result stay. What a finished step has said is
+// left out, because it was said in the other language.
+void NotepadPage::language_changed() {
+    if (!text_ || !vault_) return;       // hidden: everything is made anew by show()
+    label_input();
+    if (!busy()) {
+        trouble_.clear();
+        remark_.clear();
+    }
+    show_files();
+    show_lower();
 }
 
 void NotepadPage::set_mode(Mode m) {

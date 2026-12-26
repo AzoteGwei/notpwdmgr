@@ -68,7 +68,7 @@ elif allocator_name == 'hardened_malloc'
   allocator_text = 'hardened_malloc ' + allocator.version()
 else
   allocator = dependency('', required: false)
-  allocator_text = 'C 庫自帶的 malloc'
+  allocator_text = 'the malloc of the C library'
 endif
 
 core = static_library('npwcore', 'src/vault.cpp', 'src/vault_crypt.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
@@ -117,10 +117,12 @@ endif
 
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
-  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
+  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp', 'src/language.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
   dependencies: [allocator, core_dep, age_dep, pgp_dep, notepad_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
+
+subdir('po')
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
 assets = get_option('assets')
@@ -191,7 +193,10 @@ if not sanitizing      # they replace the functions this tests
     cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
     timeout: 120)
 endif
-test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', dependencies: [core_dep, age_dep, pgp_dep, otp_dep, icons_dep, signature_dep, wx]))
+test('messages', executable('test_messages', 'tests/test_messages.cpp', 'src/messages.cpp', 'src/language.cpp', dependencies: [core_dep, age_dep, pgp_dep, otp_dep, icons_dep, signature_dep, wx]),
+  args: languages, depends: catalogues)
+test('language', executable('test_language', 'tests/test_language.cpp', 'src/language.cpp', dependencies: wx), args: languages, depends: catalogues)
+test('translations', files('tools/po.sh'), args: 'check')
 test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
 test('hostile', executable('test_hostile', 'tests/test_hostile.cpp', dependencies: core_dep), timeout: 300)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)

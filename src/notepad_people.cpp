@@ -160,7 +160,7 @@ void PeopleList::explain_row() {
         if (r.key && !r.key->can_receive()) text = explain(r.key->trouble);
         else if (r.key && expired(r.key->expires)) text = wxString::Format(tr("The node of this key says that it expired on %s. Ask for a new key before you use it."), U(r.key->expires));
         else if (r.group && r.group->elsewhere + r.group->unusable > 0)
-            text = wxString::Format(tr("This tag has more members. %zu have a key of another type and need a message of their own; %zu cannot receive anything."), r.group->elsewhere, r.group->unusable);
+            text = wxString::Format(tr("This tag has more members. They need a message of their own, because their keys are of another type: %zu. They cannot receive anything: %zu."), r.group->elsewhere, r.group->unusable);
     }
     about_->SetLabelText(text);
     about_->Wrap(std::max(FromDIP(160), GetClientSize().x));

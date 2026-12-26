@@ -34,6 +34,7 @@ public:
     // Ends the work that is going on and drops the result. The user's own text
     // waits in a Secret: a look at a node must not cost it.
     void leave() override;
+    void language_changed() override;
     // The vault is closing: everything goes.
     void forget();
     // The user has written something that has not been encrypted or signed yet.
@@ -57,6 +58,7 @@ private:
     void show_lower();                   // whatever belongs below the input now
     void lower_later();                  // the same, after the event that asks for it
     void set_mode(Mode);
+    void label_input();                  // in the current language
     void fill_encrypt(wxSizer *);
     void fill_receivers();
     void fill_sign(wxSizer *);
@@ -129,6 +131,8 @@ private:
     wxPanel *input_ = nullptr, *files_ = nullptr, *lower_ = nullptr, *chosen_ = nullptr, *signing_ = nullptr;
     PeopleList *people_ = nullptr;
     wxGauge *gauge_ = nullptr;
+    wxStaticText *title_ = nullptr, *hint_ = nullptr;
+    wxButton *choose_ = nullptr, *clean_ = nullptr;
     std::array<wxRadioButton *, 3> modes_{};              // in the order of Mode
 
     NoteWork work_;                      // only the worker touches it

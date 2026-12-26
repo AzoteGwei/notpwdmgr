@@ -142,11 +142,11 @@ void TreePane::fill_tags(const Vault *vault) {
     tags_->DestroyChildren();
     auto *v = new wxBoxSizer(wxVERTICAL);
     if (!all.empty() || soon) {
-        v->Add(label(tags_, tr("標籤"), 0, true), 0, wxLEFT | wxTOP, FromDIP(10));
+        v->Add(label(tags_, tr("Tags"), 0, true), 0, wxLEFT | wxTOP, FromDIP(10));
         auto *w = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
         const auto add = [&](const wxString &text, std::function<void()> f) { w->Add(chip(tags_, text, std::move(f)), 0, wxRIGHT | wxBOTTOM, FromDIP(6)); };
         for (std::size_t i = 0; i < std::min(all.size(), kMost); ++i) add(U(all[i]), [this, t = all[i]] { events_.tag(t); });
-        if (soon) add(U("⏰ ") + tr("三個月內到期"), events_.expiring);
+        if (soon) add(U("⏰ ") + tr("Expires within three months"), events_.expiring);
         v->Add(w, 0, wxEXPAND | wxALL, FromDIP(10));
     }
     tags_->SetSizer(v, true);

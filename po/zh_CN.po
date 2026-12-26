@@ -1,0 +1,2095 @@
+# Chinese (China) translation of notpwdmgr, BSD-3-Clause like the program.
+msgid ""
+msgstr ""
+"Project-Id-Version: notpwdmgr\n"
+"Report-Msgid-Bugs-To: \n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/app.cpp
+msgid "The network block does not work."
+msgstr "断网限制没有生效。"
+
+#: src/app.cpp
+msgid "The network block works."
+msgstr "断网限制有效。"
+
+#: src/app.cpp
+#, c-format
+msgid "There is no language “%s”. Choose one of these:"
+msgstr "没有“%s”这种语言。请从这些里面选："
+
+#: src/app.cpp
+#, c-format
+msgid ""
+"Usage: notpwdmgr [--lang LANGUAGE] [VAULT.npw]\n"
+"\n"
+"  --lang LANGUAGE   language of the window: %s.\n"
+"                    A vault that has a language of its own changes it.\n"
+"  --network-test    check that the program cannot use the network\n"
+"  --version         print the version\n"
+msgstr ""
+"用法：notpwdmgr [--lang 语言] [库.npw]\n"
+"\n"
+"  --lang 语言       界面语言：%s。\n"
+"                    如果库里记着另一种语言，打开之后用库的。\n"
+"  --network-test    检查断网限制是否有效\n"
+"  --version         显示版本\n"
+
+#: src/edit_dialog.cpp
+#, c-format
+msgid "%s stored now. A new file will replace it."
+msgstr "现在存着 %s，选新文件会替换它"
+
+#: src/edit_dialog.cpp
+#, c-format
+msgid "%s, %s"
+msgstr "%s，%s"
+
+#: src/edit_dialog.cpp src/main_frame.cpp
+#, c-format
+msgid "%zu node"
+msgid_plural "%zu nodes"
+msgstr[0] "%zu 个节点"
+
+#: src/edit_dialog.cpp src/main_frame.cpp src/ui_common.cpp
+msgid "All files|*"
+msgstr "所有文件|*"
+
+#: src/edit_dialog.cpp
+msgid "An erased version cannot be brought back. Erase this old version?"
+msgstr "清除之后找不回来。清除这一份旧版本？"
+
+#: src/edit_dialog.cpp
+msgid "Another emoji"
+msgstr "别的 emoji"
+
+#: src/edit_dialog.cpp
+msgid "Below it"
+msgstr "下面共有"
+
+#: src/edit_dialog.cpp src/gtk.cpp src/notepad_page.cpp src/notepad_store.cpp
+#: src/ui_common.cpp
+msgid "Cancel"
+msgstr "取消"
+
+#: src/edit_dialog.cpp
+msgid "Changed"
+msgstr "修改"
+
+#: src/edit_dialog.cpp
+msgid "Choose PNG…"
+msgstr "选 PNG…"
+
+#: src/edit_dialog.cpp
+msgid "Choose a PNG picture"
+msgstr "选择 PNG 图片"
+
+#: src/edit_dialog.cpp
+msgid "Choose by type of content"
+msgstr "按内容类型自动选"
+
+#: src/edit_dialog.cpp src/main_frame.cpp
+msgid "Choose files to store in the vault"
+msgstr "选择要存进保险库的文件"
+
+#: src/edit_dialog.cpp
+msgid "Choose file…"
+msgstr "选择文件…"
+
+#: src/edit_dialog.cpp
+msgid "Choose ▾"
+msgstr "快选 ▾"
+
+#: src/edit_dialog.cpp
+msgid "Content"
+msgstr "内容"
+
+#: src/edit_dialog.cpp
+msgid "Content size"
+msgstr "内容大小"
+
+#: src/edit_dialog.cpp
+msgid "Continue"
+msgstr "继续"
+
+#: src/edit_dialog.cpp
+msgid "Created"
+msgstr "创建"
+
+#: src/edit_dialog.cpp
+msgid "Description"
+msgstr "描述"
+
+#: src/edit_dialog.cpp src/main_frame.cpp
+msgid "Edit node"
+msgstr "编辑节点"
+
+#: src/edit_dialog.cpp
+msgid "Erase"
+msgstr "清除"
+
+#: src/edit_dialog.cpp
+msgid "Erase for good"
+msgstr "彻底清除"
+
+#: src/edit_dialog.cpp
+msgid "Expires"
+msgstr "到期"
+
+#: src/edit_dialog.cpp
+msgid "Expiry is ticked, but there is no date. Enter a date, or remove the tick."
+msgstr "勾选了到期，但没有写日期。请写上日期，或者取消勾选。"
+
+#: src/edit_dialog.cpp
+msgid "Generate"
+msgstr "随机生成"
+
+#: src/edit_dialog.cpp
+msgid "History"
+msgstr "历史"
+
+#: src/edit_dialog.cpp
+msgid "ID"
+msgstr "编号"
+
+#: src/edit_dialog.cpp
+msgid "Icon"
+msgstr "图标"
+
+#: src/edit_dialog.cpp
+msgid "In 1 year"
+msgstr "1 年后"
+
+#: src/edit_dialog.cpp
+msgid "In 2 years"
+msgstr "2 年后"
+
+#: src/edit_dialog.cpp
+msgid "In 3 months"
+msgstr "3 个月后"
+
+#: src/edit_dialog.cpp
+msgid "In 5 years"
+msgstr "5 年后"
+
+#: src/edit_dialog.cpp
+msgid "In 6 months"
+msgstr "6 个月后"
+
+#: src/edit_dialog.cpp
+msgid "Leave the field below empty to keep it as it is. If you write something new, it moves to the history."
+msgstr "下面留空，它就原样保留。写了新的内容，它会移到历史里。"
+
+#: src/edit_dialog.cpp
+msgid "Length"
+msgstr "长度"
+
+#: src/edit_dialog.cpp
+msgid "Level"
+msgstr "所在层数"
+
+#: src/edit_dialog.cpp
+#, c-format
+msgid "Level %d of %d at most"
+msgstr "第 %d 层，最多 %d 层"
+
+#: src/edit_dialog.cpp
+msgid "Name"
+msgstr "名称"
+
+#: src/edit_dialog.cpp
+msgid "New node"
+msgstr "新节点"
+
+#: src/edit_dialog.cpp
+msgid "No content"
+msgstr "没有内容"
+
+#: src/edit_dialog.cpp
+msgid "No file is chosen for the attachment. Press “Choose file…”, or change the content to another type."
+msgstr "还没有选择附件文件。请按“选择文件…”，或者把内容改成别的类型。"
+
+#: src/edit_dialog.cpp
+msgid "Node"
+msgstr "节点"
+
+#: src/edit_dialog.cpp
+msgid "Nothing chosen yet"
+msgstr "还没有选择"
+
+#: src/edit_dialog.cpp src/ui_common.cpp
+msgid "OK"
+msgstr "确定"
+
+#: src/edit_dialog.cpp
+msgid "Old version"
+msgstr "旧版本"
+
+#: src/edit_dialog.cpp
+msgid "PNG pictures|*.png;*.PNG"
+msgstr "PNG 图片|*.png;*.PNG"
+
+#: src/edit_dialog.cpp
+msgid "Properties"
+msgstr "属性"
+
+#: src/edit_dialog.cpp
+msgid "Replaced"
+msgstr "被替换的时间"
+
+#: src/edit_dialog.cpp
+msgid "Restore this version"
+msgstr "恢复这一份"
+
+#: src/edit_dialog.cpp
+msgid "Separate them with commas"
+msgstr "用逗号分隔"
+
+#: src/edit_dialog.cpp src/node_page.cpp
+msgid "Show"
+msgstr "显示"
+
+#: src/edit_dialog.cpp
+msgid "Size"
+msgstr "大小"
+
+#: src/edit_dialog.cpp
+msgid "Stored in the vault as 128×128"
+msgstr "缩成 128×128 存进库"
+
+#: src/edit_dialog.cpp
+msgid "Symbols"
+msgstr "含符号"
+
+#: src/edit_dialog.cpp src/tree_pane.cpp
+msgid "Tags"
+msgstr "标签"
+
+#: src/edit_dialog.cpp
+msgid "The present content is not text, or it is too long to be shown here."
+msgstr "现在的内容不是文字，或者太长，这里显示不了。"
+
+#: src/edit_dialog.cpp
+msgid "Type"
+msgstr "类型"
+
+#: src/edit_dialog.cpp
+msgid "Use an emoji"
+msgstr "用 emoji"
+
+#: src/edit_dialog.cpp
+msgid "Use my own picture"
+msgstr "用自己的图片"
+
+#: src/edit_dialog.cpp src/node_page.cpp
+msgid "Vault"
+msgstr "保险库"
+
+#: src/edit_dialog.cpp
+msgid "View"
+msgstr "查看"
+
+#: src/edit_dialog.cpp
+msgid "Whenever the content changes, the old version stays here. Actions on this page take effect at once."
+msgstr "内容每次改动，旧的一份留在这里。这一页的操作立即生效。"
+
+#: src/edit_dialog.cpp
+msgid "With the content set to “None”, the present content moves to the history. Continue?"
+msgstr "内容改成“无”之后，现在的内容会移到历史里。继续？"
+
+#: src/edit_dialog.cpp
+msgid "Written"
+msgstr "写入时间"
+
+#. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
+#. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
+#. "JP", Korean "KR". For any other language repeat the English one.
+#: src/gtk.cpp
+msgid "Noto Sans CJK TC"
+msgstr "Noto Sans CJK SC"
+
+#: src/gtk.cpp src/node_page.cpp
+msgid "Open"
+msgstr "打开"
+
+#: src/gtk.cpp
+msgid "Please choose an existing file."
+msgstr "请选择一个已经存在的文件。"
+
+#: src/gtk.cpp
+msgid "Replace"
+msgstr "替换"
+
+#: src/gtk.cpp src/ui_common.cpp
+msgid "Save"
+msgstr "保存"
+
+#: src/gtk.cpp
+#, c-format
+msgid "The file “%s” already exists. Replace it?"
+msgstr "文件“%s”已经存在，要替换它吗？"
+
+#. TRANSLATORS: the name of your language, as its speakers write it. It is shown in the menu.
+#: src/language.cpp
+msgid "English"
+msgstr "简体中文"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "%s was not found. Check that the volume is mounted."
+msgstr "找不到 %s。请确认加密卷已经挂载。"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "%zu file"
+msgid_plural "%zu files"
+msgstr[0] "%zu 个文件"
+
+#: src/main_frame.cpp
+msgid "&Help"
+msgstr "帮助(&H)"
+
+#: src/main_frame.cpp
+msgid "&Node"
+msgstr "节点(&N)"
+
+#: src/main_frame.cpp
+msgid "&Vault"
+msgstr "库(&V)"
+
+#: src/main_frame.cpp
+#, c-format
+msgid ""
+"A manager of passwords and keys that never goes online.\n"
+"\n"
+"BSD-3-Clause. Uses wxWidgets, SQLite, zlib and %s.\n"
+"Icons: Twemoji (CC-BY 4.0, Twitter and contributors), Lucide (ISC). Fonts: Noto (OFL 1.1).\n"
+"All licenses are in usr/share/licenses inside the AppImage."
+msgstr ""
+"一个从不联网的“密码”管理器。\n"
+"\n"
+"BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 %s。\n"
+"图标：Twemoji（CC-BY 4.0，Twitter 与贡献者）、Lucide（ISC）。字体：Noto（OFL 1.1）。\n"
+"许可证全文附在 AppImage 里的 usr/share/licenses。"
+
+#: src/main_frame.cpp
+msgid "A problem was found:"
+msgstr "发现问题："
+
+#: src/main_frame.cpp
+msgid "About"
+msgstr "关于"
+
+#: src/main_frame.cpp
+msgid "Add a folder"
+msgstr "添加文件夹"
+
+#: src/main_frame.cpp
+msgid "Add a memo"
+msgstr "添加备注"
+
+#: src/main_frame.cpp
+msgid "Add a password"
+msgstr "添加口令"
+
+#: src/main_frame.cpp
+msgid "Add an attachment"
+msgstr "添加附件"
+
+#: src/main_frame.cpp
+msgid "Add attachment…\tCtrl+Shift+A"
+msgstr "添加附件…\tCtrl+Shift+A"
+
+#: src/main_frame.cpp
+msgid "Add folder…\tCtrl+Shift+N"
+msgstr "添加文件夹…\tCtrl+Shift+N"
+
+#: src/main_frame.cpp
+msgid "Add memo…\tCtrl+Shift+M"
+msgstr "添加备注…\tCtrl+Shift+M"
+
+#: src/main_frame.cpp
+msgid "Add node at the top level…"
+msgstr "在最上层添加节点…"
+
+#: src/main_frame.cpp
+msgid "Add password…\tCtrl+Shift+P"
+msgstr "添加口令…\tCtrl+Shift+P"
+
+#: src/main_frame.cpp
+msgid "Check the vault for damage"
+msgstr "检查库是否完好"
+
+#: src/main_frame.cpp
+msgid "Close vault\tCtrl+W"
+msgstr "关闭库\tCtrl+W"
+
+#: src/main_frame.cpp
+msgid "Collapse all"
+msgstr "全部折叠"
+
+#: src/main_frame.cpp
+msgid "Delete"
+msgstr "删除"
+
+#: src/main_frame.cpp
+msgid "Delete node"
+msgstr "删除节点"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "Delete “%s” and the %zu node below it?"
+msgid_plural "Delete “%s” and the %zu nodes below it?"
+msgstr[0] "删除“%s”和它下面的 %zu 个节点？"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "Delete “%s”?"
+msgstr "删除“%s”？"
+
+#: src/main_frame.cpp
+msgid "Delete…"
+msgstr "删除…"
+
+#: src/main_frame.cpp
+msgid "Edit…\tF2"
+msgstr "编辑…\tF2"
+
+#: src/main_frame.cpp
+msgid "Emoji font of the system"
+msgstr "系统的 emoji 字体"
+
+#: src/main_frame.cpp
+msgid "Expand all"
+msgstr "全部展开"
+
+#: src/main_frame.cpp
+msgid "Icon style"
+msgstr "图标样式"
+
+#: src/main_frame.cpp
+msgid "Its history is deleted too. This cannot be undone."
+msgstr "连同历史一起删除，找不回来。"
+
+#: src/main_frame.cpp
+msgid "Just trying it out, continue"
+msgstr "只是试用，继续"
+
+#: src/main_frame.cpp
+msgid "Language"
+msgstr "语言"
+
+#: src/main_frame.cpp
+msgid "Move down\tAlt+Down"
+msgstr "下移\tAlt+Down"
+
+#: src/main_frame.cpp
+msgid "Move to the top level"
+msgstr "移到最上层"
+
+#: src/main_frame.cpp
+msgid "Move up\tAlt+Up"
+msgstr "上移\tAlt+Up"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "Network interfaces online: %s"
+msgstr "网卡在线：%s"
+
+#: src/main_frame.cpp
+msgid "New vault"
+msgstr "新建库"
+
+#: src/main_frame.cpp
+msgid "New vault…\tCtrl+N"
+msgstr "新建库…\tCtrl+N"
+
+#: src/main_frame.cpp
+msgid "No network interface is online"
+msgstr "没有网卡在线"
+
+#: src/main_frame.cpp
+msgid "No vault is open"
+msgstr "没有打开库"
+
+#: src/main_frame.cpp
+msgid "Notepad\tCtrl+E"
+msgstr "便笺\tCtrl+E"
+
+#: src/main_frame.cpp
+msgid "Notepad: encrypt, decrypt and sign"
+msgstr "便笺：加密、解密和签名"
+
+#: src/main_frame.cpp
+msgid "Open a vault"
+msgstr "打开库"
+
+#: src/main_frame.cpp
+msgid "Open a vault first. Then files can be stored in it."
+msgstr "先打开一个库，才能把文件存进去。"
+
+#: src/main_frame.cpp
+msgid "Open vault…\tCtrl+O"
+msgstr "打开库…\tCtrl+O"
+
+#: src/main_frame.cpp
+msgid "Quit\tCtrl+Q"
+msgstr "退出\tCtrl+Q"
+
+#: src/main_frame.cpp
+msgid "Search\tCtrl+F"
+msgstr "搜索\tCtrl+F"
+
+#: src/main_frame.cpp
+msgid "Search names, descriptions, tags (Ctrl+F)"
+msgstr "搜索名称、描述、标签（Ctrl+F）"
+
+#: src/main_frame.cpp src/notepad_store.cpp
+msgid "Store"
+msgstr "存进去"
+
+#: src/main_frame.cpp
+#, c-format
+msgid ""
+"Store %s in %s?\n"
+"\n"
+"The original will not be deleted."
+msgstr ""
+"把 %s 存到%s？\n"
+"\n"
+"原文件不会被删除。"
+
+#: src/main_frame.cpp
+msgid "The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."
+msgstr "便笺里还有你写的文字。它没有存在任何地方，关闭保险库就会丢掉它。"
+
+#: src/main_frame.cpp
+msgid "The network block of this program does not work"
+msgstr "本程序的断网限制没有生效"
+
+#: src/main_frame.cpp
+msgid "The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."
+msgstr "库文件不见了，可能是加密卷已经卸载。库已关闭。"
+
+#: src/main_frame.cpp
+msgid "The vault is intact, and all of its content can be read."
+msgstr "库是完好的，每一份内容都读得出来。"
+
+#: src/main_frame.cpp
+msgid "The vault is read-only and cannot be changed."
+msgstr "库是只读的，不能修改。"
+
+#: src/main_frame.cpp
+msgid "This folder is on a disk without encryption. A plain vault is only safe inside a VeraCrypt or LUKS volume."
+msgstr "这个文件夹在未加密的磁盘上。裸库要放进 VeraCrypt 或 LUKS 卷才安全。"
+
+#: src/main_frame.cpp
+#, c-format
+msgid ""
+"This machine has network interfaces online: %s\n"
+"A plain vault is not encrypted. Use it only on a machine that is offline."
+msgstr ""
+"这台机器有网卡在线：%s\n"
+"裸库没有加密，只该在断网的机器上使用。"
+
+#: src/main_frame.cpp
+msgid "Throw it away"
+msgstr "丢掉它"
+
+#: src/main_frame.cpp
+msgid "V&iew"
+msgstr "查看(&I)"
+
+#: src/main_frame.cpp
+msgid "notpwdmgr vaults (*.npw)|*.npw"
+msgstr "notpwdmgr 库 (*.npw)|*.npw"
+
+#: src/main_frame.cpp
+msgid "notpwdmgr vaults (*.npw)|*.npw|All files|*"
+msgstr "notpwdmgr 库 (*.npw)|*.npw|所有文件|*"
+
+#: src/main_frame.cpp
+msgid "read-only"
+msgstr "只读"
+
+#: src/main_frame.cpp
+msgid "the top level"
+msgstr "最上层"
+
+#: src/main_frame.cpp
+msgid "vault.npw"
+msgstr "保险库.npw"
+
+#: src/main_frame.cpp src/messages.cpp src/notepad_page.cpp
+#, c-format
+msgid "“%s”"
+msgstr "“%s”"
+
+#: src/messages.cpp
+msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."
+msgstr "同名文件已存在，不会覆盖它。请换一个文件名。"
+
+#: src/messages.cpp
+msgid "A name cannot have line breaks. A long explanation can go into the description."
+msgstr "名称不能换行。长的说明可以写在描述里。"
+
+#: src/messages.cpp
+msgid "A node cannot move into itself. Choose another place."
+msgstr "不能把节点移到它自己里面。请选别的位置。"
+
+#: src/messages.cpp
+#, c-format
+msgid "An old version of %s is damaged and cannot be read. The present content is not affected. You can erase the damaged version in the history."
+msgstr "%s有一份旧版本已损坏，读不出来。现在的内容不受影响，可以在历史里清除坏的那一份。"
+
+#: src/messages.cpp
+msgid "Another program is using this vault file, and nothing was completed. Close that program and try again."
+msgstr "别的程序正在使用这个库文件，这次操作没有完成。请关掉那个程序再试。"
+
+#: src/messages.cpp
+msgid "Cancelled."
+msgstr "已取消。"
+
+#: src/messages.cpp
+msgid "Encrypting for this key is not possible. It has expired, was revoked, or has no subkey for encryption. Ask its owner for a new public key."
+msgstr "不能加密给这把密钥：它过期了、被吊销了，或者没有加密用的子密钥。请向对方要一份新的公钥。"
+
+#: src/messages.cpp
+msgid "Files in the icon pack overlap. It may be malicious, so it was not loaded. Download it again from the original project."
+msgstr "图标包里的文件互相重叠，可能是恶意文件，所以没有加载。请从原来的项目重新下载。"
+
+#: src/messages.cpp
+#, c-format
+msgid "Nodes can be nested %d levels deep, and this would be deeper. Choose a place higher up."
+msgstr "最多嵌套 %d 层，不能再往下放了。请放到浅一点的位置。"
+
+#: src/messages.cpp
+msgid "None of your PGP private keys can decrypt this: it was encrypted for somebody else. Ask the sender which of your public keys they used."
+msgstr "手上的 PGP 私钥都解不开它：它是加密给别人的。请确认对方用的是你的哪一把公钥。"
+
+#: src/messages.cpp
+msgid "None of your private keys can decrypt this. It was encrypted for somebody else, or its beginning is damaged. Ask the sender which of your public keys they used."
+msgstr "手上的私钥都解不开它：它是加密给别人的，或者开头已损坏。请确认对方用的是你的哪一把公钥。"
+
+#: src/messages.cpp
+msgid "Post-quantum recipients cannot be mixed with ordinary ones, because one ordinary key would weaken the whole message. Encrypt twice instead."
+msgstr "抗量子的收件人不能和普通的混在一起，否则普通的那一把会拖垮整份密文。请分两次加密。"
+
+#: src/messages.cpp
+msgid "Reading or writing the disk failed, and nothing was completed. Check that the encrypted volume is still mounted and the disk is not broken, then try again."
+msgstr "读写磁盘时出错，这次操作没有完成。请确认加密卷仍然挂载着、介质没有损坏，再试一次。"
+
+#: src/messages.cpp
+msgid "Somebody else signed it, not the publisher of this program."
+msgstr "签名的是别人，不是这个程序的发布者。"
+
+#: src/messages.cpp
+#, c-format
+msgid "Technical details: %s"
+msgstr "技术细节：%s"
+
+#: src/messages.cpp
+msgid "The -wal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there."
+msgstr "库旁边的 -wal 文件里还有没写完的修改，而库是只读的，无法补上。请把这两个文件一起复制到可以写入的位置，再打开。"
+
+#: src/messages.cpp
+msgid "The PGP content was changed or is incomplete, so nothing of it is shown. Get a new copy."
+msgstr "PGP 内容被改动过，或者不完整，所以没有给出任何内容。请重新取一份。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The SVG is too big. The limit is %zu KB. Choose a simpler icon."
+msgstr "SVG 太大：最多 %zu KB。请选简单一点的图标。"
+
+#: src/messages.cpp
+msgid "The address gives the same item twice, and it is not clear which one counts. Get a new one from the website."
+msgstr "网址里同一项写了两次，不知道该用哪一个。请向网站重新取一个。"
+
+#: src/messages.cpp
+msgid "The age program that comes with notpwdmgr is missing. Get a complete copy of notpwdmgr."
+msgstr "找不到随包附带的 age 程序。请重新取一份完整的 notpwdmgr。"
+
+#: src/messages.cpp
+msgid "The certificate of the signature has no proof that it is in the public log."
+msgstr "签名用的证书没有公开日志的凭据。"
+
+#: src/messages.cpp
+msgid "The certificate of the signature is wrong, or had expired when it was used."
+msgstr "签名用的证书不对，或者签名时已经过期。"
+
+#: src/messages.cpp
+msgid "The check itself failed."
+msgstr "检查本身出错了。"
+
+#: src/messages.cpp
+msgid "The clock of this machine is wrong, so the codes would not work. Set the clock first."
+msgstr "这台机器的时间不对，算出来的验证码不能用。请先校准时间。"
+
+#: src/messages.cpp
+msgid "The comment of the SSH key is too long or has control characters. Write a short one, or leave it empty."
+msgstr "SSH 密钥的备注太长，或者含有控制字符。请写短一点，或者留空。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The content is too big. PGP can handle %zu MB at a time. Split it first."
+msgstr "内容太大：PGP 一次最多处理 %zu MB。请先分成几份。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The content is too big. The limit is %zu MB for each node. Split the file first, or keep it somewhere else."
+msgstr "内容太大：一份最多 %zu MB。请先把文件拆开，或者存到别处。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The content is too big. The limit is %zu MB. Split it first."
+msgstr "内容太大：最多 %zu MB。请先分成几份。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The content of %s is damaged and cannot be read. Get it back from a backup."
+msgstr "%s的内容已损坏，读不出来。请从备份取回这一份。"
+
+#: src/messages.cpp
+msgid "The coordinates in this SVG are absurdly large, so it cannot be drawn. Choose another icon."
+msgstr "这个 SVG 里的坐标大得离谱，没法画。请选别的图标。"
+
+#: src/messages.cpp
+msgid "The database reported an error, and nothing was completed. Use “Check the vault for damage” to find out more."
+msgstr "数据库出错，这次操作没有完成。请用“检查库是否完好”看看。"
+
+#: src/messages.cpp
+msgid "The disk is full, and this change was not saved. Free some space and try again."
+msgstr "磁盘已满，这次修改没有保存。请腾出空间再试。"
+
+#: src/messages.cpp
+msgid "The encrypted text was changed or is incomplete, so nothing of it is shown. Get a new copy."
+msgstr "密文被改动过，或者不完整，所以没有给出任何内容。请重新取一份。"
+
+#: src/messages.cpp
+msgid "The entry in the public log is about another file."
+msgstr "公开日志里的记录说的不是这个文件。"
+
+#: src/messages.cpp
+msgid "The expected PGP content is not in here. Check that you copied all of it, from the first line to the last."
+msgstr "这里面没有要找的 PGP 内容。请确认复制时从头到尾都选上了。"
+
+#: src/messages.cpp
+msgid "The file could not be created. Check that the folder is writable, or choose another place."
+msgstr "无法创建这个文件。请确认文件夹可以写入，或者换一个位置。"
+
+#: src/messages.cpp
+msgid "The file could not be opened. Check that the encrypted volume is still mounted and that you are allowed to read the file."
+msgstr "无法打开这个文件。请确认加密卷仍然挂载着，而且你有权限读取它。"
+
+#: src/messages.cpp
+#, c-format
+msgid ""
+"The file is intact, the same as when it was signed.\n"
+"Signed by: %s\n"
+"Signed at: %s"
+msgstr ""
+"文件完好，和签名时的一样。\n"
+"签名者：%s\n"
+"签名时间：%s"
+
+#: src/messages.cpp
+msgid "The file of the program cannot be read to its end. The disk may be broken."
+msgstr "程序的文件读不完整，介质可能坏了。"
+
+#: src/messages.cpp
+msgid "The file of the program is not the one that was signed. Most likely it was damaged while downloading or burning."
+msgstr "程序的文件和签名时的不一样，多半是下载或刻录时损坏了。"
+
+#: src/messages.cpp
+msgid "The format of the signature file is newer than this program, which does not know it."
+msgstr "签名文件的格式比这个程序新，无法识别。"
+
+#: src/messages.cpp
+msgid "The icon pack has no usable icons. Choose another one."
+msgstr "图标包里没有可用的图标。请选别的图标包。"
+
+#: src/messages.cpp
+msgid "The icon pack has too many files. Choose another one."
+msgstr "图标包里的文件太多。请选别的图标包。"
+
+#: src/messages.cpp
+msgid "The icon pack has two files with the same name, and it is not clear which one counts. Download it again from the original project."
+msgstr "图标包里有两个同名的文件，不知道该用哪一个。请从原来的项目重新下载。"
+
+#: src/messages.cpp
+msgid "The icon pack has unsafe file names. Somebody may have tampered with it, so it was not loaded. Download it again from the original project."
+msgstr "图标包里有不安全的文件名，可能是有人动过手脚，所以没有加载。请从原来的项目重新下载。"
+
+#: src/messages.cpp
+msgid "The icon pack is damaged. Download it again."
+msgstr "图标包已损坏。请重新下载。"
+
+#: src/messages.cpp
+msgid "The icon pack is too big. Choose another one."
+msgstr "图标包太大。请选别的图标包。"
+
+#: src/messages.cpp
+msgid "The icon pack would unpack to an absurd size. It may be malicious, so it was not loaded. Download it again from the original project."
+msgstr "图标包解压后会大得离谱，可能是恶意文件，所以没有加载。请从原来的项目重新下载。"
+
+#: src/messages.cpp
+msgid "The identity of the signer is vouched for by another organisation than the expected one."
+msgstr "签名者的身份由另一个机构担保，不是预期的那一个。"
+
+#: src/messages.cpp
+msgid "The name in the address cannot be read. Copy the whole address again."
+msgstr "网址里的名称无法识别。请重新复制整个网址。"
+
+#: src/messages.cpp
+msgid "The name is empty. Please enter a name."
+msgstr "名称不能为空。请写一个名称。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The name is too long. The limit is %zu bytes, about %zu Chinese characters. A long explanation can go into the description."
+msgstr "名称太长：最多 %zu 字节，约 %zu 个汉字。长的说明可以写在描述里。"
+
+#: src/messages.cpp
+msgid "The number of digits is wrong. One-time passwords have 6 to 8 digits."
+msgstr "位数不对。一次性密码是 6 到 8 位。"
+
+#: src/messages.cpp
+msgid "The pack.json of the icon pack cannot be understood. Download it again, or choose another icon pack."
+msgstr "图标包的 pack.json 无法识别。请重新下载，或者选别的图标包。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The passphrase cannot be empty or longer than %zu bytes."
+msgstr "口令不能为空，也不能超过 %zu 字节。"
+
+#: src/messages.cpp
+msgid "The passphrase of the SSH private key is wrong. Check upper and lower case and the input method, then try again."
+msgstr "SSH 私钥的口令不对。请检查大小写和输入法，再试一次。"
+
+#: src/messages.cpp
+msgid "The passphrase of the private key is wrong. Check capital letters and the input method, then try again."
+msgstr "私钥的口令不对。请再试一次，留意大小写和输入法。"
+
+#: src/messages.cpp
+msgid "The period is wrong. Enter a number of seconds, usually 30."
+msgstr "更新周期不对。请填秒数，一般是 30。"
+
+#: src/messages.cpp
+msgid "The program made an error, and nothing was completed. Try again."
+msgstr "程序出错，这次操作没有完成。请再试一次。"
+
+#: src/messages.cpp
+msgid "The program was not checked for damage."
+msgstr "没有检查程序是否完好。"
+
+#: src/messages.cpp
+msgid "The program was not started from an AppImage, so there is no file to check."
+msgstr "程序不是从 AppImage 启动的，没有可以核对的文件。"
+
+#: src/messages.cpp
+msgid "The proof of the public log is wrong."
+msgstr "公开日志的证明不对。"
+
+#: src/messages.cpp
+msgid "The purpose of the signature is empty, too long, or has control characters. For a file, write: file"
+msgstr "签名的用途是空的、太长，或者含有控制字符。要签文件，请写：file"
+
+#: src/messages.cpp
+msgid "The random numbers of the system are not available, so nothing was done. Restart this machine and try again."
+msgstr "系统的随机数不可用，所以没有继续。请重新启动这台机器再试。"
+
+#: src/messages.cpp
+msgid "The reason is unknown."
+msgstr "原因不明。"
+
+#: src/messages.cpp
+msgid "The secret is wrong. A character may be mistyped. A secret has only the letters A to Z and the digits 2 to 7. One for Steam can also be Base64."
+msgstr "密钥不对，可能抄错了字。密钥只有字母 A 到 Z 和数字 2 到 7；Steam 的也可以是 Base64。"
+
+#: src/messages.cpp
+msgid "The signature file cannot be read, or it is damaged."
+msgstr "签名文件读不出来，或者内容已损坏。"
+
+#: src/messages.cpp
+msgid "The signature has no trusted time."
+msgstr "签名没有可信的时间。"
+
+#: src/messages.cpp
+msgid "The signature is wrong."
+msgstr "签名不对。"
+
+#: src/messages.cpp
+msgid "The sq program that comes with notpwdmgr is missing. Get a complete copy of notpwdmgr."
+msgstr "找不到随包附带的 sq 程序。请重新取一份完整的 notpwdmgr。"
+
+#: src/messages.cpp
+msgid "The structure of the vault is wrong. It may be damaged, or another program has changed it. To be safe, it was not opened. Use a backup."
+msgstr "库的结构不对，可能已损坏，或者被别的程序改过。为了安全没有打开它，请使用备份。"
+
+#: src/messages.cpp
+msgid "The system ended age before it was done, perhaps for lack of memory. Close other programs and try again."
+msgstr "age 程序中途被系统终止，可能是内存不足。请关掉别的程序再试。"
+
+#: src/messages.cpp
+msgid "The system ended sq before it was done, perhaps for lack of memory. Close other programs and try again."
+msgstr "sq 程序中途被系统终止，可能是内存不足。请关掉别的程序再试。"
+
+#: src/messages.cpp
+msgid "The tree in the vault is damaged: a node has a wrong parent. Use a backup."
+msgstr "库里的树结构已损坏：有节点的上级不对。请使用备份。"
+
+#: src/messages.cpp
+msgid "The trusted root inside the program cannot be used. Get a newer version."
+msgstr "程序内置的信任根无法使用，请换一个新版本。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The type of the content of %s is unknown. A newer version may have written it: open the vault with a newer notpwdmgr. Otherwise the vault is damaged: use a backup."
+msgstr "%s的内容类型无法识别。它可能由新版本写入，请用新版的 notpwdmgr 打开；否则就是库已损坏，请使用备份。"
+
+#: src/messages.cpp
+msgid "The user ID cannot be used. It is empty, too long, or has control characters. Write something short, like “Name <mail address>”."
+msgstr "用户标识不可用：它是空的、太长，或者含有控制字符。请改短一点，例如“名字 <邮箱>”。"
+
+#: src/messages.cpp
+msgid "The value of the counter is wrong or used up. Get a new secret from the website."
+msgstr "计数器的数值不对，或者已经用完。请向网站重新取一个密钥。"
+
+#: src/messages.cpp
+msgid "The vault does not open. The passphrase is wrong, or this file is not an encrypted vault, or its beginning is damaged. Encryption makes these three look the same. Check capital letters and the input method, then try again."
+msgstr "打不开：口令不对，或者这个文件不是加密库，或者它的开头已损坏。加密之后这三种情况无法区分。请检查大小写和输入法，再试一次。"
+
+#: src/messages.cpp
+msgid "The vault file is damaged. Do not write to it any more, and use a backup."
+msgstr "库文件已损坏。请不要再往里面写东西，改用备份。"
+
+#: src/messages.cpp
+#, c-format
+msgid "The vault has format version %lld, which this program does not know. Open it with a newer notpwdmgr."
+msgstr "库的格式版本是 %lld，这个程序不认识。请用新版的 notpwdmgr 打开它。"
+
+#: src/messages.cpp
+msgid "The vault is read-only and cannot be changed. To change it, copy it to a writable place and open the copy."
+msgstr "库是只读的，不能修改。要修改，请把它复制到可以写入的位置，再打开复制的那一份。"
+
+#: src/messages.cpp
+msgid "The version or algorithm of this key does not allow this. Use another key."
+msgstr "这把密钥的版本或算法不支持这个操作。请换一把密钥。"
+
+#: src/messages.cpp
+msgid "There is no .sigstore.json signature file beside the program. Put it into the same folder as the AppImage."
+msgstr "在程序旁边找不到 .sigstore.json 签名文件。请把它和 AppImage 放在同一个文件夹。"
+
+#: src/messages.cpp
+msgid "There is no secret in it. Copy the whole address again."
+msgstr "里面没有密钥。请重新复制整个网址。"
+
+#: src/messages.cpp
+msgid "There is not enough memory, and nothing was completed. Close other programs and try again."
+msgstr "内存不足，这次操作没有完成。请关掉别的程序再试。"
+
+#: src/messages.cpp
+msgid "This SSH key is inside a hardware security key, which cannot be used here. Choose another key."
+msgstr "这把 SSH 密钥在硬件安全密钥里，这里用不了。请选另一把。"
+
+#: src/messages.cpp
+msgid "This SSH key lives in a hardware key. It can only sign, not decrypt. Ask its owner for an age public key."
+msgstr "这是硬件密钥里的 SSH 密钥，它只能签名，无法解密。请对方给你一把 age 公钥。"
+
+#: src/messages.cpp
+msgid "This SSH private key is protected by a passphrase. Enter it to sign. The key in the vault stays protected."
+msgstr "这把 SSH 私钥有口令保护。请输入口令来签名，库里的私钥仍然受保护。"
+
+#: src/messages.cpp
+msgid "This SVG can be used."
+msgstr "这个 SVG 可以用。"
+
+#: src/messages.cpp
+msgid "This SVG does not state a usable size. Choose another icon."
+msgstr "这个 SVG 没有写明可用的尺寸。请选别的图标。"
+
+#: src/messages.cpp
+msgid "This SVG has a DOCTYPE or defines entities. To be safe, it was not loaded. Save it as plain SVG in a drawing program."
+msgstr "这个 SVG 带有 DOCTYPE 或实体定义，为了安全没有加载。请在绘图程序里另存为纯 SVG。"
+
+#: src/messages.cpp
+msgid "This SVG has a script or an animation. To be safe, it was not loaded. Save it as plain SVG in a drawing program."
+msgstr "这个 SVG 里有脚本或动画，为了安全没有加载。请在绘图程序里另存为纯 SVG。"
+
+#: src/messages.cpp
+msgid "This SVG has another picture inside and cannot be used. Choose an icon made only of lines and areas."
+msgstr "这个 SVG 里嵌了另一张图片，不能用。请选纯线条和色块的图标。"
+
+#: src/messages.cpp
+msgid "This SVG is malformed. Download it again, or choose another icon."
+msgstr "这个 SVG 的格式有错。请重新下载，或者选别的图标。"
+
+#: src/messages.cpp
+msgid "This SVG is too complex. Choose a simpler icon."
+msgstr "这个 SVG 太复杂。请选简单一点的图标。"
+
+#: src/messages.cpp
+msgid "This SVG refers to other files. To be safe, it was not loaded. Choose another icon."
+msgstr "这个 SVG 要引用外部文件，为了安全没有加载。请选别的图标。"
+
+#: src/messages.cpp
+msgid "This algorithm is not supported. SHA-1, SHA-256 and SHA-512 are."
+msgstr "不支持这种算法。可用的是 SHA-1、SHA-256 和 SHA-512。"
+
+#: src/messages.cpp
+msgid "This build was made without a signature check."
+msgstr "这个构建没有设置签名验证。"
+
+#: src/messages.cpp
+msgid "This computer has no ssh-keygen, so SSH signatures cannot be made or checked. Install OpenSSH first."
+msgstr "这台电脑没有 ssh-keygen，所以无法签名，也无法检查 SSH 签名。请先安装 OpenSSH。"
+
+#: src/messages.cpp
+msgid "This expiry date cannot be used. It has passed, or it is before the key was made. Choose a later day, and check the clock of this computer."
+msgstr "这个到期日不可用：它已经过去，或者早于密钥的创建时间。请选以后的日子，并检查这台电脑的时钟。"
+
+#: src/messages.cpp
+msgid "This expiry date is not clear. Please write it like 2027-03-01."
+msgstr "看不懂这个到期日。请写成 2027-03-01 这样。"
+
+#: src/messages.cpp
+msgid "This file is not a plain vault. If it is an encrypted vault, enter its passphrase."
+msgstr "这个文件不是裸库。如果它是加密库，请输入口令。"
+
+#: src/messages.cpp
+msgid "This file is not an SVG picture. Choose another file."
+msgstr "这个文件不是 SVG 图片。请选别的文件。"
+
+#: src/messages.cpp
+msgid "This icon cannot be used: its SVG is incomplete or unsafe. Choose another icon."
+msgstr "这个图标不可用：它的 SVG 不完整或不安全。请选别的图标。"
+
+#: src/messages.cpp
+msgid "This is a private key, not a public key, so it cannot be a recipient. If somebody sent it to you, tell them that the key has leaked and must be replaced."
+msgstr "这是私钥，不是公钥，不能当收件人。如果是别人发给你的，请告诉对方这把私钥已经泄露，要换一把。"
+
+#: src/messages.cpp
+msgid "This is an SQLite file, but not a notpwdmgr vault. Choose another file."
+msgstr "这是 SQLite 文件，但不是 notpwdmgr 的库。请选别的文件。"
+
+#: src/messages.cpp
+msgid "This is not a complete zip file. Download the icon pack again and choose the zip itself, without unpacking it."
+msgstr "这不是完整的 zip 文件。请重新下载图标包，不要解压，直接选 zip。"
+
+#: src/messages.cpp
+msgid "This is not a notpwdmgr vault. It may be the wrong file, or the file is damaged."
+msgstr "这不是 notpwdmgr 的库。可能选错了文件，或者文件已损坏。"
+
+#: src/messages.cpp
+msgid "This is not a usable PGP key. It may be incomplete. Export or copy it again."
+msgstr "这不是可用的 PGP 密钥，可能不完整。请重新导出或重新复制一份。"
+
+#: src/messages.cpp
+msgid "This is not a usable SSH public key. A public key is one whole line of a .pub file. Copy it again."
+msgstr "这不是可用的 SSH 公钥。公钥是 .pub 文件里的一整行，请重新复制。"
+
+#: src/messages.cpp
+msgid "This is not a usable age private key. A private key is one whole line that begins with AGE-SECRET-KEY-. Copy it again."
+msgstr "这不是可用的 age 私钥。私钥是 AGE-SECRET-KEY- 开头的一整行，请重新复制。"
+
+#: src/messages.cpp
+msgid "This is not a usable public key. A character may be wrong. An age public key is one whole line that begins with age1. Copy it again."
+msgstr "这不是可用的公钥，可能抄错了字。age 的公钥是 age1 开头的一整行，请重新复制。"
+
+#: src/messages.cpp
+msgid "This is not a working SSH private key. Copy it again, with its first and last lines."
+msgstr "这不是能用的 SSH 私钥。请连同首尾两行重新复制。"
+
+#: src/messages.cpp
+msgid "This is not an SSH signature. A signature begins with -----BEGIN SSH SIGNATURE-----. Copy it with its first and last line."
+msgstr "这不是 SSH 签名。签名以 -----BEGIN SSH SIGNATURE----- 开头，请连同首尾两行一起复制。"
+
+#: src/messages.cpp
+msgid "This is not an SVG in text form. If it is a .svgz file, unpack it first."
+msgstr "这不是文本格式的 SVG。如果是 .svgz，请先解压。"
+
+#: src/messages.cpp
+msgid "This is not the address of a one-time password. It should begin with otpauth:// or steam://. If you only have the secret, enter it as a secret."
+msgstr "这不是一次性密码的网址。它应该以 otpauth:// 或 steam:// 开头；如果只有密钥，请用输入密钥的方式。"
+
+#: src/messages.cpp
+#, c-format
+msgid "This is too big to sign: the limit is %zu MB. Sign a checksum of it instead."
+msgstr "内容太大，不能签名：上限是 %zu MB。请改为签它的校验和。"
+
+#: src/messages.cpp
+msgid "This key cannot sign. It has expired, was revoked, or has no private key for signing. Extend it first, or use another key."
+msgstr "不能用这把密钥签名：它过期了、被吊销了，或者没有签名用的私钥。请先延长有效期，或者换一把。"
+
+#: src/messages.cpp
+msgid "This needs the private part of the primary key, and only subkeys are here. Use the complete private key."
+msgstr "这件事要用主密钥的私钥来做，而这里只有子密钥。请使用完整的那一份私钥。"
+
+#: src/messages.cpp
+msgid "This node no longer exists. Choose another one in the tree on the left."
+msgstr "这个节点已经不存在。请在左边的树里重新选一个。"
+
+#: src/messages.cpp
+msgid "This old version no longer exists. It may have been erased just now."
+msgstr "这个旧版本已经不存在，可能刚被清除。"
+
+#: src/messages.cpp
+msgid "This one-time password counts uses (HOTP) and has no countdown. Press once for each code."
+msgstr "这是按次数计算的一次性密码（HOTP），没有倒计时。请按一次取一个验证码。"
+
+#: src/messages.cpp
+msgid "This private key is protected by a passphrase. Unlock it with the passphrase first."
+msgstr "这把私钥有口令保护。请先用口令解锁它。"
+
+#: src/messages.cpp
+msgid "This program may be damaged, or it is not an official release. Download it again on a machine that is online, and verify it with cosign."
+msgstr "这个程序可能已损坏，或者不是正式发布的版本。请在联网的机器上重新下载，并用 cosign 验证。"
+
+#: src/messages.cpp
+msgid "This text is too long to be the address of a one-time password. Paste only the line that begins with otpauth://, or only the secret."
+msgstr "这段文字太长，不是一次性密码的网址。请只粘贴 otpauth:// 开头的那一行，或者只粘贴密钥。"
+
+#: src/messages.cpp
+msgid "This type of one-time password is not supported. TOTP, HOTP and Steam are."
+msgstr "不支持这一种一次性密码。可用的是 TOTP、HOTP 和 Steam。"
+
+#: src/messages.cpp
+msgid "This type of public key is not supported. Ask its owner for an age public key, or one of the types ssh-ed25519 and ssh-rsa."
+msgstr "不支持这种公钥。请对方给你一把 age 公钥，或者 ssh-ed25519、ssh-rsa 公钥。"
+
+#: src/messages.cpp
+msgid "This type or format of SSH private key is not supported. Make a new Ed25519 key, or convert a copy of this one with ssh-keygen -p."
+msgstr "不支持这种类型或格式的 SSH 私钥。请新建一把 Ed25519 密钥，或者用 ssh-keygen -p 转换这一把的副本。"
+
+#: src/messages.cpp
+msgid "This vault is already open in another window. Use that window, or close it first."
+msgstr "这个库已经在另一个窗口里打开。请用那个窗口，或者先把它关掉。"
+
+#: src/messages.cpp
+msgid "This vault is not encrypted and has no passphrase. If you remember it as encrypted, somebody has replaced the file. Do not use it."
+msgstr "这个库没有加密，没有口令。如果你记得它是加密的，那么文件已经被换掉了，请不要使用它。"
+
+#: src/messages.cpp
+msgid "This was encrypted with a passphrase, not for a public key. Only private keys can decrypt here. Ask the sender to use your public key."
+msgstr "它是用口令加密的，不是加密给公钥的。这里只能用私钥解密，请对方改用你的公钥。"
+
+#: src/messages.cpp
+msgid "This was encrypted with a passphrase, not for a public key. Only private keys can decrypt here. Open it with age on the command line, or ask the sender to use your public key."
+msgstr "它是用口令加密的，不是加密给公钥的。这里只能用私钥解密，请用命令行的 age 打开，或者请对方改用你的公钥。"
+
+#: src/messages.cpp
+msgid "This was not encrypted with age. Check that you copied all of it, from the first line to the last."
+msgstr "这不是 age 加密的内容。请确认复制时从头到尾都选上了。"
+
+#: src/messages.cpp
+msgid "This zip has a password. Unpack it and pack it again without a password."
+msgstr "这个 zip 有密码。请解压后重新压缩成没有密码的 zip。"
+
+#: src/messages.cpp
+msgid "This zip has no pack.json, so it is not an Aegis icon pack. Choose another file."
+msgstr "这个 zip 里没有 pack.json，不是 Aegis 图标包。请选别的文件。"
+
+#: src/messages.cpp
+msgid "This zip uses a compression method that is not supported. Pack it again with ordinary deflate."
+msgstr "这个 zip 用了不支持的压缩方法。请用普通的 deflate 重新压缩。"
+
+#: src/messages.cpp
+msgid "This zip uses the Zip64 format for huge files, which an icon pack does not need. Pack it again in the ordinary format."
+msgstr "这个 zip 用了给超大文件的 Zip64 格式，图标包不需要它。请用普通格式重新压缩。"
+
+#: src/messages.cpp
+msgid "age did not answer for too long and was stopped. Try again."
+msgstr "age 太久没有响应，已经停止。请再试一次。"
+
+#: src/messages.cpp
+msgid "age did not succeed. See the technical details below."
+msgstr "age 没有成功。请看下面的技术细节。"
+
+#: src/messages.cpp
+msgid "encryption of the disk unknown"
+msgstr "看不出磁盘是否加密"
+
+#: src/messages.cpp
+msgid "in a LUKS encrypted volume"
+msgstr "在 LUKS 加密卷内"
+
+#: src/messages.cpp
+msgid "in a VeraCrypt volume"
+msgstr "在 VeraCrypt 卷内"
+
+#: src/messages.cpp
+msgid "in an encrypted volume"
+msgstr "在加密卷内"
+
+#: src/messages.cpp
+msgid "in memory, lost at shutdown"
+msgstr "在内存盘上，关机就会消失"
+
+#: src/messages.cpp
+#, c-format
+msgid "on %s, encryption unknown"
+msgstr "在 %s 上，看不出是否加密"
+
+#: src/messages.cpp
+msgid "on a disk without encryption"
+msgstr "在未加密的磁盘上"
+
+#: src/messages.cpp
+msgid "place of the file unknown"
+msgstr "看不出文件所在位置"
+
+#: src/messages.cpp
+msgid "sq did not answer for too long and was stopped. Try again."
+msgstr "sq 太久没有响应，已经停止。请再试一次。"
+
+#: src/messages.cpp
+msgid "sq did not succeed. See the technical details below."
+msgstr "sq 没有成功。请看下面的技术细节。"
+
+#: src/messages.cpp
+msgid "ssh-keygen did not answer for too long and was stopped. Try again."
+msgstr "ssh-keygen 太久没有响应，已经停止。请再试一次。"
+
+#: src/messages.cpp
+msgid "ssh-keygen did not succeed. See the technical details below."
+msgstr "ssh-keygen 没有成功。请看下面的技术细节。"
+
+#: src/messages.cpp
+msgid "this node"
+msgstr "这个节点"
+
+#: src/node_page.cpp
+#, c-format
+msgid "%d item inside"
+msgid_plural "%d items inside"
+msgstr[0] "里面有 %d 项"
+
+#: src/node_page.cpp
+#, c-format
+msgid "%zu more is not shown here. See the tree on the left."
+msgid_plural "%zu more are not shown here. See the tree on the left."
+msgstr[0] "还有 %zu 个没有展开，请在左边的树里看。"
+
+#: src/node_page.cpp
+msgid "Add child ▾"
+msgstr "添加子节点 ▾"
+
+#: src/node_page.cpp
+msgid "Add node ▾"
+msgstr "添加节点 ▾"
+
+#: src/node_page.cpp src/ui_common.cpp
+msgid "Attachment"
+msgstr "附件"
+
+#: src/node_page.cpp
+msgid "Clear"
+msgstr "清除"
+
+#: src/node_page.cpp src/notepad_page.cpp
+msgid "Copied"
+msgstr "已复制"
+
+#: src/node_page.cpp src/notepad_page.cpp
+msgid "Copy"
+msgstr "复制"
+
+#: src/node_page.cpp
+msgid "Edit…"
+msgstr "编辑…"
+
+#: src/node_page.cpp
+msgid "Empty folder"
+msgstr "空文件夹"
+
+#: src/node_page.cpp
+#, c-format
+msgid "Expired on %s"
+msgstr "已于 %s 到期"
+
+#: src/node_page.cpp
+#, c-format
+msgid "Expires on %s"
+msgstr "%s 到期"
+
+#: src/node_page.cpp
+#, c-format
+msgid "Expires within three months: %zu item"
+msgid_plural "Expires within three months: %zu items"
+msgstr[0] "三个月内到期：%zu 项"
+
+#: src/node_page.cpp
+msgid "Hide"
+msgstr "隐藏"
+
+#: src/node_page.cpp
+msgid "Nothing is here yet. Use “Add child”, or drop files here."
+msgstr "这里还是空的。用“添加子节点”，或直接把文件拖进来。"
+
+#: src/node_page.cpp src/notepad_page.cpp src/ui_common.cpp
+msgid "Save as…"
+msgstr "另存为…"
+
+#: src/node_page.cpp
+#, c-format
+msgid "Search “%s”: %zu item"
+msgid_plural "Search “%s”: %zu items"
+msgstr[0] "搜索“%s”：%zu 项"
+
+#: src/node_page.cpp
+#, c-format
+msgid "Tag “%s”: %zu item"
+msgid_plural "Tag “%s”: %zu items"
+msgstr[0] "标签“%s”：%zu 项"
+
+#: src/node_page.cpp
+msgid "There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."
+msgstr "还没有节点。先添加一个，比如“PGP”或“账号”。"
+
+#: src/node_page.cpp
+msgid "This memo is not text and cannot be shown. You can save it as a file and open it with another program."
+msgstr "这份备注不是文字，显示不了。可以把它另存为文件，用别的程序打开。"
+
+#: src/node_page.cpp
+#, c-format
+msgid "changed on %s"
+msgstr "改于 %s"
+
+#: src/notepad_page.cpp
+msgid "A post-quantum key only protects a message when all of its keys are post-quantum, so the others are greyed out. Make a second message for them."
+msgstr "只有一条消息的所有密钥都抗量子，抗量子密钥才保护得了它，所以其他密钥变灰了。请为他们另做一条消息。"
+
+#: src/notepad_page.cpp
+msgid "A signature does not hide anything: everybody can read what you sign."
+msgstr "签名不会隐藏任何东西：每个人都能读到你签的内容。"
+
+#: src/notepad_page.cpp
+msgid "Anybody can make such a signature, so it proves nothing yet. Get the signer's public key from a source that you trust, store it in the vault and check again."
+msgstr "谁都可以做出这样的签名，所以它还不能证明什么。请从你信任的来源取得签名者的公钥，存进保险库，再检查一次。"
+
+#: src/notepad_page.cpp
+msgid "Back"
+msgstr "返回"
+
+#: src/notepad_page.cpp
+msgid "Bad signature: do not trust this content"
+msgstr "签名无效：不要相信这份内容"
+
+#: src/notepad_page.cpp
+msgid "Can be read by:"
+msgstr "能读它的有："
+
+#: src/notepad_page.cpp
+msgid "Cancelled. Nothing was made."
+msgstr "已取消，什么都没有产生。"
+
+#: src/notepad_page.cpp
+msgid "Check the signature"
+msgstr "检查签名"
+
+#: src/notepad_page.cpp
+msgid "Checking the signature…"
+msgstr "正在检查签名…"
+
+#: src/notepad_page.cpp
+msgid "Choose a file for the Notepad"
+msgstr "为便笺选择文件"
+
+#: src/notepad_page.cpp
+msgid "Choose a file…"
+msgstr "选择文件…"
+
+#: src/notepad_page.cpp
+msgid "Choose at least one person or tag in the list first. Only they will be able to read the message."
+msgstr "请先在列表里至少选一个人或一个标签。只有他们能读这条消息。"
+
+#: src/notepad_page.cpp
+msgid "Choose the signed file…"
+msgstr "选择被签名的文件…"
+
+#: src/notepad_page.cpp
+msgid "Ctrl+Enter"
+msgstr "Ctrl+Enter"
+
+#: src/notepad_page.cpp
+msgid "Decrypt or check"
+msgstr "解密或检查"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Details: %s"
+msgstr "技术细节：%s"
+
+#: src/notepad_page.cpp
+msgid "Do not sign"
+msgstr "不签名"
+
+#: src/notepad_page.cpp
+msgid "Encrypt"
+msgstr "加密"
+
+#: src/notepad_page.cpp
+msgid "Encrypted"
+msgstr "已加密"
+
+#: src/notepad_page.cpp
+msgid "Encrypting…"
+msgstr "正在加密…"
+
+#: src/notepad_page.cpp
+msgid "Esc"
+msgstr "Esc"
+
+#: src/notepad_page.cpp
+msgid "Filter by name, place or tag"
+msgstr "按名称、位置或标签筛选"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Good signature by %s"
+msgstr "签名有效，签名者是%s"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Good signature, made with your own key %s"
+msgstr "签名有效，是你自己的密钥%s签的"
+
+#: src/notepad_page.cpp
+msgid "If you pasted the text, try the original file: one missing line end is enough."
+msgstr "如果文字是粘贴来的，请改用原来的文件试试：少一个换行就足以造成这个结果。"
+
+#: src/notepad_page.cpp
+msgid "It did not work."
+msgstr "没有成功。"
+
+#: src/notepad_page.cpp
+msgid "Looking for the key and opening the message…"
+msgstr "正在找密钥并打开消息…"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Message of %s"
+msgstr "%s 的消息"
+
+#: src/notepad_page.cpp
+msgid "Notepad"
+msgstr "便笺"
+
+#: src/notepad_page.cpp
+msgid "One message is either for age or for PGP, and post-quantum keys cannot be mixed with others. Those keys are greyed out. Make a second message for them."
+msgstr "一条消息只能用 age 或者只能用 PGP，抗量子密钥也不能和其他密钥混用。这些密钥变灰了。请为他们另做一条消息。"
+
+#: src/notepad_page.cpp
+msgid "One message is either for age or for PGP, so the age keys are greyed out. Make a second message for them."
+msgstr "一条消息只能用 age 或者只能用 PGP，所以 age 密钥变灰了。请为他们另做一条消息。"
+
+#: src/notepad_page.cpp
+msgid "One of the chosen keys cannot be used any more. Choose the keys again."
+msgstr "选中的密钥里有一把已经不能用了。请重新选择密钥。"
+
+#: src/notepad_page.cpp
+msgid "Only the signature, without the text"
+msgstr "只要签名，不含文字"
+
+#: src/notepad_page.cpp
+msgid "Opened"
+msgstr "已打开"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Opened with your key “%s”"
+msgstr "已用你的密钥“%s”打开"
+
+#: src/notepad_page.cpp
+msgid "Passphrase of the key:"
+msgstr "密钥的口令："
+
+#: src/notepad_page.cpp
+msgid "Paste a message above, or drop a file. The program finds out what it is and looks for the right key by itself."
+msgstr "在上面粘贴消息，或者拖入文件。程序会自己认出它是什么，并找出合适的密钥。"
+
+#: src/notepad_page.cpp
+msgid "Paste the signed text next"
+msgstr "接着粘贴被签名的文字"
+
+#: src/notepad_page.cpp
+msgid "Purpose:"
+msgstr "用途："
+
+#: src/notepad_page.cpp
+msgid "Remove"
+msgstr "移除"
+
+#: src/notepad_page.cpp
+msgid "Result"
+msgstr "结果"
+
+#: src/notepad_page.cpp
+msgid "Save it there"
+msgstr "就存在那里"
+
+#: src/notepad_page.cpp
+msgid "Save the result as"
+msgstr "把结果另存为"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Saved as “%s”."
+msgstr "已保存为“%s”。"
+
+#: src/notepad_page.cpp
+msgid "Saving…"
+msgstr "正在保存…"
+
+#: src/notepad_page.cpp
+msgid "Sign"
+msgstr "签名"
+
+#: src/notepad_page.cpp
+msgid "Sign it with:"
+msgstr "同时签名："
+
+#: src/notepad_page.cpp
+msgid "Sign with:"
+msgstr "用这把密钥签名："
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Signature: %s"
+msgstr "签名：%s"
+
+#: src/notepad_page.cpp
+msgid "Signed"
+msgstr "已签名"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Signed by %s, but the key was not valid"
+msgstr "由%s签名，但那把密钥当时无效"
+
+#: src/notepad_page.cpp
+msgid "Signed with a key that is not in this vault"
+msgstr "签名用的密钥不在这个保险库里"
+
+#: src/notepad_page.cpp
+msgid "Signing…"
+msgstr "正在签名…"
+
+#: src/notepad_page.cpp
+msgid "Start over"
+msgstr "重新开始"
+
+#: src/notepad_page.cpp
+msgid "Store in the vault…"
+msgstr "存进保险库…"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Stored in the vault as “%s”."
+msgstr "已存进保险库，名称是“%s”。"
+
+#: src/notepad_page.cpp
+msgid "Text or message"
+msgstr "文字或消息"
+
+#: src/notepad_page.cpp
+msgid "The Notepad works on one file at a time, together with a signature of that file. Drop one file, or pack them into one first."
+msgstr "便笺一次只处理一个文件，可以再加上这个文件的签名。请只拖一个文件，或者先把它们打包成一个。"
+
+#: src/notepad_page.cpp
+msgid "The clipboard is in use by another program. Try again in a moment."
+msgstr "剪贴板正被另一个程序使用。请过一会儿再试。"
+
+#: src/notepad_page.cpp
+msgid "The content is exactly what was signed."
+msgstr "内容和签名时完全一样。"
+
+#: src/notepad_page.cpp
+msgid "The content or the signature was changed, or they do not belong together."
+msgstr "内容或签名被改动过，或者它们本来就不是一对。"
+
+#: src/notepad_page.cpp
+msgid "The end of this message is missing. Copy it again, down to the line that begins with -----END."
+msgstr "这条消息少了结尾。请再复制一次，一直复制到以 -----END 开头的那一行。"
+
+#: src/notepad_page.cpp
+msgid "The file cannot be read. Check that it is still there and that you may read it."
+msgstr "读不了这个文件。请确认它还在那里，而且你有权读取。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "The file is too large: %zu MB is the most. Split it first."
+msgstr "文件太大：最多 %zu MB。请先把它拆开。"
+
+#: src/notepad_page.cpp
+msgid "The file takes the place of the text that you wrote. The text is not stored anywhere."
+msgstr "这个文件会取代你写的文字。那段文字没有存在任何地方。"
+
+#: src/notepad_page.cpp
+msgid "The file was not saved. Check that there is enough space and that you may write there, or choose another place."
+msgstr "文件没有保存下来。请确认空间足够，而且你有权写到那里，或者换一个地方。"
+
+#: src/notepad_page.cpp
+msgid "The message is not signed: it could have been written by anybody who has your public key."
+msgstr "这条消息没有签名：任何有你公钥的人都可能写出它。"
+
+#: src/notepad_page.cpp
+msgid "The purpose is a part of the signature, and everybody can read it. Leave “file” unless the other side asks for something else, such as “git”."
+msgstr "用途是签名的一部分，每个人都能读到。除非对方要求别的用途，例如“git”，否则请保留“file”。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "The result is a file of %s. It is not shown here."
+msgstr "结果是一个 %s 的文件，不在这里显示。"
+
+#: src/notepad_page.cpp
+msgid "The signature becomes a small file of its own. The file itself does not change, and you have to give away both."
+msgstr "签名会成为一个单独的小文件。文件本身不变，两个都要交给对方。"
+
+#: src/notepad_page.cpp
+msgid "The signature becomes a small file of its own. The text does not change, and you have to give away both."
+msgstr "签名会成为一个单独的小文件。文字本身不变，两个都要交给对方。"
+
+#: src/notepad_page.cpp
+msgid "The signature fits the content, but the key was expired, revoked or too weak at that time. Ask the signer in another way before you rely on it."
+msgstr "签名和内容相符，但那把密钥当时已经过期、被撤销，或者强度太弱。依靠它之前，请用别的方式问问签名者。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "The signature names this key: %s"
+msgstr "签名说它用的是这把密钥：%s"
+
+#: src/notepad_page.cpp
+msgid "The signature that you pasted"
+msgstr "你粘贴的签名"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "The signer made it for this purpose: “%s”. Check that this is what you expect."
+msgstr "签名者签它的用途是：“%s”。请确认这和你预期的一样。"
+
+#: src/notepad_page.cpp
+msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
+msgstr "缺少被签名的文字或文件。请粘贴文字，或者选择文件。"
+
+#: src/notepad_page.cpp
+msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."
+msgstr "这个保险库里还没有密钥。请把别人的公钥加成节点，或者制作一把自己的密钥，然后就可以在这里加密给它。"
+
+#: src/notepad_page.cpp
+msgid "There is a file and a text, and only one of them can be used. Remove the file or empty the text field."
+msgstr "现在既有文件又有文字，但只能用其中一个。请移除文件，或者清空文字。"
+
+#: src/notepad_page.cpp
+msgid "There is a signature together with what it should belong to."
+msgstr "这里有一个签名，也有它应该对应的内容。"
+
+#: src/notepad_page.cpp
+msgid "There is no encrypted message and no signature in this. Copy it again, with its first and its last line."
+msgstr "这里面没有加密的消息，也没有签名。请连同第一行和最后一行再复制一次。"
+
+#: src/notepad_page.cpp
+msgid "There is no private PGP or SSH key in this vault that can sign. Make a key or store one first."
+msgstr "这个保险库里没有能签名的 PGP 或 SSH 私钥。请先制作或存入一把密钥。"
+
+#: src/notepad_page.cpp
+msgid "There is nothing here yet. Write a text above, or choose a file."
+msgstr "这里还什么都没有。请在上面写一段文字，或者选择文件。"
+
+#: src/notepad_page.cpp
+msgid "There was other text around the message. It is not a part of it."
+msgstr "消息前后还有其他文字。它们不是消息的一部分。"
+
+#: src/notepad_page.cpp
+msgid "There was other text around the signed part. It is not signed, and it is not shown below."
+msgstr "签名部分的前后还有其他文字。它们没有被签名，也不在下面显示。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "These SSH keys cannot sign here: %s. They are damaged, of an old type, or inside a security key."
+msgstr "这些 SSH 密钥不能在这里签名：%s。它们损坏了、类型太旧，或者在硬件安全密钥里面。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "These keys could not be read and were not tried: %s."
+msgstr "这些密钥读不出来，所以没有试：%s。"
+
+#: src/notepad_page.cpp
+msgid "This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first."
+msgstr "这是 PGP 消息，但这个保险库里没有能打开它的 PGP 私钥。请先把私钥存进保险库。"
+
+#: src/notepad_page.cpp
+msgid "This is a PGP message."
+msgstr "这是 PGP 消息。"
+
+#: src/notepad_page.cpp
+msgid "This is a private key. Keep it in a node of the vault. Encrypt it only if you mean to give the key itself to somebody."
+msgstr "这是私钥。请把它放在保险库的节点里。只有真的要把这把私钥交给别人时，才加密它。"
+
+#: src/notepad_page.cpp
+msgid "This is a public key, not a message. To write to its owner, add it to the tree as a node for a public key. You can still encrypt it like any other text."
+msgstr "这是公钥，不是消息。要写信给它的主人，请把它作为公钥节点加到树里。你仍然可以像加密其他文字一样加密它。"
+
+#: src/notepad_page.cpp
+msgid "This is a signature alone. It can only be checked together with the text or the file that was signed."
+msgstr "这只是一个签名。要有被签名的文字或文件才能检查。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "This is about: %s."
+msgstr "这说的是：%s。"
+
+#: src/notepad_page.cpp
+msgid "This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first."
+msgstr "这是 age 消息，但这个保险库里没有能打开它的 age 密钥。请先把私钥存进保险库。"
+
+#: src/notepad_page.cpp
+msgid "This is an age message."
+msgstr "这是 age 消息。"
+
+#: src/notepad_page.cpp
+msgid "This is not a file. Folders have to be packed into one file first."
+msgstr "这不是文件。文件夹要先打包成一个文件。"
+
+#: src/notepad_page.cpp
+msgid "This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."
+msgstr "这个位置在没有加密的磁盘上。拿到磁盘的人都能读这个文件，删除之后也一样。"
+
+#: src/notepad_page.cpp
+msgid "Throw the text away"
+msgstr "丢掉文字"
+
+#: src/notepad_page.cpp
+msgid "To check a signature of this file, drop the signature as well or paste it above."
+msgstr "要检查这个文件的签名，请把签名也拖进来，或者粘贴在上面。"
+
+#: src/notepad_page.cpp
+msgid "Who should be able to read it? Choose from the list."
+msgstr "谁应该能读它？请从列表里选择。"
+
+#: src/notepad_page.cpp
+msgid "Write a text, paste a message, or drop a file here. Nothing is stored until you say so."
+msgstr "写一段文字、粘贴一条消息，或者把文件拖到这里。你不说要存，就什么都不会存。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "and %zu more"
+msgstr "还有 %zu 个"
+
+#: src/notepad_people.cpp
+msgid "Cannot be used"
+msgstr "不能使用"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "Everybody with the tag “%s”"
+msgstr "所有带标签“%s”的人"
+
+#: src/notepad_people.cpp
+msgid "My PGP key"
+msgstr "我的 PGP 密钥"
+
+#: src/notepad_people.cpp
+msgid "My SSH key"
+msgstr "我的 SSH 密钥"
+
+#: src/notepad_people.cpp
+msgid "My SSH key, with a passphrase"
+msgstr "我的 SSH 密钥，有口令"
+
+#: src/notepad_people.cpp
+msgid "My age key"
+msgstr "我的 age 密钥"
+
+#: src/notepad_people.cpp
+msgid "My age key, post-quantum"
+msgstr "我的 age 密钥，抗量子"
+
+#: src/notepad_people.cpp
+msgid "PGP key"
+msgstr "PGP 密钥"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "PGP keys: %zu"
+msgstr "PGP 密钥：%zu"
+
+#: src/notepad_people.cpp
+msgid "SSH key, for age"
+msgstr "SSH 密钥，供 age 使用"
+
+#: src/notepad_people.cpp
+msgid "Security key: can only sign"
+msgstr "硬件安全密钥：只能签名"
+
+#: src/notepad_people.cpp
+msgid "The content of this node is damaged, so its key cannot be read. Take it from a backup."
+msgstr "这个节点的内容损坏了，读不出里面的密钥。请从备份里取回它。"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "The node of this key says that it expired on %s. Ask for a new key before you use it."
+msgstr "这把密钥的节点写着它在 %s 到期。使用之前请向对方要一把新的。"
+
+#: src/notepad_people.cpp
+msgid "There is no key in this node that the program knows. Copy the whole key again and store it there."
+msgstr "这个节点里没有程序认得的密钥。请把整把密钥再复制一次，存到那里。"
+
+#: src/notepad_people.cpp
+msgid "This node holds keys that cannot be used together in one message. Give each of them a node of its own."
+msgstr "这个节点里的几把密钥不能用在同一条消息里。请给每一把一个自己的节点。"
+
+#: src/notepad_people.cpp
+msgid "This node should hold a public key, but there is a private key in it. Nothing is encrypted to it. If somebody sent it to you, tell them that they need a new key."
+msgstr "这个节点应该放公钥，里面却是一把私钥。什么都不会加密给它。如果是别人发给你的，请告诉他们需要换一把新密钥。"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "This tag has more members. They need a message of their own, because their keys are of another type: %zu. They cannot receive anything: %zu."
+msgstr "这个标签还有其他成员。密钥是另一种，需要另做一条消息的：%zu 个。什么都收不了的：%zu 个。"
+
+#: src/notepad_people.cpp
+msgid "age key"
+msgstr "age 密钥"
+
+#: src/notepad_people.cpp
+msgid "age key, post-quantum"
+msgstr "age 密钥，抗量子"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "age keys, post-quantum: %zu"
+msgstr "age 密钥，抗量子：%zu"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "age keys: %zu"
+msgstr "age 密钥：%zu"
+
+#: src/notepad_store.cpp
+msgid "Name:"
+msgstr "名称："
+
+#: src/notepad_store.cpp
+msgid "Put it below:"
+msgstr "放在它下面："
+
+#: src/notepad_store.cpp
+msgid "Store in the vault"
+msgstr "存进保险库"
+
+#: src/notepad_store.cpp
+msgid "Top level of the vault"
+msgstr "保险库的最上层"
+
+#: src/notepad_store.cpp
+#, c-format
+msgid "Type: %s. Size: %s."
+msgstr "类型：%s。大小：%s。"
+
+#: src/page.cpp
+msgid "New vault…"
+msgstr "新建库…"
+
+#: src/page.cpp
+msgid "Open vault…"
+msgstr "打开库…"
+
+#: src/page.cpp
+msgid "Or drop a .npw file here"
+msgstr "也可以把 .npw 文件拖进来"
+
+#: src/page.cpp
+msgid "Others have already built the safe. This is the drawer inside it."
+msgstr "保险箱别人已经造好了，这是里面那个抽屉。"
+
+#: src/tree_pane.cpp
+msgid "Expires within three months"
+msgstr "三个月内到期"
+
+#: src/ui_common.cpp
+#, c-format
+msgid "%lld byte"
+msgid_plural "%lld bytes"
+msgstr[0] "%lld 字节"
+
+#: src/ui_common.cpp
+#, c-format
+msgid "%s: %s"
+msgstr "%s：%s"
+
+#: src/ui_common.cpp
+msgid "Close"
+msgstr "关闭"
+
+#: src/ui_common.cpp
+msgid "Memo"
+msgstr "备注"
+
+#: src/ui_common.cpp
+msgid "None (only a folder)"
+msgstr "无（只当文件夹）"
+
+#: src/ui_common.cpp
+msgid "One-time password"
+msgstr "一次性密码"
+
+#: src/ui_common.cpp
+msgid "Only PNG pictures are supported. Convert it to PNG first."
+msgstr "只支持 PNG 图片。请先把它转成 PNG。"
+
+#: src/ui_common.cpp
+msgid "PGP private key"
+msgstr "PGP 私钥"
+
+#: src/ui_common.cpp
+msgid "Password"
+msgstr "口令"
+
+#: src/ui_common.cpp
+msgid "Public key of a recipient"
+msgstr "收件人的公钥"
+
+#: src/ui_common.cpp
+msgid "Reading stopped halfway with an error. Try again."
+msgstr "读到一半出错。请再试一次。"
+
+#: src/ui_common.cpp
+msgid "SSH private key"
+msgstr "SSH 私钥"
+
+#: src/ui_common.cpp
+msgid "Save as"
+msgstr "另存为"
+
+#: src/ui_common.cpp
+msgid "The file cannot be opened. Check that you are allowed to read it."
+msgstr "打不开。请确认你有权限读取它。"
+
+#: src/ui_common.cpp
+msgid "The file is too big. The limit is 500 MB."
+msgstr "文件太大，一份最多 500 MB。"
+
+#: src/ui_common.cpp
+#, c-format
+msgid "The file was not saved: %s"
+msgstr "没有保存成功：%s"
+
+#: src/ui_common.cpp
+msgid "The picture could not be converted. Choose another one."
+msgstr "图标转换失败。请选别的图片。"
+
+#: src/ui_common.cpp
+msgid "The picture is too big. Each side can have 4096 pixels. Make it smaller first."
+msgstr "图片太大：边长最多 4096 像素。请先缩小它。"
+
+#: src/ui_common.cpp
+msgid "This PNG cannot be opened. It may be damaged. Choose another picture."
+msgstr "这张 PNG 打不开，可能已损坏。请选别的图片。"
+
+#: src/ui_common.cpp
+msgid "This content is not text, so it cannot be shown or copied. Save it as a file?"
+msgstr "这份内容不是文字，无法显示，也无法复制。要把它另存为文件吗？"
+
+#: src/ui_common.cpp
+msgid "This file cannot be read. Check that it still exists and that you are allowed to read it."
+msgstr "读不出这个文件。请确认它还在，而且你有权限读取它。"
+
+#: src/ui_common.cpp
+msgid "This is a folder. Only files can be attachments."
+msgstr "这是文件夹，不能当附件。"
+
+#: src/ui_common.cpp
+msgid ""
+"This place is on a disk without encryption. A copy there is outside the protection of the vault.\n"
+"\n"
+"Save it anyway?"
+msgstr ""
+"这个位置在未加密的磁盘上。存过去之后，内容就离开了保险库的保护。\n"
+"\n"
+"仍然保存？"
+
+#: src/ui_common.cpp
+msgid "age private key"
+msgstr "age 私钥"
+
+#: wxWidgets
+#, c-format
+msgid "%s Error"
+msgstr "%s 错误"
+
+#: wxWidgets
+#, c-format
+msgid "%s Information"
+msgstr "%s 信息"
+
+#: wxWidgets
+#, c-format
+msgid "%s Warning"
+msgstr "%s 警告"
+
+#: wxWidgets
+msgid "&Cancel"
+msgstr "取消(&C)"
+
+#: wxWidgets
+msgid "&Close"
+msgstr "关闭(&C)"
+
+#: wxWidgets
+msgid "&Details"
+msgstr "详细信息(&D)"
+
+#: wxWidgets
+msgid "&No"
+msgstr "否(&N)"
+
+#: wxWidgets
+msgid "&OK"
+msgstr "确定(&O)"
+
+#: wxWidgets
+msgid "&Open"
+msgstr "打开(&O)"
+
+#: wxWidgets
+msgid "&Open..."
+msgstr "打开(&O)…"
+
+#: wxWidgets
+msgid "&Save"
+msgstr "保存(&S)"
+
+#: wxWidgets
+msgid "&Yes"
+msgstr "是(&Y)"
+
+#: wxWidgets
+#, c-format
+msgid "All files (%s)|%s"
+msgstr "所有文件 (%s)|%s"
+
+#: wxWidgets
+msgid "Confirm"
+msgstr "确认"
+
+#: wxWidgets
+msgid "Error"
+msgstr "错误"
+
+#: wxWidgets
+#, c-format
+msgid "File '%s' already exists, do you really want to overwrite it?"
+msgstr "文件“%s”已经存在，确定要覆盖它吗？"
+
+#: wxWidgets
+msgid "No"
+msgstr "否"
+
+#: wxWidgets
+msgid "Yes"
+msgstr "是"
