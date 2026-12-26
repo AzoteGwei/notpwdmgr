@@ -357,7 +357,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
         }
     }
     look();
-    if (sound) attempt([&] { if (!v->check().empty()) broken("a sound vault was damaged by our own writes"); });
+    if (sound) attempt([&] {
+        const std::string bad = v->check();
+        // SQLite does not always notice pages that belonged to a table which the
+        // mutator took out of the schema, until another table is made.
+        if (!bad.empty() && bad.find(": never used") == std::string::npos) broken(("a sound vault was damaged by our own writes: " + bad).c_str());
+    });
     [[maybe_unused]] static volatile std::size_t sink;
     sink = bytes;
     return 0;
