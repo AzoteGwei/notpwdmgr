@@ -4,3 +4,4 @@
 /subprojects/packagecache/
 /subprojects/hardened_malloc-*/
 /programs/
+/subprojects/mimalloc-*/

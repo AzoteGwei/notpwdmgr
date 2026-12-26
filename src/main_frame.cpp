@@ -6,7 +6,6 @@
 #include <set>
 #include <utility>
 
-#include <wx/clipbrd.h>
 #include <wx/dnd.h>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
@@ -28,6 +27,7 @@ struct NodeRef : wxTreeItemData {
 namespace {
 
 constexpr int kExpiringSoonMonths = 3;
+constexpr std::string_view kDots = "••••••••••••";        // a hidden password, whatever its length
 
 struct Drop : wxFileDropTarget {
     explicit Drop(std::function<void(const wxArrayString &, wxPoint)> f) : take(std::move(f)) {}
@@ -44,16 +44,27 @@ void clickable(wxWindow *w, std::function<void()> f) {
     w->Bind(wxEVT_LEFT_UP, [f = std::move(f)](wxMouseEvent &) { wxTheApp->CallAfter(f); });
 }
 
-// Keeps one line of a memo card readable.
-wxString excerpt(const std::string &text) {
-    wxString all = U(text), out, rest;
-    for (int lines = 0; !all.empty() && lines < 6; ++lines) {
-        wxString line = all.BeforeFirst('\n', &rest);
-        all = rest;
-        if (line.length() > 160) line = line.Left(160) + U("…");
-        out += (lines ? "\n" : "") + line;
+// How many bytes the first `most` characters of UTF-8 text take.
+std::size_t bytes_of(std::string_view s, std::size_t most) {
+    std::size_t at = 0;
+    for (; at < s.size(); ++at)
+        if ((static_cast<unsigned char>(s[at]) & 0xc0) != 0x80 && most-- == 0) break;
+    return at;
+}
+
+// Keeps a memo card readable: a few lines, none of them endless.
+Secret excerpt(std::string_view text) {
+    Secret out;
+    for (int lines = 0; !text.empty(); ++lines) {
+        if (lines) out.push_back('\n');
+        if (lines == 6) { out.append("…"); break; }
+        const std::string_view line = text.substr(0, text.find('\n'));
+        text.remove_prefix(std::min(line.size() + 1, text.size()));
+        const std::size_t shown = bytes_of(line, 160);
+        out.append(line.substr(0, shown));
+        if (shown < line.size()) out.append("…");
     }
-    return all.empty() ? out : out + U("\n…");
+    return out;
 }
 
 } // namespace
@@ -206,7 +217,7 @@ void MainFrame::build_menu() {
         });
     on(wxID_ABOUT, [this] {
         say(this, U("notpwdmgr " NPW_VERSION "\n\n一個從不聯網的「密碼」管理器。\n\n"
-                       "BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 hardened_malloc。\n"
+                       "BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 " NPW_ALLOCATOR "。\n"
                        "圖標：Twemoji（CC-BY 4.0，Twitter 與貢獻者）、Lucide（ISC）。字體：Noto（OFL 1.1）。\n"
                        "許可證全文附在 AppImage 裏的 usr/share/licenses。"));
     });
@@ -380,12 +391,12 @@ void MainFrame::store_files(const wxArrayString &paths, Id parent) {
     attempt([&] {
         wxBusyCursor busy;
         for (auto &p : paths) {
-            std::string data;
+            Secret data;
             if (!read_file(this, p, data)) continue;
             Fields f;
             f.name = S(wxFileName(p).GetFullName());
             if (f.name.size() > kMaxNameBytes) f.name = S(wxFileName(p).GetFullName().Left(60));
-            vault_->add(parent, f, Kind::File, data);
+            vault_->add(parent, f, Kind::File, data.view());
             ++stored;
         }
     });
@@ -525,6 +536,7 @@ void MainFrame::show_page() {
     page_->Freeze();
     page_->DestroyChildren();
     wrapped_.clear();
+    secrets_.clear();
     auto *s = new wxBoxSizer(wxVERTICAL);
     try {
         if (!vault_) page_welcome(s);
@@ -546,6 +558,7 @@ void MainFrame::wrap_page() {
             text.first->SetLabelText(text.second);
             text.first->Wrap(std::max(FromDIP(160), room - margin));
         }
+    for (auto &[text, margin] : secrets_) wrap_secret(text, std::max(FromDIP(160), room - margin));
     page_->FitInside();
     page_->Layout();
 }
@@ -674,27 +687,28 @@ wxWindow *MainFrame::card(const Node &n, bool self, bool found) {
 
     std::vector<std::pair<wxString, std::function<void(wxButton *)>>> acts;
     auto copy = [this, id = n.id](wxButton *b) {
-        if (!wxTheClipboard->Open()) return;
-        wxTheClipboard->SetData(new wxTextDataObject(U(vault_->content(id))));
-        wxTheClipboard->Close();
-        b->SetLabel(U("已複製"));
+        if (copy_secret(vault_->content(id))) b->SetLabel(U("已複製"));
     };
     wxString foot;
     if (n.kind == Kind::Password) {
-        auto *value = label(c, U("••••••••••••"), 1);
+        auto *value = label(c, "", 1);
+        set_secret(value, Secret(kDots));
+        secrets_.push_back({value, side});
         v->Add(value, 0, wxTOP, FromDIP(4));
         acts.push_back({U("顯示"), [this, value, id = n.id](wxButton *b) {
             const bool hidden = b->GetLabel() == U("顯示");
-            value->SetLabelText(hidden ? U(vault_->content(id)) : U("••••••••••••"));
+            set_secret(value, hidden ? vault_->content(id) : Secret(kDots));
             b->SetLabel(U(hidden ? "隱藏" : "顯示"));
             wrap_page();
         }});
         acts.push_back({U("複製"), copy});
         foot = U("口令 · 改於 ") + nice_time(n.written).Left(10);
     } else if (n.kind == Kind::Memo) {
-        wxString text = self ? U(vault_->content(n.id)) : excerpt(vault_->content(n.id));
-        auto *value = label(c, text, 1);
-        wrapped_.push_back({{value, text}, side});
+        Secret text = vault_->content(n.id);
+        if (!self) text = excerpt(text.view());
+        auto *value = label(c, "", 1);
+        set_secret(value, text);
+        secrets_.push_back({value, side});
         v->Add(value, 0, wxTOP, FromDIP(4));
         acts.push_back({U("複製"), copy});
         foot = U("備忘");
@@ -706,7 +720,7 @@ wxWindow *MainFrame::card(const Node &n, bool self, bool found) {
     if (!self && n.children) foot += (foot.empty() ? "" : U(" · ")) + wxString::Format(U("裏面有 %d 項"), n.children);
     if (!self && foot.empty()) foot = U("空文件夾");
     if (!self && !n.descr.empty()) {
-        wxString d = excerpt(n.descr);
+        wxString d = U(std::string(excerpt(n.descr).view()));
         auto *t = label(c, d, 0, false, true);
         wrapped_.push_back({{t, d}, side});
         v->Add(t, 0, wxTOP, FromDIP(4));

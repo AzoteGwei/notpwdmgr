@@ -31,18 +31,43 @@ else
   zlib = dependency('zlib')
 endif
 libm = cxx.find_library('m', required: false)
-allocator = get_option('allocator') == 'hardened_malloc' ? dependency('hardened_malloc') : dependency('', required: false)
 
 # Icons without wx: the packs that come with the program, and those of the user.
 icons = static_library('npwicons', 'src/icon_name.cpp', 'src/icon_pack.cpp', 'src/svg_check.cpp', dependencies: [sqlite, zlib])
 icons_dep = declare_dependency(link_with: icons, include_directories: 'src', dependencies: [sqlite, zlib])
 
-core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', dependencies: [sqlite, zlib, libm])
+# Our own code wipes its secrets itself, in every build. An allocator that wipes
+# is a second layer, for the copies inside GTK and other libraries.
+allocator_name = get_option('allocator')
+if sanitizing and allocator_name != 'system'
+  error('The sanitizers bring their own malloc: use -Dallocator=system with -Db_sanitize')
+endif
+if allocator_name == 'mimalloc'
+  mimalloc = dependency('mimalloc')
+  # link_whole: nothing refers to malloc by a name the linker would look up here.
+  # no-builtin: the compiler must not reason about malloc inside malloc.
+  wipe = static_library('alloc_wipe', 'src/alloc_wipe.cpp', dependencies: mimalloc, pic: true,
+    cpp_args: ['-fno-builtin', '-fvisibility=default'])
+  # The linker exports malloc because libc.so has one too. These two are only in
+  # newer C libraries than the one we build with.
+  allocator = declare_dependency(link_whole: wipe, dependencies: mimalloc,
+    link_args: ['-Wl,--export-dynamic-symbol=free_sized', '-Wl,--export-dynamic-symbol=free_aligned_sized'])
+  allocator_text = 'mimalloc ' + mimalloc.version()
+elif allocator_name == 'hardened_malloc'
+  allocator = dependency('hardened_malloc')
+  allocator_text = 'hardened_malloc ' + allocator.version()
+else
+  allocator = dependency('', required: false)
+  allocator_text = 'C 庫自帶的 malloc'
+endif
+
+core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 
 # age runs as a separate program; see tools/fetch_programs.py.
 age_lib = static_library('npwage', 'src/age.cpp', 'src/pipe.cpp')
 age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
+
 # The check of the program's own cosign signature. Without an identity the
 # program gets a stub, and nothing of libcrypto.
 fs = import('fs')
@@ -81,7 +106,7 @@ endif
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
-  cpp_args: '-DNPW_VERSION="@0@"'.format(meson.project_version()),
+  cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
   dependencies: [allocator, core_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
@@ -109,13 +134,12 @@ else
   warning('No programs folder: run tools/fetch_programs.py. This build cannot use age.')
 endif
 
-test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: core_dep), timeout: 120)
 test_age = executable('test_age', 'tests/test_age.cpp', dependencies: [core_dep, age_dep])
 # Meson makes glibc overwrite freed memory, which would hide what we forgot to wipe.
 test('age', test_age, depends: bundled, env: {'MALLOC_PERTURB_': '0'}, timeout: 120)
 benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
-test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: icons_dep), timeout: 120)
+test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)
 if get_option('fuzz')
   subdir('tests/fuzz')
 endif
@@ -127,6 +151,16 @@ if crypto.found()
     cpp_args: ['-DNPW_SIGNING_IDENTITY="@0@"'.format(beacon), '-DNPW_SIGNING_ISSUER="https://token.actions.githubusercontent.com"'],
     dependencies: verify_dep), args: meson.current_source_dir() / 'tests/data/sigstore', timeout: 300)
   executable('verify_bundle', 'tests/verify_bundle.cpp', 'src/signature.cpp', signature_config, dependencies: verify_dep, build_by_default: false)
+endif
+test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: [allocator, core_dep]), timeout: 120)
+# Meson makes glibc fill freed blocks with a pattern, which would hide what our
+# own code forgot to wipe.
+test('wipe', executable('test_wipe', 'tests/test_wipe.cpp', dependencies: [allocator, core_dep]), timeout: 120,
+  env: ['MALLOC_PERTURB_=0'])
+if not sanitizing      # they replace the functions this tests
+  test('alloc', executable('test_alloc', 'tests/test_alloc.cpp', dependencies: allocator,
+    cpp_args: {'mimalloc': ['-DNPW_ALLOCATOR_WIPES', '-DNPW_REALLOC_WIPES'], 'hardened_malloc': ['-DNPW_ALLOCATOR_WIPES'], 'system': []}[allocator_name]),
+    timeout: 120)
 endif
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 

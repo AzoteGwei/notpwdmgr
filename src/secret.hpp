@@ -88,6 +88,7 @@ public:
     void clear() noexcept { resize_down(0); }
 
     friend bool operator==(const Secret &a, const Secret &b) noexcept { return a.view() == b.view(); }
+    friend bool operator==(const Secret &a, std::string_view b) noexcept { return a.view() == b; }
 
 private:
     void resize_down(std::size_t n) noexcept {

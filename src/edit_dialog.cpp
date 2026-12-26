@@ -91,6 +91,10 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     name_->SelectAll();
 }
 
+EditDialog::~EditDialog() {
+    for (auto *field : {password_, password_open_, memo_}) clear_secret(field);
+}
+
 void EditDialog::select_page(int i) {
     book_->ChangeSelection(i);
     for (std::size_t k = 0; k < side_.size(); ++k) {
@@ -175,8 +179,8 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         auto reveal = [this, q](bool open) {
             wxTextCtrl *from = open ? password_ : password_open_, *to = open ? password_open_ : password_;
             if (!from->IsShown()) return;
-            to->ChangeValue(from->GetValue());
-            from->ChangeValue("");
+            set_secret(to, get_secret(from));
+            clear_secret(from);
             from->Hide();
             to->Show();
             q->Layout();
@@ -185,7 +189,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         gen->Bind(wxEVT_BUTTON, [this, len, sym, show, reveal](wxCommandEvent &) {
             show->SetValue(true);
             reveal(true);
-            password_open_->ChangeValue(U(random_password(len->GetValue(), sym->GetValue())));
+            set_secret(password_open_, random_password(len->GetValue(), sym->GetValue()));
         });
         editor_->AddPage(q, "");
     }
@@ -228,9 +232,9 @@ Kind EditDialog::chosen_kind() const { return kKinds[std::max(0, kind_->GetSelec
 void EditDialog::load_content() {
     if (id_) node_ = vault_.get(id_);
     show_editor(node_.kind);
-    const std::string data = id_ && node_.kind != Kind::File ? vault_.content(id_) : std::string();
-    if (node_.kind == Kind::Password) (password_->IsShown() ? password_ : password_open_)->ChangeValue(U(data));
-    if (node_.kind == Kind::Memo) memo_->ChangeValue(U(data));
+    const Secret data = id_ && node_.kind != Kind::File ? vault_.content(id_) : Secret();
+    if (node_.kind == Kind::Password) set_secret(password_->IsShown() ? password_ : password_open_, data);
+    if (node_.kind == Kind::Memo) set_secret(memo_, data);
     if (id_ && node_.kind == Kind::File) file_info_->SetLabel(U("現在存着 ") + nice_size(node_.size) + U("，選新文件會替換它"));
     file_loaded_ = false;
 }
@@ -366,7 +370,7 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
     view->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
         const auto &h2 = history_[versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED)];
         if (h2.kind == Kind::File) save_file(this, U(node_.name), vault_.version_content(v2));
-        else show_text(this, U("舊版本"), U(vault_.version_content(v2)));
+        else show_text(this, U("舊版本"), vault_.version_content(v2));
     }));
     back->Bind(wxEVT_BUTTON, guarded([this](Id v2) { vault_.restore(v2); load_content(); load_history(); }));
     gone->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
@@ -431,14 +435,14 @@ bool EditDialog::save() {
             if (f.expires.empty()) throw Error("勾了到期，但沒有寫日期");
         }
         const Kind k = chosen_kind();
-        std::string data;
-        if (k == Kind::Password) data = S((password_->IsShown() ? password_ : password_open_)->GetValue());
-        if (k == Kind::Memo) data = S(memo_->GetValue());
+        Secret typed;
+        if (k == Kind::Password) typed = get_secret(password_->IsShown() ? password_ : password_open_);
+        if (k == Kind::Memo) typed = get_secret(memo_);
         const bool keep_file = id_ && k == Kind::File && node_.kind == Kind::File && !file_loaded_;
         if (k == Kind::File && !keep_file) {
             if (!file_loaded_) throw Error("還沒有選擇附件文件");
-            data = file_data_;
         }
+        const std::string_view data = k == Kind::File ? file_data_.view() : typed.view();
         if (id_ && node_.kind != Kind::None && k == Kind::None &&
             !ask(this, U("內容改成「無」之後，現在的內容會移到歷史裏。繼續？"), U("繼續")))
             return false;

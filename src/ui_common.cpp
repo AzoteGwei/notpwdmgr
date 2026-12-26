@@ -2,6 +2,7 @@
 #include "guard.hpp"
 #include "ui.hpp"
 
+#include <wx/clipbrd.h>
 #include <wx/datetime.h>
 #include <wx/ffile.h>
 #include <wx/filedlg.h>
@@ -144,15 +145,15 @@ wxBitmap Icons::get(const wxWindow *w, const Node &n, int size) {
 }
 
 std::string Icons::shrink_png(const wxString &path) {
-    std::string raw;
+    Secret raw;
     if (!read_file(nullptr, path, raw)) throw Error("讀不出這個文件");
     auto be32 = [&](std::size_t at) {
         std::uint32_t v = 0;
-        for (int i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(raw[at + i]);
+        for (int i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(raw.data()[at + i]);
         return v;
     };
     // Check the claimed size first, so a small file cannot unpack into gigabytes.
-    if (raw.size() < 33 || raw.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Error("只支持 PNG 圖片");
+    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Error("只支持 PNG 圖片");
     if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Error("圖片太大：邊長最多 4096");
     wxMemoryInputStream in(raw.data(), raw.size());
     wxImage img;
@@ -186,17 +187,42 @@ bool ask(wxWindow *w, const wxString &question, const wxString &yes, bool danger
     return d.ShowModal() == wxID_YES;
 }
 
-void show_text(wxWindow *w, const wxString &title, const wxString &text) {
+void show_text(wxWindow *w, const wxString &title, const Secret &text) {
     wxDialog d(w, wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto *v = new wxBoxSizer(wxVERTICAL);
-    v->Add(new wxTextCtrl(&d, wxID_ANY, text, wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY), 1,
-           wxEXPAND | wxALL, d.FromDIP(12));
+    auto *field = new wxTextCtrl(&d, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
+    set_secret(field, text);
+    v->Add(field, 1, wxEXPAND | wxALL, d.FromDIP(12));
     v->Add(new wxButton(&d, wxID_CANCEL, U("關閉")), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, d.FromDIP(12));
     d.SetSizer(v);
     d.ShowModal();
+    clear_secret(field);
 }
 
-bool read_file(wxWindow *w, const wxString &path, std::string &out) {
+namespace {
+// Holds the text itself, because wxTextDataObject keeps a wxString of it.
+class SecretData : public wxTextDataObject {
+public:
+    explicit SecretData(Secret s) : text_(std::move(s)) {}
+    size_t GetTextLength() const override { return text_.size(); }
+    size_t GetDataSize(const wxDataFormat &) const override { return text_.size(); }
+    bool GetDataHere(const wxDataFormat &, void *out) const override {
+        if (!text_.empty()) std::memcpy(out, text_.data(), text_.size());
+        return true;
+    }
+private:
+    Secret text_;
+};
+} // namespace
+
+bool copy_secret(const Secret &text) {
+    if (!wxTheClipboard->Open()) return false;
+    wxTheClipboard->SetData(new SecretData(text.clone()));
+    wxTheClipboard->Close();
+    return true;
+}
+
+bool read_file(wxWindow *w, const wxString &path, Secret &out) {
     wxLogNull quiet;
     wxFFile f;
     const wxString name = wxFileName(path).GetFullName();
@@ -206,6 +232,7 @@ bool read_file(wxWindow *w, const wxString &path, std::string &out) {
     };
     if (wxDirExists(path)) return fail(U("這是文件夾，不能當附件"));
     if (!f.Open(path, "rb")) return fail(U("打不開"));
+    std::setvbuf(f.fp(), nullptr, _IONBF, 0);      // or stdio keeps a piece of the file in its own buffer
     const wxFileOffset len = f.Length();
     if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(U("太大，一份最多 500 MB"));
     out.resize(static_cast<std::size_t>(len));
@@ -213,7 +240,7 @@ bool read_file(wxWindow *w, const wxString &path, std::string &out) {
     return true;
 }
 
-bool save_file(wxWindow *w, const wxString &suggested, const std::string &data) {
+bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     wxString name = suggested;
     name.Replace("/", U("／"));
     FileDialog d(w, U("另存爲"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);

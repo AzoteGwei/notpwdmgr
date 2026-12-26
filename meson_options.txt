@@ -1,7 +1,7 @@
 option('static_deps', type: 'boolean', value: false,
   description: 'Link wxWidgets, SQLite, zlib and the C++ runtime statically (for the AppImage)')
-option('allocator', type: 'combo', choices: ['hardened_malloc', 'system'], value: 'hardened_malloc',
-  description: 'hardened_malloc zeroes memory when it is freed; use system for the sanitizers')
+option('allocator', type: 'combo', choices: ['mimalloc', 'hardened_malloc', 'system'], value: 'mimalloc',
+  description: 'The first two also wipe what GTK and other libraries free; the sanitizers need system')
 option('assets', type: 'string', value: 'assets',
   description: 'Folder filled by tools/fetch_assets.py; without it the system fonts and emoji are used')
 option('programs', type: 'string', value: 'programs',
