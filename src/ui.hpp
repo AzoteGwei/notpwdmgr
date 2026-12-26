@@ -63,6 +63,7 @@ private:
     wxWindow *page_properties(wxWindow *);
     void select_page(int);
     void show_editor(Kind);
+    void show_notice();
     void load_content();
     void load_history();
     void choose_file();

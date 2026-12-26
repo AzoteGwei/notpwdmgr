@@ -235,7 +235,11 @@ void EditDialog::show_editor(Kind k) {
     for (int i = 0; i < 4; ++i)
         if (kKinds[i] == k) { kind_->SetSelection(i); editor_->ChangeSelection(i); }
     if (icon_.empty()) mark_icon();
-    notice_->Show(untouchable_ && k == node_.kind);
+    show_notice();
+}
+
+void EditDialog::show_notice() {
+    notice_->Show(untouchable_ && chosen_kind() == node_.kind);
     notice_->GetParent()->Layout();
 }
 
@@ -251,6 +255,7 @@ Kind EditDialog::chosen_kind() const { return kKinds[std::max(0, kind_->GetSelec
 void EditDialog::load_content() {
     if (id_) node_ = vault_.get(id_);
     untouchable_ = false;
+    show_editor(node_.kind);            // first: it moves the focus, and that selects the text in a field
     wxTextCtrl *field = content_field(node_.kind);
     if (id_ && field) {
         const auto refuse = [&](const wxString &why) {
@@ -265,8 +270,8 @@ void EditDialog::load_content() {
             // Compared, because a field has limits of its own: a zero byte, a length.
             if (get_secret(field) != data) refuse(tr("現在的內容不是文字，或者太長，這裏顯示不了。"));
         } catch (const Error &e) { refuse(explain(e)); }
+        show_notice();
     }
-    show_editor(node_.kind);
     if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("現在存着 %s，選新文件會替換它"), nice_size(node_.size)));
     file_loaded_ = false;
 }
