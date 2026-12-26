@@ -488,7 +488,8 @@ void test_strace(const fs::path &dir) {
         for (const char *call : {"mkdir", "rename", "link(", "linkat", "symlink", "unlink", "creat(", "truncate(", "memfd_create", "mknod", "chmod"})
             if (line.contains(std::string(" ") + call)) { CHECK(!"changes the file system"); std::cerr << "  " << line.substr(0, 300) << "\n"; }
         if (line.contains(" open") && (line.contains("O_WRONLY") || line.contains("O_RDWR") || line.contains("O_CREAT") || line.contains("O_TMPFILE")) && !line.contains("/dev/null")) {
-            const bool ok = line.contains("\"/dev/fd/2\", O_WRONLY|O_CLOEXEC") && line.contains("<pipe:[");      // the revocation certificate
+            const bool ok = line.contains("\"/dev/fd/2\", O_WRONLY|O_CLOEXEC") &&
+                            (line.contains("<pipe:[") || line.contains("<unfinished"));      // the revocation certificate; strace may cut the line in two
             CHECK(ok);
             if (!ok) std::cerr << "  " << line.substr(0, 300) << "\n";
             ++opened_for_writing;

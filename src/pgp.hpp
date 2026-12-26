@@ -150,6 +150,8 @@ public:
     Secret set_expiry(std::string_view key, std::optional<PgpTime> expires, const std::vector<std::string> &only = {}, const std::stop_token & = {}) const;
     // The same key or certificate as text.
     Secret armored(std::string_view key, const std::stop_token & = {}) const;
+    // And as packets, for split_packets().
+    Secret dearmored(std::string_view key, const std::stop_token & = {}) const;
     // Armored, without any secret.
     std::string public_certificate(std::string_view key, const std::stop_token & = {}) const;
     Secret revocation_certificate(std::string_view key, const std::stop_token & = {}) const;

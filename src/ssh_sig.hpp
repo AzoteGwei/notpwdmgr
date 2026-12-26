@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// Signatures made by "ssh-keygen -Y sign", checked by the ssh-keygen of the
-// system. Making them is not here: ssh-keygen opens the private key three times
-// and so cannot take it from a pipe, and a file would leave it on the disk.
+// Signatures of "ssh-keygen -Y", made and checked by the ssh-keygen of the
+// system. It opens the private key three times and so cannot take it from a
+// pipe: see run_with_ssh_key() in pipe.hpp.
 #pragma once
+#include "ssh_key.hpp"
+
 #include <cstddef>
 #include <cstdint>
-#include <exception>
 #include <optional>
 #include <stop_token>
 #include <string>
@@ -15,34 +16,7 @@
 
 namespace npw {
 
-enum class SshProblem : std::uint8_t {
-    NotSignature,       // not what "ssh-keygen -Y sign" writes
-    BadKey,             // not a public key; see SshError::which
-    ProgramMissing,     // OpenSSH is not installed
-    TimedOut,
-    Cancelled,
-    Failed,             // anything else; see detail
-};
-
-struct SshError : std::exception {
-    explicit SshError(SshProblem p, std::string d = {}, std::vector<std::size_t> w = {})
-        : problem(p), detail(std::move(d)), which(std::move(w)) {}
-    const char *what() const noexcept override { return "ssh"; }
-    SshProblem problem;
-    std::string detail;
-    std::vector<std::size_t> which;
-};
-
-struct SshKey {
-    std::string type;                    // ssh-ed25519...
-    std::string blob;                    // the key itself, decoded: compare this one
-    std::string encoded;                 // the same in Base64
-    std::string comment;
-};
-// One line of a .pub file. Also keys that age cannot encrypt to, such as
-// ecdsa-... and those inside security keys (sk-...). Nothing for a private key
-// and for a line whose parts contradict each other.
-std::optional<SshKey> parse_ssh_key(std::string_view line);
+constexpr std::size_t kMaxSshData = 500u << 20;       // as much as a node can hold
 
 bool is_ssh_signature(std::string_view text);
 
@@ -65,6 +39,11 @@ public:
     bool available() const;
     // As "ssh-keygen -l" shows it: SHA256:...
     std::string fingerprint(std::string_view key, const std::stop_token & = {}) const;
+    // The data must be for exactly this purpose when it is checked: "file" for
+    // files, "git" for commits, or name@domain. It is visible to other users of
+    // the computer while ssh-keygen runs. A key with a passphrase throws
+    // LockedKey when none is given, and stays locked.
+    std::string sign(std::string_view data, std::string_view private_key, const std::string &name_space, std::string_view passphrase = {}, const std::stop_token & = {}) const;
     // Each key is one line of a .pub file.
     SshVerified verify(std::string_view data, std::string_view signature, const std::vector<std::string_view> &keys, const std::stop_token & = {}) const;
 

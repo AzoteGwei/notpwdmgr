@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "ssh_sig.hpp"
 #include "pipe.hpp"
+#include "wiped_memory.hpp"
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <system_error>
 #include <unistd.h>
@@ -22,35 +22,9 @@ std::string_view trim(std::string_view s) {
     return from == s.npos ? std::string_view() : s.substr(from, s.find_last_not_of(kSpace) - from + 1);
 }
 
-// Strict, except for line ends when they are allowed.
-std::optional<std::string> base64(std::string_view s, bool lines) {
-    constexpr std::string_view digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    std::string out;
-    std::uint32_t bits = 0;
-    std::size_t seen = 0, padding = 0;
-    for (const char c : s) {
-        if (lines && (c == '\n' || c == '\r')) continue;
-        ++seen;
-        if (c == '=') { ++padding; continue; }
-        const std::size_t v = digits.find(c);
-        if (v == digits.npos || padding) return std::nullopt;
-        bits = bits << 6 | static_cast<std::uint32_t>(v);
-        const std::size_t have = seen * 6 % 8;
-        if (have != 6) out += static_cast<char>(bits >> have & 0xff);
-    }
-    if (seen % 4 != 0 || padding > 2) return std::nullopt;
-    return out;
-}
-
-// SSH writes a string as four bytes of length and the bytes.
-std::optional<std::string_view> next_string(std::string_view &rest) {
-    if (rest.size() < 4) return std::nullopt;
-    std::size_t n = 0;
-    for (const char c : rest.substr(0, 4)) n = n << 8 | static_cast<unsigned char>(c);
-    if (n > rest.size() - 4) return std::nullopt;
-    const std::string_view s = rest.substr(4, n);
-    rest.remove_prefix(4 + n);
-    return s;
+// It is going to be an argument of a program, and be shown to the user.
+bool good_namespace(std::string_view s) {
+    return !s.empty() && s.size() <= kMaxNamespace && std::ranges::none_of(s, [](char c) { return static_cast<unsigned char>(c) < ' ' || c == '\x7f'; });
 }
 
 struct Parts {
@@ -60,21 +34,20 @@ std::optional<Parts> parse_signature(std::string_view text) {
     constexpr std::string_view magic("SSHSIG\0\0\0\1", 10);     // and the version
     text = trim(text);
     if (text.size() > kMaxText || !text.starts_with(kBegin) || !text.ends_with(kEnd) || text.size() < kBegin.size() + kEnd.size()) return std::nullopt;
-    const std::optional<std::string> blob = base64(text.substr(kBegin.size(), text.size() - kBegin.size() - kEnd.size()), true);
-    if (!blob || !blob->starts_with(magic)) return std::nullopt;
-    std::string_view rest = std::string_view(*blob).substr(magic.size());
-    const auto key = next_string(rest), name_space = next_string(rest);
-    // It is going to be an argument of a program, and be shown to the user.
-    const auto odd = [](char c) { return static_cast<unsigned char>(c) < ' ' || c == '\x7f'; };
-    if (!key || !name_space || name_space->empty() || name_space->size() > kMaxNamespace || std::ranges::any_of(*name_space, odd)) return std::nullopt;
+    const std::optional<Secret> blob = decode_base64(text.substr(kBegin.size(), text.size() - kBegin.size() - kEnd.size()), true);
+    if (!blob || !blob->view().starts_with(magic)) return std::nullopt;
+    std::string_view rest = blob->view().substr(magic.size());
+    const auto key = next_ssh_string(rest), name_space = next_ssh_string(rest);
+    if (!key || !name_space || !good_namespace(*name_space)) return std::nullopt;
     return Parts{std::string(*key), std::string(*name_space)};
 }
 
 RunResult run_tool(const std::string &program, const std::vector<std::string> &args, const std::vector<std::string_view> &inputs,
-                   std::chrono::milliseconds time, const std::stop_token &stop) {
+                   std::chrono::milliseconds time, const std::stop_token &stop, const SshKeyInMemory *key = nullptr) {
+    const RunLimits limits{.out = kMaxText, .time = time};
     RunResult r;
     try {
-        r = run(program, args, inputs, {.out = kMaxText, .time = time}, stop);
+        r = key ? run_with_ssh_key(program, args, *key, inputs, limits, stop) : run(program, args, inputs, limits, stop);
     } catch (const std::system_error &e) {
         throw SshError(e.code() == std::errc::no_such_file_or_directory ? SshProblem::ProgramMissing : SshProblem::Failed, program + ": " + e.what());
     }
@@ -85,28 +58,6 @@ RunResult run_tool(const std::string &program, const std::vector<std::string> &a
 }
 
 } // namespace
-
-std::optional<SshKey> parse_ssh_key(std::string_view line) {
-    constexpr std::array<std::string_view, 7> types{"ssh-ed25519", "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521",
-                                                    "sk-ssh-ed25519@openssh.com", "sk-ecdsa-sha2-nistp256@openssh.com"};
-    line = trim(line);
-    if (line.size() > kMaxText || line.find_first_of("\r\n") != line.npos) return std::nullopt;
-    SshKey k;
-    const std::size_t first = std::min(line.find_first_of(" \t"), line.size());
-    k.type = line.substr(0, first);
-    if (std::ranges::find(types, k.type) == types.end()) return std::nullopt;
-    line = trim(line.substr(first));
-    const std::size_t second = std::min(line.find_first_of(" \t"), line.size());
-    k.encoded = line.substr(0, second);
-    k.comment = trim(line.substr(second));
-    std::optional<std::string> blob = base64(k.encoded, false);
-    if (!blob) return std::nullopt;
-    k.blob = std::move(*blob);
-    std::string_view rest = k.blob;
-    if (next_string(rest) != k.type || rest.empty()) return std::nullopt;
-    while (!rest.empty()) if (!next_string(rest)) return std::nullopt;       // cut short
-    return k;
-}
 
 bool is_ssh_signature(std::string_view text) { return parse_signature(text).has_value(); }
 
@@ -121,6 +72,36 @@ std::string SshSig::fingerprint(std::string_view key, const std::stop_token &sto
     const std::size_t from = out.find("SHA256:");
     if (r.status != 0 || from == out.npos) throw SshError(SshProblem::BadKey, std::string(r.err.view()), {0});
     return std::string(out.substr(from, out.find(' ', from) - from));
+}
+
+std::string SshSig::sign(std::string_view data, std::string_view private_key, const std::string &name_space, std::string_view passphrase,
+                         const std::stop_token &stop) const {
+    const TraceWipe after;
+    if (data.size() > kMaxSshData) throw SshError(SshProblem::TooBig);
+    if (!good_namespace(name_space)) throw SshError(SshProblem::BadNamespace);
+    const SshPrivateKey key = parse_ssh_private_key(private_key);
+    Secret line;
+    if (key.locked) {
+        if (passphrase.empty()) throw SshError(SshProblem::LockedKey);
+        // ssh-keygen reads one line of at most 1023 bytes. More would end up in
+        // front of the data, and be signed.
+        constexpr std::size_t most = 1023;
+        if (passphrase.size() > most || passphrase.find_first_of(std::string_view("\r\n\0", 3)) != passphrase.npos) throw SshError(SshProblem::WrongPassphrase);
+        line.reserve(passphrase.size() + 1);
+        line.append(passphrase);
+        line.push_back('\n');
+    }
+    const SshKeyInMemory in_memory{.private_key = key.text.view(), .passphrase_line = line.view()};
+    const RunResult r = run_tool(program_, {"-Y", "sign", "-n", name_space, "-f", input_path(1)}, {data}, {}, stop, &in_memory);
+    if (r.status != 0) {
+        const std::string_view err = r.err.view();
+        if (err.contains("incorrect passphrase")) throw SshError(SshProblem::WrongPassphrase);
+        const bool damaged = err.contains("invalid format") || err.contains("error in libcrypto") || err.contains("No private key found");
+        throw SshError(damaged ? SshProblem::BadPrivateKey : SshProblem::Failed, std::string(err));
+    }
+    const std::optional<Parts> made = parse_signature(r.out.view());
+    if (!made || made->key != key.public_key.blob || made->name_space != name_space) throw SshError(SshProblem::Failed, "unexpected output of ssh-keygen");
+    return std::string(r.out.view());
 }
 
 SshVerified SshSig::verify(std::string_view data, std::string_view signature, const std::vector<std::string_view> &keys, const std::stop_token &stop) const {
