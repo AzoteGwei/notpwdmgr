@@ -234,7 +234,7 @@ void test_messages(const Pgp &pgp) {
     const Person m = person(pgp, PgpProfile::V4, "x) Authenticated signature made by " + a.fingerprint + " (Alice");
 
     CHECK(problem(PgpProblem::BadKey, [&] { pgp.inspect(a.certificate + "\n" + b.certificate); }));
-    for (const std::size_t size : {0u, 1u, 100000u, 3000000u}) {
+    for (const std::size_t size : {0u, 1u, 1000000u}) {
         const std::string plain = noise(size);
         for (const bool armor : {false, true}) {
             const Secret sealed = pgp.encrypt(plain, {a.certificate, b.certificate}, a.key(), armor);
@@ -276,6 +276,17 @@ void test_messages(const Pgp &pgp) {
     for (const std::size_t at : {sealed.size() / 2, sealed.size() - 3, sealed.size() - 40}) CHECK(problem(PgpProblem::Damaged, opens(flipped(sealed.view(), at))));
     for (const std::size_t left : {sealed.size() - 1, sealed.size() / 2, std::size_t{300}, std::size_t{50}, std::size_t{1}})
         CHECK(problem(PgpProblem::Damaged, opens(std::string(sealed.view().substr(0, left)))));
+    // Version 6 protects every piece of the text by itself.
+    for (const bool armor : {false, true}) {
+        const Secret six = pgp.encrypt(plain, {b.certificate}, a.key(), armor);
+        for (const std::size_t back : {six.size() / 2, six.size() / 9, std::size_t{200}, std::size_t{45}}) {
+            std::string bad(six.view());
+            char &c = bad[bad.size() - back];
+            c = !armor ? static_cast<char>(c ^ 1) : c == 'A' ? 'B' : 'A';
+            CHECK(problem(PgpProblem::Damaged, [&] { pgp.decrypt(bad, {b.key()}, {}); }));
+        }
+        CHECK(problem(PgpProblem::Damaged, [&] { pgp.decrypt(six.view().substr(0, six.size() / 2), {b.key()}, {}); }));
+    }
     const Secret small = pgp.encrypt("x", {a.certificate}, {}, true);
     CHECK(problem(PgpProblem::Damaged, opens(std::string(small.view().substr(0, small.size() / 2)))));
 

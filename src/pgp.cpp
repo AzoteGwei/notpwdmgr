@@ -124,7 +124,7 @@ PgpProblem problem_of(std::string_view err) {
     const auto says = [&](std::string_view s) { return err.contains(s); };
     if (says("Password prompt")) return PgpProblem::PassphraseNeeded;
     if (says("Missing secret key material")) return PgpProblem::WrongKey;
-    for (const std::string_view s : {"EOF", "failed to fill whole buffer", "Malformed", "manipulated", "unexpected", "Unexpected", "nvalid", "corrupt"})
+    for (const std::string_view s : {"EOF", "failed to fill whole buffer", "Malformed", "manipulated", "unexpected", "Unexpected", "nvalid", "corrupt", "Decryption failed"})
         if (says(s)) return PgpProblem::Damaged;
     return PgpProblem::Failed;
 }
