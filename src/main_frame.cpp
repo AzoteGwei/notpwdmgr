@@ -217,7 +217,7 @@ void MainFrame::build_menu() {
         });
     on(wxID_ABOUT, [this] {
         say(this, U("notpwdmgr " NPW_VERSION "\n\n一個從不聯網的「密碼」管理器。\n\n"
-                       "BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和" NPW_ALLOCATOR "。\n"
+                       "BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 " NPW_ALLOCATOR "。\n"
                        "圖標：Twemoji（CC-BY 4.0，Twitter 與貢獻者）、Lucide（ISC）。字體：Noto（OFL 1.1）。\n"
                        "許可證全文附在 AppImage 裏的 usr/share/licenses。"));
     });
