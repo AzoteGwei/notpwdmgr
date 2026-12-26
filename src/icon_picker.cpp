@@ -282,7 +282,7 @@ std::optional<IconSource> IconPicker::source() const {
 void IconPicker::find() {
     auto found = IconCatalogue::get().find(S(search_->GetValue()), source());
     const std::size_t count = found.size();
-    look_->SetLabelText(count ? wxString::Format(tr("%zu icons. Click one, or use the arrow keys and the space bar."), count)
+    look_->SetLabelText(count ? wxString::Format(trn("%zu icon. Click it, or use the arrow keys and the space bar.", "%zu icons. Click one, or use the arrow keys and the space bar.", count), count)
                               : tr("Nothing found. Some brands are missing here, such as Microsoft and Amazon; an Aegis icon pack may have them."));
     grid_->show(std::move(found));
 }
@@ -362,7 +362,7 @@ void IconPicker::load_pack() {
     search_->ChangeValue("");
     find();
     const std::size_t skipped = IconCatalogue::get().pack()->skipped();
-    if (skipped) look_->SetLabelText(wxString::Format(tr("Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes."), skipped));
+    if (skipped) look_->SetLabelText(wxString::Format(trn("Loaded, but %zu icon of the pack cannot be used. The pack stays in memory until the program closes.", "Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes.", skipped), skipped));
     else look_->SetLabelText(tr("Loaded. The pack stays in memory until the program closes; the vault gets only the icons that you choose."));
     grid_->SetFocus();
 }

@@ -4,7 +4,8 @@
 // To add a page: derive from Page, give it a show() with what it needs, create
 // it hidden in MainFrame's constructor and turn to it with MainFrame::turn_to().
 // Pages live as long as the window, so one may keep its state while another is
-// visible; content of the vault it has to drop in leave().
+// visible; content of the vault it has to drop in leave(). When the user chooses
+// another language, language_changed() is called.
 #pragma once
 #include "otp_session.hpp"
 #include "ui.hpp"
@@ -34,6 +35,10 @@ public:
     // Another page takes this one's place, or the vault closes. This one is
     // about to be hidden, and hidden controls must not hold content.
     virtual void leave() { clear(); }
+    // tr() answers in another language now. Called for hidden pages too, and
+    // after leave(). A page that keeps something the user has typed must not
+    // build itself again here, but give its controls new texts.
+    virtual void language_changed() { if (built_) build(); }
 
 protected:
     // Replaces everything on the page. What fill() throws is shown as text.
@@ -53,6 +58,7 @@ private:
     struct Text { wxStaticText *label; wxString whole; int margin; };
     struct SecretText { wxStaticText *label; int margin; };     // GTK keeps the text, see wrap_secret()
     const PageLinks &links_;
+    bool built_ = false;                // by build(), and not cleared since
     std::vector<Text> texts_;
     std::vector<SecretText> secrets_;
 };

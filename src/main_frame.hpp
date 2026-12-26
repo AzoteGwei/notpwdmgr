@@ -22,7 +22,9 @@ public:
     void open_vault(const wxString &path);
 
 private:
-    void build_menu();
+    void build_menu();                  // again whenever the language changes, like the tools
+    void bind_menu();                   // only once
+    wxMenu *language_menu();
     void build_tools();
     void build_content();
     TreeEvents tree_events();
@@ -36,6 +38,8 @@ private:
     void close_vault();
     void watch();
     void use_icons(IconStyle);
+    void choose_language(const std::string &code);     // the user did
+    bool switch_language(const std::string &code);     // false: nothing to do
 
     void add_node(Id parent, Kind);
     void add_files(Id parent);
@@ -57,6 +61,7 @@ private:
     const bool sandboxed_;
     std::unique_ptr<Vault> vault_;
     Icons icons_;
+    std::string without_vault_;         // the language when the vault does not name one
     Location place_;
     Id selected_ = kRoot;
     Search search_;                     // empty: the page shows the selected node

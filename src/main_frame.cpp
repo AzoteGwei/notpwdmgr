@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "main_frame.hpp"
+#include "language.hpp"
 #include "messages.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <wx/filedlg.h>
@@ -19,16 +21,20 @@ enum : std::uint16_t {
 };
 
 MainFrame::MainFrame(bool sandboxed)
-    : wxFrame(nullptr, wxID_ANY, "notpwdmgr"), sandboxed_(sandboxed), icons_(nullptr), links_(page_links()) {
+    : wxFrame(nullptr, wxID_ANY, "notpwdmgr"), sandboxed_(sandboxed), icons_(nullptr), without_vault_(language()), links_(page_links()) {
     build_menu();
+    bind_menu();
     build_tools();
     build_content();
     CreateStatusBar(3);
     const std::array widths{-4, -3, -1};
     SetStatusWidths(static_cast<int>(widths.size()), widths.data());
+    SetStatusBarPane(-1);                // or wxWidgets explains "Open" there, in its own words
 
     watch_.SetOwner(this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { watch(); }, watch_.GetId());
+    search_wait_.SetOwner(this);
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; show_page(); }, search_wait_.GetId());
     watch_.Start(2000);
     SetSize(FromDIP(wxSize(1180, 760)));
     SetMinSize(FromDIP(wxSize(720, 460)));
@@ -44,29 +50,28 @@ void MainFrame::build_tools() {
     auto *bar = CreateToolBar(wxTB_HORIZONTAL | wxTB_FLAT);
     const wxSize pic = FromDIP(wxSize(22, 22));
     bar->SetToolBitmapSize(pic);
+    tools_.clear();
     const auto tool = [&](int id, const char *emoji, const wxString &tip) {
         bar->AddTool(id, tip, icons_.emoji(this, emoji, pic.x), tip);
         tools_.emplace_back(id, emoji);
     };
-    tool(wxID_OPEN, "📂", tr("打開庫"));
+    tool(wxID_OPEN, "📂", tr("Open a vault"));
     bar->AddSeparator();
-    tool(ID_AddFolder, "📁", tr("加文件夾"));
-    tool(ID_AddPassword, "🔒", tr("加口令"));
-    tool(ID_AddMemo, "📝", tr("加備忘"));
-    tool(ID_AddFile, "📎", tr("加附件"));
+    tool(ID_AddFolder, "📁", tr("Add a folder"));
+    tool(ID_AddPassword, "🔒", tr("Add a password"));
+    tool(ID_AddMemo, "📝", tr("Add a memo"));
+    tool(ID_AddFile, "📎", tr("Add an attachment"));
     bar->AddSeparator();
-    tool(ID_Edit, "✏️", tr("編輯節點"));
-    tool(ID_Delete, "🗑️", tr("刪除節點"));
+    tool(ID_Edit, "✏️", tr("Edit node"));
+    tool(ID_Delete, "🗑️", tr("Delete node"));
     bar->AddSeparator();
-    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(420, -1)));
-    search_box_->SetDescriptiveText(tr("搜尋名稱、描述、標籤（Ctrl+F）"));
+    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(380, -1)));
+    search_box_->SetDescriptiveText(tr("Search names, descriptions, tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
     bar->AddControl(search_box_);
     bar->Realize();
     search_box_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { search_wait_.StartOnce(180); });
     search_box_->Bind(wxEVT_SEARCH_CANCEL, [this](wxCommandEvent &) { search_box_->Clear(); });
-    search_wait_.SetOwner(this);
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; show_page(); }, search_wait_.GetId());
 }
 
 void MainFrame::build_content() {
@@ -119,42 +124,56 @@ PageLinks MainFrame::page_links() {
 
 void MainFrame::build_menu() {
     auto *file = new wxMenu, *node = new wxMenu, *view = new wxMenu, *help = new wxMenu;
-    file->Append(ID_NewVault, tr("新建庫…\tCtrl+N"));
-    file->Append(wxID_OPEN, tr("打開庫…\tCtrl+O"));
-    file->Append(ID_CloseVault, tr("關閉庫\tCtrl+W"));
+    file->Append(ID_NewVault, tr("New vault…\tCtrl+N"));
+    file->Append(wxID_OPEN, tr("Open vault…\tCtrl+O"));
+    file->Append(ID_CloseVault, tr("Close vault\tCtrl+W"));
     file->AppendSeparator();
-    file->Append(ID_Check, tr("檢查庫是否完好"));
+    file->Append(ID_Check, tr("Check the vault for damage"));
     file->AppendSeparator();
-    file->Append(wxID_EXIT, tr("退出\tCtrl+Q"));
-    node->Append(ID_AddFolder, tr("加文件夾…\tCtrl+Shift+N"));
-    node->Append(ID_AddPassword, tr("加口令…\tCtrl+Shift+P"));
+    file->Append(wxID_EXIT, tr("Quit\tCtrl+Q"));
+    node->Append(ID_AddFolder, tr("Add folder…\tCtrl+Shift+N"));
+    node->Append(ID_AddPassword, tr("Add password…\tCtrl+Shift+P"));
     node->Append(ID_AddOtp, tr("Add one-time password…\tCtrl+Shift+O"));
-    node->Append(ID_AddMemo, tr("加備忘…\tCtrl+Shift+M"));
-    node->Append(ID_AddFile, tr("加附件…\tCtrl+Shift+A"));
-    node->Append(ID_AddTop, tr("在最上層加節點…"));
+    node->Append(ID_AddMemo, tr("Add memo…\tCtrl+Shift+M"));
+    node->Append(ID_AddFile, tr("Add attachment…\tCtrl+Shift+A"));
+    node->Append(ID_AddTop, tr("Add node at the top level…"));
     node->AppendSeparator();
-    node->Append(ID_Edit, tr("編輯…\tF2"));
-    node->Append(ID_Up, tr("上移\tAlt+Up"));
-    node->Append(ID_Down, tr("下移\tAlt+Down"));
-    node->Append(ID_ToTop, tr("移到最上層"));
+    node->Append(ID_Edit, tr("Edit…\tF2"));
+    node->Append(ID_Up, tr("Move up\tAlt+Up"));
+    node->Append(ID_Down, tr("Move down\tAlt+Down"));
+    node->Append(ID_ToTop, tr("Move to the top level"));
     node->AppendSeparator();
-    node->Append(ID_Delete, tr("刪除…"));
-    view->Append(ID_Find, tr("搜尋\tCtrl+F"));
-    view->Append(ID_Expand, tr("全部展開"));
-    view->Append(ID_Collapse, tr("全部收起"));
+    node->Append(ID_Delete, tr("Delete…"));
+    view->Append(ID_Find, tr("Search\tCtrl+F"));
+    view->Append(ID_Expand, tr("Expand all"));
+    view->Append(ID_Collapse, tr("Collapse all"));
     auto *icons = new wxMenu;
     icons->AppendRadioItem(ID_Twemoji, "Twemoji");
     icons->AppendRadioItem(ID_Lucide, "Lucide");
-    icons->AppendRadioItem(ID_System, tr("系統的 emoji 字體"));
-    view->AppendSubMenu(icons, tr("圖標樣式"));
-    help->Append(wxID_ABOUT, tr("關於"));
+    icons->AppendRadioItem(ID_System, tr("Emoji font of the system"));
+    view->AppendSubMenu(icons, tr("Icon style"));
+    view->AppendSubMenu(language_menu(), tr("Language"));
+    help->Append(wxID_ABOUT, tr("About"));
     auto *bar = new wxMenuBar;
-    bar->Append(file, tr("庫"));
-    bar->Append(node, tr("節點"));
-    bar->Append(view, tr("檢視"));
-    bar->Append(help, tr("說明"));
+    bar->Append(file, tr("&Vault"));
+    bar->Append(node, tr("&Node"));
+    bar->Append(view, tr("V&iew"));
+    bar->Append(help, tr("&Help"));
     SetMenuBar(bar);
+}
 
+wxMenu *MainFrame::language_menu() {
+    auto *menu = new wxMenu;
+    for (const Language &l : languages()) {
+        const int id = menu->AppendRadioItem(wxID_ANY, l.name)->GetId();
+        if (l.code == language()) menu->Check(id, true);
+        // Later, because it deletes this menu.
+        menu->Bind(wxEVT_MENU, [this, code = l.code](wxCommandEvent &) { later([this, code] { choose_language(code); })(); }, id);
+    }
+    return menu;
+}
+
+void MainFrame::bind_menu() {
     auto on = [this](int id, auto f) { Bind(wxEVT_MENU, [this, f](wxCommandEvent &) { attempt(this, f); }, id); };
     on(ID_NewVault, [this] { new_vault(); });
     on(wxID_OPEN, [this] { ask_open(); });
@@ -162,7 +181,7 @@ void MainFrame::build_menu() {
     on(ID_Check, [this] {
         const wxBusyCursor busy;
         const std::optional<Error> bad = vault_->check();
-        say(this, bad ? tr("發現問題：") + "\n" + explain(*bad) : tr("庫是完好的，每一份內容都讀得出來。"),
+        say(this, bad ? tr("A problem was found:") + "\n" + explain(*bad) : tr("The vault is intact, and all of its content can be read."),
             bad ? wxICON_ERROR : wxICON_INFORMATION);
     });
     on(wxID_EXIT, [this] { Close(); });
@@ -188,10 +207,10 @@ void MainFrame::build_menu() {
         });
     on(wxID_ABOUT, [this] {
         say(this, "notpwdmgr " NPW_VERSION "\n\n" +
-                      wxString::Format(tr("一個從不聯網的「密碼」管理器。\n\n"
-                                          "BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 %s。\n"
-                                          "圖標：Twemoji（CC-BY 4.0，Twitter 與貢獻者）、Lucide（ISC）。字體：Noto（OFL 1.1）。\n"
-                                          "許可證全文附在 AppImage 裏的 usr/share/licenses。"), U(NPW_ALLOCATOR)));
+                      wxString::Format(tr("A manager of passwords and keys that never goes online.\n\n"
+                                          "BSD-3-Clause. Uses wxWidgets, SQLite, zlib and %s.\n"
+                                          "Icons: Twemoji (CC-BY 4.0, Twitter and contributors), Lucide (ISC). Fonts: Noto (OFL 1.1).\n"
+                                          "All licenses are in usr/share/licenses inside the AppImage."), U(NPW_ALLOCATOR)));
     });
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
@@ -201,6 +220,35 @@ void MainFrame::build_menu() {
         if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
         if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
     });
+}
+
+// The vault remembers the choice, because a system like Tails forgets everything
+// else. One that is read-only cannot, so there it only lasts until the end.
+void MainFrame::choose_language(const std::string &code) {
+    without_vault_ = code;
+    if (vault_ && !vault_->read_only()) vault_->set_setting("language", code);
+    if (switch_language(code)) refresh_all();
+}
+
+// The text of a control stays as it was made, so everything is made again. The
+// caller refreshes what the vault shows.
+bool MainFrame::switch_language(const std::string &code) {
+    if (code == language() || !use_language(code)) return false;
+    const wxWindowUpdateLocker still(this);
+    tell_toolkit_language(code);
+    use_our_fonts();
+    const std::unique_ptr<wxMenuBar> old_menu(GetMenuBar());
+    SetMenuBar(nullptr);
+    build_menu();
+    const wxString sought = search_box_->GetValue();
+    delete GetToolBar();                 // it tells the frame
+    build_tools();
+    search_box_->ChangeValue(sought);
+    use_icons(icons_.style());
+    for (wxWindow *w : split_->GetChildren())
+        if (auto *page = dynamic_cast<Page *>(w)) page->language_changed();
+    SendSizeEvent();
+    return true;
 }
 
 void MainFrame::use_icons(IconStyle style) {
@@ -217,33 +265,35 @@ bool MainFrame::accept_place(const wxString &path, bool creating) {
     if (auto nics = online_interfaces(); !nics.empty()) {
         wxString names;
         for (auto &n : nics) names += U(n) + " ";
-        why = wxString::Format(tr("這台機器有網卡在線：%s\n裸庫沒有加密，只該在斷網的機器上使用。"), names);
+        why = wxString::Format(tr("This machine has network interfaces online: %s\nA plain vault is not encrypted. Use it only on a machine that is offline."), names);
     }
     if (creating) {
         if (locate(S(wxFileName(path).GetPath())).place() == Place::Plain)
-            why += (why.empty() ? "" : "\n\n") + tr("這個文件夾在未加密的磁盤上。裸庫要放進 VeraCrypt 或 LUKS 卷才安全。");
+            why += (why.empty() ? "" : "\n\n") + tr("This folder is on a disk without encryption. A plain vault is only safe inside a VeraCrypt or LUKS volume.");
     }
     if (why.empty()) return true;
-    return ask(this, why, tr("只是試用，繼續"), true);
+    return ask(this, why, tr("Just trying it out, continue"), true);
 }
 
 void MainFrame::new_vault() {
-    FileDialog d(this, tr("新建庫"), "", tr("保險庫.npw"), tr("notpwdmgr 庫 (*.npw)|*.npw"), wxFD_SAVE);
+    FileDialog d(this, tr("New vault"), "", tr("vault.npw"), tr("notpwdmgr vaults (*.npw)|*.npw"), wxFD_SAVE);
     if (d.ShowModal() != wxID_OK) return;
     wxString path = d.GetPath();
     if (!path.Lower().EndsWith(".npw")) path += ".npw";
     if (!accept_place(path, true)) return;
-    use(Vault::create(S(path)));
+    auto fresh = Vault::create(S(path));
+    if (language() != kEnglish) fresh->set_setting("language", language());
+    use(std::move(fresh));
 }
 
 void MainFrame::ask_open() {
-    FileDialog d(this, tr("打開庫"), "", "", tr("notpwdmgr 庫 (*.npw)|*.npw|所有文件|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    FileDialog d(this, tr("Open a vault"), "", "", tr("notpwdmgr vaults (*.npw)|*.npw|All files|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     if (d.ShowModal() == wxID_OK) open_vault(d.GetPath());
 }
 
 void MainFrame::open_vault(const wxString &path) {
     attempt(this, [&] {
-        if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("找不到 %s"), path));
+        if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("%s was not found. Check that the volume is mounted."), path));
         if (!accept_place(path, false)) return;
         use(Vault::open(S(path)));
     });
@@ -257,6 +307,11 @@ void MainFrame::use(std::unique_ptr<Vault> v) {
         style = static_cast<IconStyle>(s[0] - '0');
     icons_ = Icons(vault_.get());
     use_icons(style);
+    // A vault without a choice, or with a language that this program lacks,
+    // takes the one from the command line or the menu.
+    const std::string own = vault_ ? vault_->setting("language") : "";
+    const bool known = std::ranges::find(languages(), own, &Language::code) != languages().end();
+    switch_language(known ? own : without_vault_);
     place_ = vault_ ? locate(vault_->path()) : Location{};
     selected_ = kRoot;
     clear_search();
@@ -269,22 +324,22 @@ void MainFrame::close_vault() { use(nullptr); }
 void MainFrame::watch() {
     if (vault_ && !wxFileExists(U(vault_->path()))) {
         close_vault();
-        say(this, tr("庫文件不見了，可能是加密卷已經卸載。庫已關閉。"), wxICON_WARNING);
+        say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."), wxICON_WARNING);
         return;
     }
-    wxString where = tr("沒有打開庫");
+    wxString where = tr("No vault is open");
     if (vault_) {
         const Place safety = place_.place();
         const wxString light = safety == Place::Encrypted ? U("🟢 ") : safety == Place::Plain ? U("🔴 ") : U("🟡 ");
         where = light + wxFileName(U(vault_->path())).GetFullName() + U(" · ") + describe(place_);
-        if (vault_->read_only()) where += U(" · ") + tr("只讀");
+        if (vault_->read_only()) where += U(" · ") + tr("read-only");
     }
     auto nics = online_interfaces();
     wxString names;
     for (auto &n : nics) names += U(n) + " ";
-    wxString net = nics.empty() ? U("🟢 ") + tr("沒有網卡在線") : U(vault_ ? "🔴 " : "🟡 ") + wxString::Format(tr("網卡在線：%s"), names);
-    if (!sandboxed_) net += U("⚠️ ") + tr("本程序的斷網限制沒有生效");
-    const wxString count = vault_ ? wxString::Format(tr("%zu 個節點"), tree_->size()) : wxString();
+    wxString net = nics.empty() ? U("🟢 ") + tr("No network interface is online") : U(vault_ ? "🔴 " : "🟡 ") + wxString::Format(tr("Network interfaces online: %s"), names);
+    if (!sandboxed_) net += U("⚠️ ") + tr("The network block of this program does not work");
+    const wxString count = vault_ ? wxString::Format(trn("%zu node", "%zu nodes", tree_->size()), tree_->size()) : wxString();
     int field = 0;
     for (const wxString &now : {where, net, count}) {
         if (GetStatusBar()->GetStatusText(field) != now) SetStatusText(now, field);
@@ -303,7 +358,7 @@ void MainFrame::add_node(Id parent, Kind kind) {
 }
 
 void MainFrame::add_files(Id parent) {
-    FileDialog d(this, tr("選擇要存進保險庫的文件"), "", "", "*", wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
+    FileDialog d(this, tr("Choose files to store in the vault"), "", "", tr("All files|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
     if (d.ShowModal() != wxID_OK) return;
     wxArrayString paths;
     d.GetPaths(paths);
@@ -336,11 +391,11 @@ void MainFrame::dropped(const wxArrayString &paths, Id onto) {
     if (paths.size() == 1 && paths[0].Lower().EndsWith(".npw")) {
         if (!vault_) { open_vault(paths[0]); return; }
     }
-    if (!vault_) { say(this, tr("先打開一個庫，才能把文件存進去。")); return; }
-    if (vault_->read_only()) { say(this, tr("庫是只讀的，不能修改。")); return; }
-    const wxString into = onto != kRoot ? wxString::Format(tr("「%s」"), U(vault_->get(onto).name)) : tr("最上層");
-    const wxString what = paths.size() == 1 ? wxFileName(paths[0]).GetFullName() : wxString::Format(tr("%zu 個文件"), paths.size());
-    if (ask(this, wxString::Format(tr("把 %s 存到%s？\n\n原文件不會被刪除。"), what, into), tr("存進去")))
+    if (!vault_) { say(this, tr("Open a vault first. Then files can be stored in it.")); return; }
+    if (vault_->read_only()) { say(this, tr("The vault is read-only and cannot be changed.")); return; }
+    const wxString into = onto != kRoot ? wxString::Format(tr("“%s”"), U(vault_->get(onto).name)) : tr("the top level");
+    const wxString what = paths.size() == 1 ? wxFileName(paths[0]).GetFullName() : wxString::Format(trn("%zu file", "%zu files", paths.size()), paths.size());
+    if (ask(this, wxString::Format(tr("Store %s in %s?\n\nThe original will not be deleted."), what, into), tr("Store")))
         store_files(paths, onto);
 }
 
@@ -365,10 +420,10 @@ void MainFrame::move(Id id, Id to) {
 void MainFrame::remove_selected() {
     if (selected_ == kRoot) return;
     const Node n = vault_->get(selected_);
-    const auto below = vault_->subtree_count(selected_) - 1;
-    const wxString q = below ? wxString::Format(tr("刪除「%s」和它下面的 %lld 個節點？"), U(n.name), static_cast<long long>(below))
-                             : wxString::Format(tr("刪除「%s」？"), U(n.name));
-    if (!ask(this, q + "\n\n" + tr("連同歷史一起刪掉，找不回來。"), tr("刪除"), true)) return;
+    const auto below = static_cast<std::size_t>(vault_->subtree_count(selected_) - 1);
+    const wxString q = below ? wxString::Format(trn("Delete “%s” and the %zu node below it?", "Delete “%s” and the %zu nodes below it?", below), U(n.name), below)
+                             : wxString::Format(tr("Delete “%s”?"), U(n.name));
+    if (!ask(this, q + "\n\n" + tr("Its history is deleted too. This cannot be undone."), tr("Delete"), true)) return;
     vault_->remove(selected_);
     selected_ = n.parent;
     refresh_all();

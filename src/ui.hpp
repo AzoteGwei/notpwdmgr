@@ -17,6 +17,7 @@ namespace npw {
 class IconPicker;
 class IconSuggestion;
 class OtpEditor;
+class SideTab;
 
 wxString kind_name(Kind);
 wxString nice_size(std::int64_t bytes);
@@ -68,7 +69,9 @@ private:
     wxWindow *page_history(wxWindow *);
     wxWindow *page_properties(wxWindow *);
     void select_page(int);
+    void tab_key(wxKeyEvent &, int page);
     void show_editor(Kind);
+    void make_room();
     void show_notice();
     void load_content();
     void load_history();
@@ -88,7 +91,7 @@ private:
     bool untouchable_ = false;     // the stored content cannot be shown, so an empty field does not mean empty content
     std::string shown_name_, shown_descr_, shown_tags_;      // what the fields made of the stored texts
 
-    std::vector<wxPanel *> side_;
+    std::vector<SideTab *> side_;
     wxSimplebook *book_ = nullptr;
     wxTextCtrl *name_ = nullptr, *descr_ = nullptr, *tags_ = nullptr, *expires_ = nullptr;
     wxCheckBox *has_expiry_ = nullptr;
@@ -111,7 +114,10 @@ public:
 };
 void name_program();
 void add_fonts();      // before GTK starts
-void use_our_fonts();  // after GTK has started
+void use_our_fonts();  // after GTK has started, and again when the language changes
+// The file dialog and the menu of a text field belong to GTK, which has its own
+// translations. Before GTK starts, after it, and when the language changes.
+void tell_toolkit_language(const std::string &code);
 
 // No exception may pass through the event loop: shows it instead. False if there was one.
 bool attempt(wxWindow *, const std::function<void()> &);
