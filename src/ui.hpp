@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#pragma once
+#include "assets.hpp"
+#include "vault.hpp"
+#include <map>
+#include <wx/dialog.h>
+#include <wx/filedlg.h>
+#include <wx/wx.h>
+
+class wxSimplebook;
+class wxListCtrl;
+
+namespace npw {
+
+inline wxString U(const std::string &s) { return wxString::FromUTF8(s); }
+inline std::string S(const wxString &s) { return s.ToStdString(wxConvUTF8); }
+
+wxString kind_name(Kind);
+wxString nice_size(std::int64_t bytes);
+wxString nice_time(std::int64_t unix_time);
+wxString today_plus(int years, int months = 0);
+bool expired(const std::string &day);
+
+wxColour mix(const wxColour &a, const wxColour &b, double t);
+wxColour dim_text();
+wxColour card_colour();
+wxColour chip_colour();
+wxStaticText *label(wxWindow *, const wxString &, int bigger = 0, bool bold = false, bool dim = false);
+wxButton *button(wxWindow *, const wxString &);
+
+// Draws emoji and stored PNGs to bitmaps, and keeps them.
+class Icons {
+public:
+    explicit Icons(const Vault *v = nullptr) : vault_(v) {}
+    wxBitmap get(const wxWindow *for_window, const Node &, int size);
+    wxBitmap emoji(const wxWindow *for_window, const std::string &, int size);
+    static std::string automatic(Kind);
+    void set_style(IconStyle s) { style_ = s; cache_.clear(); }
+    IconStyle style() const { return style_; }
+    static std::string shrink_png(const wxString &path);     // file -> 128 px PNG
+private:
+    const Vault *vault_;
+    IconStyle style_ = IconStyle::Twemoji;
+    std::map<std::string, wxBitmap> cache_;
+};
+
+// One window edits every kind of node. With id == 0 it creates one.
+class EditDialog : public wxDialog {
+public:
+    EditDialog(wxWindow *parent, Vault &, Icons &, Id id, Id parent_node, Kind preset);
+    Id result() const { return id_; }
+
+private:
+    wxWindow *page_node(wxWindow *);
+    wxWindow *page_icon(wxWindow *);
+    wxWindow *page_history(wxWindow *);
+    wxWindow *page_properties(wxWindow *);
+    void select_page(int);
+    void show_editor(Kind);
+    void load_content();
+    void load_history();
+    void choose_file();
+    void mark_icon();
+    bool save();
+    Kind chosen_kind() const;
+    Id chosen_version() const;
+
+    Vault &vault_;
+    Icons &icons_;
+    Id id_, parent_;
+    Node node_;
+    std::string icon_, file_data_;
+    bool file_loaded_ = false;
+
+    std::vector<wxPanel *> side_;
+    wxSimplebook *book_ = nullptr;
+    wxTextCtrl *name_ = nullptr, *descr_ = nullptr, *tags_ = nullptr, *expires_ = nullptr;
+    wxCheckBox *has_expiry_ = nullptr;
+    wxChoice *kind_ = nullptr;
+    wxSimplebook *editor_ = nullptr;
+    wxTextCtrl *password_ = nullptr, *password_open_ = nullptr, *memo_ = nullptr;
+    wxStaticText *file_info_ = nullptr;
+    wxRadioButton *icon_auto_ = nullptr, *icon_emoji_ = nullptr, *icon_png_ = nullptr;
+    wxTextCtrl *emoji_ = nullptr;
+    wxStaticBitmap *icon_preview_ = nullptr;
+    std::vector<std::pair<std::string, wxPanel *>> emoji_cells_;
+    wxListCtrl *versions_ = nullptr;
+    std::vector<Version> history_;
+};
+
+class FileDialog : public wxFileDialog {
+public:
+    using wxFileDialog::wxFileDialog;
+    int ShowModal() override;      // leaves no trace in the desktop's list of recent files
+};
+void name_program();
+void add_fonts();      // before GTK starts
+void use_our_fonts();  // after GTK has started
+
+// Message windows with our own button texts (the toolkit's are not translated).
+void say(wxWindow *, const wxString &, long icon = wxICON_INFORMATION);
+bool ask(wxWindow *, const wxString &question, const wxString &yes, bool dangerous = false);
+void show_text(wxWindow *, const wxString &title, const wxString &text);   // read-only, can be copied
+bool read_file(wxWindow *, const wxString &path, std::string &out);
+bool save_file(wxWindow *, const wxString &suggested, const std::string &data);
+
+} // namespace npw

@@ -1,0 +1,458 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "ui.hpp"
+
+#include <wx/filedlg.h>
+#include <wx/filename.h>
+#include <wx/listctrl.h>
+#include <wx/scrolwin.h>
+#include <wx/simplebook.h>
+#include <wx/spinctrl.h>
+#include <wx/wrapsizer.h>
+
+namespace npw {
+namespace {
+const Kind kKinds[] = {Kind::None, Kind::Password, Kind::Memo, Kind::File};
+
+const char *kEmoji[] = {
+    "📁", "📂", "🗂️", "🔑", "🗝️", "🔒", "🔐", "🛡️", "🪪", "📝", "📄", "📎", "📜", "🧾", "💾", "💿",
+    "🖥️", "💻", "📱", "🌐", "☁️", "📡", "✉️", "💬", "👤", "👥", "🏠", "🏢", "🏦", "💳", "🪙", "🪟",
+    "🐧", "🤖", "🍎", "🐙", "🎮", "🛒", "✈️", "🚗", "🔍", "⏱️", "⚙️", "🧰", "🧪", "📦", "🗄️", "⭐",
+    "❤️", "❗", "❓", "✅", "🚫", "🔥", "❄️"};
+
+wxTextCtrl *area(wxWindow *p, int height) {
+    auto *t = new wxTextCtrl(p, wxID_ANY, "", wxDefaultPosition, wxSize(-1, p->FromDIP(height)), wxTE_MULTILINE);
+    t->SetMargins(8, 6);
+    return t;
+}
+} // namespace
+
+EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_node, Kind preset)
+    : wxDialog(parent, wxID_ANY, id ? U("編輯節點") : U("新節點"), wxDefaultPosition, wxDefaultSize,
+               wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+      vault_(v), icons_(ic), id_(id), parent_(parent_node) {
+    if (id_) { node_ = v.get(id_); parent_ = node_.parent; }
+    else node_.kind = preset;
+    icon_ = node_.icon;
+
+    auto *all = new wxBoxSizer(wxVERTICAL);
+    wxString where = U("保險庫");
+    for (auto &n : v.path_to(id_ ? id_ : parent_)) where += U("  ›  ") + U(n.name);
+    if (!id_) where += U("  ›  新節點");
+    auto *head = label(this, where, 1, true);
+    head->SetWindowStyle(wxST_ELLIPSIZE_MIDDLE);
+    all->Add(head, 0, wxEXPAND | wxALL, FromDIP(14));
+
+    auto *body = new wxBoxSizer(wxHORIZONTAL);
+    auto *side = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME);
+    side->SetBackgroundColour(card_colour());
+    auto *ss = new wxBoxSizer(wxVERTICAL);
+    const char *titles[] = {"節點", "圖標", "歷史", "屬性"}, *pics[] = {"✏️", "🙂", "🕘", "ℹ️"};
+    for (int i = 0; i < (id_ ? 4 : 2); ++i) {
+        auto *c = new wxPanel(side);
+        auto *cs = new wxBoxSizer(wxVERTICAL);
+        auto *b = new wxStaticBitmap(c, wxID_ANY, icons_.emoji(this, pics[i], FromDIP(28)));
+        auto *t = label(c, U(titles[i]));
+        cs->Add(b, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(12));
+        cs->Add(t, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxBOTTOM, FromDIP(6));
+        c->SetSizer(cs);
+        for (wxWindow *w : {static_cast<wxWindow *>(c), static_cast<wxWindow *>(b), static_cast<wxWindow *>(t)}) {
+            w->Bind(wxEVT_LEFT_UP, [this, i](wxMouseEvent &) { select_page(i); });
+            w->SetCursor(wxCURSOR_HAND);
+        }
+        ss->Add(c, 0, wxEXPAND);
+        side_.push_back(c);
+    }
+    side->SetSizer(ss);
+    side->SetMinSize(FromDIP(wxSize(92, -1)));
+    body->Add(side, 0, wxEXPAND);
+    book_ = new wxSimplebook(this);
+    book_->AddPage(page_node(book_), "");
+    book_->AddPage(page_icon(book_), "");
+    if (id_) {
+        book_->AddPage(page_history(book_), "");
+        book_->AddPage(page_properties(book_), "");
+    }
+    body->Add(book_, 1, wxEXPAND);
+    all->Add(body, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(14));
+
+    auto *buttons = CreateButtonSizer(wxOK | wxCANCEL);
+    all->Add(buttons, 0, wxEXPAND | wxALL, FromDIP(12));
+    if (auto *ok = FindWindow(wxID_OK)) { ok->SetLabel(U("確定")); ok->Enable(!vault_.read_only()); }
+    if (auto *no = FindWindow(wxID_CANCEL)) no->SetLabel(U("取消"));
+    Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { if (save()) EndModal(wxID_OK); }, wxID_OK);
+
+    SetSizer(all);
+    SetSize(FromDIP(wxSize(880, 660)));
+    SetMinSize(FromDIP(wxSize(640, 520)));
+    CentreOnParent();
+    select_page(0);
+    load_content();
+    name_->SetFocus();
+    name_->SelectAll();
+}
+
+void EditDialog::select_page(int i) {
+    book_->ChangeSelection(i);
+    for (std::size_t k = 0; k < side_.size(); ++k) {
+        side_[k]->SetBackgroundColour(static_cast<int>(k) == i ? chip_colour() : card_colour());
+        side_[k]->Refresh();
+    }
+}
+
+// ---- page 1: the node ----
+
+wxWindow *EditDialog::page_node(wxWindow *book) {
+    auto *p = new wxPanel(book);
+    auto *g = new wxFlexGridSizer(2, FromDIP(10), FromDIP(12));
+    g->AddGrowableCol(1);
+    auto row = [&](const char *l, wxWindow *w) {
+        g->Add(label(p, U(l)), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
+        g->Add(w, 1, wxEXPAND);
+    };
+    row("名稱", name_ = new wxTextCtrl(p, wxID_ANY, U(node_.name)));
+    row("描述", descr_ = area(p, 80));
+    descr_->ChangeValue(U(node_.descr));
+    wxString tags;
+    if (id_) for (auto &t : vault_.tags(id_)) tags += (tags.empty() ? "" : ", ") + U(t);
+    row("標籤", tags_ = new wxTextCtrl(p, wxID_ANY, tags));
+    tags_->SetHint(U("用逗號分開"));
+
+    auto *ex = new wxPanel(p);
+    auto *es = new wxBoxSizer(wxHORIZONTAL);
+    has_expiry_ = new wxCheckBox(ex, wxID_ANY, "");
+    has_expiry_->SetValue(!node_.expires.empty());
+    expires_ = new wxTextCtrl(ex, wxID_ANY, node_.expires.empty() ? today_plus(1) : U(node_.expires));
+    expires_->Enable(!node_.expires.empty());
+    auto *later = button(ex, U("快選 ▾"));
+    es->Add(has_expiry_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    es->Add(expires_, 1, wxALIGN_CENTER_VERTICAL);
+    es->Add(later, 0, wxLEFT, FromDIP(8));
+    ex->SetSizer(es);
+    has_expiry_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { expires_->Enable(e.IsChecked()); });
+    later->Bind(wxEVT_BUTTON, [this, later](wxCommandEvent &) {
+        struct { const char *text; int y, m; } const choice[] = {{"3 個月後", 0, 3}, {"6 個月後", 0, 6}, {"1 年後", 1, 0}, {"2 年後", 2, 0}, {"5 年後", 5, 0}};
+        wxMenu m;
+        for (int i = 0; i < 5; ++i) m.Append(1000 + i, U(choice[i].text));
+        const int got = later->GetPopupMenuSelectionFromUser(m, 0, later->GetSize().y);
+        if (got < 1000) return;
+        has_expiry_->SetValue(true);
+        expires_->Enable();
+        expires_->ChangeValue(today_plus(choice[got - 1000].y, choice[got - 1000].m));
+    });
+    row("到期", ex);
+
+    kind_ = new wxChoice(p, wxID_ANY);
+    for (Kind k : kKinds) kind_->Append(kind_name(k));
+    g->Add(label(p, U("內容")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
+    g->Add(kind_);
+    kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { show_editor(chosen_kind()); });
+
+    g->AddSpacer(0);
+    editor_ = new wxSimplebook(p);
+    editor_->AddPage(new wxPanel(editor_), "");
+    {   // password
+        auto *q = new wxPanel(editor_);
+        auto *v = new wxBoxSizer(wxVERTICAL);
+        password_ = new wxTextCtrl(q, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
+        password_open_ = new wxTextCtrl(q, wxID_ANY, "");
+        password_open_->Hide();
+        v->Add(password_, 0, wxEXPAND);
+        v->Add(password_open_, 0, wxEXPAND);
+        auto *h = new wxBoxSizer(wxHORIZONTAL);
+        auto *show = new wxCheckBox(q, wxID_ANY, U("顯示"));
+        auto *len = new wxSpinCtrl(q, wxID_ANY, "24", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 8, 128, 24);
+        auto *sym = new wxCheckBox(q, wxID_ANY, U("含符號"));
+        sym->SetValue(true);
+        auto *gen = button(q, U("隨機生成"));
+        h->Add(show, 0, wxALIGN_CENTER_VERTICAL);
+        h->AddStretchSpacer();
+        h->Add(label(q, U("長度")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        h->Add(len, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        h->Add(sym, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        h->Add(gen, 0, wxALIGN_CENTER_VERTICAL);
+        v->Add(h, 0, wxEXPAND | wxTOP, FromDIP(8));
+        q->SetSizer(v);
+        auto reveal = [this, q](bool open) {
+            wxTextCtrl *from = open ? password_ : password_open_, *to = open ? password_open_ : password_;
+            if (!from->IsShown()) return;
+            to->ChangeValue(from->GetValue());
+            from->ChangeValue("");
+            from->Hide();
+            to->Show();
+            q->Layout();
+        };
+        show->Bind(wxEVT_CHECKBOX, [reveal](wxCommandEvent &e) { reveal(e.IsChecked()); });
+        gen->Bind(wxEVT_BUTTON, [this, len, sym, show, reveal](wxCommandEvent &) {
+            show->SetValue(true);
+            reveal(true);
+            password_open_->ChangeValue(U(random_password(len->GetValue(), sym->GetValue())));
+        });
+        editor_->AddPage(q, "");
+    }
+    {   // memo
+        auto *q = new wxPanel(editor_);
+        auto *v = new wxBoxSizer(wxVERTICAL);
+        v->Add(memo_ = area(q, 120), 1, wxEXPAND);
+        q->SetSizer(v);
+        editor_->AddPage(q, "");
+    }
+    {   // file
+        auto *q = new wxPanel(editor_);
+        auto *h = new wxBoxSizer(wxHORIZONTAL);
+        auto *pick = button(q, U("選擇文件…"));
+        file_info_ = label(q, U("還沒有選擇"), 0, false, true);
+        h->Add(pick, 0, wxALIGN_CENTER_VERTICAL);
+        h->Add(file_info_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(12));
+        auto *v = new wxBoxSizer(wxVERTICAL);
+        v->Add(h, 0, wxEXPAND);
+        q->SetSizer(v);
+        pick->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_file(); });
+        editor_->AddPage(q, "");
+    }
+    g->Add(editor_, 1, wxEXPAND);
+    g->AddGrowableRow(5);
+    auto *o = new wxBoxSizer(wxVERTICAL);
+    o->Add(g, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
+    p->SetSizer(o);
+    return p;
+}
+
+void EditDialog::show_editor(Kind k) {
+    for (int i = 0; i < 4; ++i)
+        if (kKinds[i] == k) { kind_->SetSelection(i); editor_->ChangeSelection(i); }
+    if (icon_.empty()) mark_icon();
+}
+
+Kind EditDialog::chosen_kind() const { return kKinds[std::max(0, kind_->GetSelection())]; }
+
+void EditDialog::load_content() {
+    if (id_) node_ = vault_.get(id_);
+    show_editor(node_.kind);
+    const std::string data = id_ && node_.kind != Kind::File ? vault_.content(id_) : std::string();
+    if (node_.kind == Kind::Password) (password_->IsShown() ? password_ : password_open_)->ChangeValue(U(data));
+    if (node_.kind == Kind::Memo) memo_->ChangeValue(U(data));
+    if (id_ && node_.kind == Kind::File) file_info_->SetLabel(U("現在存着 ") + nice_size(node_.size) + U("，選新文件會替換它"));
+    file_loaded_ = false;
+}
+
+void EditDialog::choose_file() {
+    FileDialog d(this, U("選擇要存進保險庫的文件"), "", "", "*", wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    if (d.ShowModal() != wxID_OK || !read_file(this, d.GetPath(), file_data_)) return;
+    file_loaded_ = true;
+    file_info_->SetLabelText(d.GetFilename() + U("，") + nice_size(static_cast<std::int64_t>(file_data_.size())));
+    if (name_->IsEmpty()) name_->ChangeValue(d.GetFilename());
+}
+
+// ---- page 2: the icon ----
+
+wxWindow *EditDialog::page_icon(wxWindow *book) {
+    auto *p = new wxPanel(book);
+    auto *v = new wxBoxSizer(wxVERTICAL);
+    auto *top = new wxBoxSizer(wxHORIZONTAL);
+    icon_preview_ = new wxStaticBitmap(p, wxID_ANY, icons_.emoji(this, "📁", FromDIP(48)));
+    top->Add(icon_preview_, 0, wxRIGHT, FromDIP(14));
+    auto *radios = new wxBoxSizer(wxVERTICAL);
+    icon_auto_ = new wxRadioButton(p, wxID_ANY, U("按內容類型自動選"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+    icon_emoji_ = new wxRadioButton(p, wxID_ANY, U("用 emoji"));
+    icon_png_ = new wxRadioButton(p, wxID_ANY, U("用自己的圖片"));
+    for (auto *r : {icon_auto_, icon_emoji_, icon_png_}) radios->Add(r, 0, wxBOTTOM, FromDIP(4));
+    top->Add(radios, 1);
+    v->Add(top, 0, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
+
+    auto *grid = new wxScrolledWindow(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME | wxVSCROLL);
+    grid->SetScrollRate(0, 10);
+    grid->SetBackgroundColour(card_colour());
+    auto *w = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
+    for (const char *e : kEmoji) {
+        auto *cell = new wxPanel(grid);
+        auto *cs = new wxBoxSizer(wxVERTICAL);
+        auto *b = new wxStaticBitmap(cell, wxID_ANY, icons_.emoji(this, e, FromDIP(28)));
+        cs->Add(b, 0, wxALL, FromDIP(6));
+        cell->SetSizer(cs);
+        std::string value = std::string("e:") + e;
+        for (wxWindow *x : {static_cast<wxWindow *>(cell), static_cast<wxWindow *>(b)}) {
+            x->Bind(wxEVT_LEFT_UP, [this, value](wxMouseEvent &) { icon_ = value; mark_icon(); });
+            x->SetCursor(wxCURSOR_HAND);
+        }
+        emoji_cells_.emplace_back(value, cell);
+        w->Add(cell, 0, wxALL, FromDIP(2));
+    }
+    grid->SetSizer(w);
+    v->Add(grid, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
+
+    auto *h = new wxBoxSizer(wxHORIZONTAL);
+    h->Add(label(p, U("別的 emoji")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    emoji_ = new wxTextCtrl(p, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(70, -1)));
+    h->Add(emoji_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(20));
+    auto *pick = button(p, U("選 PNG…"));
+    h->Add(pick, 0, wxALIGN_CENTER_VERTICAL);
+    h->Add(label(p, U("縮成 128×128 存進庫"), -1, false, true), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(10));
+    v->Add(h, 0, wxLEFT | wxTOP, FromDIP(14));
+    p->SetSizer(v);
+
+    icon_auto_->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { icon_.clear(); mark_icon(); });
+    icon_emoji_->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { if (icon_.rfind("e:", 0) != 0) icon_ = "e:📁"; mark_icon(); });
+    auto choose = [this](wxCommandEvent &) {
+        FileDialog d(this, U("選擇 PNG 圖片"), "", "", U("PNG 圖片|*.png;*.PNG"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+        if (d.ShowModal() == wxID_OK) {
+            try { icon_ = vault_.add_icon(Icons::shrink_png(d.GetPath())); }
+            catch (const Error &e) { say(this, U(e.what()), wxICON_ERROR); }
+        }
+        mark_icon();
+    };
+    icon_png_->Bind(wxEVT_RADIOBUTTON, choose);
+    pick->Bind(wxEVT_BUTTON, choose);
+    emoji_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
+        wxString t = emoji_->GetValue().Strip(wxString::both);
+        if (t.empty() || t.length() > 12) return;
+        icon_ = "e:" + S(t);
+        mark_icon();
+    });
+    mark_icon();
+    return p;
+}
+
+void EditDialog::mark_icon() {
+    if (!icon_preview_) return;
+    Node n;
+    n.icon = icon_;
+    n.kind = kind_ ? chosen_kind() : node_.kind;
+    icon_preview_->SetBitmap(icons_.get(this, n, FromDIP(48)));
+    icon_auto_->SetValue(icon_.empty());
+    icon_emoji_->SetValue(icon_.rfind("e:", 0) == 0);
+    icon_png_->SetValue(icon_.rfind("i:", 0) == 0);
+    for (auto &[value, cell] : emoji_cells_) {
+        cell->SetBackgroundColour(value == icon_ ? chip_colour() : card_colour());
+        cell->Refresh();
+    }
+}
+
+// ---- page 3: history ----
+
+wxWindow *EditDialog::page_history(wxWindow *book) {
+    auto *p = new wxPanel(book);
+    auto *v = new wxBoxSizer(wxVERTICAL);
+    v->Add(label(p, U("內容每次改動，舊的一份留在這裏。這一頁的操作立即生效。"), 0, false, true), 0, wxBOTTOM, FromDIP(10));
+    versions_ = new wxListCtrl(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
+    versions_->AppendColumn(U("寫下的時間"), wxLIST_FORMAT_LEFT, FromDIP(180));
+    versions_->AppendColumn(U("被替換的時間"), wxLIST_FORMAT_LEFT, FromDIP(180));
+    versions_->AppendColumn(U("類型"), wxLIST_FORMAT_LEFT, FromDIP(140));
+    versions_->AppendColumn(U("大小"), wxLIST_FORMAT_LEFT, FromDIP(100));
+    v->Add(versions_, 1, wxEXPAND);
+    auto *h = new wxBoxSizer(wxHORIZONTAL);
+    auto *view = button(p, U("查看")), *back = button(p, U("恢復這一份")), *gone = button(p, U("徹底清除"));
+    for (auto *b : {view, back, gone}) h->Add(b, 0, wxRIGHT, FromDIP(8));
+    v->Add(h, 0, wxTOP, FromDIP(10));
+    auto *o = new wxBoxSizer(wxVERTICAL);
+    o->Add(v, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
+    p->SetSizer(o);
+
+    auto enable = [this, view, back, gone] {
+        const bool some = chosen_version() != 0;
+        view->Enable(some);
+        back->Enable(some && !vault_.read_only());
+        gone->Enable(some && !vault_.read_only());
+    };
+    versions_->Bind(wxEVT_LIST_ITEM_SELECTED, [enable](wxListEvent &) { enable(); });
+    versions_->Bind(wxEVT_LIST_ITEM_DESELECTED, [enable](wxListEvent &) { enable(); });
+    auto guarded = [this, enable](auto action) {
+        return [this, enable, action](wxCommandEvent &) {
+            try { if (Id v2 = chosen_version()) action(v2); }
+            catch (const Error &e) { say(this, U(e.what()), wxICON_ERROR); }
+            enable();
+            versions_->SetFocus();   // the button may be disabled now, and would swallow Esc
+        };
+    };
+    view->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
+        const auto &h2 = history_[versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED)];
+        if (h2.kind == Kind::File) save_file(this, U(node_.name), vault_.version_content(v2));
+        else show_text(this, U("舊版本"), U(vault_.version_content(v2)));
+    }));
+    back->Bind(wxEVT_BUTTON, guarded([this](Id v2) { vault_.restore(v2); load_content(); load_history(); }));
+    gone->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
+        if (!ask(this, U("清除之後找不回來。清除這一份舊版本？"), U("清除"), true)) return;
+        vault_.purge_version(v2);
+        load_history();
+    }));
+    load_history();
+    enable();
+    return p;
+}
+
+Id EditDialog::chosen_version() const {
+    long at = versions_ ? versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED) : -1;
+    return at < 0 || at >= static_cast<long>(history_.size()) ? 0 : history_[at].id;
+}
+
+void EditDialog::load_history() {
+    history_ = vault_.history(id_);
+    versions_->DeleteAllItems();
+    for (std::size_t i = 0; i < history_.size(); ++i) {
+        long at = versions_->InsertItem(static_cast<long>(i), nice_time(history_[i].written));
+        versions_->SetItem(at, 1, nice_time(history_[i].replaced));
+        versions_->SetItem(at, 2, kind_name(history_[i].kind));
+        versions_->SetItem(at, 3, nice_size(history_[i].size));
+    }
+}
+
+// ---- page 4: properties ----
+
+wxWindow *EditDialog::page_properties(wxWindow *book) {
+    auto *p = new wxPanel(book);
+    auto *g = new wxFlexGridSizer(2, FromDIP(10), FromDIP(12));
+    g->AddGrowableCol(1);
+    auto row = [&](const char *l, const wxString &value) {
+        g->Add(label(p, U(l)), 0, wxALIGN_RIGHT | wxALIGN_CENTER_VERTICAL);
+        g->Add(new wxTextCtrl(p, wxID_ANY, value, wxDefaultPosition, wxDefaultSize, wxTE_READONLY), 1, wxEXPAND);
+    };
+    row("建立", nice_time(node_.created));
+    row("修改", nice_time(node_.modified));
+    row("編號", U(node_.uuid));
+    row("內容大小", node_.kind == Kind::None ? U("沒有內容") : nice_size(node_.size));
+    row("所在層數", wxString::Format(U("第 %d 層，最多 %d 層"), vault_.depth(id_), kMaxDepth));
+    row("下面共有", wxString::Format(U("%lld 個節點"), static_cast<long long>(vault_.subtree_count(id_) - 1)));
+    auto *o = new wxBoxSizer(wxVERTICAL);
+    o->Add(g, 0, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
+    p->SetSizer(o);
+    return p;
+}
+
+// ---- save ----
+
+bool EditDialog::save() {
+    try {
+        Fields f;
+        f.name = S(name_->GetValue());
+        f.descr = S(descr_->GetValue());
+        f.icon = icon_;
+        f.tags = split_tags(S(tags_->GetValue()));
+        if (has_expiry_->GetValue()) {
+            f.expires = S(expires_->GetValue().Strip(wxString::both));
+            if (f.expires.empty()) throw Error("勾了到期，但沒有寫日期");
+        }
+        const Kind k = chosen_kind();
+        std::string data;
+        if (k == Kind::Password) data = S((password_->IsShown() ? password_ : password_open_)->GetValue());
+        if (k == Kind::Memo) data = S(memo_->GetValue());
+        const bool keep_file = id_ && k == Kind::File && node_.kind == Kind::File && !file_loaded_;
+        if (k == Kind::File && !keep_file) {
+            if (!file_loaded_) throw Error("還沒有選擇附件文件");
+            data = file_data_;
+        }
+        if (id_ && node_.kind != Kind::None && k == Kind::None &&
+            !ask(this, U("內容改成「無」之後，現在的內容會移到歷史裏。繼續？"), U("繼續")))
+            return false;
+        if (!id_) id_ = vault_.add(parent_, f, k, data);
+        else {
+            vault_.update(id_, f);
+            if (!keep_file) vault_.set_content(id_, k, data);
+        }
+        return true;
+    } catch (const Error &e) {
+        select_page(0);
+        say(this, U(e.what()), wxICON_ERROR);
+        return false;
+    }
+}
+
+} // namespace npw

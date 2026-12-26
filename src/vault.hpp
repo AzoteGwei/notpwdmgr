@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The vault: one SQLite file holding one tree. No GUI code in here.
+#pragma once
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+struct sqlite3;
+
+namespace npw {
+
+using Id = std::int64_t;
+constexpr Id kRoot = 0;              // parent of top-level nodes; not a row
+constexpr int kMaxDepth = 16;
+constexpr std::size_t kMaxNameBytes = 200;
+constexpr std::size_t kMaxContent = 500u << 20;
+
+enum class Kind { None, Password, Memo, File };
+const char *kind_code(Kind);         // as stored
+std::optional<Kind> kind_from(const std::string &);
+
+struct Error : std::runtime_error { using std::runtime_error::runtime_error; };
+
+struct Node {
+    Id id = 0;
+    Id parent = kRoot;
+    std::string name;
+    Kind kind = Kind::None;
+    std::int64_t size = 0;           // content bytes before compression
+    std::string descr;
+    std::string icon;                // "" = by type, "e:<emoji>", "i:<icon id>"
+    std::string expires;             // "" or YYYY-MM-DD
+    std::int64_t created = 0, modified = 0, written = 0;
+    std::string uuid;                // hex
+    int children = 0;
+};
+
+struct Fields {                      // what the edit window changes in one go
+    std::string name, descr, icon, expires;
+    std::vector<std::string> tags;
+};
+
+struct Version {
+    Id id = 0;
+    Kind kind = Kind::None;
+    std::int64_t size = 0, written = 0, replaced = 0;
+};
+
+class Vault {
+public:
+    static std::unique_ptr<Vault> create(const std::string &path);
+    static std::unique_ptr<Vault> open(const std::string &path);
+    ~Vault();
+    Vault(const Vault &) = delete;
+    Vault &operator=(const Vault &) = delete;
+
+    const std::string &path() const { return path_; }
+    bool read_only() const { return read_only_; }
+    std::string check() const;                 // empty when the file is sound
+
+    Node get(Id) const;
+    bool exists(Id) const;
+    std::vector<Node> children(Id parent) const;
+    std::vector<Node> all() const;              // siblings in order
+    std::vector<Node> path_to(Id) const;      // top level first, node last
+    int depth(Id) const;                       // top level = 1, root = 0
+    int subtree_height(Id) const;              // leaf = 1
+    std::int64_t subtree_count(Id) const;      // includes the node
+    std::int64_t count() const;
+
+    Id add(Id parent, const Fields &, Kind = Kind::None, const std::string &content = {});
+    void update(Id, const Fields &);
+    void set_content(Id, Kind, const std::string &content);
+    std::string content(Id) const;
+    void move(Id, Id new_parent);
+    void shift(Id, int delta);                 // reorder among siblings
+    void remove(Id);
+
+    std::vector<std::string> tags(Id) const;
+    std::vector<std::string> all_tags() const;
+    std::vector<Node> search(const std::string &text) const;
+    std::vector<Node> with_tag(const std::string &tag) const;
+    std::vector<Node> expiring_by(const std::string &day) const;
+
+    std::vector<Version> history(Id) const;
+    std::string version_content(Id version) const;
+    void restore(Id version);
+    void purge_version(Id version);
+
+    // Display settings travel with the vault: Tails forgets everything else.
+    std::string setting(const std::string &name) const;      // empty when not set
+    void set_setting(const std::string &name, const std::string &value);
+
+    std::string add_icon(const std::string &png);   // returns "i:<id>"
+    std::string icon_png(const std::string &icon) const;
+
+private:
+    Vault() = default;
+    void open_db(const std::string &path, bool create);
+    void exec(const char *sql) const;
+    void check_writable() const;
+    void keep_old_content(Id);
+    void drop_unused_icons();
+    void compact();
+    void set_tags(Id, const std::vector<std::string> &);
+    std::vector<Node> query(const std::string &where_order, const std::vector<std::string> &args) const;
+
+    sqlite3 *db_ = nullptr;
+    int lock_fd_ = -1;
+    std::string path_;
+    bool read_only_ = false;
+};
+
+// "2026-12-26" is valid, "2026-02-30" is not. Empty is valid and means none.
+bool valid_day(const std::string &);
+std::vector<std::string> split_tags(const std::string &);
+std::string random_password(int length, bool symbols);
+
+} // namespace npw

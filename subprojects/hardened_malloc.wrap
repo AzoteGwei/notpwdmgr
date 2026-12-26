@@ -1,0 +1,9 @@
+[wrap-file]
+directory = hardened_malloc-2026121600
+source_url = https://github.com/GrapheneOS/hardened_malloc/archive/refs/tags/2026121600.tar.gz
+source_filename = hardened_malloc-2026121600.tar.gz
+source_hash = ff03023d960d4279c9d924acdb090d6ee18061a4d636692b0a70ee55ccb4ce32
+patch_directory = hardened_malloc
+
+[provide]
+hardened_malloc = hardened_malloc_dep

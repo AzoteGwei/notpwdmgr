@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "guard.hpp"
+#include "icon_png.hpp"
+#include "main_frame.hpp"
+
+#include <iostream>
+#include <sys/resource.h>
+#include <sys/stat.h>
+#include <wx/icon.h>
+#include <wx/imagpng.h>
+#include <wx/mstream.h>
+
+namespace {
+bool g_sandboxed = false;
+
+struct App : wxApp {
+    bool OnInit() override {
+        SetAppName("notpwdmgr");
+        npw::use_our_fonts();
+        wxImage::AddHandler(new wxPNGHandler);
+        auto *f = new npw::MainFrame(g_sandboxed);
+        wxMemoryInputStream icon(npw::kIconPng, sizeof npw::kIconPng);
+        wxIcon ic;
+        ic.CopyFromBitmap(wxBitmap(wxImage(icon, wxBITMAP_TYPE_PNG)));
+        f->SetIcon(ic);
+        f->Show();
+        if (argc > 1) f->CallAfter([f, path = wxString(argv[1])] { f->open_vault(path); });
+        return true;
+    }
+};
+} // namespace
+
+wxIMPLEMENT_APP_NO_MAIN(App);
+
+int main(int argc, char **argv) {
+    umask(077);
+    const rlimit none{0, 0};
+    setrlimit(RLIMIT_CORE, &none);               // a crash must not write memory to disk
+    g_sandboxed = npw::forbid_network() && npw::network_is_forbidden();
+    if (argc > 1) {
+        const std::string a = argv[1];
+        if (a == "--version") { std::cout << "notpwdmgr " NPW_VERSION "\n"; return 0; }
+        if (a == "--network-test") {
+            std::cout << (g_sandboxed ? "斷網限制有效\n" : "斷網限制沒有生效\n");
+            return g_sandboxed ? 0 : 1;
+        }
+        if (a == "--help") {
+            std::cout << "用法：notpwdmgr [庫.npw]\n      notpwdmgr --network-test   檢查斷網限制是否有效\n";
+            return 0;
+        }
+    }
+    npw::name_program();
+    npw::add_fonts();
+    return wxEntry(argc, argv);
+}

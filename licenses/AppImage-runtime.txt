@@ -1,0 +1,5 @@
+The first part of the AppImage file is the type 2 runtime, unmodified, from
+https://github.com/AppImage/type2-runtime (MIT). It is a separate program that
+mounts the image. It contains squashfuse (BSD-2-Clause), libfuse3
+(LGPL-2.1-only), zstd (BSD-3-Clause), zlib (Zlib) and musl (MIT). Its source and
+build scripts are at the address above.

@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "guard.hpp"
+#include "ui.hpp"
+
+#include <wx/datetime.h>
+#include <wx/ffile.h>
+#include <wx/filedlg.h>
+#include <wx/filename.h>
+#include <wx/graphics.h>
+#include <wx/imagpng.h>
+#include <wx/mstream.h>
+#include <wx/settings.h>
+
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
+
+namespace npw {
+
+wxString kind_name(Kind k) {
+    switch (k) {
+    case Kind::Password: return U("口令");
+    case Kind::Memo: return U("備忘");
+    case Kind::File: return U("附件");
+    case Kind::None: break;
+    }
+    return U("無（只當文件夾）");
+}
+
+wxString nice_size(std::int64_t n) {
+    if (n < 1024) return wxString::Format(U("%lld 字節"), static_cast<long long>(n));
+    if (n < 1024 * 1024) return wxString::Format("%.1f KB", n / 1024.0);
+    return wxString::Format("%.1f MB", n / 1048576.0);
+}
+
+wxString nice_time(std::int64_t t) {
+    return wxDateTime(static_cast<time_t>(t)).Format("%Y-%m-%d %H:%M:%S");
+}
+
+wxString today_plus(int years, int months) {
+    return (wxDateTime::Today() + wxDateSpan(years, months)).FormatISODate();
+}
+
+bool expired(const std::string &day) {
+    return !day.empty() && U(day) < wxDateTime::Today().FormatISODate();
+}
+
+wxColour mix(const wxColour &a, const wxColour &b, double t) {
+    auto m = [t](int x, int y) { return static_cast<unsigned char>(x + (y - x) * t); };
+    return wxColour(m(a.Red(), b.Red()), m(a.Green(), b.Green()), m(a.Blue(), b.Blue()));
+}
+
+wxColour card_colour() { return wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOX); }
+wxColour dim_text() { return mix(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT), card_colour(), 0.38); }
+wxColour chip_colour() { return mix(card_colour(), wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT), 0.2); }
+
+wxStaticText *label(wxWindow *p, const wxString &text, int bigger, bool bold, bool dim) {
+    // The text may hold '&', which a label would swallow as an accelerator.
+    wxString safe = text;
+    safe.Replace("&", "&&");
+    auto *t = new wxStaticText(p, wxID_ANY, safe);
+    wxFont f = t->GetFont();
+    f.SetPointSize(f.GetPointSize() + bigger);
+    if (bold) f.MakeBold();
+    t->SetFont(f);
+    if (dim) t->SetForegroundColour(dim_text());
+    return t;
+}
+
+wxButton *button(wxWindow *p, const wxString &text) {
+    auto *b = new wxButton(p, wxID_ANY, text);
+    b->SetMinSize(wxSize(b->GetTextExtent(text).x + p->FromDIP(30), p->FromDIP(32)));
+    return b;
+}
+
+// ---- icons ----
+
+std::string Icons::automatic(Kind k) {
+    switch (k) {
+    case Kind::Password: return "🔒";
+    case Kind::Memo: return "📝";
+    case Kind::File: return "📄";
+    case Kind::None: break;
+    }
+    return "📁";
+}
+
+static wxBitmap from_image(const wxImage &img, double scale) { return wxBitmap(img, wxBITMAP_SCREEN_DEPTH, scale); }
+
+wxBitmap Icons::emoji(const wxWindow *w, const std::string &text, int size) {
+    const double scale = w->GetContentScaleFactor();
+    std::string key = "e" + std::to_string(size) + "@" + std::to_string(scale) + text;
+    if (auto it = cache_.find(key); it != cache_.end()) return it->second;
+    const int px = std::max(1, static_cast<int>(size * scale));
+    const Assets &assets = Assets::get();
+    std::string svg;
+    if (style_ == IconStyle::Lucide) {
+        const std::string colour = S(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT).GetAsString(wxC2S_HTML_SYNTAX));
+        svg = assets.lucide(Assets::lucide_for(text), colour);
+    }
+    // Lucide has no icon for most emoji; the coloured one is better than none.
+    if (svg.empty() && style_ != IconStyle::System) svg = assets.twemoji(text);
+    if (!svg.empty()) {
+        const wxSize box(px, px);
+        if (auto b = wxBitmapBundle::FromSVG(svg.c_str(), box); b.IsOk())
+            return cache_[key] = from_image(b.GetBitmap(box).ConvertToImage(), scale);
+    }
+    wxImage img(px, px);
+    img.InitAlpha();
+    std::memset(img.GetAlpha(), 0, static_cast<std::size_t>(px) * px);
+    {
+        std::unique_ptr<wxGraphicsContext> gc(wxGraphicsContext::Create(img));
+        wxFont f = w->GetFont();
+        f.SetPixelSize(wxSize(0, std::max(1, px * 3 / 4)));
+        gc->SetFont(f, wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT));
+        double tw = 0, th = 0;
+        gc->GetTextExtent(U(text), &tw, &th);
+        // Emoji fill the width of their cell but not its height.
+        const double fit = px / std::max({tw, th * 0.85, 1.0});
+        gc->Translate((px - tw * fit) / 2, (px - th * fit) / 2);
+        gc->Scale(fit, fit);
+        gc->DrawText(U(text), 0, 0);
+    }
+    return cache_[key] = from_image(img, scale);
+}
+
+wxBitmap Icons::get(const wxWindow *w, const Node &n, int size) {
+    if (n.icon.rfind("e:", 0) == 0) return emoji(w, n.icon.substr(2), size);
+    if (n.icon.rfind("i:", 0) == 0 && vault_) {
+        const double scale = w->GetContentScaleFactor();
+        std::string key = n.icon + "/" + std::to_string(size) + "@" + std::to_string(scale);
+        if (auto it = cache_.find(key); it != cache_.end()) return it->second;
+        std::string png = vault_->icon_png(n.icon);
+        wxMemoryInputStream in(png.data(), png.size());
+        wxImage img;
+        wxLogNull quiet;
+        if (!png.empty() && img.LoadFile(in, wxBITMAP_TYPE_PNG)) {
+            const int px = std::max(1, static_cast<int>(size * scale));
+            return cache_[key] = from_image(img.Scale(px, px, wxIMAGE_QUALITY_HIGH), scale);
+        }
+    }
+    return emoji(w, automatic(n.kind), size);
+}
+
+std::string Icons::shrink_png(const wxString &path) {
+    std::string raw;
+    if (!read_file(nullptr, path, raw)) throw Error("讀不出這個文件");
+    auto be32 = [&](std::size_t at) {
+        std::uint32_t v = 0;
+        for (int i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(raw[at + i]);
+        return v;
+    };
+    // Check the claimed size first, so a small file cannot unpack into gigabytes.
+    if (raw.size() < 33 || raw.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Error("只支持 PNG 圖片");
+    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Error("圖片太大：邊長最多 4096");
+    wxMemoryInputStream in(raw.data(), raw.size());
+    wxImage img;
+    wxLogNull quiet;
+    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Error("這張 PNG 打不開");
+    if (!img.HasAlpha()) img.InitAlpha();
+    const double k = 128.0 / std::max(img.GetWidth(), img.GetHeight());
+    img.Rescale(std::max(1, int(img.GetWidth() * k + .5)), std::max(1, int(img.GetHeight() * k + .5)), wxIMAGE_QUALITY_HIGH);
+    wxImage square(128, 128);
+    square.InitAlpha();
+    std::memset(square.GetAlpha(), 0, 128 * 128);
+    square.Paste(img, (128 - img.GetWidth()) / 2, (128 - img.GetHeight()) / 2);
+    wxMemoryOutputStream out;
+    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Error("圖標轉換失敗");
+    std::string png(out.GetSize(), '\0');
+    out.CopyTo(png.data(), png.size());
+    return png;
+}
+
+// ---- files ----
+
+void say(wxWindow *w, const wxString &text, long icon) {
+    wxMessageDialog d(w, text, "notpwdmgr", wxOK | icon);
+    d.SetOKLabel(U("好"));
+    d.ShowModal();
+}
+
+bool ask(wxWindow *w, const wxString &question, const wxString &yes, bool dangerous) {
+    wxMessageDialog d(w, question, "notpwdmgr", wxYES_NO | (dangerous ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
+    d.SetYesNoLabels(yes, U("取消"));
+    return d.ShowModal() == wxID_YES;
+}
+
+void show_text(wxWindow *w, const wxString &title, const wxString &text) {
+    wxDialog d(w, wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    auto *v = new wxBoxSizer(wxVERTICAL);
+    v->Add(new wxTextCtrl(&d, wxID_ANY, text, wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY), 1,
+           wxEXPAND | wxALL, d.FromDIP(12));
+    v->Add(new wxButton(&d, wxID_CANCEL, U("關閉")), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, d.FromDIP(12));
+    d.SetSizer(v);
+    d.ShowModal();
+}
+
+bool read_file(wxWindow *w, const wxString &path, std::string &out) {
+    wxLogNull quiet;
+    wxFFile f;
+    const wxString name = wxFileName(path).GetFullName();
+    auto fail = [&](const wxString &why) {
+        if (w) say(w, name + U("：") + why, wxICON_ERROR);
+        return false;
+    };
+    if (wxDirExists(path)) return fail(U("這是文件夾，不能當附件"));
+    if (!f.Open(path, "rb")) return fail(U("打不開"));
+    const wxFileOffset len = f.Length();
+    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(U("太大，一份最多 500 MB"));
+    out.resize(static_cast<std::size_t>(len));
+    if (f.Read(out.data(), out.size()) != out.size()) return fail(U("讀到一半出錯"));
+    return true;
+}
+
+bool save_file(wxWindow *w, const wxString &suggested, const std::string &data) {
+    wxString name = suggested;
+    name.Replace("/", U("／"));
+    FileDialog d(w, U("另存爲"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    if (d.ShowModal() != wxID_OK) return false;
+    const std::string path = S(d.GetPath());
+    Location where = locate(S(wxFileName(d.GetPath()).GetPath()));
+    if (where.place == Place::Plain &&
+        !ask(w, U("這個位置") + U(where.text) + U("。存過去之後，內容就離開了保險庫的保護。\n\n仍然保存？"), U("保存"), true))
+        return false;
+    int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    bool ok = fd >= 0;
+    for (std::size_t at = 0; ok && at < data.size();) {
+        ssize_t n = ::write(fd, data.data() + at, data.size() - at);
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) ok = false; else at += static_cast<std::size_t>(n);
+    }
+    if (ok) ok = fsync(fd) == 0 || errno == EINVAL;
+    const int err = errno;
+    if (fd >= 0) ok = ::close(fd) == 0 && ok;
+    if (!ok) say(w, U("沒有保存成功：") + U(strerror(err)), wxICON_ERROR);
+    return ok;
+}
+
+} // namespace npw
