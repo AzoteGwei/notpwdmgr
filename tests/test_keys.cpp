@@ -186,6 +186,10 @@ void test_pgp(const Keys &keys) {
         const KeyDraft shorter = keys.renew(longer.content.view(), end_of_day(kDay), {signer});
         CHECK(shorter.info.expires == kDay && split_pgp(shorter.content.view()).revocation == parts.revocation);
         CHECK(keys.renew(made.content.view(), {}).info.expires.empty());
+        CHECK(problem<KeyError>(KeyProblem::OutlivesPrimary, [&] { keys.renew(made.content.view(), end_of_day(kLater), {signer}); }));
+        CHECK(problem<KeyError>(KeyProblem::OutlivesPrimary, [&] { keys.renew(made.content.view(), {}, {signer}); }));
+        const KeyDraft both = keys.renew(made.content.view(), end_of_day(kLater), {signer, made.info.fingerprint});
+        CHECK(both.info.pgp->primary().expires == longer.info.pgp->primary().expires);
 
         // What a node holds can be imported again and is the same.
         const auto again = keys.recognise("My key:\n" + std::string(longer.content.view()) + "bye\n", KeyPurpose::Own);

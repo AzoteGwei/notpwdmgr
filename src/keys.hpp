@@ -27,6 +27,7 @@ enum class KeyProblem : std::uint8_t {
     EncryptedIdentity,  // an identity file of age that is itself encrypted
     SeveralKeys,        // two PGP private keys, or a private key and somebody else's public one
     NotItsRevocation,   // what follows a PGP private key belongs to no key or to another one
+    OutlivesPrimary,    // a subkey alone cannot end after its primary key
     TooBig,
 };
 

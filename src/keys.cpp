@@ -353,6 +353,11 @@ std::vector<KeyDraft> Keys::recognise(std::string_view text, KeyPurpose purpose,
 
 KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, const std::vector<std::string> &only, const std::stop_token &stop) const {
     const PgpText parts = split_pgp(content);
+    if (!only.empty()) {
+        const PgpKey primary = describe_pgp(parts.key, stop).pgp->primary();
+        if (primary.expires && (!expires || *expires > *primary.expires) && std::ranges::find(only, primary.fingerprint) == only.end())
+            throw KeyError(KeyProblem::OutlivesPrimary);
+    }
     const Secret longer = pgp_.set_expiry(parts.key, expires, only, stop);
     KeyInfo info = describe_pgp(longer.view(), stop);
     return draft(Kind::Pgp, join_pgp(longer.view(), parts.revocation), std::move(info));

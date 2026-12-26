@@ -153,6 +153,7 @@ wxString explain(KeyProblem p) {
     case KeyProblem::EncryptedIdentity: return tr("This age file is encrypted, so the key in it cannot be read. Please decrypt it first with “age --decrypt”, and import the result.");
     case KeyProblem::SeveralKeys: return tr("There are several OpenPGP keys in it. Please import one private key at a time, without the public keys of other people.");
     case KeyProblem::NotItsRevocation: return tr("Below the private key is something that is not its revocation certificate. Please paste the private key alone: a new revocation certificate will be made.");
+    case KeyProblem::OutlivesPrimary: return tr("A subkey cannot end after its primary key. Please choose an earlier day, or extend the primary key as well.");
     case KeyProblem::TooBig: return wxString::Format(tr("This is too large to be a key: at most %zu MB. Please choose another file."), kMaxKeyText >> 20);
     }
     return {};

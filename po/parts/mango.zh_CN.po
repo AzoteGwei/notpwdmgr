@@ -516,5 +516,8 @@ msgstr "里面有好几把 OpenPGP 密钥。请一次导入一把私钥，不要
 msgid "Below the private key is something that is not its revocation certificate. Please paste the private key alone: a new revocation certificate will be made."
 msgstr "私钥下面的内容不是它的撤销证书。请只粘贴私钥：程序会制作新的撤销证书。"
 
+msgid "A subkey cannot end after its primary key. Please choose an earlier day, or extend the primary key as well."
+msgstr "子密钥不能比主密钥更晚到期。请选早一点的日期，或者把主密钥一起延期。"
+
 msgid "This is too large to be a key: at most %zu MB. Please choose another file."
 msgstr "这个文件太大，不会是密钥：最多 %zu MB。请选择别的文件。"
