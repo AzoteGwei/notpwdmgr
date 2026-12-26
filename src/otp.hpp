@@ -50,6 +50,22 @@ public:
     // Steam's secrets may be Base32 or Base64, all others are Base32.
     static Otp from_secret(std::string_view text, bool steam = false);
 
+    // What a person can change about a password whose key stays.
+    struct Fields {
+        Type type = Type::Totp;
+        bool steam = false;             // fixes the hash, the digits and the period
+        OtpHash hash = OtpHash::Sha1;
+        int digits = 6;
+        int period = 30;
+        std::uint64_t counter = 0;
+        std::string issuer, account;
+        friend bool operator==(const Fields &, const Fields &) = default;
+    };
+    Fields fields() const;
+    void change(const Fields &);                        // all or nothing; same limits as parse()
+    // Settings of `other` that this program does not use, such as a picture's address.
+    void keep_extras_of(const Otp &other);
+
     // The form to store. Every setting is written out, also the usual ones.
     // parse(to_uri()) gives the same password, and to_uri() of that the same bytes.
     Secret to_uri() const;
@@ -66,6 +82,7 @@ public:
     int period() const noexcept { return period_; }     // seconds
     std::uint64_t counter() const noexcept { return counter_; }
     std::string_view key() const noexcept { return key_.view(); }   // raw bytes
+    Secret key_text() const;                                        // as web sites show it: Base32
     const std::string &issuer() const noexcept { return issuer_; }
     const std::string &account() const noexcept { return account_; }
 
@@ -74,6 +91,8 @@ private:
     void read_label(std::string_view raw);
     void read_query(std::string_view query, bool steam_host);
     void read_key(std::string_view text);
+    void check_length() const;
+    void drop_extra(std::string_view name);
 
     Type type_ = Type::Totp;
     OtpHash hash_ = OtpHash::Sha1;

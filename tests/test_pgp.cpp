@@ -385,10 +385,14 @@ void test_gnupg(const Pgp &pgp, const fs::path &dir) {
     const auto binary = [&](std::string_view s) { return run(sq, {"--home=none", "packet", "dearmor", "--output=-", input_path(0)}, {s}).out; };
     const Secret whole = binary(a.key()), hot = binary(pgp.hot_package(a.key(), {}).view());
     const auto of = [](const Secret &s) { const PgpPacket p = split_packets(s.view()).front(); return s.view().substr(p.body, p.to - p.body); };
-    constexpr std::size_t seed = 32, sum = 2;
+    // Version, date, algorithm, curve and point; then 0 for "open", a number (its
+    // size in bits, and no zeros in front, so one key in 256 is shorter), a sum.
+    constexpr std::size_t public_part = 1 + 4 + 1 + 10 + 2 + 33, sum = 2;
+    const std::size_t seed = of(whole).size() - public_part - 1 - 2 - sum;
+    CHECK(seed <= 32 && seed >= 28);
     const std::string_view secret = of(whole).substr(of(whole).size() - seed - sum + 1, seed - 1);
     CHECK(whole.view().contains(secret) && !hot.view().contains(secret));
-    CHECK(of(hot).ends_with(std::string_view("\xff\0e\0GNU\1", 8)) && of(hot).size() == of(whole).size() - 1 - 2 - seed - sum + 8);
+    CHECK(of(hot).ends_with(std::string_view("\xff\0e\0GNU\1", 8)) && of(hot).size() == public_part + 8);
 
     // The other direction: her keys, old and new kinds.
     for (const std::string kind : {"rsa2048", "ed25519/cv25519"}) {

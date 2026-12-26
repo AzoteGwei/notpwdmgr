@@ -1,39 +1,36 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "icon_picker.hpp"
 #include "key_words.hpp"
 #include "messages.hpp"
+#include "otp_editor.hpp"
 #include "ui.hpp"
 
 #include <array>
+#include <wx/dcclient.h>
+#include <wx/display.h>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/listctrl.h>
-#include <wx/scrolwin.h>
 #include <wx/simplebook.h>
 #include <wx/spinctrl.h>
-#include <wx/wrapsizer.h>
 
 namespace npw {
 namespace {
 constexpr std::array kKinds{Kind::None, Kind::Password, Kind::Memo, Kind::File, Kind::Age, Kind::Recipient, Kind::Otp, Kind::Pgp, Kind::Ssh};
 
-enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor, KeyEditor };       // in the order of their pages
+enum Editor : std::uint8_t { NoEditor, PasswordEditor, TextEditor, FileEditor, KeyEditor, CodeEditor };       // in the order of their pages
 Editor editor_for(Kind k) {
     switch (k) {
     case Kind::None: break;
     case Kind::Password: return PasswordEditor;
     case Kind::File: return FileEditor;
-    case Kind::Memo: case Kind::Otp: return TextEditor;
+    case Kind::Memo: return TextEditor;
+    case Kind::Otp: return CodeEditor;
     // One wrong letter ends a key, and its text need not be on the screen.
     case Kind::Age: case Kind::Recipient: case Kind::Pgp: case Kind::Ssh: return KeyEditor;
     }
     return NoEditor;
 }
-
-constexpr std::array kEmoji{
-    "📁", "📂", "🗂️", "🔑", "🗝️", "🔒", "🔐", "🛡️", "🪪", "📝", "📄", "📎", "📜", "🧾", "💾", "💿",
-    "🖥️", "💻", "📱", "🌐", "☁️", "📡", "✉️", "💬", "👤", "👥", "🏠", "🏢", "🏦", "💳", "🪙", "🪟",
-    "🐧", "🤖", "🍎", "🐙", "🎮", "🛒", "✈️", "🚗", "🔍", "⏱️", "⚙️", "🧰", "🧪", "📦", "🗄️", "⭐",
-    "❤️", "❗", "❓", "✅", "🚫", "🔥", "❄️"};
 
 wxTextCtrl *area(wxWindow *p, int height) {
     auto *t = new wxTextCtrl(p, wxID_ANY, "", wxDefaultPosition, wxSize(-1, p->FromDIP(height)), wxTE_MULTILINE);
@@ -42,13 +39,49 @@ wxTextCtrl *area(wxWindow *p, int height) {
 }
 } // namespace
 
+// One of the tabs at the left. As in every row of tabs, Tab stops only at the
+// chosen one, and the arrow keys choose another.
+class SideTab : public wxWindow {
+public:
+    SideTab(wxWindow *parent, const wxBitmap &picture, const wxString &title, const std::function<void()> &chosen)
+        : wxWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS, title) {
+        auto *b = new wxStaticBitmap(this, wxID_ANY, picture);
+        auto *t = label(this, title);
+        auto *s = new wxBoxSizer(wxVERTICAL);
+        s->Add(b, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(12));
+        s->Add(t, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxBOTTOM, FromDIP(6));
+        SetSizer(s);
+        for (wxWindow *w : {static_cast<wxWindow *>(this), static_cast<wxWindow *>(b), static_cast<wxWindow *>(t)}) {
+            w->Bind(wxEVT_LEFT_UP, [this, chosen](wxMouseEvent &) { chosen(); SetFocus(); });
+            w->SetCursor(wxCURSOR_HAND);
+        }
+        Bind(wxEVT_PAINT, [this](wxPaintEvent &) {
+            wxPaintDC dc(this);
+            if (!chosen_ || !HasFocus()) return;
+            dc.SetPen(wxPen(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT), FromDIP(2)));
+            dc.SetBrush(*wxTRANSPARENT_BRUSH);
+            dc.DrawRectangle(wxRect(GetClientSize()).Deflate(FromDIP(2)));
+        });
+        for (const auto &type : {wxEVT_SET_FOCUS, wxEVT_KILL_FOCUS}) Bind(type, [this](wxFocusEvent &e) { e.Skip(); Refresh(); });
+    }
+    bool AcceptsFocusFromKeyboard() const override { return chosen_ && wxWindow::AcceptsFocusFromKeyboard(); }
+    bool chosen() const { return chosen_; }
+    void mark(bool chosen) {
+        chosen_ = chosen;
+        SetBackgroundColour(chosen ? chip_colour() : card_colour());
+        Refresh();
+    }
+
+private:
+    bool chosen_ = false;
+};
+
 EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_node, Kind preset)
     : wxDialog(parent, wxID_ANY, id ? tr("Edit node") : tr("New node"), wxDefaultPosition, wxDefaultSize,
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       vault_(v), icons_(ic), id_(id), parent_(parent_node) {
     if (id_) { node_ = v.get(id_); parent_ = node_.parent; }
     else node_.kind = preset;
-    icon_ = node_.icon;
 
     auto *all = new wxBoxSizer(wxVERTICAL);
     wxString where = tr("Vault");
@@ -65,17 +98,13 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     const std::array titles{tr("Node"), tr("Icon"), tr("History"), tr("Properties")};
     constexpr std::array pics{"✏️", "🙂", "🕘", "ℹ️"};
     for (int i = 0; i < (id_ ? 4 : 2); ++i) {
-        auto *c = new wxPanel(side);
-        auto *cs = new wxBoxSizer(wxVERTICAL);
-        auto *b = new wxStaticBitmap(c, wxID_ANY, icons_.emoji(this, pics[i], FromDIP(28)));
-        auto *t = label(c, titles[i]);
-        cs->Add(b, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(12));
-        cs->Add(t, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP | wxBOTTOM, FromDIP(6));
-        c->SetSizer(cs);
-        for (wxWindow *w : {static_cast<wxWindow *>(c), static_cast<wxWindow *>(b), static_cast<wxWindow *>(t)}) {
-            w->Bind(wxEVT_LEFT_UP, [this, i](wxMouseEvent &) { select_page(i); });
-            w->SetCursor(wxCURSOR_HAND);
-        }
+        auto *c = new SideTab(side, icons_.emoji(this, pics[i], FromDIP(28)), titles[i], [this, i] { select_page(i); });
+        c->Bind(wxEVT_KEY_DOWN, [this, i](wxKeyEvent &e) { tab_key(e, i); });
+        // A panel gives the focus to its first child, not to the chosen one. Not from within the event: GTK is still at it.
+        c->Bind(wxEVT_SET_FOCUS, [this, c](wxFocusEvent &e) {
+            e.Skip();
+            if (!c->chosen()) CallAfter([this, c] { if (c->HasFocus()) side_[book_->GetSelection()]->SetFocus(); });
+        });
         ss->Add(c, 0, wxEXPAND);
         side_.push_back(c);
     }
@@ -84,7 +113,8 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     body->Add(side, 0, wxEXPAND);
     book_ = new wxSimplebook(this);
     book_->AddPage(page_node(book_), "");
-    book_->AddPage(page_icon(book_), "");
+    book_->AddPage(icon_ = new IconPicker(book_, icons_, node_.icon, node_.kind), "");
+    if (!id_) suggest_icons();
     if (id_) {
         book_->AddPage(page_history(book_), "");
         book_->AddPage(page_properties(book_), "");
@@ -101,9 +131,9 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     SetSizer(all);
     SetSize(FromDIP(wxSize(880, 660)));
     SetMinSize(FromDIP(wxSize(640, 520)));
-    CentreOnParent();
     select_page(0);
     load_content();
+    CentreOnParent();
     name_->SetFocus();
     name_->SelectAll();
 }
@@ -114,9 +144,22 @@ EditDialog::~EditDialog() {
 
 void EditDialog::select_page(int i) {
     book_->ChangeSelection(i);
-    for (std::size_t k = 0; k < side_.size(); ++k) {
-        side_[k]->SetBackgroundColour(static_cast<int>(k) == i ? chip_colour() : card_colour());
-        side_[k]->Refresh();
+    for (std::size_t k = 0; k < side_.size(); ++k) side_[k]->mark(static_cast<int>(k) == i);
+}
+
+void EditDialog::tab_key(wxKeyEvent &e, int i) {
+    const int last = static_cast<int>(side_.size()) - 1;
+    const auto go = [&](int to) { select_page(to); side_[to]->SetFocus(); };
+    switch (e.GetKeyCode()) {
+    case WXK_UP: case WXK_LEFT: go(std::max(i - 1, 0)); break;
+    case WXK_DOWN: case WXK_RIGHT: go(std::min(i + 1, last)); break;
+    case WXK_HOME: go(0); break;
+    case WXK_END: go(last); break;
+    // Into the page. Enter must not press OK here: it would close the window on somebody who wants to open a page.
+    case WXK_SPACE: case WXK_RETURN: case WXK_NUMPAD_ENTER: side_[i]->Navigate(); break;
+    // wxWANTS_CHARS takes this from the dialog
+    case WXK_TAB: side_[i]->Navigate(e.ShiftDown() ? wxNavigationKeyEvent::IsBackward : wxNavigationKeyEvent::IsForward); break;
+    default: e.Skip();
     }
 }
 
@@ -130,7 +173,10 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         g->Add(label(p, l), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
         g->Add(w, 1, wxEXPAND);
     };
-    row(tr("Name"), name_ = new wxTextCtrl(p, wxID_ANY, U(node_.name)));
+    g->Add(label(p, tr("Name")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
+    name_box_ = new wxBoxSizer(wxVERTICAL);
+    name_box_->Add(name_ = new wxTextCtrl(p, wxID_ANY, U(node_.name)), 0, wxEXPAND);
+    g->Add(name_box_, 1, wxEXPAND);
     row(tr("Description"), descr_ = area(p, 80));
     descr_->ChangeValue(U(node_.descr));
     shown_name_ = S(name_->GetValue());
@@ -257,6 +303,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         q->SetSizer(v);
         editor_->AddPage(q, "");
     }
+    editor_->AddPage(otp_ = new OtpEditor(editor_), "");
     g->Add(content, 1, wxEXPAND);
     g->AddGrowableRow(5);
     auto *o = new wxBoxSizer(wxVERTICAL);
@@ -268,8 +315,19 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
 void EditDialog::show_editor(Kind k) {
     for (std::size_t i = 0; i < kinds_.size(); ++i) if (kinds_[i] == k) kind_->SetSelection(static_cast<int>(i));
     editor_->ChangeSelection(editor_for(k));
-    if (icon_.empty()) mark_icon();
+    if (icon_) icon_->set_kind(k);
     show_notice();
+    make_room();
+}
+
+// The editor of codes is higher than the others, and how much depends on the
+// language and the font. Its lines wrap, so its height is known after a layout.
+void EditDialog::make_room() {
+    if (editor_for(chosen_kind()) != CodeEditor) return;
+    Layout();
+    const int missing = otp_->GetSizer()->CalcMin().y - otp_->GetClientSize().y;
+    const int most = wxDisplay(GetParent()).GetClientArea().height;
+    if (const wxSize now = GetSize(); missing > 0 && now.y < most) SetSize(now.x, std::min(now.y + missing, most));
 }
 
 void EditDialog::show_notice() {
@@ -291,20 +349,23 @@ void EditDialog::load_content() {
     untouchable_ = false;
     show_editor(node_.kind);            // first: it moves the focus, and that selects the text in a field
     wxTextCtrl *field = content_field(node_.kind);
-    if (id_ && field) {
+    if (id_ && (field || node_.kind == Kind::Otp)) {
         const auto refuse = [&](const wxString &why) {
             untouchable_ = true;
-            clear_secret(field);
+            if (field) clear_secret(field);
             notice_->SetLabelText(why + "\n" + tr("Leave the field below empty to keep it as it is. If you write something new, it moves to the history."));
             notice_->Wrap(FromDIP(620));
         };
         try {
             const Secret data = vault_.content(id_);
-            set_secret(field, data);
+            if (field) set_secret(field, data);
+            else otp_->load(data);
             // Compared, because a field has limits of its own: a zero byte, a length.
-            if (get_secret(field) != data) refuse(tr("The present content is not text, or it is too long to be shown here."));
+            if (field && get_secret(field) != data) refuse(tr("The present content is not text, or it is too long to be shown here."));
         } catch (const Error &e) { refuse(explain(e)); }
+        catch (const OtpError &e) { refuse(explain(e.problem)); }
         show_notice();
+        make_room();
     }
     if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("%s stored now. A new file will replace it."), nice_size(node_.size)));
     file_loaded_ = false;
@@ -338,86 +399,17 @@ void EditDialog::choose_file() {
 
 // ---- page 2: the icon ----
 
-wxWindow *EditDialog::page_icon(wxWindow *book) {
-    auto *p = new wxPanel(book);
-    auto *v = new wxBoxSizer(wxVERTICAL);
-    auto *top = new wxBoxSizer(wxHORIZONTAL);
-    icon_preview_ = new wxStaticBitmap(p, wxID_ANY, icons_.emoji(this, "📁", FromDIP(48)));
-    top->Add(icon_preview_, 0, wxRIGHT, FromDIP(14));
-    auto *radios = new wxBoxSizer(wxVERTICAL);
-    icon_auto_ = new wxRadioButton(p, wxID_ANY, tr("Choose by type of content"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
-    icon_emoji_ = new wxRadioButton(p, wxID_ANY, tr("Use an emoji"));
-    icon_png_ = new wxRadioButton(p, wxID_ANY, tr("Use my own picture"));
-    for (auto *r : {icon_auto_, icon_emoji_, icon_png_}) radios->Add(r, 0, wxBOTTOM, FromDIP(4));
-    top->Add(radios, 1);
-    v->Add(top, 0, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
-
-    auto *grid = new wxScrolledWindow(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME | wxVSCROLL);
-    grid->SetScrollRate(0, 10);
-    grid->SetBackgroundColour(card_colour());
-    auto *w = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    for (const char *e : kEmoji) {
-        auto *cell = new wxPanel(grid);
-        auto *cs = new wxBoxSizer(wxVERTICAL);
-        auto *b = new wxStaticBitmap(cell, wxID_ANY, icons_.emoji(this, e, FromDIP(28)));
-        cs->Add(b, 0, wxALL, FromDIP(6));
-        cell->SetSizer(cs);
-        const std::string value = std::string("e:") + e;
-        for (wxWindow *x : {static_cast<wxWindow *>(cell), static_cast<wxWindow *>(b)}) {
-            x->Bind(wxEVT_LEFT_UP, [this, value](wxMouseEvent &) { icon_ = value; mark_icon(); });
-            x->SetCursor(wxCURSOR_HAND);
-        }
-        emoji_cells_.emplace_back(value, cell);
-        w->Add(cell, 0, wxALL, FromDIP(2));
-    }
-    grid->SetSizer(w);
-    v->Add(grid, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
-
-    auto *h = new wxBoxSizer(wxHORIZONTAL);
-    h->Add(label(p, tr("Another emoji")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
-    emoji_ = new wxTextCtrl(p, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(70, -1)));
-    h->Add(emoji_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(20));
-    auto *pick = button(p, tr("Choose PNG…"));
-    h->Add(pick, 0, wxALIGN_CENTER_VERTICAL);
-    h->Add(label(p, tr("Stored in the vault as 128×128"), -1, false, true), 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(10));
-    v->Add(h, 0, wxLEFT | wxTOP, FromDIP(14));
-    p->SetSizer(v);
-
-    icon_auto_->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { icon_.clear(); mark_icon(); });
-    icon_emoji_->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { if (icon_.rfind("e:", 0) != 0) icon_ = "e:📁"; mark_icon(); });
-    auto choose = [this](wxCommandEvent &) {
-        FileDialog d(this, tr("Choose a PNG picture"), "", "", tr("PNG pictures|*.png;*.PNG"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
-        if (d.ShowModal() == wxID_OK) {
-            try { icon_ = vault_.add_icon(Icons::shrink_png(d.GetPath())); }
-            catch (const std::exception &e) { say(this, explain(e), wxICON_ERROR); }
-        }
-        mark_icon();
+// Only for a new node: an old one has had its chance.
+void EditDialog::suggest_icons() {
+    const auto update = [this] {
+        suggestion_->update(name_->GetValue(), chosen_kind() == Kind::Otp ? otp_->issuer() : wxString());
+        make_room();
     };
-    icon_png_->Bind(wxEVT_RADIOBUTTON, choose);
-    pick->Bind(wxEVT_BUTTON, choose);
-    emoji_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
-        const wxString t = emoji_->GetValue().Strip(wxString::both);
-        if (t.empty() || t.length() > 12) return;
-        icon_ = "e:" + S(t);
-        mark_icon();
-    });
-    mark_icon();
-    return p;
-}
-
-void EditDialog::mark_icon() {
-    if (!icon_preview_) return;
-    Node n;
-    n.icon = icon_;
-    n.kind = kind_ ? chosen_kind() : node_.kind;
-    icon_preview_->SetBitmap(icons_.get(this, n, FromDIP(48)));
-    icon_auto_->SetValue(icon_.empty());
-    icon_emoji_->SetValue(icon_.rfind("e:", 0) == 0);
-    icon_png_->SetValue(icon_.rfind("i:", 0) == 0);
-    for (auto &[value, cell] : emoji_cells_) {
-        cell->SetBackgroundColour(value == icon_ ? chip_colour() : card_colour());
-        cell->Refresh();
-    }
+    suggestion_ = new IconSuggestion(name_->GetParent(), *icon_);
+    name_box_->Add(suggestion_, 0, wxTOP, FromDIP(6));
+    name_->Bind(wxEVT_TEXT, [update](wxCommandEvent &e) { e.Skip(); update(); });
+    otp_->on_change(update);
+    icon_->on_change(update);
 }
 
 // ---- page 3: history ----
@@ -523,7 +515,7 @@ bool EditDialog::save() {
         if (id_ && f.name == shown_name_) f.name = node_.name;
         f.descr = S(descr_->GetValue());
         if (f.descr == shown_descr_) f.descr = node_.descr;
-        f.icon = icon_;
+        f.icon = icon_->icon();
         const std::string tags = S(tags_->GetValue());
         f.tags = id_ && tags == shown_tags_ ? vault_.tags(id_) : split_tags(tags);
         if (has_expiry_->GetValue()) {
@@ -533,6 +525,7 @@ bool EditDialog::save() {
         const Kind k = chosen_kind();
         Secret typed;
         if (const wxTextCtrl *field = content_field(k)) typed = get_secret(field);
+        if (k == Kind::Otp && !(untouchable_ && k == node_.kind && otp_->empty())) typed = otp_->content();
         const bool keep = id_ && k == node_.kind && (holds_key(k) || (k == Kind::File ? !file_loaded_ : untouchable_ && typed.empty()));
         if (id_ && holds_private_key(node_.kind) && k != node_.kind &&
             !ask(this, tr("There is a private key in this node, and another type of content would take its place. The key would move to the history. Without it, nothing that was encrypted to it can be opened.\n\nReplace the private key?"), tr("Replace"), true))
@@ -548,6 +541,10 @@ bool EditDialog::save() {
         else {
             vault_.update(id_, f);
             if (!keep) vault_.set_content(id_, k, data);
+        }
+        if (!icon_->png().empty()) {             // last, or a mistake above would leave it in the vault
+            f.icon = vault_.add_icon(icon_->png());
+            vault_.update(id_, f);
         }
         return true;
     } catch (const std::exception &e) {
