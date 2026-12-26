@@ -1,6 +1,8 @@
 #!/bin/bash
 # Builds the AppImage in the container of packaging/Containerfile and prints its
-# SHA-256. Two people who run this on the same commit get the same number.
+# SHA-256. Two people who run this on the same commit get the same number. Also
+# writes the source of sq, which the LGPL requires beside the AppImage; its number
+# may differ, because Cargo notes there when it asked the registry.
 #
 #   packaging/reproduce.sh [OUTPUT_FOLDER]      default: dist/
 #

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "about.hpp"
 #include "guard.hpp"
 #include "icon_png.hpp"
 #include "main_frame.hpp"
@@ -27,7 +28,7 @@ public:
         ic.CopyFromBitmap(wxBitmap(picture));
         f->SetIcon(ic);
         f->Show();
-        if (argc > 1) f->CallAfter([f, path = wxString(argv[1])] { f->open_vault(path); });
+        if (argc > 1) f->CallAfter([f, path = wxString(argv[1])] { f->open_first(path); });
         return true;
     }
 
@@ -48,8 +49,10 @@ int main(int argc, char **argv) {
             std::cout << (sandboxed ? "斷網限制有效\n" : "斷網限制沒有生效\n");
             return sandboxed ? 0 : 1;
         }
+        if (a == "--check-signature") return npw::print_signature_check();
         if (a == "--help") {
-            std::cout << "用法：notpwdmgr [庫.npw]\n      notpwdmgr --network-test   檢查斷網限制是否有效\n";
+            std::cout << "用法：notpwdmgr [庫.npw]\n      notpwdmgr --network-test   檢查斷網限制是否有效\n"
+                      << npw::tr("      notpwdmgr --check-signature   check that the program file is not damaged").utf8_string() << "\n";
             return 0;
         }
     }

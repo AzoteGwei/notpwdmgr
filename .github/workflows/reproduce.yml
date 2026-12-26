@@ -6,8 +6,8 @@ name: reproduce
 # For release.yml: call this with
 #   jobs.<id>.uses: ./.github/workflows/reproduce.yml
 #   jobs.<id>.permissions: {contents: read}
-# then take the artifact "appimage" (the AppImage and its .sha256 file) and
-# compare it with needs.<id>.outputs.sha256.
+# then take the artifact "appimage" (the AppImage, the source archive of sq, and
+# a .sha256 file for each) and compare it with needs.<id>.outputs.sha256.
 on:
   push:
     branches: [main]

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <gtk/gtk.h>
 #include <utility>
+#include <wx/textctrl.h>
 #include <wx/clipbrd.h>
 #include <wx/dialog.h>
 #include <wx/evtloop.h>
@@ -39,6 +40,11 @@ bool from_user(const GdkEvent *e) {
     default:
         return false;
     }
+}
+
+bool can_type_in(const wxWindow *w) {
+    if (const auto *field = dynamic_cast<const wxTextCtrl *>(w)) return field->IsEditable();
+    return std::ranges::any_of(w->GetChildren(), can_type_in);
 }
 
 GdkAtom name_of_clipboard() { return gdk_atom_intern_static_string("CLIPBOARD"); }
@@ -77,7 +83,7 @@ void OpenDialogs::step() {
     if (close_menu()) { timer_.StartOnce(5); return; }
     if (wxDialog *d = innermost()) {
         if (d->IsModal()) {
-            if (!dynamic_cast<wxFileDialog *>(d)) interrupted_.push_back(d->GetTitle());
+            if (can_type_in(d)) interrupted_.push_back(d->GetTitle());
             d->EndModal(wxID_CANCEL);
         } else if (g_type_check_instance_is_a(reinterpret_cast<GTypeInstance *>(d->m_widget), GTK_TYPE_DIALOG)) {
             // A message box runs GTK's own loop.

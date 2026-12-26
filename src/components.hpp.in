@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// What this program consists of. Meson fills in the versions that it knows;
+// tests/test_components.cpp compares the others with the lock files.
+#pragma once
+#include <array>
+#include <string_view>
+
+namespace npw {
+
+struct Component {
+    std::string_view name, version, licence;
+    std::string_view file;           // the full text, in licenses/
+    bool here;                       // in this build; a distribution's own libraries count, because we use them
+};
+
+inline constexpr std::array kComponents{
+    Component{"notpwdmgr", "@VERSION@", "BSD-3-Clause", "LICENSE", true},
+    // libraries
+    Component{"wxWidgets", "@WX@", "LGPL-2.0-or-later WITH WxWindows-exception-3.1", "wxWidgets.txt", true},
+    Component{"SQLCipher", "4.22.0", "BSD-3-Clause", "SQLCipher.txt", true},
+    Component{"SQLite", "3.55.0", "Public domain", "SQLite.txt", true},
+    Component{"OpenSSL (libcrypto)", "@OPENSSL@", "Apache-2.0", "OpenSSL.txt", true},
+    Component{"zlib", "@ZLIB@", "Zlib", "zlib.txt", true},
+    Component{"mimalloc", "@MIMALLOC@", "MIT", "mimalloc.txt", @HAS_MIMALLOC@},
+    Component{"hardened_malloc", "@HARDENED_MALLOC@", "MIT", "hardened_malloc.txt", @HAS_HARDENED_MALLOC@},
+    // inside our static wxWidgets
+    Component{"libpng", "1.6.37", "libpng-2.0", "libpng.txt", @STATIC@},
+    Component{"expat", "2.4.8", "MIT", "expat.txt", @STATIC@},
+    Component{"PCRE2", "10.37", "BSD-3-Clause", "pcre2.txt", @STATIC@},
+    Component{"NanoSVG", "wxWidgets @WX@", "Zlib", "nanosvg.txt", @STATIC@},
+    Component{"libstdc++, libgcc", "@GCC@", "GPL-3.0-or-later WITH GCC-exception-3.1", "GCC-runtime.txt", @STATIC@},
+    Component{"Sigstore trusted root", "@TRUSTED_ROOT@", "Apache-2.0", "sigstore-trusted-root.txt", @CHECKS_ITSELF@},
+    // icons and fonts
+    Component{"Twemoji", "17.0.3", "CC-BY-4.0", "Twemoji.txt", @HAS_ASSETS@},
+    Component{"Twemoji Mozilla", "0.7.0", "CC-BY-4.0 AND Apache-2.0", "Twemoji.txt", @HAS_ASSETS@},
+    Component{"Lucide", "1.96.0", "ISC", "Lucide.txt", @HAS_ASSETS@},
+    Component{"Simple Icons", "16.41.0", "CC0-1.0", "SimpleIcons.txt", @HAS_ASSETS@},
+    Component{"Unicode CLDR", "49.1.0", "Unicode-3.0", "Unicode.txt", @HAS_ASSETS@},
+    Component{"Noto Sans", "2.015", "OFL-1.1", "Noto-fonts-OFL.txt", @HAS_ASSETS@},
+    Component{"Noto Sans Mono", "2.014", "OFL-1.1", "Noto-fonts-OFL.txt", @HAS_ASSETS@},
+    Component{"Noto Sans CJK", "2.004", "OFL-1.1", "Noto-fonts-OFL.txt", @HAS_ASSETS@},
+    // separate programs
+    Component{"age", "1.4.0", "BSD-3-Clause", "age.txt", @HAS_AGE@},
+    Component{"sq", "1.5.1", "LGPL-2.0-or-later", "sq.txt", @HAS_SQ@},
+    Component{"AppImage runtime", "617aa77314d57c8b", "MIT", "AppImage-runtime.txt", @STATIC@},
+};
+
+} // namespace npw

@@ -155,3 +155,48 @@ msgstr "正在重新加密…"
 
 msgid "The passphrase is changed. Copies of the file that you made before still open with the old one."
 msgstr "口令已经更改。之前复制出来的文件，仍然用旧口令打开。"
+
+msgid "This check finds a damaged file. It does not prove that the program is genuine: whoever can replace the program can also replace the check. For that, run “cosign verify-blob” on another machine."
+msgstr "这项检查只能发现文件损坏，不能证明程序是真的：能换掉程序的人，也能换掉这项检查。要确认真假，请在另一台机器上运行 cosign verify-blob。"
+
+msgid "The text of this licence is missing from this copy of the program. You find it in the folder “licenses” of the source code."
+msgstr "这一份程序里没有这个许可证的全文。请到源代码的 licenses 文件夹里看。"
+
+msgid "About notpwdmgr"
+msgstr "关于 notpwdmgr"
+
+msgid "A password manager that never uses the network."
+msgstr "一个从不联网的“密码”管理器。"
+
+msgid "The program is still checking its own file. Open this window again in a moment."
+msgstr "程序还在检查自己的文件。请过一会儿再打开这个窗口。"
+
+msgid "The program consists of these parts. Choose one to read its licence:"
+msgstr "程序由这些部分组成。选一项，可以读它的许可证："
+
+msgid "Part"
+msgstr "组件"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Licence"
+msgstr "许可证"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "So the program may be damaged, or it is not an official release. If you are not sure, download it again on another machine and check it there with cosign."
+msgstr "所以程序可能已经损坏，或者不是正式发布的版本。如果不确定，请在另一台机器上重新下载，并在那里用 cosign 验证。"
+
+msgid "If you quit now, what you typed in the open window and did not save is lost."
+msgstr "现在退出的话，在打开的窗口里输入而没有保存的内容就没有了。"
+
+msgid "Continue anyway"
+msgstr "仍然继续"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "      notpwdmgr --check-signature   check that the program file is not damaged"
+msgstr "      notpwdmgr --check-signature   检查程序文件有没有损坏"

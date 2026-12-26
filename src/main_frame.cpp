@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <utility>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/splitter.h>
@@ -195,13 +196,7 @@ void MainFrame::build_menu() {
             refresh_all();
             if (vault_ && !vault_->read_only()) vault_->set_setting("icons", std::to_string(id - ID_Twemoji));
         });
-    on(wxID_ABOUT, [this] {
-        say(this, "notpwdmgr " NPW_VERSION "\n\n" +
-                      wxString::Format(tr("一個從不聯網的「密碼」管理器。\n\n"
-                                          "BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 %s。\n"
-                                          "圖標：Twemoji（CC-BY 4.0，Twitter 與貢獻者）、Lucide（ISC）。字體：Noto（OFL 1.1）。\n"
-                                          "許可證全文附在 AppImage 裏的 usr/share/licenses。"), U(NPW_ALLOCATOR)));
-    });
+    on(wxID_ABOUT, [this] { show_about(this, self_check_.result()); });
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
         const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
@@ -296,6 +291,18 @@ void MainFrame::locked() {
     close_vault();
     locked_path_ = path;
     refresh_all();
+}
+
+void MainFrame::self_checked() {
+    if (IsBeingDeleted()) return;
+    wxWindow *front = session_.dialogs().innermost();
+    if (self_check_.warn(front ? front : this, session_.dialogs())) session_.dialogs().close_then([this] { Close(true); });
+    else if (!first_path_.empty() && !session_.dialogs().any()) open_vault(std::exchange(first_path_, {}));
+}
+
+void MainFrame::open_first(const wxString &path) {
+    if (session_.dialogs().any()) first_path_ = path;
+    else open_vault(path);
 }
 
 void MainFrame::watch() {

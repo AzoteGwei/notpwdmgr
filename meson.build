@@ -96,6 +96,9 @@ foreach line : fs.read('tools/trusted_root.lock').split('\n')
   if line.startswith('trusted_root.json ') and line.split(' ')[1] != fs.hash('src/trusted_root.json', 'sha256')
     error('src/trusted_root.json is not the file in tools/trusted_root.lock')
   endif
+  if line.startswith('trusted_root.json ')
+    trusted_root_commit = line.split('root-signing/')[1].substring(0, 12)
+  endif
 endforeach
 signature_config = configure_file(input: 'src/signature_config.hpp.in', output: 'signature_config.hpp',
   configuration: {'TRUSTED_ROOT': fs.read('src/trusted_root.json')})
@@ -111,17 +114,43 @@ else
   signature_dep = declare_dependency(link_with: signature, dependencies: verify_dep)
 endif
 
+assets = get_option('assets')
+programs = get_option('programs')
+has_assets = fs.exists(assets / 'icons.db')
+has_age = fs.exists(programs / 'age') and fs.exists(programs / 'age-keygen')
+has_sq = fs.exists(programs / 'sq')
+if static_deps and wx.version() != '3.2.12'
+  error('Look up the versions of libpng, expat and PCRE2 in this wxWidgets, write them to src/components.hpp.in, then change this line')
+endif
+components = configure_file(input: 'src/components.hpp.in', output: 'components.hpp', configuration: {
+  'VERSION': meson.project_version(),
+  'WX': wx.version(),
+  'OPENSSL': dependency('libcrypto', static: static_deps).version(),
+  'ZLIB': zlib.version(),
+  'MIMALLOC': allocator_name == 'mimalloc' ? allocator_text.split(' ')[1] : '',
+  'HARDENED_MALLOC': allocator_name == 'hardened_malloc' ? allocator_text.split(' ')[1] : '',
+  'GCC': cxx.version(),
+  'TRUSTED_ROOT': trusted_root_commit,
+  'HAS_MIMALLOC': (allocator_name == 'mimalloc').to_string(),
+  'HAS_HARDENED_MALLOC': (allocator_name == 'hardened_malloc').to_string(),
+  'STATIC': static_deps.to_string(),
+  'CHECKS_ITSELF': (identity != '').to_string(),
+  'HAS_ASSETS': has_assets.to_string(),
+  'HAS_AGE': has_age.to_string(),
+  'HAS_SQ': has_sq.to_string(),
+})
+# The texts for the About window, for a program that is started from here.
+subdir('licenses')
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp',
-  'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp',
-  cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version()), '-DNPW_ALLOCATOR="@0@"'.format(allocator_text)],
+  'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp', 'src/about.cpp', components,
+  cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version())],
   dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
-assets = get_option('assets')
-if fs.exists(assets / 'icons.db')
+if has_assets
   foreach f : ['icons.db', 'NotoSans.ttf', 'NotoSansMono.ttf', 'NotoSansCJK-VF.ttc', 'TwemojiMozilla.ttf']
     install_data(assets / f, install_dir: pkgdata)
     fs.copyfile(assets / f)
@@ -132,9 +161,8 @@ endif
 
 # Separate programs, shipped as they are. This one looks for them in
 # ../libexec/notpwdmgr, then for bundled-* beside itself.
-programs = get_option('programs')
 bundled = []
-if fs.exists(programs / 'age') and fs.exists(programs / 'age-keygen')
+if has_age
   foreach f : ['age', 'age-keygen']
     install_data(programs / f, install_dir: 'libexec/notpwdmgr', install_mode: 'rwxr-xr-x')
     bundled += fs.copyfile(programs / f, 'bundled-' + f)
@@ -144,7 +172,7 @@ else
 endif
 
 bundled_sq = []
-if fs.exists(programs / 'sq')
+if has_sq
   install_data(programs / 'sq', install_dir: 'libexec/notpwdmgr', install_mode: 'rwxr-xr-x')
   bundled_sq += fs.copyfile(programs / 'sq', 'bundled-sq')
 else
@@ -164,6 +192,8 @@ test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cp
 if get_option('fuzz')
   subdir('tests/fuzz')
 endif
+test('components', executable('test_components', 'tests/test_components.cpp', components, include_directories: 'src',
+  cpp_args: '-DNPW_STATIC=' + (static_deps ? '1' : '0'), dependencies: [sqlite, crypto, zlib, wx]), args: meson.current_source_dir())
 test('signature_off', executable('test_signature_off', 'tests/test_signature_off.cpp', 'src/signature.cpp', include_directories: 'src'))
 # Built for an identity that has signed the small file in tests/data/sigstore.
 beacon = 'https://github.com/sigstore-conformance/extremely-dangerous-public-oidc-beacon/.github/workflows/extremely-dangerous-oidc-beacon.yml@refs/heads/main'
@@ -194,4 +224,4 @@ executable('make_scan_vault', 'tests/make_scan_vault.cpp', dependencies: core_de
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
 install_data('packaging/notpwdmgr.png', install_dir: get_option('datadir') / 'icons/hicolor/256x256/apps')
 install_data('LICENSE', install_dir: get_option('datadir') / 'licenses/notpwdmgr')
-install_subdir('licenses', install_dir: get_option('datadir') / 'licenses/notpwdmgr/third-party', strip_directory: true)
+install_subdir('licenses', install_dir: get_option('datadir') / 'licenses/notpwdmgr/third-party', strip_directory: true, exclude_files: 'meson.build')

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The main window: menus, the open vault, and which page is visible.
 #pragma once
+#include "about.hpp"
 #include "guard.hpp"
 #include "lock_page.hpp"
 #include "node_page.hpp"
@@ -22,6 +23,7 @@ class MainFrame : public wxFrame {
 public:
     explicit MainFrame(bool sandboxed);
     void open_vault(const wxString &path);
+    void open_first(const wxString &path);      // when the program starts; after a warning, if there is one
 
 private:
     void build_menu();
@@ -37,6 +39,7 @@ private:
     void use(std::unique_ptr<Vault>);
     void close_vault();
     void locked();                      // by the session
+    void self_checked();                // the program's own file
     void watch();
     void use_icons(IconStyle);
 
@@ -60,6 +63,7 @@ private:
     const bool sandboxed_;
     std::unique_ptr<Vault> vault_;
     Session session_;
+    wxString first_path_;               // waits for the answer to a warning
     wxString locked_path_;              // of the vault to unlock; empty when none is locked
     Icons icons_;
     Location place_;
@@ -77,6 +81,7 @@ private:
     std::vector<std::pair<int, std::string>> tools_;     // toolbar button, emoji
     wxSearchCtrl *search_box_ = nullptr;
     wxTimer watch_, search_wait_;
+    SelfCheck self_check_{*this, [this] { self_checked(); }};
 };
 
 } // namespace npw

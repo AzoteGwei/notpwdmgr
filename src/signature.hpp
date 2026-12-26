@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdint>
 #include <filesystem>
+#include <stop_token>
 #include <string>
 #include <string_view>
 
@@ -55,14 +56,15 @@ using Sha256 = std::array<unsigned char, 32>;
 const char *reason_code(SignatureReason reason) noexcept;
 
 // The program's own file, against the identity it was built for. Reads the
-// whole AppImage, so call it from a background thread. Never throws.
-SignatureResult check_self() noexcept;
+// whole AppImage, so call it from a background thread. Never throws. After a
+// stop is requested it returns soon, with a result that means nothing.
+SignatureResult check_self(const std::stop_token &stop = {}) noexcept;
 
 // These two exist only where libcrypto is linked. They never throw, use no
 // network and no clock, and keep no state between calls.
 SignatureResult verify_signature(const std::filesystem::path &file, const std::filesystem::path &bundle,
                                  const std::string &identity, const std::string &issuer,
-                                 std::string_view trusted_root) noexcept;
+                                 std::string_view trusted_root, const std::stop_token &stop = {}) noexcept;
 SignatureResult verify_digest(const Sha256 &digest, std::string_view bundle_json,
                               const std::string &identity, const std::string &issuer,
                               std::string_view trusted_root) noexcept;
