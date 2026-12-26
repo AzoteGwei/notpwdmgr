@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds dist/notpwdmgr-<version>-x86_64.AppImage. Same inputs, same bytes.
-# DEPS holds wx/ (static wxWidgets, see README), appimagetool and runtime-x86_64.
-# The C library of the build machine sets the oldest system the result runs on.
+# DEPS is the folder that tools/build-deps.sh filled.
+# The C library and compiler of the build machine go into the result, so use
+# packaging/reproduce.sh, which runs this in a pinned container, for a release.
 set -euo pipefail
 umask 022
 export LC_ALL=C.UTF-8 TZ=UTC
@@ -23,7 +24,8 @@ app="$work/AppDir"
 meson install -C "$work/build" --destdir "$app" --strip --skip-subprojects
 version=$("$app/usr/bin/notpwdmgr" --version | cut -d' ' -f2)
 ln -s usr/bin/notpwdmgr "$app/AppRun"
-cp packaging/notpwdmgr.desktop packaging/notpwdmgr.png "$app/"
+# Not cp: it would copy the permissions of the checkout, which follow the umask.
+install -m 644 packaging/notpwdmgr.desktop packaging/notpwdmgr.png "$app/"
 mkdir -p dist
 out="dist/notpwdmgr-$version-x86_64.AppImage"
 ARCH=x86_64 "$DEPS/appimagetool" --appimage-extract-and-run --no-appstream --runtime-file "$DEPS/runtime-x86_64" "$app" "$out"

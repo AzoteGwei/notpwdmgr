@@ -1,0 +1,36 @@
+# The build environment. The program is not built here: packaging/reproduce.sh
+# mounts the source into a container made from this file.
+#
+# Nothing in it moves: the base image is named by digest, and every package comes
+# from Ubuntu's archive as it was at SNAPSHOT. 24.04 because its glibc (2.39) is
+# old enough for the systems we support, and it has GCC 14.
+#
+# Targets: "build" makes the AppImage, "ci" adds what the other checks need,
+# "diff" compares two AppImages.
+#
+# Behind a proxy that re-signs TLS, pass its CA as the optional build secret
+# "extra_ca". It is used for the downloads and leaves nothing in the image.
+FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS build
+ARG SNAPSHOT=20261220T000000Z
+
+# snapshot.ubuntu.com insists on HTTPS and the base image has no CA certificates.
+# So the builder fetches this one package, checked by hash, and apt borrows the
+# certificates in it. apt still checks the archive's signature with the key that
+# is in the base image. New SNAPSHOT: take path and hash from its Packages file.
+ADD --checksum=sha256:6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364 \
+    https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.24.04.1_all.deb \
+    /opt/ca-certificates.deb
+
+COPY apt-snapshot.sh /usr/local/sbin/apt-snapshot
+RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
+    bzip2 ca-certificates curl desktop-file-utils file g++-14 gcc-14 libfontconfig-dev \
+    libgtk-3-dev make meson ninja-build pkg-config python3 sqlite3 xz-utils
+ENV CC=gcc-14 CXX=g++-14 LC_ALL=C.UTF-8
+
+FROM build AS ci
+RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
+    clang-tidy git libsqlite3-dev libwxgtk3.2-dev zlib1g-dev
+
+FROM build AS diff
+RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
+    binutils diffoscope-minimal squashfs-tools
