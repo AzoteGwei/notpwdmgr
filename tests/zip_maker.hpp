@@ -24,7 +24,7 @@ inline std::string deflated(std::string_view in) {
     std::string out(compressBound(static_cast<uLong>(in.size())) + 64, '\0');
     z_stream z{};
     deflateInit2(&z, 9, Z_DEFLATED, -MAX_WBITS, 9, Z_DEFAULT_STRATEGY);
-    z.next_in = const_cast<Bytef *>(reinterpret_cast<const Bytef *>(in.data()));
+    z.next_in = const_cast<Bytef *>(reinterpret_cast<const Bytef *>(in.data()));   // NOLINT(cppcoreguidelines-pro-type-const-cast): zlib only reads it
     z.avail_in = static_cast<uInt>(in.size());
     z.next_out = reinterpret_cast<Bytef *>(out.data());
     z.avail_out = static_cast<uInt>(out.size());

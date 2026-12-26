@@ -42,6 +42,7 @@ static std::vector<Row> rows(const char *sql, const std::vector<std::string> &ar
     static sqlite3 *db = [] { sqlite3 *d = nullptr; sqlite3_open(":memory:", &d); return d; }();
     sqlite3_stmt *s = nullptr;
     if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) != SQLITE_OK) { std::cerr << sqlite3_errmsg(db) << "\n"; std::exit(2); }
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast,performance-no-int-to-ptr): how SQLITE_TRANSIENT is defined
     for (int i = 0; const auto &a : args) sqlite3_bind_text(s, ++i, a.data(), static_cast<int>(a.size()), SQLITE_TRANSIENT);
     std::vector<Row> out;
     int step = 0;
@@ -74,7 +75,10 @@ static std::string decoded(const std::string &base64) {
         const auto v = std::string_view("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/").find(c);
         if (v == std::string_view::npos) break;
         acc = acc << 6 | static_cast<unsigned>(v);
-        if ((bits += 6) >= 8) out += static_cast<char>(acc >> (bits -= 8));
+        bits += 6;
+        if (bits < 8) continue;
+        bits -= 8;
+        out += static_cast<char>(acc >> bits);
     }
     return out;
 }
@@ -132,7 +136,9 @@ static void tamper(const Signed &s, const std::vector<std::string> &optional) {
 
 // Each kind of trusted key has a time. Outside of it, its signatures do not count.
 static void windows(const Signed &s, const std::string &time, const std::string &before, const std::string &after, const std::vector<std::pair<std::string, R>> &keys) {
-    for (const auto &[at, why] : keys) {
+    for (const auto &key : keys) {
+        const std::string &at = key.first;
+        const R why = key.second;
         Signed w = s;
         const auto with = [&](const std::string &start, const std::string &end) {
             w.root = put(s.root, at + ".validFor", end.empty() ? R"({"start":")" + start + "\"}" : R"({"start":")" + start + R"(","end":")" + end + "\"}");

@@ -21,7 +21,7 @@ static bool refuses(const std::function<void()> &f, OtpProblem why) {
 static bool refuses(const std::string &uri, OtpProblem why) { return refuses([&] { Otp::parse(uri); }, why); }
 static std::string hex(const Secret &s) {
     std::string o;
-    for (unsigned char c : s.view()) { o += "0123456789abcdef"[c >> 4]; o += "0123456789abcdef"[c & 15]; }
+    for (const unsigned char c : s.view()) { o += "0123456789abcdef"[c >> 4]; o += "0123456789abcdef"[c & 15]; }
     return o;
 }
 static std::string rep(const std::string &s, std::size_t n) { std::string o; while (n--) o += s; return o; }
@@ -100,7 +100,7 @@ int main() {
     const std::string b32 = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
     Otp h = Otp::parse("otpauth://hotp/a?secret=" + b32 + "&counter=0");
     CHECK(h.key() == "12345678901234567890" && h.type() == Otp::Type::Hotp);
-    const char *hotp[] = {"755224", "287082", "359152", "969429", "338314", "254676", "287922", "162583", "399871", "520489"};
+    constexpr std::array hotp{"755224", "287082", "359152", "969429", "338314", "254676", "287922", "162583", "399871", "520489"};
     for (std::uint64_t i = 0; i < 10; ++i) { CHECK(h.hotp(i).view() == hotp[i]); CHECK(h.counter() == i); h.next_counter(); }
     CHECK(uri(h).find("&counter=10") != std::string::npos);
 
@@ -199,7 +199,7 @@ int main() {
     // short enough to read, too long to write: it must not become unreadable
     CHECK(refuses("otpauth://totp/" + rep("我", 1000) + "?secret=MZXW6", TooLong));
     {
-        std::string s = "otpauth://hotp/a?secret=MZXW6&counter=9&x=";
+        const std::string s = "otpauth://hotp/a?secret=MZXW6&counter=9&x=";
         const std::size_t room = Otp::kMaxText - normal("otpauth://hotp/a?secret=MZXW6&counter=9223372036854775807&x=").size();
         CHECK(refuses(s + std::string(room + 1, 'x'), TooLong));
         Otp o = Otp::parse(s + std::string(room, 'x')); o.next_counter(); CHECK(Otp::parse(uri(o)).counter() == 10);
@@ -232,7 +232,7 @@ int main() {
             const Otp back = Otp::parse(w);
             if (uri(back) != w || back.key() != o.key() || back.issuer() != o.issuer() || back.account() != o.account() ||
                 back.hotp(7).view() != o.hotp(7).view() || back.steam() != o.steam()) { ++failed; std::cerr << "not stable: " << s << "\n -> " << w << "\n"; break; }
-        } catch (const OtpError &) {}
+        } catch (const OtpError &) { continue; }
     }
     CHECK(read > 10000);
 

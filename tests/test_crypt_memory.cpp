@@ -24,8 +24,8 @@ constexpr std::size_t kKey = 32;
 // The page key and the HMAC key, as SQLCipher derives them, every byte inverted.
 // In another process, so that the only copies here are the ones under test.
 std::string inverted_keys(const std::string &file, std::string_view passphrase, Problem expected) {
-    int ends[2];
-    if (pipe(ends)) std::abort();
+    std::array<int, 2> ends{};
+    if (pipe(ends.data())) std::abort();
     const pid_t child = fork();
     if (!child) {
         std::array<unsigned char, 16> salt{};
@@ -148,8 +148,8 @@ int main() {
     // that was freed without wiping. Other allocators ignore this.
     mallopt(M_TRIM_THRESHOLD, 1 << 30);
     mallopt(M_MMAP_THRESHOLD, 32 << 20);
-    char where[] = "/tmp/npwcrypt.XXXXXX";
-    const std::string dir = mkdtemp(where);
+    std::string where = "/tmp/npwcrypt.XXXXXX";
+    const std::string dir = mkdtemp(where.data());
     nothing_left_after(create_only, dir + "/create.npw");
     nothing_left_after(read_once, dir + "/read.npw");
     nothing_left_after(wrong_passphrase, dir + "/wrong.npw");

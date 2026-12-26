@@ -42,6 +42,7 @@ public:
 
     Stmt &bind(std::int64_t v) { return ok(sqlite3_bind_int64(st_.get(), ++n_, v)); }
     Stmt &bind(const std::string &v) {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-cstyle-cast,performance-no-int-to-ptr): how SQLITE_TRANSIENT is defined
         return ok(sqlite3_bind_text64(st_.get(), ++n_, v.data(), v.size(), SQLITE_TRANSIENT, SQLITE_UTF8));
     }
     // SQLite reads the caller's memory instead of copying it, so the bytes must

@@ -5,6 +5,7 @@
 #include "../src/pgp.hpp"
 #include "../src/pipe.hpp"
 
+#include <array>
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -43,7 +44,7 @@ bool problem(PgpProblem want, const std::function<void()> &f, const std::vector<
 }
 
 std::string slurp(const fs::path &p) {
-    std::ifstream f(p, std::ios::binary);
+    const std::ifstream f(p, std::ios::binary);
     std::ostringstream s;
     s << f.rdbuf();
     return s.str();
@@ -53,8 +54,8 @@ void spit(const fs::path &p, std::string_view s) { std::ofstream(p, std::ios::bi
 std::string sh(const std::string &command) {
     std::string out;
     FILE *p = popen(("{ " + command + "; } 2>&1").c_str(), "r");
-    char b[4096];
-    while (const std::size_t n = fread(b, 1, sizeof b, p)) out.append(b, n);
+    std::array<char, 4096> b{};
+    while (const std::size_t n = fread(b.data(), 1, b.size(), p)) out.append(b.data(), n);
     if (const int status = pclose(p)) out += "\n[status " + std::to_string(status) + "]";
     return out;
 }
@@ -68,7 +69,7 @@ std::string noise(std::size_t size) {
 }
 
 PgpTime now() { return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
-constexpr PgpTime kYear = 365 * 24 * 60 * 60;
+constexpr PgpTime kYear = PgpTime{365} * 24 * 60 * 60;
 
 // Built when the program runs, so that no copy sits in the executable.
 Secret marker() {
@@ -89,19 +90,20 @@ Secret marker() {
     std::vector<std::pair<std::uintptr_t, std::uintptr_t>> areas;
     for (std::string line; std::getline(maps, line);) {
         unsigned long from = 0, to = 0;
-        char mode[8] = {};
-        if (sscanf(line.c_str(), "%lx-%lx %7s", &from, &to, mode) == 3 && mode[0] == 'r' && mode[1] == 'w') areas.emplace_back(from, to);
+        std::array<char, 8> mode{};
+        if (sscanf(line.c_str(), "%lx-%lx %7s", &from, &to, mode.data()) == 3 && mode[0] == 'r' && mode[1] == 'w') areas.emplace_back(from, to);
     }
-    static char block[1 << 20];
+    static std::array<char, 1 << 20> block;
+    const auto block_at = reinterpret_cast<std::uintptr_t>(block.data());
     int found = 0;
     for (const auto &[from, to] : areas)
-        for (std::uintptr_t at = from; at < to; at += sizeof block - hidden.size()) {
-            if (at < reinterpret_cast<std::uintptr_t>(block) + sizeof block && at + sizeof block > reinterpret_cast<std::uintptr_t>(block)) continue;
-            const ssize_t n = pread(mem, block, std::min<std::size_t>(sizeof block, to - at), static_cast<off_t>(at));
-            for (ssize_t i = 0; i + static_cast<ssize_t>(hidden.size()) <= n; ++i) found += block[i] == static_cast<char>(hidden[0] ^ 1) && matches(block + i);
-            if (n < static_cast<ssize_t>(sizeof block)) break;
+        for (std::uintptr_t at = from; at < to; at += block.size() - hidden.size()) {
+            if (at < block_at + block.size() && at + block.size() > block_at) continue;
+            const ssize_t n = pread(mem, block.data(), std::min<std::size_t>(block.size(), to - at), static_cast<off_t>(at));
+            for (ssize_t i = 0; i + static_cast<ssize_t>(hidden.size()) <= n; ++i) found += matches(block.data() + i);
+            if (n < std::ssize(block)) break;
         }
-    explicit_bzero(block, sizeof block);
+    explicit_bzero(block.data(), block.size());
     close(mem);
     return found;
 }
@@ -541,8 +543,8 @@ int main(int argc, char **argv) try {
     }
     if (mode == "--large") return large(pgp);
 
-    char name[] = "/tmp/npwpgp.XXXXXX";
-    const fs::path dir = mkdtemp(name);
+    std::string name = "/tmp/npwpgp.XXXXXX";
+    const fs::path dir = mkdtemp(name.data());
 #ifndef __SANITIZE_ADDRESS__                   // its shadow memory is terabytes long
     test_memory(pgp);
 #endif

@@ -1,11 +1,22 @@
-# C++ Core Guidelines, plus bug finders. Checks that are off, and why:
+# C++ Core Guidelines, plus bug finders. Run it with tools/tidy.sh; tests/ turns
+# off a few more. Checks that are off, and why:
 #   owning-memory: wxWidgets windows are created with new and deleted by their parent.
-#   pro-type-reinterpret-cast, pro-type-vararg: the C interfaces of SQLite, POSIX and GTK need them.
-#   avoid-c-arrays, bounds-*: 0.2 tree is not clean yet, see GOALS.md M1.
+#   pro-type-reinterpret-cast, pro-type-vararg: the C interfaces of SQLite, zlib,
+#     OpenSSL, POSIX and GTK need them (char and unsigned char, fcntl, g_object_set).
+#   pro-bounds-pointer-arithmetic: the same interfaces take a pointer and a length.
+#   pro-bounds-constant-array-index: std::array and std::vector check the index at
+#     run time in every build; _GLIBCXX_ASSERTIONS is on.
+#   avoid-magic-numbers: nearly all are sizes in a layout or numbers of a file
+#     format, used once, next to a comment or a name that says what they are.
+#   easily-swappable-parameters: it wants a type of its own for every pair, such
+#     as a node and its parent. Structs with named fields are used where it matters.
+# To accept one warning, write NOLINT(check): and the reason in that line.
 Checks: >
   -*,bugprone-*,cert-*,clang-analyzer-*,cppcoreguidelines-*,performance-*,modernize-use-nullptr,modernize-use-override,
   modernize-make-unique,misc-const-correctness,
   -bugprone-easily-swappable-parameters,-cppcoreguidelines-owning-memory,-cppcoreguidelines-pro-type-reinterpret-cast,
-  -cppcoreguidelines-pro-type-vararg,-cppcoreguidelines-avoid-magic-numbers,-cppcoreguidelines-avoid-c-arrays,
-  -cppcoreguidelines-pro-bounds-*,-cppcoreguidelines-init-variables,-cert-err58-cpp,-misc-const-correctness
-HeaderFilterRegex: 'src/.*\.hpp$'
+  -cppcoreguidelines-pro-type-vararg,-cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,-cppcoreguidelines-pro-bounds-constant-array-index
+HeaderFilterRegex: '(src|tests)/.*\.hpp$'
+CheckOptions:
+  cppcoreguidelines-avoid-do-while.IgnoreMacros: true

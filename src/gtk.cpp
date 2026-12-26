@@ -20,21 +20,35 @@ std::set<std::string> recent_files() {
 }
 
 // GTK wants valid UTF-8 that ends with a zero byte. Content that is not text
-// becomes empty, as it does in wxString.
+// becomes empty, as it does in wxString; is_text() tells.
 Secret for_gtk(const Secret &s) {
     Secret z;
     z.reserve(s.size() + 1);
-    if (!s.empty() && g_utf8_validate(s.data(), static_cast<gssize>(s.size()), nullptr)) z.append(s.view());
+    if (is_text(s)) z.append(s.view());
     z.push_back('\0');
     return z;
 }
 
+// What GTK_ENTRY() and the like do, without their C casts.
+bool is_a(GtkWidget *w, GType type) { return g_type_check_instance_is_a(reinterpret_cast<GTypeInstance *>(w), type) != FALSE; }
+template <class T> T *as(GtkWidget *w, GType type) {
+    return reinterpret_cast<T *>(g_type_check_instance_cast(reinterpret_cast<GTypeInstance *>(w), type));
+}
+
 // The entry, or null for a field with several lines.
-GtkEntry *entry_of(const wxTextCtrl *c) { return GTK_IS_ENTRY(c->m_widget) ? GTK_ENTRY(c->m_widget) : nullptr; }
+GtkEntry *entry_of(const wxTextCtrl *c) {
+    return is_a(c->m_widget, GTK_TYPE_ENTRY) ? as<GtkEntry>(c->m_widget, GTK_TYPE_ENTRY) : nullptr;
+}
 // wxWidgets puts the text view into a scrolled window.
-GtkTextBuffer *buffer_of(const wxTextCtrl *c) { return gtk_text_view_get_buffer(GTK_TEXT_VIEW(gtk_bin_get_child(GTK_BIN(c->m_widget)))); }
+GtkTextBuffer *buffer_of(const wxTextCtrl *c) {
+    GtkWidget *view = gtk_bin_get_child(as<GtkBin>(c->m_widget, GTK_TYPE_BIN));
+    return gtk_text_view_get_buffer(as<GtkTextView>(view, GTK_TYPE_TEXT_VIEW));
+}
 
 } // namespace
+
+// GLib also refuses a zero byte inside, at which GTK would stop reading.
+bool is_text(const Secret &s) { return s.empty() || g_utf8_validate(s.data(), static_cast<gssize>(s.size()), nullptr); }
 
 void set_secret(wxTextCtrl *c, const Secret &s) {
     const wxEventBlocker quiet(c);
@@ -58,11 +72,11 @@ Secret get_secret(const wxTextCtrl *c) {
     return out;
 }
 
-void set_secret(wxStaticText *l, const Secret &s) { gtk_label_set_text(GTK_LABEL(l->m_widget), for_gtk(s).data()); }
+void set_secret(wxStaticText *l, const Secret &s) { gtk_label_set_text(as<GtkLabel>(l->m_widget, GTK_TYPE_LABEL), for_gtk(s).data()); }
 
 // GTK breaks the lines, so nobody has to keep the text to break it again.
 void wrap_secret(wxStaticText *l, int width) {
-    GtkLabel *label = GTK_LABEL(l->m_widget);
+    auto *label = as<GtkLabel>(l->m_widget, GTK_TYPE_LABEL);
     gtk_label_set_line_wrap_mode(label, PANGO_WRAP_WORD_CHAR);
     gtk_label_set_line_wrap(label, FALSE);
     int natural = 0, height = 0;

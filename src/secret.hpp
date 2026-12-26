@@ -57,8 +57,9 @@ public:
     explicit Secret(std::size_t n) : b_(n) {}
     explicit Secret(std::string_view s) : b_(s.begin(), s.end()) {}
     // Takes over what a C++ library returned, and wipes the original.
+    // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): moving would leave the bytes of a short string behind
     static Secret take(std::string &&s) {
-        struct Wipe { std::string &s; ~Wipe() { wipe(s); } } const after{s};
+        const std::unique_ptr<std::string, decltype([](std::string *p) { wipe(*p); })> after(&s);
         return Secret(std::string_view(s));
     }
     ~Secret() = default;

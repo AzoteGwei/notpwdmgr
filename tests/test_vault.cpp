@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "../src/vault.hpp"
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -20,24 +21,24 @@ static bool refuses(const std::function<void()> &f, Problem why) {
     }
     return false;
 }
-static std::string slurp(const std::string &p) { std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
+static std::string slurp(const std::string &p) { const std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
 static Fields F(const std::string &n) { Fields f; f.name = n; return f; }
-static std::string sh(const std::string &c) { std::string o; FILE *p = popen((c + " 2>&1").c_str(), "r"); char b[4096]; while (size_t n = fread(b, 1, sizeof b, p)) o.append(b, n); pclose(p); return o; }
+static std::string sh(const std::string &c) { std::string o; FILE *p = popen((c + " 2>&1").c_str(), "r"); std::array<char, 4096> b{}; while (const size_t n = fread(b.data(), 1, b.size(), p)) o.append(b.data(), n); pclose(p); return o; }
 
 int main() {
-    char tmpl[] = "/tmp/npwtest.XXXXXX";
-    std::string dir = mkdtemp(tmpl), file = dir + "/a.npw";
+    std::string tmpl = "/tmp/npwtest.XXXXXX";
+    std::string dir = mkdtemp(tmpl.data()), file = dir + "/a.npw";
     std::string binary; for (int i = 0; i < 70000; ++i) binary += static_cast<char>(i * 7919 >> 5);
     const std::string secret = "MARKER-hunter2-secret";
     {
         auto v = Vault::create(file);
-        struct stat st; stat(file.c_str(), &st); CHECK((st.st_mode & 0777) == 0600);
+        struct stat st{}; stat(file.c_str(), &st); CHECK((st.st_mode & 0777) == 0600);
         CHECK(refuses([&] { Vault::create(file); }, Problem::FileExists));
         CHECK(refuses([&] { Vault::open(file); }, Problem::AlreadyOpen));
 
         Fields f = F("  Microsoft  "); f.descr = "個人\n帳號"; f.tags = {"個人", "恢復密鑰", "個人"}; f.expires = "2027-03-01"; f.icon = "e:🪟";
         Id ms = v->add(kRoot, f);
-        Node n = v->get(ms);
+        const Node n = v->get(ms);
         CHECK(n.name == "Microsoft" && n.descr == f.descr && n.expires == f.expires && n.icon == f.icon && n.uuid.size() == 32);
         CHECK(v->tags(ms).size() == 2);
         f.expires = "2027-02-30"; CHECK(refuses([&] { v->update(ms, f); }, Problem::BadDay));
@@ -46,7 +47,7 @@ int main() {
         CHECK(refuses([&] { v->add(999, F("x")); }, Problem::NoSuchNode));
 
         // content, history, restore, purge
-        Id pw = v->add(ms, F("密碼"), Kind::Password, "first");
+        const Id pw = v->add(ms, F("密碼"), Kind::Password, "first");
         v->set_content(pw, Kind::Password, secret);
         v->set_content(pw, Kind::Password, secret);          // unchanged: no new version
         v->set_content(pw, Kind::Password, "third");
@@ -58,9 +59,9 @@ int main() {
         for (auto &h : v->history(pw)) if (v->version_content(h.id) == secret) v->purge_version(h.id);
         CHECK(slurp(file).find(secret) == std::string::npos);
 
-        Id bin = v->add(ms, F("恢復密鑰.pdf"), Kind::File, binary);
+        const Id bin = v->add(ms, F("恢復密鑰.pdf"), Kind::File, binary);
         CHECK(v->content(bin) == binary && v->get(bin).size == 70000);
-        Id empty = v->add(ms, F("空"), Kind::Memo, "");
+        const Id empty = v->add(ms, F("空"), Kind::Memo, "");
         CHECK(v->content(empty).empty() && v->get(empty).kind == Kind::Memo);
 
         // depth limit and moves
@@ -87,12 +88,12 @@ int main() {
         CHECK(v->with_tag("個人").size() == 1 && v->expiring_by("2027-03-01").size() == 1 && v->expiring_by("2027-02-28").empty());
 
         // icons
-        std::string ic = v->add_icon("png-bytes"); CHECK(ic == v->add_icon("png-bytes") && v->icon_png(ic) == "png-bytes");
+        const std::string ic = v->add_icon("png-bytes"); CHECK(ic == v->add_icon("png-bytes") && v->icon_png(ic) == "png-bytes");
         Fields g = F("空"); g.icon = ic; v->update(empty, g); CHECK(v->icon_png(v->get(empty).icon) == "png-bytes");
         g.icon = ""; v->update(empty, g); CHECK(v->icon_png(ic).empty());
 
         // delete takes the whole branch, its tags and its history, and leaves no trace
-        Id tmp = v->add(kRoot, F("MARKER-branch")); Id kid = v->add(tmp, F("k"), Kind::Memo, "MARKER-gone-content");
+        const Id tmp = v->add(kRoot, F("MARKER-branch")); const Id kid = v->add(tmp, F("k"), Kind::Memo, "MARKER-gone-content");
         v->set_content(kid, Kind::Memo, "x"); v->remove(tmp);
         CHECK(!v->exists(kid) && slurp(file).find("MARKER-") == std::string::npos);
         CHECK(!v->check());
@@ -103,7 +104,7 @@ int main() {
     }
     // the stock tool unpacks everything, byte for byte
     sh("mkdir " + dir + "/out && cd " + dir + "/out && sqlite3 ../a.npw \"SELECT writefile(path, sqlar_uncompress(content, sz)) FROM files\"");
-    std::string m = dir + "/out/Microsoft/";
+    const std::string m = dir + "/out/Microsoft/";
     CHECK(slurp(m + "恢復密鑰.pdf") == binary); CHECK(slurp(m + "content") == "own content"); CHECK(slurp(m + "description.txt") == "個人\n帳號");
     CHECK(slurp(m + "a／b") == "slash"); CHECK(slurp(m + ".._") == "dots");
     CHECK(sh("ls " + m + " | grep -c 'a／b #'") == "1\n"); CHECK(sh("cat " + m + "content\\ \\#*") == "c");
@@ -112,13 +113,13 @@ int main() {
     { auto v = Vault::open(file); CHECK(v->search("Microsoft").size() == 1 && !v->read_only()); }
     if (geteuid() == 0) {
         sh("mkdir " + dir + "/ro && cp " + file + " " + dir + "/ro/ && chmod 755 " + dir + " && chmod 444 " + dir + "/ro/a.npw && chmod 555 " + dir + "/ro");
-        pid_t c = fork();
+        const pid_t c = fork();
         if (!c) {
             if (setgid(65534) || setuid(65534)) _exit(9);
-            try { auto v = Vault::open(dir + "/ro/a.npw"); bool ok = v->read_only() && v->count() > 5 && refuses([&] { v->add(kRoot, F("x")); }, Problem::ReadOnly); _exit(ok ? 0 : 1); }
+            try { auto v = Vault::open(dir + "/ro/a.npw"); const bool ok = v->read_only() && v->count() > 5 && refuses([&] { v->add(kRoot, F("x")); }, Problem::ReadOnly); _exit(ok ? 0 : 1); }
             catch (const std::exception &e) { std::cerr << e.what() << "\n"; _exit(2); }
         }
-        int st; waitpid(c, &st, 0); CHECK(WIFEXITED(st) && WEXITSTATUS(st) == 0);
+        int st = 0; waitpid(c, &st, 0); CHECK(WIFEXITED(st) && WEXITSTATUS(st) == 0);
     }
     std::ofstream(dir + "/junk") << "hello"; CHECK(refuses([&] { Vault::open(dir + "/junk"); }, Problem::NotVault));
     sh("sqlite3 " + dir + "/other.db 'create table t(a)'"); CHECK(refuses([&] { Vault::open(dir + "/other.db"); }, Problem::OtherDatabase));
@@ -127,7 +128,7 @@ int main() {
     CHECK(refuses([&] { Vault::open(dir + "/none"); }, Problem::CannotOpen));
 
     {   // renaming a node must not change when its content was written
-        auto v = Vault::create(dir + "/time.npw"); Id a = v->add(kRoot, F("a"), Kind::Password, "one");
+        auto v = Vault::create(dir + "/time.npw"); const Id a = v->add(kRoot, F("a"), Kind::Password, "one");
         const auto first = v->get(a).written; sleep(2);
         v->update(a, F("b")); CHECK(v->get(a).written == first && v->get(a).modified > first);
         v->set_content(a, Kind::Password, "two");
@@ -180,8 +181,8 @@ int main() {
 
     // killed in the middle of many writes: the file opens and is sound
     for (int round = 0; round < 5; ++round) {
-        std::string k = dir + "/kill" + std::to_string(round);
-        pid_t c = fork();
+        const std::string k = dir + "/kill" + std::to_string(round);
+        const pid_t c = fork();
         if (!c) { auto v = Vault::create(k); for (int i = 0;; ++i) v->add(kRoot, F("n" + std::to_string(i)), Kind::File, binary); }
         usleep(60000 + round * 37000); kill(c, SIGKILL); waitpid(c, nullptr, 0);
         auto v = Vault::open(k); CHECK(!v->check()); auto all = v->children(kRoot); CHECK(!all.empty());

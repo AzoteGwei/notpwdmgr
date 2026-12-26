@@ -26,10 +26,7 @@ sanitize)
     UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 meson test -C build --print-errorlogs
     ;;
 tidy)
-    # Strict: any warning that .clang-tidy leaves on is an error. To accept one,
-    # turn it off there and write down why.
-    meson setup build -Dallocator=system
-    run-clang-tidy -quiet -p build -warnings-as-errors='*' "$work/(src|tests)/.*"
+    tools/tidy.sh
     ;;
 *)
     echo "usage: $0 test|sanitize|tidy" >&2; exit 2

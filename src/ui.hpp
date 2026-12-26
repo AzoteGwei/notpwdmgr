@@ -3,7 +3,9 @@
 #include "assets.hpp"
 #include "text.hpp"
 #include "vault.hpp"
+#include <functional>
 #include <map>
+#include <wx/dnd.h>
 #include <wx/dialog.h>
 #include <wx/filedlg.h>
 #include <wx/wx.h>
@@ -25,6 +27,11 @@ wxColour card_colour();
 wxColour chip_colour();
 wxStaticText *label(wxWindow *, const wxString &, int bigger = 0, bool bold = false, bool dim = false);
 wxButton *button(wxWindow *, const wxString &);
+// Runs f after the click event is over, so it may open windows or delete this one.
+void clickable(wxWindow *, std::function<void()> f);
+wxWindow *chip(wxWindow *, const wxString &, std::function<void()> f);      // a tag that can be clicked
+// Files dropped on the window, and where. Also after the event.
+void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)> f);
 
 // Draws emoji and stored PNGs to bitmaps, and keeps them.
 class Icons {
@@ -47,6 +54,10 @@ class EditDialog : public wxDialog {
 public:
     EditDialog(wxWindow *parent, Vault &, Icons &, Id id, Id parent_node, Kind preset);
     ~EditDialog() override;        // empties the fields that show content
+    EditDialog(const EditDialog &) = delete;
+    EditDialog &operator=(const EditDialog &) = delete;
+    EditDialog(EditDialog &&) = delete;
+    EditDialog &operator=(EditDialog &&) = delete;
     Id result() const { return id_; }
 
 private:
@@ -56,12 +67,14 @@ private:
     wxWindow *page_properties(wxWindow *);
     void select_page(int);
     void show_editor(Kind);
+    void show_notice();
     void load_content();
     void load_history();
     void choose_file();
     void mark_icon();
     bool save();
     Kind chosen_kind() const;
+    wxTextCtrl *content_field(Kind) const;
     Id chosen_version() const;
 
     Vault &vault_;
@@ -71,6 +84,8 @@ private:
     std::string icon_;
     Secret file_data_;
     bool file_loaded_ = false;
+    bool untouchable_ = false;     // the stored content cannot be shown, so an empty field does not mean empty content
+    std::string shown_name_, shown_descr_, shown_tags_;      // what the fields made of the stored texts
 
     std::vector<wxPanel *> side_;
     wxSimplebook *book_ = nullptr;
@@ -79,7 +94,7 @@ private:
     wxChoice *kind_ = nullptr;
     wxSimplebook *editor_ = nullptr;
     wxTextCtrl *password_ = nullptr, *password_open_ = nullptr, *memo_ = nullptr;
-    wxStaticText *file_info_ = nullptr;
+    wxStaticText *file_info_ = nullptr, *notice_ = nullptr;
     wxRadioButton *icon_auto_ = nullptr, *icon_emoji_ = nullptr, *icon_png_ = nullptr;
     wxTextCtrl *emoji_ = nullptr;
     wxStaticBitmap *icon_preview_ = nullptr;
@@ -97,12 +112,18 @@ void name_program();
 void add_fonts();      // before GTK starts
 void use_our_fonts();  // after GTK has started
 
+// No exception may pass through the event loop: shows it instead. False if there was one.
+bool attempt(wxWindow *, const std::function<void()> &);
+
 // Message windows with our own button texts (the toolkit's are not translated).
 void say(wxWindow *, const wxString &, long icon = wxICON_INFORMATION);
 bool ask(wxWindow *, const wxString &question, const wxString &yes, bool dangerous = false);
 void show_text(wxWindow *, const wxString &title, const Secret &text);   // read-only, can be copied
 bool read_file(wxWindow *, const wxString &path, Secret &out);
 bool save_file(wxWindow *, const wxString &suggested, const Secret &data);
+// True when it is text. Else it offers to save it as a file, because no control
+// can show it: content written by other programs may be anything.
+bool is_text_or_save(wxWindow *, const wxString &name, const Secret &);
 bool copy_secret(const Secret &);                                        // to the clipboard
 
 // Content never goes through a wxString: one assignment to a control makes
@@ -112,6 +133,7 @@ bool copy_secret(const Secret &);                                        // to t
 void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);
+bool is_text(const Secret &);                            // else the controls above show nothing
 void set_secret(wxStaticText *, const Secret &);
 void wrap_secret(wxStaticText *, int width);             // also gives the label its size
 

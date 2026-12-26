@@ -3,7 +3,7 @@
 #include "fd.hpp"
 
 #include <algorithm>
-#include <climits>
+#include <array>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -45,7 +45,7 @@ std::string first_line(const fs::path &p) {
 
 // Follows a block device down through LVM and partitions to its crypt layer.
 Location crypt_layer(const fs::path &sys, int level = 0) {
-    std::string uuid = first_line(sys / "dm/uuid"), name = first_line(sys / "dm/name");
+    const std::string uuid = first_line(sys / "dm/uuid"), name = first_line(sys / "dm/name");
     if (name.rfind("veracrypt", 0) == 0) return {Medium::VeraCrypt, {}};
     if (uuid.rfind("CRYPT-TCRYPT", 0) == 0 || name.rfind("tcrypt", 0) == 0) return {Medium::VeraCrypt, {}};
     if (uuid.rfind("CRYPT-LUKS", 0) == 0) return {Medium::Luks, {}};
@@ -73,7 +73,7 @@ std::string unescape(const std::string &s) {     // mountinfo writes a space as 
 bool forbid_network() {
     const auto arg0 = static_cast<unsigned>(offsetof(seccomp_data, args[0]));
     const unsigned deny = SECCOMP_RET_ERRNO | (EACCES & SECCOMP_RET_DATA);
-    sock_filter code[] = {
+    auto code = std::to_array<sock_filter>({
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch)),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, kArch, 1, 0),
         BPF_STMT(BPF_RET | BPF_K, deny),                       // 32-bit callers: nothing works
@@ -85,14 +85,14 @@ bool forbid_network() {
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_UNIX, 0, 1),
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
         BPF_STMT(BPF_RET | BPF_K, deny),
-    };
-    sock_fprog prog{static_cast<unsigned short>(std::size(code)), code};
+    });
+    sock_fprog prog{static_cast<unsigned short>(code.size()), code.data()};
     return prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0 && prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) == 0;
 }
 
 bool network_is_forbidden() {
-    for (int family : {AF_INET, AF_INET6, AF_PACKET, AF_BLUETOOTH, AF_VSOCK})
-        for (int type : {SOCK_STREAM, SOCK_DGRAM, SOCK_RAW}) {
+    for (const int family : {AF_INET, AF_INET6, AF_PACKET, AF_BLUETOOTH, AF_VSOCK})
+        for (const int type : {SOCK_STREAM, SOCK_DGRAM, SOCK_RAW}) {
             if (Fd(socket(family, type, 0)).open()) return false;
         }
     return Fd(socket(AF_UNIX, SOCK_STREAM, 0)).open();     // the display still needs this one
@@ -102,7 +102,7 @@ std::vector<std::string> online_interfaces() {
     std::vector<std::string> out;
     std::error_code ec;
     for (auto &nic : fs::directory_iterator("/sys/class/net", ec)) {
-        std::string name = nic.path().filename(), state = first_line(nic.path() / "operstate");
+        const std::string name = nic.path().filename(), state = first_line(nic.path() / "operstate");
         if (name != "lo" && (state == "up" || state == "unknown")) out.push_back(name);
     }
     std::sort(out.begin(), out.end());
@@ -124,18 +124,18 @@ Place Location::place() const noexcept {
 }
 
 Location locate(const std::string &path) {
-    char real[PATH_MAX];
-    struct stat st;
-    if (!realpath(path.c_str(), real) || stat(real, &st) != 0) return {};
+    std::error_code ec;
+    const std::string file = fs::canonical(path, ec).string();
+    struct stat st{};
+    if (ec || stat(file.c_str(), &st) != 0) return {};
     std::ifstream info("/proc/self/mountinfo");
     std::string line, best, type, source;
-    const std::string file = real;
     while (std::getline(info, line)) {
         std::istringstream in(line);
         std::string skip, where, word;
         in >> skip >> skip >> skip >> skip >> where;
         where = unescape(where);
-        bool inside = where == "/" || file == where || file.rfind(where + "/", 0) == 0;
+        const bool inside = where == "/" || file == where || file.rfind(where + "/", 0) == 0;
         if (!inside || where.size() < best.size()) continue;
         while (in >> word && word != "-") {}
         best = where;
@@ -146,11 +146,10 @@ Location locate(const std::string &path) {
     if (type.rfind("fuse", 0) == 0 && source.find("ntfs") == std::string::npos && source.rfind("/dev/", 0) != 0)
         return {Medium::FileSystem, type};
     dev_t dev = st.st_dev;
-    struct stat ds;                                // btrfs reports an anonymous device
+    struct stat ds{};                                // btrfs reports an anonymous device
     if (source.rfind("/dev/", 0) == 0 && stat(source.c_str(), &ds) == 0 && S_ISBLK(ds.st_mode)) dev = ds.st_rdev;
     if (major(dev) == 0) return {Medium::FileSystem, type};
-    std::error_code ec;
-    fs::path sys = fs::canonical("/sys/dev/block/" + std::to_string(major(dev)) + ":" + std::to_string(minor(dev)), ec);
+    const fs::path sys = fs::canonical("/sys/dev/block/" + std::to_string(major(dev)) + ":" + std::to_string(minor(dev)), ec);
     if (ec) return {Medium::UnknownDisk, type};
     return crypt_layer(sys);
 }
