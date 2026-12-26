@@ -44,7 +44,10 @@ if allocator_name == 'mimalloc'
   # no-builtin: the compiler must not reason about malloc inside malloc.
   wipe = static_library('alloc_wipe', 'src/alloc_wipe.cpp', dependencies: mimalloc, pic: true,
     cpp_args: ['-fno-builtin', '-fvisibility=default'])
-  allocator = declare_dependency(link_whole: wipe, dependencies: mimalloc)
+  # The linker exports malloc because libc.so has one too. These two are only in
+  # newer C libraries than the one we build with.
+  allocator = declare_dependency(link_whole: wipe, dependencies: mimalloc,
+    link_args: ['-Wl,--export-dynamic-symbol=free_sized', '-Wl,--export-dynamic-symbol=free_aligned_sized'])
   allocator_text = 'mimalloc ' + mimalloc.version()
 elif allocator_name == 'hardened_malloc'
   allocator = dependency('hardened_malloc')
