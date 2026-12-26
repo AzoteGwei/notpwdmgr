@@ -246,7 +246,6 @@ namespace {
 class SecretData : public wxTextDataObject {
 public:
     explicit SecretData(Secret s) : text_(std::move(s)) {}
-    size_t GetTextLength() const override { return text_.size(); }
     size_t GetDataSize(const wxDataFormat &) const override { return text_.size(); }
     bool GetDataHere(const wxDataFormat &, void *out) const override {
         if (!text_.empty()) std::memcpy(out, text_.data(), text_.size());
