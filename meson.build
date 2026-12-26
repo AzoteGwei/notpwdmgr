@@ -35,6 +35,7 @@ allocator = get_option('allocator') == 'hardened_malloc' ? dependency('hardened_
 
 core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
+otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
 
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
@@ -56,6 +57,7 @@ else
 endif
 
 test('vault', executable('test_vault', 'tests/test_vault.cpp', dependencies: core_dep), timeout: 120)
+test('otp', executable('test_otp', 'tests/test_otp.cpp', dependencies: otp_dep), timeout: 120)
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
