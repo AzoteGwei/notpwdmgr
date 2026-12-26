@@ -48,7 +48,7 @@ static bool survives(const std::function<bool()> &f) {
         const auto peak = [] { rusage use{}; getrusage(RUSAGE_SELF, &use); return use.ru_maxrss / 1024; };   // MB
         const auto before = peak();         // the parent's memory counts too
         bool ok = false;
-        try { ok = f(); } catch (const Error &e) { std::cerr << "  " << e.what() << "\n"; }
+        try { ok = f(); } catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; }
         _exit(ok && peak() - before < 300 ? 0 : 1);
     }
     int st = 0;
@@ -64,13 +64,13 @@ int main() {
     char tmpl[] = "/tmp/npwhostile.XXXXXX";
     dir = mkdtemp(tmpl);
 
-    CHECK(survives([f = hostile("")] { const auto v = Vault::open(f); return v->check().empty() && v->all().size() == 4; }));
+    CHECK(survives([f = hostile("")] { const auto v = Vault::open(f); return !v->check() && v->all().size() == 4; }));
 
     // unpack: a small file must not ask for gigabytes
     for (const char *sz : {"2147483647", "524288001", "400000000"})
         CHECK(survives([f = hostile(std::string("UPDATE node SET content=x'789c030000000001', sz=") + sz + " WHERE id=2")] {
             const auto v = Vault::open(f);
-            return throws([&] { v->content(2); }) && !v->check().empty();
+            return throws([&] { v->content(2); }) && v->check();
         }));
 
     // shift: the index of siblings has lost the node
@@ -78,7 +78,7 @@ int main() {
                                 "DELETE FROM sqlite_schema WHERE name='node_parent'; PRAGMA writable_schema=RESET; PRAGMA writable_schema=ON;"
                                 "UPDATE node SET parent=1 WHERE id=4; INSERT INTO sqlite_schema SELECT * FROM keep")] {
         const auto v = Vault::open(f);
-        return v->children(1).size() == 1 && throws([&] { v->shift(4, -1); }) && !v->check().empty();
+        return v->children(1).size() == 1 && throws([&] { v->shift(4, -1); }) && v->check();
     }));
 
     // the schema is code from the file's author
@@ -105,12 +105,12 @@ int main() {
     CHECK(survives([f = hostile("UPDATE sqlite_schema SET sql=replace(sql,'name     TEXT','name TEXT CHECK(length(hex(zeroblob(400000000)))>0)')")] {
         const auto v = Vault::open(f);
         v->add(kRoot, F("new"));
-        return v->check().empty();
+        return !v->check();
     }));
     CHECK(survives([f = hostile("CREATE TABLE more(a); ALTER TABLE node ADD COLUMN mine; CREATE VIEW mine AS SELECT 1")] {
         const auto v = Vault::open(f);          // harmless additions stay possible
         v->remove(v->add(kRoot, F("new")));
-        return v->check().empty();
+        return !v->check();
     }));
 
     // the tree is drawn by recursion
@@ -124,9 +124,10 @@ int main() {
     // A loop hangs nowhere in the tree: nothing to draw, but its nodes are lost to the user.
     CHECK(survives([f = hostile("UPDATE node SET parent=3 WHERE id=1")] {
         const auto v = Vault::open(f);
-        const bool told = v->check().find("環") != std::string::npos;
+        const auto bad = v->check();
+        const bool told = bad && bad->problem == Problem::DamagedTree;
         return told && throws([&] { v->path_to(3); }) && throws([&] { v->move(4, 3); }) && throws([&] { v->add(3, F("x")); }) &&
-               v->subtree_count(1) == 3 && v->subtree_height(1) == 100 && (v->remove(1), v->count() == 1) && v->check().empty();
+               v->subtree_count(1) == 3 && v->subtree_height(1) == 100 && (v->remove(1), v->count() == 1) && !v->check();
     }));
 
     // an icon of 30000 x 30000 pixels in 33 bytes
