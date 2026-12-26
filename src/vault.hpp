@@ -61,6 +61,7 @@ enum class Problem : std::uint8_t {
     OtherSchema,        // damaged, or changed by another program so that it could mislead ours
     UnfinishedChanges,  // read-only, with changes in a journal beside it that only a writer can apply
     AlreadyOpen,        // in another window
+    FileGone,           // while it was open
     ReadOnly,
     // damage
     UnknownKind,        // name. Or made by a newer version
@@ -128,6 +129,10 @@ public:
 
     const std::string &path() const { return path_; }
     bool read_only() const { return read_only_; }
+    // False when the open file is no longer at path(): moved, deleted, replaced,
+    // or on a volume that went away. Reading may still work. Writing throws.
+    bool in_place() const;
+    void check_in_place() const { if (!in_place()) throw Error(Problem::FileGone); }
     bool encrypted() const { return encrypted_; }
     void change_passphrase(std::string_view);
     // Whether that is the passphrase of this vault. As slow as opening it.

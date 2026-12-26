@@ -15,11 +15,6 @@ namespace {
 constexpr int kEdge = 14, kGap = 8;
 constexpr int kTextWidth = 560;
 
-std::vector<KeyDialog *> &open_dialogs() {
-    static std::vector<KeyDialog *> all;
-    return all;
-}
-
 void show_all(const std::vector<wxWindow *> &windows, bool visible) { for (wxWindow *w : windows) w->Show(visible); }
 
 wxString trimmed(const wxTextCtrl *t) { return t->GetValue().Strip(wxString::both); }
@@ -66,19 +61,14 @@ std::optional<PgpTime> DayField::value() const {
 KeyDialog::KeyDialog(wxWindow *parent, const wxString &title)
     : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       form_(new wxPanel(this)), rows_(new wxBoxSizer(wxVERTICAL)) {
-    open_dialogs().push_back(this);
     form_->SetSizer(rows_);
 }
 
-KeyDialog::~KeyDialog() { std::erase(open_dialogs(), this); }
-
-void KeyDialog::close_all() {
-    const std::vector<KeyDialog *> all = open_dialogs();
-    for (KeyDialog *d : all) {
-        d->job_.stop();
-        d->forget();
-        if (d->IsModal()) d->EndModal(wxID_CANCEL);
-    }
+void KeyDialog::EndModal(int answer) {
+    try {
+        if (answer == wxID_OK && before_ok_) before_ok_();
+    } catch (const std::exception &e) { failed(e); return; }
+    wxDialog::EndModal(answer);
 }
 
 void KeyDialog::finish(const wxString &yes, bool can_cancel) {

@@ -418,7 +418,15 @@ std::optional<Error> Vault::check() const {
 }
 
 void Vault::check_writable() const {
+    // Or SQLite would write to a file without a name, and put its journal beside
+    // whatever has the name now.
+    check_in_place();
     if (read_only_) throw Error(Problem::ReadOnly);
+}
+
+bool Vault::in_place() const {
+    struct stat ours{}, there{};
+    return fstat(lock_.get(), &ours) == 0 && stat(path_.c_str(), &there) == 0 && ours.st_dev == there.st_dev && ours.st_ino == there.st_ino;
 }
 
 // ---- reading ----

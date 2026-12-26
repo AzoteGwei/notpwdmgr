@@ -1310,6 +1310,10 @@ msgid "the top level"
 msgstr "最上層"
 
 #: src/main_frame.cpp
+msgid "the vault file is gone"
+msgstr "保險庫文件不見了"
+
+#: src/main_frame.cpp
 msgid "vault.npw"
 msgstr "保險庫.npw"
 
@@ -1433,6 +1437,10 @@ msgstr "手上的 PGP 私鑰都解不開它：它是加密給別人的。請確�
 #: src/messages.cpp
 msgid "None of your private keys can decrypt this. It was encrypted for somebody else, or its beginning is damaged. Ask the sender which of your public keys they used."
 msgstr "手上的私鑰都解不開它：它是加密給別人的，或者開頭已損壞。請確認對方用的是你的哪一把公鑰。"
+
+#: src/messages.cpp
+msgid "Nothing was saved: the vault file is no longer in its place. It was moved, deleted or replaced, or its volume was unmounted. If this window has something that you typed, copy it to a safe place before you close the window. If you put the same file back, you can save again."
+msgstr "什麼都沒有保存：保險庫文件已經不在原處。它被移動、刪除或替換了，或者它所在的卷被卸載了。如果這個窗口裏有你輸入的內容，關閉窗口之前先把它複製到安全的地方。把同一個文件放回原處，就可以再次保存。"
 
 #: src/messages.cpp
 msgid "Post-quantum recipients cannot be mixed with ordinary ones, because one ordinary key would weaken the whole message. Encrypt twice instead."

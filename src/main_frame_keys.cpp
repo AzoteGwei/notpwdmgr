@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// What the main window does with keys. The vault may close while a dialog is
-// open, for example because its volume went away. So every dialog gets copies,
-// and after it the vault is asked for again.
+// What the main window does with keys. The dialogs get copies: none of them
+// touches the vault, which stays open as long as one of them is there.
 #include "key_dialogs.hpp"
 #include "main_frame.hpp"
 #include "messages.hpp"
@@ -17,6 +16,7 @@ wxString MainFrame::place_of(Id parent) const {
 void MainFrame::new_key(Id parent) {
     if (!vault_) return;
     NewKeyDialog d(this, place_of(parent));
+    d.before_ok([this] { vault_->check_in_place(); });
     if (d.ShowModal() != wxID_OK || !vault_) return;
     std::vector<KeyDraft> one;
     one.push_back(d.take());
@@ -26,6 +26,7 @@ void MainFrame::new_key(Id parent) {
 void MainFrame::import_key(Id parent, KeyPurpose purpose) {
     if (!vault_) return;
     ImportKeyDialog d(this, icons_, place_of(parent), purpose);
+    d.before_ok([this] { vault_->check_in_place(); });
     if (d.ShowModal() != wxID_OK || !vault_) return;
     store_keys(d.take(), parent);
 }
@@ -60,6 +61,7 @@ void MainFrame::extend_key(const Node &n) {
     KeyDraft longer;
     {
         ExtendDialog d(this, n, vault_->content(n.id));
+        d.before_ok([this] { vault_->check_in_place(); });
         if (d.ShowModal() != wxID_OK || !vault_) return;
         longer = d.take();
     }
@@ -80,6 +82,7 @@ void MainFrame::replace_key(const Node &n) {
     std::vector<KeyDraft> found;
     {
         ImportKeyDialog d(this, icons_, n);
+        d.before_ok([this] { vault_->check_in_place(); });
         if (d.ShowModal() != wxID_OK || !vault_) return;
         found = d.take();
     }

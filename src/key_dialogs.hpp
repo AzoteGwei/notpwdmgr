@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The windows that make, read and change keys. None of them touches the vault:
-// they give back what to store, and the main window looks whether the vault is
-// still there.
+// they give back what to store.
 #pragma once
 #include "background.hpp"
 #include "key_words.hpp"
@@ -33,14 +32,15 @@ private:
 // runs, a line that says so, and Cancel, which also stops it.
 class KeyDialog : public wxDialog {
 public:
-    ~KeyDialog() override;
+    ~KeyDialog() override = default;
     KeyDialog(const KeyDialog &) = delete;
     KeyDialog &operator=(const KeyDialog &) = delete;
     KeyDialog(KeyDialog &&) = delete;
     KeyDialog &operator=(KeyDialog &&) = delete;
 
-    // The vault closes: every open one forgets its secrets and gives up.
-    static void close_all();
+    // Runs when everything is ready. If it throws, the window shows why and stays.
+    void before_ok(std::function<void()> f) { before_ok_ = std::move(f); }
+    void EndModal(int answer) override;
 
 protected:
     KeyDialog(wxWindow *parent, const wxString &title);
@@ -51,7 +51,6 @@ protected:
     void working(const wxString &what);
     void idle();
     virtual void accept() = 0;           // OK. What it throws is shown
-    virtual void forget() = 0;           // empties every field with a secret
     void failed(const std::exception &);
 
     wxPanel *form() const { return form_; }
@@ -69,6 +68,7 @@ private:
     wxButton *yes_ = nullptr;
     std::vector<wxStaticText *> texts_;
     wxTimer pulse_;
+    std::function<void()> before_ok_;
     Background job_;
 };
 
@@ -83,7 +83,6 @@ private:
     Choice chosen() const;
     void chose();
     void accept() override;
-    void forget() override { made_ = {}; }
 
     std::vector<wxRadioButton *> choices_;
     std::vector<wxWindow *> for_pgp_, for_ssh_;
@@ -98,7 +97,7 @@ public:
     ImportKeyDialog(wxWindow *parent, Icons &, const wxString &place, KeyPurpose);
     // Another copy for a node that exists: name and icon stay.
     ImportKeyDialog(wxWindow *parent, Icons &, const Node &replaced);
-    ~ImportKeyDialog() override { job().stop(); ImportKeyDialog::forget(); }
+    ~ImportKeyDialog() override { job().stop(); forget(); }
     ImportKeyDialog(const ImportKeyDialog &) = delete;
     ImportKeyDialog &operator=(const ImportKeyDialog &) = delete;
     ImportKeyDialog(ImportKeyDialog &&) = delete;
@@ -116,7 +115,7 @@ private:
     void show_icon();
     void pick_icon();
     void accept() override;
-    void forget() override;
+    void forget();                       // empties every field with a secret
 
     Icons &icons_;
     const KeyPurpose purpose_;
@@ -139,7 +138,6 @@ public:
 private:
     void show_keys(const KeyInfo &);
     void accept() override;
-    void forget() override { content_->clear(); made_ = {}; }
 
     std::shared_ptr<Secret> content_;    // shared with the job
     wxRadioButton *all_ = nullptr, *some_ = nullptr;
@@ -152,7 +150,7 @@ private:
 class HotPackageDialog : public KeyDialog {
 public:
     HotPackageDialog(wxWindow *parent, const Node &, Secret content);
-    ~HotPackageDialog() override { job().stop(); HotPackageDialog::forget(); }
+    ~HotPackageDialog() override { job().stop(); forget(); }
     HotPackageDialog(const HotPackageDialog &) = delete;
     HotPackageDialog &operator=(const HotPackageDialog &) = delete;
     HotPackageDialog(HotPackageDialog &&) = delete;
@@ -162,7 +160,7 @@ public:
 
 private:
     void accept() override;
-    void forget() override;
+    void forget();                       // empties every field with a secret
 
     std::shared_ptr<Secret> content_;
     wxTextCtrl *first_ = nullptr, *second_ = nullptr;
@@ -174,7 +172,7 @@ private:
 class KeyTextDialog : public KeyDialog {
 public:
     KeyTextDialog(wxWindow *parent, const wxString &title, const wxString &explanation, Secret text, const wxString &file_name);
-    ~KeyTextDialog() override { job().stop(); KeyTextDialog::forget(); }
+    ~KeyTextDialog() override { job().stop(); forget(); }
     KeyTextDialog(const KeyTextDialog &) = delete;
     KeyTextDialog &operator=(const KeyTextDialog &) = delete;
     KeyTextDialog(KeyTextDialog &&) = delete;
@@ -182,7 +180,7 @@ public:
 
 private:
     void accept() override { EndModal(wxID_OK); }
-    void forget() override;
+    void forget();                       // empties every field with a secret
 
     Secret text_;
     wxTextCtrl *field_ = nullptr;

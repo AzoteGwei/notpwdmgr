@@ -50,6 +50,11 @@ private:
     } timer_{*this};
 };
 
+// A lock ends the dialogs too, and what was typed there and not saved is lost.
+// Reasons: a window left open would keep readable content on the screen and in
+// memory, which is what the lock is there to prevent. Saving by itself would
+// store half a sentence as a password. Nothing is lost silently: the page that
+// asks for the passphrase names the windows, see interrupted().
 class Session {
 public:
     // lock: has to destroy the vault. Called from the main event loop, with no dialog open.

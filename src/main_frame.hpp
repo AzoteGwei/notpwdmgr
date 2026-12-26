@@ -79,6 +79,23 @@ private:
     void turn_to(Page &);                // makes that page the visible one
 
     const bool sandboxed_;
+    // The rule for everything that uses the vault:
+    //
+    // As long as a modal dialog is open, this pointer stays the same. That holds
+    // for every wxDialog with ShowModal(), without any code of its own, because
+    // OpenDialogs hears of each of them. So a dialog may keep a Vault &, and the
+    // function that showed it may go on using vault_ when it returns.
+    // - The file goes away: the vault stays in memory until the last dialog has
+    //   closed. Every write throws Problem::FileGone. A dialog that saves shows
+    //   that, for example with say(this, explain(e)), and stays open, so that
+    //   typed text can be copied. One that only gives back what to store calls
+    //   vault.check_in_place() before it ends with wxID_OK.
+    // - An encrypted vault locks: ShowModal() returns wxID_CANCEL, and new
+    //   dialogs return it at once. Then the vault closes. What a dialog keeps
+    //   that is secret has to go in its destructor.
+    // A window without ShowModal() is not covered: it must not refer to the vault.
+    // Only use() changes this pointer. Whoever wants to close the vault from a
+    // timer or an event goes through session_.dialogs().close_then().
     std::unique_ptr<Vault> vault_;
     Session session_;
     wxString first_path_;               // waits for the answer to a warning

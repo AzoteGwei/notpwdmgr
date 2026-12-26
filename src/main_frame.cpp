@@ -333,9 +333,10 @@ void MainFrame::open_vault(const wxString &path) {
     });
 }
 
+// Never while a dialog is open: it, and the function that opened it, still use
+// the old vault. See OpenDialogs::close_then().
 void MainFrame::use(std::unique_ptr<Vault> v) {
     page_->leave();                      // it refers to the old one
-    KeyDialog::close_all();
     vault_ = std::move(v);
     locked_path_.clear();
     session_.guard(vault_ && vault_->encrypted());
@@ -381,11 +382,14 @@ void MainFrame::open_first(const wxString &path) {
 }
 
 void MainFrame::watch() {
-    if (vault_ && !wxFileExists(U(vault_->path()))) {
-        close_vault();
-        say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."), wxICON_WARNING);
-        return;
-    }
+    const bool gone = vault_ && !vault_->in_place();
+    // A dialog may hold text that is nowhere else. So the vault waits until the
+    // user has closed it. Nothing is written meanwhile, and saving says why.
+    if (gone && !session_.dialogs().any())
+        session_.dialogs().close_then([this] {
+            close_vault();
+            say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."), wxICON_WARNING);
+        });
     wxString where = locked_path_.empty() ? tr("No vault is open") : U("🔒 ") + tr("The vault is locked.");
     if (vault_) {
         const Place safety = place_.place();
@@ -394,6 +398,7 @@ void MainFrame::watch() {
         if (vault_->encrypted()) where = U("🟢 ") + name + tr("encrypted vault");     // wherever the file is
         else where = light + name + tr("bare vault") + U(" · ") + describe(place_);
         if (vault_->read_only()) where += U(" · ") + tr("read-only");
+        if (gone) where = U("🔴 ") + name + tr("the vault file is gone");
     }
     auto nics = online_interfaces();
     wxString names;
