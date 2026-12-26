@@ -50,7 +50,9 @@ image=$(cat "$work/image")
 
 # The files made in the container should belong to the caller, not to root.
 as_caller=(--user "$(id -u):$(id -g)")
-case "$("$engine" --version)" in *podman*) as_caller+=(--userns=keep-id) ;; esac
+if [ "$(id -u)" != 0 ]; then
+    case "$("$engine" --version)" in *podman*) as_caller+=(--userns=keep-id) ;; esac
+fi
 in_container() { "$engine" run --rm --security-opt label=disable "${as_caller[@]}" -v "$work/src:$inside" "$@"; }
 signing=(-e "NPW_SIGNING_IDENTITY=${NPW_SIGNING_IDENTITY:-}" -e "NPW_SIGNING_ISSUER=${NPW_SIGNING_ISSUER:-}")
 read -ra more <<< "${NPW_RUN_ARGS:-}"
