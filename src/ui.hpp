@@ -134,6 +134,9 @@ bool copy_secret(const Secret &);                                        // to t
 void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);
+// Turning the wheel over a list changes its choice in GTK. On a page that
+// scrolls this happens by accident, so the page gets the wheel instead.
+void pass_wheel_on(wxChoice *);
 void hide_text(wxTextCtrl *, bool hide);                 // dots instead of letters, in a one-line field
 bool is_text(const Secret &);                            // else the controls above show nothing
 void set_secret(wxStaticText *, const Secret &);

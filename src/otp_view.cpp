@@ -101,7 +101,7 @@ void Countdown::paint(wxPaintEvent &) {
 
 OtpView::OtpView(wxWindow *parent, Otp otp, std::shared_ptr<OtpTicker> ticker, int bigger)
     : wxPanel(parent), otp_(std::move(otp)), ticker_(std::move(ticker)) {
-    SetBackgroundColour(parent->GetBackgroundColour());
+    if (parent->UseBgCol()) SetBackgroundColour(parent->GetBackgroundColour());
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     text_ = label(this, "", bigger, true);
     // Every code has the same width, and 1 and l look different.

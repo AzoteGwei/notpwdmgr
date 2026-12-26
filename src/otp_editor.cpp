@@ -7,7 +7,6 @@
 #include <utility>
 #include <wx/checkbox.h>
 #include <wx/choice.h>
-#include <wx/spinctrl.h>
 #include <wx/wrapsizer.h>
 #include <wx/wupdlock.h>
 
@@ -27,6 +26,11 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     key_row->Add(key_, 1, wxALIGN_CENTER_VERTICAL);
     key_row->Add(show, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
     v->Add(key_row, 0, wxEXPAND);
+    // Next to the key, where the eyes are; the rest may be below the edge of a small window.
+    problem_ = label(this, "");
+    v->Add(problem_, 0, wxEXPAND | wxTOP, gap);
+    preview_ = new wxPanel(this);
+    v->Add(preview_, 0, wxEXPAND | wxTOP, gap);
 
     auto *names = new wxBoxSizer(wxHORIZONTAL);
     names->Add(label(this, tr("Web site")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
@@ -59,7 +63,7 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     field(numbers, label(numbers_, tr("Digits")), digits_);
     step_name_ = label(numbers_, tr("Seconds for each code"));
     auto *step = new wxBoxSizer(wxHORIZONTAL);
-    period_ = new wxSpinCtrl(numbers_, wxID_ANY, "30", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 1, Otp::kMaxPeriod, 30);
+    period_ = new wxTextCtrl(numbers_, wxID_ANY, "30", wxDefaultPosition, FromDIP(wxSize(70, -1)));
     counter_ = new wxTextCtrl(numbers_, wxID_ANY, "0");
     step->Add(step_name_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     step->Add(period_, 0, wxALIGN_CENTER_VERTICAL);
@@ -70,24 +74,23 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     v->Add(how, 0, wxEXPAND);
     v->Add(numbers_, 0, wxEXPAND);
 
-    problem_ = label(this, "");
-    v->Add(problem_, 0, wxEXPAND | wxTOP, gap);
-    preview_ = new wxPanel(this);
-    v->Add(preview_, 0, wxEXPAND | wxTOP, gap);
-    SetSizer(v);
+    body_ = v;
+    auto *all = new wxBoxSizer(wxHORIZONTAL);
+    all->Add(v, 1, wxEXPAND | wxRIGHT, FromDIP(10));      // room for the scroll bar
+    SetSizer(all);
     rebuild_bar();
 
     show->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { hide_text(key_, !e.IsChecked()); });
     key_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
         // Somebody who types an address wants to finish it; a pasted one is complete.
         const std::size_t before = std::exchange(key_length_, get_secret(key_).size());
-        if (key_length_ > before + 8) CallAfter([this] { take_address(); });
+        if (key_length_ > before + 1) CallAfter([this] { take_address(); });
         changed();
     });
+    key_->Bind(wxEVT_TEXT_PASTE, [this](wxClipboardTextEvent &e) { e.Skip(); CallAfter([this] { take_address(); }); });
     key_->Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &e) { e.Skip(); CallAfter([this] { take_address(); }); });
-    for (wxTextCtrl *t : {issuer_, account_, counter_}) t->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { changed(); });
-    period_->Bind(wxEVT_SPINCTRL, [this](wxSpinEvent &) { changed(); });
-    period_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { changed(); });
+    for (wxTextCtrl *t : {issuer_, account_, period_, counter_}) t->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { changed(); });
+    for (wxChoice *c : {method_, hash_, digits_}) pass_wheel_on(c);
     for (wxChoice *c : {hash_, digits_}) c->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { changed(); });
     method_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
         if (method_->GetSelection() == Steam && issuer_->IsEmpty()) issuer_->ChangeValue("Steam");
@@ -131,8 +134,7 @@ void OtpEditor::show_fields(const Otp &o) {
     if (!f.steam) {
         hash_->SetSelection(static_cast<int>(f.hash));
         digits_->SetSelection(f.digits - 6);
-        const wxEventBlocker quiet(period_);
-        period_->SetValue(f.period);
+        period_->ChangeValue(U(std::to_string(f.period)));
     }
     counter_->ChangeValue(U(std::to_string(f.counter)));
     method_changed();
@@ -145,14 +147,15 @@ Otp::Fields OtpEditor::fields() const {
     f.type = method == ByCounter ? Otp::Type::Hotp : Otp::Type::Totp;
     f.hash = static_cast<OtpHash>(hash_->GetSelection());
     f.digits = 6 + digits_->GetSelection();
-    f.period = period_->GetValue();
     f.issuer = S(issuer_->GetValue());
     f.account = S(account_->GetValue());
-    if (method == ByCounter) {
-        const std::string n = S(counter_->GetValue().Strip(wxString::both));
-        const auto [end, error] = std::from_chars(n.data(), n.data() + n.size(), f.counter);
-        if (n.empty() || error != std::errc() || end != n.data() + n.size()) throw OtpError(OtpProblem::BadCounter);
-    }
+    const auto number = [](const wxTextCtrl *t, auto &out, OtpProblem otherwise) {
+        const std::string n = S(t->GetValue().Strip(wxString::both));
+        const auto [end, error] = std::from_chars(n.data(), n.data() + n.size(), out);
+        if (n.empty() || error != std::errc() || end != n.data() + n.size()) throw OtpError(otherwise);
+    };
+    if (method == ByTime) number(period_, f.period, OtpProblem::BadPeriod);
+    if (method == ByCounter) number(counter_, f.counter, OtpProblem::BadCounter);
     return f;
 }
 
@@ -199,7 +202,7 @@ void OtpEditor::changed() {
 void OtpEditor::rebuild_bar() {
     if (bar_) { bar_->Destroy(); bar_ = nullptr; }
     bar_ = new OtpTimeBar(this, ticker_, [this] { rebuild_bar(); preview(); });
-    GetSizer()->Add(bar_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    body_->Add(bar_, 0, wxEXPAND | wxTOP, FromDIP(8));
 }
 
 // Shows the code, or what is wrong.

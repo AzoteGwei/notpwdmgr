@@ -307,7 +307,8 @@ void IconPicker::changed() {
     if (automatic()) what = tr("Automatic: the icon follows the kind of content.");
     else if (chosen_) what = U(chosen_->title) + U(" — ") + set_name(chosen_->source);
     else if (icon_.starts_with("e:")) what = tr("An emoji.");
-    else what = tr("A picture of your own.");
+    else if (!png_.empty()) what = tr("Your own picture.");
+    else what = tr("A picture that is stored in the vault.");
     what_->SetLabelText(what);
     auto_->Enable(!automatic());
     std::optional<IconOffer> marked = chosen_;

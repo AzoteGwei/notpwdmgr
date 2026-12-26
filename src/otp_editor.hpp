@@ -8,8 +8,6 @@
 #include <optional>
 #include <wx/scrolwin.h>
 
-class wxSpinCtrl;
-
 namespace npw {
 
 class OtpEditor : public wxScrolledWindow {
@@ -47,9 +45,9 @@ private:
     int width_ = 0;
     std::size_t key_length_ = 0;           // before the last change, to notice a paste
 
-    wxTextCtrl *key_ = nullptr, *issuer_ = nullptr, *account_ = nullptr, *counter_ = nullptr;
+    wxTextCtrl *key_ = nullptr, *issuer_ = nullptr, *account_ = nullptr, *period_ = nullptr, *counter_ = nullptr;
     wxChoice *method_ = nullptr, *hash_ = nullptr, *digits_ = nullptr;
-    wxSpinCtrl *period_ = nullptr;
+    wxSizer *body_ = nullptr;
     wxPanel *numbers_ = nullptr;
     wxStaticText *step_name_ = nullptr, *problem_ = nullptr;
     std::shared_ptr<OtpTicker> ticker_;
