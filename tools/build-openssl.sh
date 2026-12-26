@@ -31,7 +31,9 @@ rm -rf opensslsrc openssl; mkdir -p opensslsrc/b openssl/lib/pkgconfig openssl/i
 tar xzf openssl.tar.gz -C opensslsrc --strip-components=1
 cd opensslsrc/b
 cf=(); [ "$(uname -m)" = x86_64 ] && cf=(-fcf-protection=full)
-# The options are part of the library (OPENSSL_info), so no path of this machine goes in.
+# The library records its folders and the compiler's options, so no path of this
+# machine may be in them, not even in -ffile-prefix-map. The sources are named
+# by relative paths anyway.
 ../Configure "linux-$(uname -m)" --prefix=/usr --libdir=lib --openssldir=/nonexistent --release \
     no-shared no-module no-dso no-engine no-legacy no-autoload-config no-apps no-tests no-docs \
     no-sock no-dgram no-http no-ssl no-tls no-dtls no-quic no-ocsp no-cmp no-cms no-ct no-comp no-ui-console \
@@ -39,9 +41,9 @@ cf=(); [ "$(uname -m)" = x86_64 ] && cf=(-fcf-protection=full)
     no-bf no-blake2 no-camellia no-cast no-chacha no-cmac no-des no-dh no-dsa no-gost no-idea no-md4 no-mdc2 \
     no-ocb no-poly1305 no-psk no-rc2 no-rc4 no-rfc3779 no-rmd160 no-scrypt no-seed no-siphash no-siv no-sm2 \
     no-sm3 no-sm4 no-srp no-srtp no-whirlpool \
-    -O2 -fPIC -ffunction-sections -fdata-sections -fstack-protector-strong -fstack-clash-protection "${cf[@]}" \
-    "-ffile-prefix-map=$DEPS=deps" > configure.log
+    -O2 -fPIC -ffunction-sections -fdata-sections -fstack-protector-strong -fstack-clash-protection "${cf[@]}" > configure.log
 make -j"${JOBS:-$(nproc)}" build_generated libcrypto.a > make.log 2>&1 || { tail -30 make.log; exit 1; }
+if grep -qaF "$DEPS/" libcrypto.a; then echo "libcrypto.a contains the path $DEPS" >&2; exit 1; fi
 cp libcrypto.a "$DEPS/openssl/lib/"
 cp -R ../include/openssl "$DEPS/openssl/include/"
 cp include/openssl/*.h "$DEPS/openssl/include/openssl/"
