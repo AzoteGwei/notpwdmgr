@@ -103,7 +103,7 @@ KeyBunch collect_keys(const Vault &vault, const std::vector<NoteKey> &keys) {
         if (!k.own() || k.only_signs() || k.trouble == KeyTrouble::Unreadable || k.trouble == KeyTrouble::NotKey) continue;
         Secret content = vault.content(k.id);
         if (k.kind == Kind::Age) all.age.push_back({k.id, k.name, std::move(content)});
-        else all.pgp.push_back({k.id, k.name, Secret(pgp_private_block(content.view()))});
+        else all.pgp.push_back({k.id, k.name, Secret(split_pgp(content.view()).key)});
     }
     // The same key may also be there as somebody's public one.
     std::ranges::stable_partition(all.ssh, &KeyText::own);
@@ -116,7 +116,7 @@ std::vector<KeyText> collect_receivers(const Vault &vault, const std::vector<Not
         if (!chosen.has(k.id)) continue;
         if (k.family != chosen.family()) throw NoteError(NoteProblem::KeyGone, k.name);
         if (k.kind == Kind::Age) all.push_back({k.id, k.name, vault.content(k.id)});
-        else if (k.kind == Kind::Pgp) all.push_back({k.id, k.name, Secret(pgp_private_block(vault.content(k.id).view()))});
+        else if (k.kind == Kind::Pgp) all.push_back({k.id, k.name, Secret(split_pgp(vault.content(k.id).view()).key)});
         else if (k.family == KeyFamily::Pgp) all.push_back({k.id, k.name, Secret(k.certificate)});
         else for (const std::string &line : k.lines) all.push_back({k.id, k.name, Secret(line)});
     }

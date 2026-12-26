@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "notepad_keys.hpp"
-#include "pgp.hpp"
 #include "ssh_sig.hpp"
 
 #include <algorithm>
@@ -153,15 +152,21 @@ Recognised recognise(std::string_view data) {
     return all;
 }
 
-std::string_view pgp_private_block(std::string_view content) {
-    const Recognised r = recognise(content);
-    return r.armored && r.complete && r.kind == NoteKind::PrivateKey && r.body.starts_with("-----BEGIN PGP ") ? r.body : std::string_view();
+void judge(NoteKey &k, KeyInfo info) {
+    if (k.family == KeyFamily::Pgp && !info.can_encrypt()) {
+        k.family = KeyFamily::None;
+        k.trouble = KeyTrouble::CannotEncrypt;
+    }
+    k.info = std::move(info);
 }
 
 NoteKey read_note_key(Kind kind, std::string_view content) {
     NoteKey k;
     if (kind == Kind::Pgp) {
-        if (pgp_private_block(content).empty()) k.trouble = KeyTrouble::NotKey;
+        // More around it: a damaged node, which split_pgp() does not take apart.
+        // Its revocation certificate must not go anywhere.
+        const Recognised r = recognise(split_pgp(content).key);
+        if (r.kind != NoteKind::PrivateKey || !r.armored || !r.complete || r.more_around) k.trouble = KeyTrouble::NotKey;
         else k.family = KeyFamily::Pgp;
     } else if (kind == Kind::Ssh) {
         try {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "notepad_people.hpp"
+#include "key_words.hpp"
 #include "messages.hpp"
 
 #include <cstdint>
@@ -14,8 +15,8 @@ namespace {
 enum Column : std::uint8_t { kChosen, kName, kWhere, kRemark, kColumns };
 }
 
-wxString explain(KeyTrouble t) {
-    switch (t) {
+wxString explain(const NoteKey &k) {
+    switch (k.trouble) {
     case KeyTrouble::None: return {};
     case KeyTrouble::Unreadable: return tr("The content of this node is damaged, so its key cannot be read. Take it from a backup.");
     case KeyTrouble::HardwareKey: return explain(AgeError(AgeProblem::HardwareKey));
@@ -23,6 +24,7 @@ wxString explain(KeyTrouble t) {
     case KeyTrouble::PrivateKey: return tr("This node should hold a public key, but there is a private key in it. Nothing is encrypted to it. If somebody sent it to you, tell them that they need a new key.");
     case KeyTrouble::NotKey: return tr("There is no key in this node that the program knows. Copy the whole key again and store it there.");
     case KeyTrouble::Mixed: return tr("This node holds keys that cannot be used together in one message. Give each of them a node of its own.");
+    case KeyTrouble::CannotEncrypt: return k.info ? key_warning(k.kind, *k.info) : wxString();
     }
     return {};
 }
@@ -30,6 +32,7 @@ wxString explain(KeyTrouble t) {
 wxString key_words(const NoteKey &k) {
     if (k.only_signs()) return k.locked ? tr("My SSH key, with a passphrase") : tr("My SSH key");
     if (k.trouble == KeyTrouble::HardwareKey) return tr("Security key: can only sign");
+    if (k.info && state_of(*k.info) != KeyState::Good) return state_words(state_of(*k.info), k.info->expires);
     if (!k.can_receive()) return tr("Cannot be used");
     switch (k.family) {
     case KeyFamily::Pgp: return k.own() ? tr("My PGP key") : tr("PGP key");
@@ -125,6 +128,11 @@ void PeopleList::refresh() {
     explain_row();
 }
 
+void PeopleList::reload() {
+    groups_ = key_groups(keys_);
+    set_filter(filter_);
+}
+
 bool PeopleList::chosen(const Row &r) const { return r.key ? receivers_.has(r.key->id) : receivers_.has_all(*r.group); }
 bool PeopleList::possible(const Row &r) const { return receivers_.accepts(r.key ? r.key->family : r.group->family); }
 
@@ -157,7 +165,7 @@ void PeopleList::explain_row() {
     wxString text;
     if (row < rows_.size()) {
         const Row &r = rows_[row];
-        if (r.key && !r.key->can_receive()) text = explain(r.key->trouble);
+        if (r.key && !r.key->can_receive()) text = explain(*r.key);
         else if (r.key && expired(r.key->expires)) text = wxString::Format(tr("The node of this key says that it expired on %s. Ask for a new key before you use it."), U(r.key->expires));
         else if (r.group && r.group->elsewhere + r.group->unusable > 0)
             text = wxString::Format(tr("This tag has more members. They need a message of their own, because their keys are of another type: %zu. They cannot receive anything: %zu."), r.group->elsewhere, r.group->unusable);

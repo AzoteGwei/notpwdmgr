@@ -74,12 +74,12 @@ NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons)
     accept_files(this, [this](const wxArrayString &files, wxPoint) { take_files(files); });     // in place of the page's own: nothing enters the vault
     look_.SetOwner(this, wxWindow::NewControlId());
     pulse_.SetOwner(this, wxWindow::NewControlId());
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (text_ && !busy()) look_at_text(true); }, look_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (text_ && !busy_) look_at_text(true); }, look_.GetId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (gauge_) gauge_->Pulse(); }, pulse_.GetId());
     Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
         const int key = e.GetKeyCode();
-        if (key == WXK_ESCAPE && busy()) worker_.request_stop();
-        else if ((key == WXK_RETURN || key == WXK_NUMPAD_ENTER) && e.ControlDown() && !busy() && !result_) CallAfter([this] { run_main(); });
+        if (key == WXK_ESCAPE && busy_) cancel();
+        else if ((key == WXK_RETURN || key == WXK_NUMPAD_ENTER) && e.ControlDown() && !busy_ && !result_) CallAfter([this] { run_main(); });
         else e.Skip();
     });
 }
@@ -88,8 +88,10 @@ NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons)
 
 void NotepadPage::show(Vault &v) {
     vault_ = &v;
-    empty_lower();                       // the list in it refers to the keys
+    empty_lower();                       // the list in it refers to the keys,
+    judge_.stop();                       // and so does this
     keys_ = note_keys(v);
+    judge_keys();
     receivers_.keep_only(keys_);
     if (!signer()) signer_ = 0;
     if (text_) { show_lower(); return; }
@@ -105,6 +107,7 @@ void NotepadPage::show(Vault &v) {
 
 void NotepadPage::leave() {
     look_.Stop();
+    judge_.stop();
     stop_work();
     if (text_) {
         draft_ = get_secret(text_);
@@ -123,6 +126,7 @@ void NotepadPage::leave() {
 }
 
 void NotepadPage::forget() {
+    judged_.clear();
     draft_.clear();
     unsaved_ = false;
     text_empty_ = true;
@@ -220,7 +224,7 @@ void NotepadPage::label_input() {
 void NotepadPage::language_changed() {
     if (!text_ || !vault_) return;       // hidden: everything is made anew by show()
     label_input();
-    if (!busy()) {
+    if (!busy_) {
         trouble_.clear();
         remark_.clear();
     }
@@ -283,7 +287,7 @@ void NotepadPage::choose_file() {
 }
 
 void NotepadPage::take_files(const wxArrayString &paths) {
-    if (!text_ || busy() || paths.empty()) return;
+    if (!text_ || busy_ || paths.empty()) return;
     struct Found { std::string path; NoteKind kind; std::int64_t size; };
     std::vector<Found> data, signatures;
     try {
@@ -375,7 +379,7 @@ void NotepadPage::show_lower() {
     // Until the fields get their text, see set_secret().
     std::optional<wxWindowUpdateLocker> still(this);
     auto *s = new wxBoxSizer(wxVERTICAL);
-    if (busy()) fill_busy(s);
+    if (busy_) fill_busy(s);
     else {
         if (!trouble_.empty()) picture_line(s, "❗", tr("It did not work."), trouble_);
         if (!result_ && !remark_.empty()) line(s, remark_);
@@ -514,7 +518,7 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
         signer_ = ids.at(static_cast<std::size_t>(e.GetSelection()));
         if (or_nobody) return;
         CallAfter([this] {               // another method has other options
-            if (!lower_ || busy()) return;
+            if (!lower_ || busy_) return;
             show_lower();
             // The field that had the focus is gone, and the keyboard with it.
             if (passphrase_) passphrase_->SetFocus();
@@ -615,7 +619,7 @@ void NotepadPage::fill_busy(wxSizer *s) {
     s->Add(gauge_, 0, wxEXPAND | wxTOP, FromDIP(10));
     auto *stop = button(lower_, tr("Cancel"));
     stop->SetToolTip(tr("Esc"));
-    stop->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { worker_.request_stop(); });
+    stop->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { cancel(); });
     s->Add(stop, 0, wxTOP, FromDIP(12));
     stop->SetFocus();
 }
@@ -706,11 +710,11 @@ KeyText NotepadPage::signer_text() const {
     const NoteKey *k = signer();
     if (!k) throw NoteError(NoteProblem::KeyGone);
     const Secret content = vault_->content(k->id);
-    return {k->id, k->name, k->signs_with() == SignMethod::Pgp ? Secret(pgp_private_block(content.view())) : content.clone()};
+    return {k->id, k->name, k->signs_with() == SignMethod::Pgp ? Secret(split_pgp(content.view()).key) : content.clone()};
 }
 
 void NotepadPage::run_main() {
-    if (busy() || !vault_ || !lower_) return;
+    if (busy_ || !vault_ || !lower_) return;
     const TraceWipe after;
     try {
         if (mode_ != Mode::Open && !has_subject()) throw Complaint(tr("There is nothing here yet. Write a text above, or choose a file."));
@@ -781,11 +785,9 @@ void NotepadPage::start(const wxString &what, NoteResultType type, std::function
     begin(what, [job = std::move(job)](const std::stop_token &stop, Outcome &out) {
         out.result = job(stop);
         out.readable = out.result.has_data && out.result.data.size() <= kMostShown && is_text(out.result.data);
-    }, [this](const std::shared_ptr<Outcome> &out) {
-        if (!out->error) {
-            result_ = out;
-            if (out->result.has_data && !out->result.opened) unsaved_ = false;
-        }
+    }, [this](Outcome out) {
+        if (out.result.has_data && !out.result.opened) unsaved_ = false;
+        result_ = std::make_shared<Outcome>(std::move(out));
     });
 }
 
@@ -796,49 +798,81 @@ void NotepadPage::begin(const wxString &what, Work work, Done done) {
     trouble_.clear();
     remark_.clear();
     busy_with_ = what;
-    done_ = std::move(done);
-    const unsigned round = round_;
+    busy_ = true;
+    cancelled_ = false;
     enable_input(false);
     show_lower();
     constexpr int kPulse = 120;
     pulse_.Start(kPulse);
-    worker_ = std::jthread([this, round, work = std::move(work)](const std::stop_token &stop) {
-        auto out = std::make_shared<Outcome>();
-        {
-            const TraceWipe after;
-            try { work(stop, *out); }
-            catch (...) { out->error = std::current_exception(); }
-        }
-        CallAfter([this, round, out] {
-            if (round != round_ || !busy()) return;
-            const Done finish = std::exchange(done_, nullptr);
-            pulse_.Stop();
-            enable_input(true);
-            if (out->error && worker_.get_stop_token().stop_requested()) remark_ = words(NoteError(NoteProblem::Cancelled));
-            else if (out->error) {
-                try { std::rethrow_exception(out->error); }
-                catch (const std::exception &e) { trouble_ = explain_note(e); }
-            }
-            finish(out);
-            show_lower();
-            if (!result_) (passphrase_ ? passphrase_ : text_)->SetFocus();
-            // The result may be below the edge of the window.
-            int unit = 0;
-            GetScrollPixelsPerUnit(nullptr, &unit);
-            if (unit > 0 && lower_->GetPosition().y + lower_->GetSize().y > GetClientSize().y)
-                Scroll(0, (CalcUnscrolledPosition(lower_->GetPosition()).y - FromDIP(8)) / unit);
-        });
+    worker_.run([work = std::move(work)](const std::stop_token &stop) {
+        Outcome out;
+        work(stop, out);
+        return out;
+    }, [this, done = std::move(done)](Outcome out) {
+        done(std::move(out));
+        finished();
+    }, [this](const std::exception &e) {
+        (cancelled_ ? remark_ : trouble_) = cancelled_ ? words(NoteError(NoteProblem::Cancelled)) : explain_note(e);
+        finished();
     });
 }
 
-void NotepadPage::stop_work() {
-    ++round_;
+void NotepadPage::finished() {
+    busy_ = false;
     pulse_.Stop();
-    if (worker_.joinable()) {
-        worker_.request_stop();
-        worker_.join();
+    enable_input(true);
+    show_lower();
+    if (!result_) (passphrase_ ? passphrase_ : text_)->SetFocus();
+    // The result may be below the edge of the window.
+    int unit = 0;
+    GetScrollPixelsPerUnit(nullptr, &unit);
+    if (unit > 0 && lower_->GetPosition().y + lower_->GetSize().y > GetClientSize().y)
+        Scroll(0, (CalcUnscrolledPosition(lower_->GetPosition()).y - FromDIP(8)) / unit);
+}
+
+void NotepadPage::cancel() {
+    cancelled_ = true;
+    worker_.cancel();
+}
+
+void NotepadPage::stop_work() {
+    pulse_.Stop();
+    worker_.stop();
+    if (std::exchange(busy_, false)) enable_input(true);
+}
+
+void NotepadPage::judge_keys() {
+    struct Content { Id id; Kind kind; Secret text; };
+    auto all = std::make_shared<std::vector<Content>>();
+    for (const NoteKey &k : keys_) {
+        if (k.family != KeyFamily::Pgp) continue;
+        all->push_back({k.id, k.kind, k.own() ? Secret(split_pgp(vault_->content(k.id).view()).key) : Secret(k.certificate)});
     }
-    if (std::exchange(done_, nullptr)) enable_input(true);
+    // What was true a moment ago, so that the list does not flicker.
+    for (NoteKey &k : keys_) if (const auto j = judged_.find(k.id); j != judged_.end()) judge(k, j->second);
+    if (all->empty()) return;
+    judge_.run([all](const std::stop_token &stop) {
+        const Keys keys;
+        std::map<Id, KeyInfo> known;
+        for (const Content &c : *all) {
+            if (stop.stop_requested()) break;
+            try { known.emplace(c.id, keys.describe(c.kind, c.text.view(), stop)); }
+            catch (const std::exception &) { continue; }         // whoever chooses it is told why it does not work
+        }
+        return known;
+    }, [this](std::map<Id, KeyInfo> known) {
+        judged_ = std::move(known);
+        for (NoteKey &k : keys_) {
+            const auto j = judged_.find(k.id);
+            if (j == judged_.end()) continue;
+            if (k.trouble == KeyTrouble::CannotEncrypt) { k.trouble = KeyTrouble::None; k.family = KeyFamily::Pgp; }
+            judge(k, j->second);
+        }
+        receivers_.keep_only(keys_);
+        if (!people_) return;
+        people_->reload();
+        fill_receivers();
+    }, [](const std::exception &) {});
 }
 
 // ---- what becomes of the result ----
@@ -855,7 +889,7 @@ void NotepadPage::copy_result(wxButton *b) {
 }
 
 void NotepadPage::save_result() {
-    if (!result_ || busy()) return;
+    if (!result_ || busy_) return;
     wxString name = result_file();
     name.Replace("/", U("／"));
     FileDialog d(this, tr("Save the result as"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
@@ -866,11 +900,11 @@ void NotepadPage::save_result() {
         return;
     // The result stays where it is; the worker only reads it.
     begin(tr("Saving…"), [kept = result_, path](const std::stop_token &stop, Outcome &) { write_whole(path, kept->result.data.view(), stop); },
-          [this, name = d.GetFilename()](const std::shared_ptr<Outcome> &out) { if (!out->error) remark_ = wxString::Format(tr("Saved as “%s”."), name); });
+          [this, name = d.GetFilename()](const Outcome &) { remark_ = wxString::Format(tr("Saved as “%s”."), name); });
 }
 
 void NotepadPage::store_result() {
-    if (!result_ || busy()) return;
+    if (!result_ || busy_) return;
     const bool memo = result_->readable && file_.empty();
     const wxString name = memo ? wxString::Format(tr("Message of %s"), wxDateTime::Now().Format("%Y-%m-%d %H:%M")) : result_file();
     NoteStoreDialog d(this, *vault_, icons_, name, memo ? Kind::Memo : Kind::File, result_->result.data);

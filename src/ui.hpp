@@ -78,6 +78,7 @@ private:
     void show_editor(Kind);
     void show_notice();
     void load_content();
+    void load_key();
     void load_history();
     void choose_file();
     void mark_icon();
@@ -101,9 +102,10 @@ private:
     wxTextCtrl *name_ = nullptr, *descr_ = nullptr, *tags_ = nullptr, *expires_ = nullptr;
     wxCheckBox *has_expiry_ = nullptr;
     wxChoice *kind_ = nullptr;
+    std::vector<Kind> kinds_;      // in the order of that list
     wxSimplebook *editor_ = nullptr;
     wxTextCtrl *password_ = nullptr, *password_open_ = nullptr, *memo_ = nullptr;
-    wxStaticText *file_info_ = nullptr, *notice_ = nullptr;
+    wxStaticText *file_info_ = nullptr, *notice_ = nullptr, *key_info_ = nullptr;
     wxRadioButton *icon_auto_ = nullptr, *icon_emoji_ = nullptr, *icon_png_ = nullptr;
     wxTextCtrl *emoji_ = nullptr;
     wxStaticBitmap *icon_preview_ = nullptr;

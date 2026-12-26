@@ -9,6 +9,7 @@
 #include "vault.hpp"
 
 #include <filesystem>
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -69,5 +70,8 @@ int main(int argc, char **argv) {
     v->add(people, fields("Erin, post-quantum", "", {"work"}), Kind::Recipient, age_public(AgeKeyType::Hybrid, "erin.key"));
     v->add(people, fields("Frank's security key", "", {"work"}), Kind::Recipient,
            "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fAAAABHNzaDo= frank");
+    // Expires before anybody has opened the vault.
+    v->add(people, fields("Grace", "", {"work"}), Kind::Recipient,
+           pgp.public_certificate(pgp.generate(PgpProfile::V4, "Grace <grace@example.org>", time(nullptr) + 3).key.view()));
     v->add(kRoot, fields("A long letter"), Kind::Memo, "Dear Bob,\nthis is a memo.");
 }

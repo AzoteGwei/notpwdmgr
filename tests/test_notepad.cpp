@@ -10,6 +10,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <ctime>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -150,17 +151,17 @@ void test_names() {
 
 // ---- which keys there are ----
 
-struct Keys {
+struct Made {
     std::string alice, bob, quantum;                     // age public keys
     Secret alice_file, quantum_file;
     PgpNewKey carol, dave;
     std::string carol_public, dave_public;
 };
 
-Keys make_keys() {
+Made make_all() {
     const Age age;
     const Pgp pgp;
-    Keys k;
+    Made k;
     k.alice_file = age.generate(AgeKeyType::X25519);
     k.alice = age.public_keys(k.alice_file.view()).at(0);
     k.bob = age.public_keys(age.generate(AgeKeyType::X25519).view()).at(0);
@@ -178,7 +179,7 @@ std::string pgp_node(const PgpNewKey &k) { return std::string(k.key.view()) + "\
 constexpr std::string_view kHardware = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fAAAABHNzaDo= token";
 constexpr std::string_view kEcdsa = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAAAEAAAAAA== me";
 
-void test_judging(const Keys &k) {
+void test_judging(const Made &k) {
     const auto read = [](Kind kind, std::string_view s) { return read_note_key(kind, s); };
     NoteKey one = read(Kind::Recipient, k.bob + "\n");
     CHECK(one.family == KeyFamily::Age && one.lines == std::vector{k.bob} && !one.ssh && !one.own());
@@ -208,15 +209,17 @@ void test_judging(const Keys &k) {
     const std::string node = pgp_node(k.carol);
     one = read(Kind::Pgp, node);
     CHECK(one.family == KeyFamily::Pgp && one.signs_with() == SignMethod::Pgp && one.certificate.empty());
-    const std::string_view block = pgp_private_block(node);
+    const std::string_view block = split_pgp(node).key;
     CHECK(block == std::string_view(k.carol.key.view()).substr(0, block.size()) && block.ends_with("-----END PGP PRIVATE KEY BLOCK-----"));
     CHECK(node.contains("PUBLIC KEY BLOCK") && !block.contains("PUBLIC KEY BLOCK"));
-    CHECK(pgp_private_block(std::string(k.carol.revocation.view()) + node).empty());       // the certificate first: no guessing
-    CHECK(pgp_private_block(k.carol_public).empty() && read(Kind::Pgp, k.carol.revocation.view()).signs_with() == SignMethod::None);
-    CHECK(pgp_private_block(node.substr(0, 200)).empty());
+    CHECK(split_pgp(std::string(k.carol.revocation.view()) + node).key == block);          // the certificate first
+    CHECK(read(Kind::Pgp, k.carol.revocation.view()).signs_with() == SignMethod::None);
+    // A damaged node: neither the key nor what follows it goes anywhere.
+    CHECK(read(Kind::Pgp, node.substr(0, 200)).trouble == KeyTrouble::NotKey);
+    CHECK(read(Kind::Pgp, node.substr(0, node.size() - 60)).trouble == KeyTrouble::NotKey);
 }
 
-std::unique_ptr<Vault> make_vault(const fs::path &p, const Keys &k) {
+std::unique_ptr<Vault> make_vault(const fs::path &p, const Made &k) {
     auto v = Vault::create(p.string());
     const Id mine = v->add(kRoot, named("Mine", {"me"}));
     v->add(mine, named("Alice age"), Kind::Age, k.alice_file.view());
@@ -262,7 +265,7 @@ void test_choosing(const Vault &v) {
 
 // ---- whole ways ----
 
-void test_age(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir) {
+void test_age(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir) {
     const std::vector<NoteKey> keys = note_keys(v);
     const KeyBunch bunch = collect_keys(v, keys);
     CHECK(bunch.age.size() == 2 && bunch.pgp.size() == 1 && bunch.certificates.size() == 1 && bunch.ssh.size() == 1);
@@ -303,7 +306,7 @@ void test_age(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir
     CHECK(work.open(text(slurp(dir / "cli.age")), bunch).data == "from the command\n");
 }
 
-void test_pgp(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir) {
+void test_pgp(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir) {
     const std::vector<NoteKey> keys = note_keys(v);
     const KeyBunch bunch = collect_keys(v, keys);
     Receivers to;
@@ -389,6 +392,23 @@ void test_pgp(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir
     later.certificates.push_back({11, "Dave", Secret(revoked)});
     const NoteSignature ended = work.check(file(dir / "contract.pdf"), file(dir / "gpg.sig"), later).signatures.at(0);
     CHECK(ended.verdict == Verdict::KeyNotValid && ended.name == "Dave" && ended.node == Id{11});
+
+    // Nobody can choose a revoked key as a receiver. An own one that has expired still opens old messages.
+    const Keys all;
+    NoteKey gone = read_note_key(Kind::Recipient, revoked);
+    CHECK(gone.can_receive());
+    judge(gone, all.describe(Kind::Recipient, revoked));
+    CHECK(!gone.can_receive() && gone.trouble == KeyTrouble::CannotEncrypt && state_of(gone.info.value()) == KeyState::Revoked);
+    Receivers nobody;
+    CHECK(!nobody.add(gone) && nobody.empty());
+    const Secret expired = Pgp().set_expiry(k.carol.key.view(), time(nullptr) + 3);        // sq refuses a day in the past
+    std::this_thread::sleep_for(std::chrono::seconds(4));
+    NoteKey old = read_note_key(Kind::Pgp, expired.view());
+    judge(old, all.describe(Kind::Pgp, expired.view()));
+    CHECK(!old.can_receive() && old.signs_with() == SignMethod::Pgp);
+    NoteKey fine = read_note_key(Kind::Pgp, pgp_node(k.carol));
+    judge(fine, all.describe(Kind::Pgp, pgp_node(k.carol)));
+    CHECK(fine.can_receive() && fine.trouble == KeyTrouble::None);
     sh("gpgconf --homedir " + home.string() + " --kill all");
 }
 
@@ -442,7 +462,7 @@ void test_ssh(NoteWork &work, const fs::path &dir) {
     CHECK(result_name("a.pdf", NoteResultType::Signature, KeyFamily::None, true) == "a.pdf.sig" && result_name("a.pdf", NoteResultType::Signature, KeyFamily::Pgp, true) == "a.pdf.asc");
 }
 
-void test_cancel(NoteWork &work, const Keys &k, const fs::path &dir) {
+void test_cancel(NoteWork &work, const Made &k, const fs::path &dir) {
     spit(dir / "large", noise(60u << 20));
     std::vector<KeyText> to;
     to.push_back({1, "Bob", Secret(k.bob)});
@@ -460,7 +480,7 @@ void test_cancel(NoteWork &work, const Keys &k, const fs::path &dir) {
 }
 
 // 500 MB each way through age and sq, and one byte too many.
-void test_large(NoteWork &work, const Keys &k, const fs::path &dir) {
+void test_large(NoteWork &work, const Made &k, const fs::path &dir) {
     const fs::path plain = dir / "in", sealed = dir / "sealed";
     spit(plain, noise(kMaxContent));
     KeyBunch bunch;
@@ -500,7 +520,7 @@ int main(int argc, char **argv) {
     test_names();
     if (!Age().available() || !Pgp().available()) { std::cerr << "age or sq is missing: run tools/fetch_programs.py and tools/build-sq.sh\n"; return g_failed ? 1 : 77; }
     const Folder folder;
-    const Keys keys = make_keys();
+    const Made keys = make_all();
     NoteWork work;
     if (argc > 1 && argv[1] == "--large"s) {
         test_large(work, keys, folder.path);

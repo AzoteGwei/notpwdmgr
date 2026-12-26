@@ -3,6 +3,7 @@
 // signed, opened or checked with the keys of the vault. The result stays here
 // until the user copies, saves or stores it.
 #pragma once
+#include "background.hpp"
 #include "notepad_people.hpp"
 #include "notepad_work.hpp"
 #include "page.hpp"
@@ -11,10 +12,10 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
-#include <thread>
 #include <vector>
 #include <wx/timer.h>
 
@@ -45,10 +46,9 @@ private:
     struct Outcome {
         NoteResult result;
         bool readable = false;           // a text that is short enough for a field
-        std::exception_ptr error;
     };
     using Work = std::function<void(const std::stop_token &, Outcome &)>;
-    using Done = std::function<void(const std::shared_ptr<Outcome> &)>;
+    using Done = std::function<void(Outcome)>;
 
     // the parts of the page
     void fill(wxSizer *) override;
@@ -93,8 +93,10 @@ private:
     void fill_ssh(wxSizer *);
     void start(const wxString &what, NoteResultType, std::function<NoteResult(const std::stop_token &)>);
     void begin(const wxString &what, Work, Done);
+    void finished();
+    void cancel();
     void stop_work();
-    bool busy() const { return static_cast<bool>(done_); }
+    void judge_keys();                   // finds out which PGP keys can receive
     void copy_result(wxButton *);
     void save_result();
     void store_result();
@@ -103,6 +105,7 @@ private:
     Icons &icons_;
     Vault *vault_ = nullptr;             // while the page is visible
     std::vector<NoteKey> keys_;
+    std::map<Id, KeyInfo> judged_;       // the PGP keys among them, as they were last time
     Receivers receivers_;
     Id signer_ = 0;
     std::string filter_;
@@ -123,8 +126,7 @@ private:
     wxString trouble_, remark_;          // the last error, and what became of the result
 
     wxString busy_with_;
-    Done done_;                          // set while the worker is busy
-    unsigned round_ = 0;                 // tells a result that comes too late
+    bool busy_ = false, cancelled_ = false;
     wxTimer look_, pulse_;
 
     wxTextCtrl *text_ = nullptr, *shown_ = nullptr, *passphrase_ = nullptr;      // all may hold secrets
@@ -136,7 +138,7 @@ private:
     std::array<wxRadioButton *, 3> modes_{};              // in the order of Mode
 
     NoteWork work_;                      // only the worker touches it
-    std::jthread worker_;                // the last member: it ends before the others go
+    Background judge_, worker_;          // the last members: they end before the others go
 };
 
 } // namespace npw

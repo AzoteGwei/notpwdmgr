@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "main_frame.hpp"
+#include "key_dialogs.hpp"
 #include "language.hpp"
 #include "messages.hpp"
 
@@ -17,9 +18,8 @@ namespace npw {
 
 enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile,
-    ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find,
-    ID_Twemoji, ID_Lucide, ID_System,     // same order as IconStyle
-    ID_Notepad
+    ID_NewKey, ID_ImportKey, ID_AddRecipient, ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find, ID_Keys, ID_Notepad,
+    ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
 };
 
 MainFrame::MainFrame(bool sandboxed)
@@ -63,13 +63,14 @@ void MainFrame::build_tools() {
     tool(ID_AddPassword, "🔒", tr("Add a password"));
     tool(ID_AddMemo, "📝", tr("Add a memo"));
     tool(ID_AddFile, "📎", tr("Add an attachment"));
+    tool(ID_Keys, "🔑", tr("Keys and recipients"));
     bar->AddSeparator();
     tool(ID_Edit, "✏️", tr("Edit node"));
     tool(ID_Delete, "🗑️", tr("Delete node"));
     bar->AddSeparator();
     tool(ID_Notepad, "🗒️", tr("Notepad: encrypt, decrypt and sign"));
     bar->AddSeparator();
-    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(380, -1)));
+    search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(370, -1)));
     search_box_->SetDescriptiveText(tr("Search names, descriptions, tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
     bar->AddControl(search_box_);
@@ -85,7 +86,8 @@ void MainFrame::build_content() {
     node_ = new NodePage(split_, links_, icons_);
     results_ = new ResultsPage(split_, links_, icons_);
     notepad_ = new NotepadPage(split_, links_, icons_);
-    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_)}) p->Hide();
+    keys_ = new KeysPage(split_, links_, icons_);
+    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_), static_cast<Page *>(keys_)}) p->Hide();
     split_->SplitVertically(tree_, page_, FromDIP(290));
     split_->SetMinimumPaneSize(FromDIP(180));
 }
@@ -99,6 +101,8 @@ TreeEvents MainFrame::tree_events() {
             wxMenu m;
             const auto add = [&](std::initializer_list<int> ids) { for (const int i : ids) m.Append(i, GetMenuBar()->FindItem(i)->GetItemLabel()); };
             add({ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile});
+            m.AppendSeparator();
+            add({ID_NewKey, ID_ImportKey, ID_AddRecipient});
             m.AppendSeparator();
             add({ID_Edit, ID_Up, ID_Down, ID_ToTop, ID_Delete});
             tree_->PopupMenu(&m);
@@ -124,6 +128,10 @@ PageLinks MainFrame::page_links() {
     to.add_menu = [this](wxButton *b) { add_menu(b); };
     to.changed = later([this] { refresh_all(); });
     to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
+    to.new_key = later([this] { new_key(selected_); });
+    to.import_key = [this](KeyPurpose p) { later([this, p] { import_key(selected_, p); })(); };
+    to.key = [this](Id id, KeyTask t) { later([this, id, t] { key_task(id, t); })(); };
+    to.key_expires = [this](Id id, const std::string &day) { later([this, id, day] { key_expires(id, day); })(); };
     return to;
 }
 
@@ -140,6 +148,11 @@ void MainFrame::build_menu() {
     node->Append(ID_AddPassword, tr("Add password…\tCtrl+Shift+P"));
     node->Append(ID_AddMemo, tr("Add memo…\tCtrl+Shift+M"));
     node->Append(ID_AddFile, tr("Add attachment…\tCtrl+Shift+A"));
+    node->AppendSeparator();
+    node->Append(ID_NewKey, tr("New key…\tCtrl+Shift+K"));
+    node->Append(ID_ImportKey, tr("Import private key…\tCtrl+Shift+I"));
+    node->Append(ID_AddRecipient, tr("Add recipient…\tCtrl+Shift+R"));
+    node->AppendSeparator();
     node->Append(ID_AddTop, tr("Add node at the top level…"));
     node->AppendSeparator();
     node->Append(ID_Edit, tr("Edit…\tF2"));
@@ -150,6 +163,7 @@ void MainFrame::build_menu() {
     node->Append(ID_Delete, tr("Delete…"));
     view->Append(ID_Find, tr("Search\tCtrl+F"));
     view->Append(ID_Notepad, tr("Notepad\tCtrl+E"));
+    view->Append(ID_Keys, tr("Keys and recipients\tCtrl+K"));
     view->Append(ID_Expand, tr("Expand all"));
     view->Append(ID_Collapse, tr("Collapse all"));
     auto *icons = new wxMenu;
@@ -199,6 +213,10 @@ void MainFrame::bind_menu() {
     on(ID_AddPassword, [this] { add_node(selected_, Kind::Password); });
     on(ID_AddMemo, [this] { add_node(selected_, Kind::Memo); });
     on(ID_AddFile, [this] { add_files(selected_); });
+    on(ID_NewKey, [this] { new_key(selected_); });
+    on(ID_ImportKey, [this] { import_key(selected_, KeyPurpose::Own); });
+    on(ID_AddRecipient, [this] { import_key(selected_, KeyPurpose::Recipient); });
+    on(ID_Keys, [this] { show_keys(); });
     on(ID_AddTop, [this] { add_node(kRoot, Kind::None); });
     on(ID_Edit, [this] { edit(); });
     on(ID_Up, [this] { shift(-1); });
@@ -224,7 +242,7 @@ void MainFrame::bind_menu() {
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
         const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
-        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
+        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
         if (id >= ID_AddFolder && id <= ID_AddTop) e.Enable(writable);
         if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
         if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
@@ -313,6 +331,7 @@ void MainFrame::use(std::unique_ptr<Vault> v) {
     page_->leave();                      // it refers to the old one
     notepad_->forget();
     at_notepad_ = false;
+    KeyDialog::close_all();
     vault_ = std::move(v);
     IconStyle style = icons_.style();
     if (const std::string s = vault_ ? vault_->setting("icons") : ""; s == "0" || s == "1" || s == "2")
@@ -444,6 +463,8 @@ void MainFrame::remove_selected() {
 void MainFrame::add_menu(wxButton *under) {
     wxMenu m;
     for (const int id : {ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
+    m.AppendSeparator();
+    for (const int id : {ID_NewKey, ID_ImportKey, ID_AddRecipient}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
     under->PopupMenu(&m, 0, under->GetSize().y);
 }
 
@@ -480,6 +501,7 @@ bool MainFrame::may_drop_note() {
 
 void MainFrame::clear_search() {
     search_ = {};
+    all_keys_ = false;
     search_box_->ChangeValue("");
     search_wait_.Stop();
 }
@@ -510,6 +532,7 @@ void MainFrame::show_page() {
     if (!vault_) { turn_to(*welcome_); welcome_->show(); }
     else if (at_notepad_) { turn_to(*notepad_); notepad_->show(*vault_); }
     else if (!search_.empty()) { turn_to(*results_); results_->show(*vault_, search_); }
+    else if (all_keys_) { turn_to(*keys_); keys_->show(*vault_); }
     else { turn_to(*node_); node_->show(*vault_, selected_); }
 }
 

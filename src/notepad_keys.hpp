@@ -4,11 +4,13 @@
 // Nothing here starts a program or opens a window.
 #pragma once
 #include "age.hpp"
+#include "keys.hpp"
 #include "secret.hpp"
 #include "vault.hpp"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -54,6 +56,7 @@ enum class KeyTrouble : std::uint8_t {
     PrivateKey,         // a private key in a node for public ones
     NotKey,
     Mixed,              // several keys of different families in one node
+    CannotEncrypt,      // expired, revoked or without a part for it: see NoteKey::info
 };
 
 // How a key signs. Each method has options of its own on the page.
@@ -71,6 +74,7 @@ struct NoteKey {
     bool locked = false;                 // kind Ssh: a passphrase is needed for every signature
     std::vector<std::string> lines;      // public keys of age and SSH, one each. For an own age key what its comment claims
     std::string certificate;             // an OpenPGP public key
+    std::optional<KeyInfo> info;         // of a PGP key, once judge() was told
 
     bool own() const { return kind != Kind::Recipient; }
     bool can_receive() const { return family != KeyFamily::None; }
@@ -78,7 +82,7 @@ struct NoteKey {
     // here, so it is not offered as a receiver.
     bool only_signs() const { return kind == Kind::Ssh; }
     SignMethod signs_with() const {
-        if (trouble != KeyTrouble::None) return SignMethod::None;
+        if (trouble != KeyTrouble::None && trouble != KeyTrouble::CannotEncrypt) return SignMethod::None;
         return kind == Kind::Pgp ? SignMethod::Pgp : kind == Kind::Ssh ? SignMethod::Ssh : SignMethod::None;
     }
 };
@@ -89,11 +93,9 @@ NoteKey read_note_key(Kind, std::string_view content);
 // All of them in the order of the tree. A damaged one is there too, with its trouble.
 std::vector<NoteKey> note_keys(const Vault &);
 
-// The private key in the content of a Pgp node. Below it is the revocation
-// certificate: whoever gets that can end the key's life, and a program that
-// reads both would take the key for revoked. Empty when the first block is not
-// a private key.
-std::string_view pgp_private_block(std::string_view content);
+// Only sq knows whether a PGP key can receive, and that takes a moment. So it
+// is told later, with what Keys::describe() says.
+void judge(NoteKey &, KeyInfo);
 
 // A tag stands for everybody who has it. One tag is one group for each family
 // in it, so that choosing a group can never mix two families.

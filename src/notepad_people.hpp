@@ -13,7 +13,7 @@ class wxDataViewCtrl;
 namespace npw {
 
 // Why a key cannot receive a message, and what to do.
-wxString explain(KeyTrouble);
+wxString explain(const NoteKey &);
 // "age key", "PGP key"...
 wxString key_words(const NoteKey &);
 
@@ -24,6 +24,7 @@ public:
     PeopleList(wxWindow *parent, Icons &, const std::vector<NoteKey> &, Receivers &, std::function<void()> changed, std::function<void()> resized);
     void set_filter(const std::string &);
     void refresh();                      // after somebody else has changed what was chosen
+    void reload();                       // after judge() has changed the keys
 
 private:
     class Model;
@@ -39,7 +40,7 @@ private:
 
     Icons &icons_;
     const std::vector<NoteKey> &keys_;
-    const std::vector<KeyGroup> groups_;
+    std::vector<KeyGroup> groups_;
     Receivers &receivers_;
     std::function<void()> changed_, resized_;
     std::string filter_;
