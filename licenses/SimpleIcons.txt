@@ -1,0 +1,537 @@
+Logos: Simple Icons 16.41.0, https://github.com/simple-icons/simple-icons, released under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+Changes: none; the SVG files are stored in a database. The program colours them when it draws them.
+
+TRADEMARKS. The logos are trademarks of their owners. They are here only so that the user can recognise an entry.
+Their presence does not mean that the owner has anything to do with notpwdmgr or approves of it. CC0 does not cover
+trademark rights, and Simple Icons asks everyone who uses a logo to read its disclaimer first:
+https://github.com/simple-icons/simple-icons/blob/16.41.0/DISCLAIMER.md
+
+Simple Icons does not know the licence of every logo: "the absence of license data for a particular icon does not
+imply that the icon is not released under a license".
+
+LOGOS WITH THEIR OWN LICENCE, INCLUDED. The address is where the logo comes from.
+
+Apache-2.0
+  AB Download Manager (abdownloadmanager): https://abdownloadmanager.com
+  AIOHTTP (aiohttp): https://github.com/aio-libs/aiohttp/blob/fb5fe72b1bca3b899af579d376f5fe45745410e4/docs/aiohttp-plain.svg
+  Airbrake (airbrake): https://github.com/airbrake/slate/blob/c116f2968bcf4dfda126511de0a2d0f0dc8b6a8e/source/images/logo.svg
+  Alacritty (alacritty): https://github.com/alacritty/alacritty/blob/6d8db6b9dfadd6164c4be7a053f25db8ef6b7998/extra/logo/alacritty-simple.svg
+  Apache (apache): https://www.apache.org/foundation/press/kit
+  Apache Airflow (apacheairflow): https://apache.org/logos
+  Apache Ant (apacheant): https://apache.org/logos
+  Apache Arrow (apachearrow): https://arrow.apache.org/visual_identity
+  Apache Avro (apacheavro): https://apache.org/logos
+  Apache Cassandra (apachecassandra): https://www.apache.org/logos
+  Apache CloudStack (apachecloudstack): https://apache.org/logos
+  Apache Cordova (apachecordova): https://cordova.apache.org/artwork
+  Apache CouchDB (apachecouchdb): https://apache.org/logos
+  Apache DolphinScheduler (apachedolphinscheduler): https://apache.org/logos
+  Apache Doris (apachedoris): https://apache.org/logos
+  Apache Druid (apachedruid): https://apache.org/logos
+  Apache ECharts (apacheecharts): https://apache.org/logos
+  Apache Flink (apacheflink): https://apache.org/logos
+  Apache FreeMarker (apachefreemarker): https://www.apache.org/logos
+  Apache Groovy (apachegroovy): https://apache.org/logos
+  Apache Guacamole (apacheguacamole): https://apache.org/logos
+  Apache Hadoop (apachehadoop): https://apache.org/logos
+  Apache HBase (apachehbase): https://apache.org/logos
+  Apache Hive (apachehive): https://apache.org/logos
+  Apache JMeter (apachejmeter): https://apache.org/logos
+  Apache Kafka (apachekafka): https://apache.org/logos
+  Apache Kylin (apachekylin): https://apache.org/logos
+  Apache Lucene (apachelucene): https://apache.org/logos
+  Apache Maven (apachemaven): https://apache.org/logos
+  Apache NetBeans IDE (apachenetbeanside): https://apache.org/logos
+  Apache NiFi (apachenifi): https://apache.org/logos
+  Apache OpenOffice (apacheopenoffice): https://apache.org/logos
+  Apache Parquet (apacheparquet): https://apache.org/logos
+  Apache PDFBox (apachepdfbox): https://apache.org/logos
+  Apache Pulsar (apachepulsar): https://apache.org/logos
+  Apache RocketMQ (apacherocketmq): https://apache.org/logos
+  Apache Solr (apachesolr): https://apache.org/logos
+  Apache Spark (apachespark): https://apache.org/logos
+  Apache Storm (apachestorm): https://apache.org/logos
+  Apache Superset (apachesuperset): https://apache.org/logos
+  Apache Tomcat (apachetomcat): https://apache.org/logos
+  Authelia (authelia): https://github.com/authelia/authelia/blob/8316cd4eb7a6f0778c8f480c61ad76a88416fc3a/docs/static/images/branding/logo.svg
+  Fluentd (fluentd): https://docs.fluentd.org/quickstart/logo
+  Gleam (gleam): https://gleam.run
+  JHipster (jhipster): https://github.com/jhipster/jhipster-artwork/blob/1085d85ab6d819b9ef7f6cc710ec8a4977b95e90/logos/JHipster%20bowtie.svg
+  Material Design Icons (materialdesignicons): https://materialdesignicons.com/icon/vector-square
+  OWASP Dependency-Check (dependencycheck): https://github.com/jeremylong/DependencyCheck/blob/8ee82149179c6faeca78727e57039e987c387e26/src/site/resources/images/logo.svg
+  Rook (rook): https://github.com/rook/artwork/blob/d252db9f43753e6abf64db0ce12d38916a5de464/logo/Rook_Icon.svg
+  Salt Project (saltproject): https://saltproject.io
+
+BSD-3-Clause
+  Have I Been Pwned (haveibeenpwned): https://github.com/HaveIBeenPwned/Branding/blob/d5a5d3c252a461c6c7e2ae60942fc80e50d2755d/Logos/Icon/Icon.svg
+  Lobsters (lobsters): https://github.com/lobsters/lobsters/blob/dcd56c1d3f7190e33a73b86b77e7feb2665ddc50/app/assets/images/logo-color.svg
+  OpenJDK (openjdk): https://hg.openjdk.java.net/duke/duke/file/ca00f100dafc/vector/Agent.svg
+  Sphinx (sphinx): https://github.com/sphinx-doc/sphinx/blob/ed84d63e6f2c4fd43b97fc43ee8be4156a13af9e/doc/_static/favicon.svg
+  Vega (vega): https://github.com/vega/logos/blob/af32bc29f0c09c8de826aaafb037935fb69e960a/assets/VG_Black.svg
+
+CC-BY-2.5
+  Jabber (jabber): https://commons.wikimedia.org/wiki/File:Jabber-bulb.svg
+
+CC-BY-3.0
+  Android (android): https://partnermarketinghub.withgoogle.com/brands/android/visual-identity/visual-identity/logo-lock-ups
+  Exercism (exercism): https://github.com/exercism/website-icons/blob/2ad12baa465acfaa74efc5da27a6a12f8b05e3d0/exercism/logo-icon.svg
+  Flatpak (flatpak): https://flatpak.org/press
+  Git (git): https://git-scm.com/community/logos
+
+CC-BY-4.0
+  30 seconds of code (30secondsofcode): https://github.com/Chalarangelo/30-seconds-of-code/blob/44c0ba94857a7796026c6795c47e964126876d5a/logo/logo-resources/logo.svg
+  Angular (angular): https://angular.dev/press-kit
+  Development Containers (developmentcontainers): https://github.com/microsoft/fluentui-system-icons/blob/3e1e525f4499a22d46039ef54e9b9a86b809bc66/assets/Cube/SVG/ic_fluent_cube_24_regular.svg
+  Gin (gin): https://github.com/gin-gonic/logo/blob/eecb3150aa7ce5a77b97fd834276b2b6958eaa9d/wb.svg
+  Godot Engine (godotengine): https://godotengine.org/press
+  Jekyll (jekyll): https://github.com/jekyll/brand/blob/8302ad3ecf045054a095020729a8d2cc7005faf8/jekyll-logo-black.svg
+  Kando (kando): https://github.com/kando-menu/design/blob/6506e2656f791b710b49a4774e7ebeaf419a1236/icons/source/blossom_tiny.svg
+  NgRx (ngrx): https://ngrx.io
+  NixOS (nixos): https://brand.nixos.org/logos/nixos-logomark-black-flat-minimal.svg
+  OpenTelemetry (opentelemetry): https://cncf-branding.netlify.app/projects/opentelemetry/
+  Pelican (pelican): https://blog.getpelican.com/pages/gratitude.html
+  PureScript (purescript): https://github.com/purescript/logo/tree/1e7a57affdaeaf88ff594c08bd2b5a78fe2ed13c
+  Radiant Earth (radiantearth): https://radiant.earth
+  RocksDB (rocksdb): https://github.com/facebook/rocksdb/blob/9ed96703d11a1cf4af0e1c1db0e4a6057a8e5d42/docs/static/logo.svg
+  ROOT (root): https://root.cern/assets/images/logos/svg/ROOT.svg
+  Solidity (solidity): https://docs.soliditylang.org/en/v0.8.6/brand-guide.html
+  Vivaldi (vivaldi): https://vivaldi.com/press
+  WebGPU (webgpu): https://www.w3.org/2023/02/webgpu-logos.html
+  Yarn (yarn): https://github.com/yarnpkg/assets/blob/76d30ca2aebed5b73ea8131d972218fb860bd32d/yarn-kitten-circle.svg
+
+CC-BY-SA-2.0
+  GNU (gnu): https://gnu.org
+
+CC-BY-SA-2.5
+  Gentoo (gentoo): https://wiki.gentoo.org/wiki/Project:Artwork/Artwork#Variations_of_the_.22g.22_logo
+  Redmine (redmine): https://www.redmine.org/projects/redmine/wiki/logo
+  Ruby (ruby): https://www.ruby-lang.org/en/about/logo/
+
+CC-BY-SA-3.0
+  Canonical (canonical): https://design.ubuntu.com/resources
+  Debian (debian): https://www.debian.org/logos
+  F-Droid (fdroid): https://f-droid.org
+  GTK (gtk): https://commons.wikimedia.org/wiki/File:GTK_logo.svg
+  Inkscape (inkscape): https://inkscape.org/gallery/=inkscape-branding/inkscape-brand-assets/
+  IPFS (ipfs): https://github.com/ipfs-inactive/logo/tree/73169b495332415b174ac2f37ec27c4b2ee8da83
+  Jenkins (jenkins): https://get.jenkins.io/art/
+  Luanti (luanti): https://www.luanti.org/press
+  MAAS (maas): https://design.ubuntu.com/resources
+  Neovim (neovim): https://neovim.io
+  Snapcraft (snapcraft): https://design.ubuntu.com/resources
+
+CC-BY-SA-4.0
+  Bioconductor (bioconductor): https://github.com/Bioconductor/BiocStickers/blob/2e3af2dd45ce43e18110c91b687ebcb996cffae9/Bioconductor/Bioconductor-note.svg
+  Devuan (devuan): https://git.devuan.org/devuan/documentation/src/commit/f4931e70e17f043c2824d591bba7c7f70ed583b6/art/graphics/logo/devuan-emblem.svg
+  DiceBear (dicebear): https://github.com/dicebear/brand/blob/f1471839b82900c1b6da4a606d28b319949ebfc9/src/icon.svg
+  Dolibarr (dolibarr): https://github.com/Dolibarr/dolibarr-foundation/blob/39f562651f88c4c4a4cd5754c18a7a2cd3dd5e59/logo-cliparts/dolibarr_256x256_color.svg
+  Floorp (floorp): https://github.com/Floorp-Projects/Floorp/discussions/1676#discussioncomment-12697472
+  Forgejo (forgejo): https://codeberg.org/forgejo/meta/raw/branch/readme/branding/logo/forgejo-monochrome.svg
+  freeCodeCamp (freecodecamp): https://design-style-guide.freecodecamp.org
+  GIMP (gimp): https://gitlab.gnome.org/GNOME/gimp-data/-/blob/e62f1905dcef7ec831ea6c052bb035eb37eaa69e/images/logo/gimp-logo-unicolor.svg
+  IOTA (iota): https://www.iota.org/connect/brand
+  Kiwix (kiwix): https://wiki.kiwix.org/wiki/Logo
+  Minds (minds): https://www.minds.com/branding
+  Monero (monero): https://www.getmonero.org/press-kit
+  niri (niri): https://yalter.github.io/niri/logo/niri-icon-smol.svg
+  Open Source Hardware (opensourcehardware): https://www.oshwa.org/open-source-hardware-logo
+  OpenBao (openbao): https://github.com/openbao/artwork/blob/8f75904040f9ca4fcba2b7a46581ecee536315b5/black/openbao-single-black.svg
+  Oshkosh (oshkosh): https://oshkoshdefense.com/media/photos/
+  Pandoc (pandoc): https://github.com/tarleb/pandoc-logo/blob/1c547bbfaefa7e842c67e617775a44bc2342db8e/pandoc.svg
+  PeerTube (peertube): https://joinpeertube.org
+  PHP (php): https://php.net/download-logos.php
+  R (r): https://www.r-project.org/logo/
+  Rocky Linux (rockylinux): https://github.com/rocky-linux/branding/blob/94e97dd30b87d909cc4f6a6838a2926f77f9ac47/logo/src/icon-black.svg
+  Rust (rust): https://www.rust-lang.org
+  SageMath (sagemath): https://github.com/sagemath/artwork/blob/dc51186a48f46ac9ff29e453491b8daf4c52ca15/sage-logo-2018.svg
+  Sidekiq (sidekiq): https://sidekiq.org/about.html
+  Softcatalà (softcatala): https://www.softcatala.org/uploads/2016/03/SC_marca.svg
+  Spacemacs (spacemacs): https://www.spacemacs.org
+  SVG (svg): https://www.w3.org/2009/08/svg-logos.html
+  Zig (zig): https://github.com/ziglang/logo/blob/6446ba8e37a0651da720d8869e1ce9264fa0c0b9/zig-mark.svg
+  Zola (zola): https://github.com/getzola/zola/blob/c3a3d78dfddd34debf5254d293558e8fa045fd51/docs/static/logos/Zola-icon-cream-on-coffee.svg
+
+CC0-1.0
+  .NET (dotnet): https://github.com/dotnet/brand/blob/c7d0f51b8ec59531332d05fb27a5b758a7a3d689/logo/dotnet-logo.svg
+  ActivityPub (activitypub): https://activitypub.rocks
+  Ada (ada): https://ada-lang-io.github.io/ada-logo-editor/
+  Aspire (aspire): https://github.com/microsoft/aspire-brand/blob/f9eb464dec47870de23d55dd7b3c00d39122813d/logo/developer-tools/aspire-plain.svg
+  Codeberg (codeberg): https://codeberg.org/Codeberg/Design/src/commit/ac514aa9aaa2457d4af3c3e13df3ab136d22a49a/logo/special/codeberg-logo_special_fake-transaprency.svg
+  GNU social (gnusocial): https://www.gnu.org/graphics/social.html
+  gulp (gulp): https://github.com/gulpjs/artwork/blob/4e14158817ac88e9a5c02b3b307e6f630fe222fb/gulp-white-text.svg
+  Hashcat (hashcat): https://hashcat.net/s/i/hashcat-icon.png
+  Liberapay (liberapay): https://en.liberapay.com/about/logos
+  Markdown (markdown): https://github.com/dcurtis/markdown-mark/tree/360a3657fef7f6ad0b303296a95ad52985caa0d3
+  Simple Icons (simpleicons): https://simpleicons.org
+  SourceHut (sourcehut): https://sourcehut.org/logo/
+
+MIT
+  Ajv (ajv): https://github.com/ajv-validator/ajv/blob/95b15b683dfb60f63c5129b0426629b968d53af8/docs/.vuepress/public/img/ajv.svg
+  Backbone.js (backbonedotjs): https://commons.wikimedia.org/wiki/File:Backbone.js_logo.svg
+  Bootstrap (bootstrap): https://getbootstrap.com/docs/5.3/about/brand
+  Browserslist (browserslist): https://github.com/browserslist/browsersl.ist/blob/067a07ccb0ed6e93b9a09746f0cc14ce04ee3fd1/client/public/logo.svg
+  Cheerio (cheerio): https://github.com/cheeriojs/cheerio/blob/60b538772c34f2dd93e9c62e410b2751d0a69ff3/website/static/img/orange-c.svg
+  Conventional Commits (conventionalcommits): https://www.conventionalcommits.org
+  Deno (deno): https://github.com/denoland/docs/blob/5dee713844c7447f80acd4093caa9d350d80bf36/static/img/logo.svg
+  GitHub Copilot (githubcopilot): https://primer.style/foundations/icons/copilot-24
+  GNU Bash (gnubash): https://github.com/odb/official-bash-logo/tree/61eff022f2dad3c7468f5deb4f06652d15f2c143
+  Gradle Play Publisher (gradleplaypublisher): https://github.com/Triple-T/gradle-play-publisher/blob/df4eadf1ca6b5bad50e21be0b21816722ed50342/assets/logo.svg
+  Iconify (iconify): https://iconify.design
+  JavaScript (javascript): https://github.com/voodootikigod/logo.js/blob/1544bdeed6d618a6cfe4f0650d04ab8d9cfa76d9/js.svg
+  Mantine (mantine): https://github.com/mantinedev/mantine/blob/f2da0287bfcda19dcf7866f4d03a05d1ee7b49f7/docs/src/images/logo.svg
+  Nano Stores (nanostores): https://github.com/nanostores/nanostores/blob/7fb5cd871fa00f484ebc866fdf330b56cab2aa20/img/logo-auto.svg
+  Omarchy (omarchy): https://omarchy.org
+  Packagist (packagist): https://github.com/composer/packagist/issues/1147#issuecomment-747951608
+  Phosphor Icons (phosphoricons): https://phosphoricons.com
+  Sanity (sanity): https://github.com/sanity-io/logos/blob/e298a1ac2757c83910fe08b496a115bc9aef06bd/src/sanityMonogram.tsx
+  Setuptools (setuptools): https://github.com/pypa/setuptools/blob/c3f486f0f7ebf8fa141dfd7314cbcaba7370db0b/docs/images/logo.svg
+  SQLAlchemy (sqlalchemy): https://commons.wikimedia.org/wiki/File:SQLAlchemy.svg
+  StopStalk (stopstalk): https://github.com/stopstalk/media-resources/blob/265b728c26ba597b957e72134a3b49a10dc0c91d/stopstalk-small-black.svg
+  Storybook (storybook): https://github.com/storybookjs/brand/tree/6f4d67f65f8275c53c310a73a8da6c6e96c8488c
+  Textual (textual): https://github.com/Textualize/textual/blob/e66c098588360515864ce88982de494c64d2c097/docs/images/icons/logo%20light%20transparent.svg
+  TypeORM (typeorm): https://github.com/typeorm/typeorm/blob/e7649d2746f907ff36b1efb600402dedd5f5a499/resources/logo_big.png
+  Umami (umami): https://github.com/umami-software/umami/blob/3572df0a09503f357a06fe7f816295ba2c878325/assets/logo.svg
+  V (v): https://github.com/vlang/v-logo/blob/eec050c901ed3afefce8cbe56092d55ed6770706/dist/v-logo.svg
+  Vala (vala): https://commons.wikimedia.org/wiki/File:Vala_Logo.svg
+  Vuetify (vuetify): https://vuetifyjs.com/resources/brand-kit
+  Wayland (wayland): https://gitlab.freedesktop.org/wayland/weston/-/blob/77ede00a938b8137bd638ce67b6f58cb52b1d1b0/data/wayland.svg
+  Zod (zod): https://github.com/colinhacks/zod/blob/ff89187172ac6aa4a6264592980d1628ee785242/logo/Logo%20White.ai
+
+MPL-2.0
+  LibreOffice Base (libreofficebase): https://github.com/LibreOffice/help/blob/e3b1cce7dde7e964c7670dd24a167e750654685a/source/media/navigation/libo-base.svg
+  LibreOffice Calc (libreofficecalc): https://github.com/LibreOffice/help/blob/02faeab6e7b014ca97a8c452e829af4522dadfc8/source/media/navigation/libo-calc.svg
+  LibreOffice Draw (libreofficedraw): https://github.com/LibreOffice/help/blob/02faeab6e7b014ca97a8c452e829af4522dadfc8/source/media/navigation/libo-draw.svg
+  LibreOffice Impress (libreofficeimpress): https://github.com/LibreOffice/help/blob/02faeab6e7b014ca97a8c452e829af4522dadfc8/source/media/navigation/libo-impress.svg
+  LibreOffice Math (libreofficemath): https://github.com/LibreOffice/help/blob/02faeab6e7b014ca97a8c452e829af4522dadfc8/source/media/navigation/libo-math.svg
+  LibreOffice Writer (libreofficewriter): https://github.com/LibreOffice/help/blob/02faeab6e7b014ca97a8c452e829af4522dadfc8/source/media/navigation/libo-writer.svg
+  SpiderMonkey (spidermonkey): https://github.com/mozilla-spidermonkey/spidermonkey.dev/blob/b65d91dc571bf0646a36bc68fc648ee022164fab/favicon.svg
+
+Unlicense
+  OCaml (ocaml): https://ocaml.org/logo
+
+
+LOGOS LEFT OUT OF THIS PROGRAM because of their licence
+
+AGPL-3.0-only
+  Anki (anki): https://commons.wikimedia.org/wiki/File:Anki-icon.svg
+
+AGPL-3.0-or-later
+  HedgeDoc (hedgedoc): https://github.com/hedgedoc/hedgedoc-logo/blob/ddc01f74e0260340fa7c2a9d59cf4f21d08aa2c4/LOGOTYPE/SVG/HedgeDoc-Logo%20Small%20size.svg
+
+CC-BY-NC-4.0
+  CocoaPods (cocoapods): https://github.com/CocoaPods/shared_resources/tree/3125baf19976bd240c86459645f45b68d2facd10
+  Let's Encrypt (letsencrypt): https://letsencrypt.org/trademarks/
+  NodeBB (nodebb): https://github.com/NodeBB/assets/blob/c59a6d8db0d1be9b2666419e49b330d7b780f2b3/bb-svg/bb.svg
+  RuboCop (rubocop): https://github.com/rubocop-semver/rubocop-ruby2_0/blob/5302f93058f7b739a73a7a6c11c566a2b196b96e/docs/images/logo/rubocop-light.svg
+
+CC-BY-NC-ND-4.0
+  GameBanana (gamebanana): https://gamebanana.com/tools/3474
+  PyCQA (pycqa): https://github.com/PyCQA/meta/blob/ac828d8d7eb55501addefb0ceb6496ab15e85ca5/logo/pycqa1-02.svg
+  Tauri (tauri): https://github.com/tauri-apps/tauri-docs/blob/b1cdfa9d7c6d0b17dae60a90266ddced40a7b384/static/img/tauri.svg
+
+CC-BY-NC-SA-3.0
+  Sass (sass): https://sass-lang.com/styleguide/brand
+
+CC-BY-NC-SA-4.0
+  Misskey (misskey): https://misskey-hub.net/appendix/assets.html
+  Robot Framework (robotframework): https://github.com/robotframework/visual-identity/blob/fadf8cda9f79ea31987a214f0047cca9626327b7/logo/robot-framework.svg
+  Vue.js (vuedotjs): https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg
+
+CC-BY-ND-4.0
+  JPEG (jpeg): https://jpeg.org/contact.html
+  Slint (slint): https://github.com/slint-ui/slint/blob/10ae5cd60ab3fcd01ef89a300c97e2e0952bc750/logo/slint-logo-full-dark.png
+
+GPL-2.0-only
+  fish shell (fishshell): https://github.com/fish-shell/fish-site/blob/1364b2e794c9aba7492c8962bae0f7fbe4886317/artwork/ascii%20fish.eps
+
+GPL-2.0-or-later
+  freedesktop.org (freedesktopdotorg): https://commons.wikimedia.org/wiki/File:Freedesktop-logo.svg
+  GNU Emacs (gnuemacs): https://git.savannah.gnu.org/cgit/emacs.git/tree/etc/images/icons/hicolor/scalable/apps/emacs.svg
+  Mercurial (mercurial): https://www.mercurial-scm.org/hg-logo/
+
+GPL-3.0-only
+  Akaunting (akaunting): https://akaunting.com/logo
+  Deluge (deluge): https://github.com/deluge-torrent/deluge/blob/0b5f45b486e8e974ba8a0b1d6e8edcd124fca62a/deluge/ui/data/pixmaps/deluge.svg
+  Garuda Linux (garudalinux): https://gitlab.com/garuda-linux/themes-and-settings/artwork/garuda-icons/-/blob/aab26625fe01479ebc3a252103fca723baca9e88/usr/share/icons/garuda/distributor-logo-garuda-outline.svg
+  Greasy Fork (greasyfork): https://github.com/JasonBarnabe/greasyfork/blob/bfeb5f405e03fb32ebc86df7e11c83ca1cb79ddb/misc/logos/logo512.xcf
+  kitty (kitty): https://sw.kovidgoyal.net/kitty
+  Monkeytype (monkeytype): https://github.com/monkeytypegame/monkeytype/blob/20a08d27ead851bbfd5ac557b4ea444ea8bddd79/frontend/static/html/top.html
+  MX Linux (mxlinux): https://mxlinux.org/art/
+  Weblate (weblate): https://github.com/WeblateOrg/graphics/blob/669e4f910abd9ec36fda172d2ea6f2f424a32ace/logo/weblate-black.svg
+
+GPL-3.0-or-later
+  AppManager (appmanager): https://github.com/muntashirakon/AppManager/blob/1a46b0296dae1bc2cf62beedba44ed3bb5e89243/arts/icon_v2/icon.svg
+  GNU Privacy Guard (gnuprivacyguard): https://git.gnupg.org/cgi-bin/gitweb.cgi?p=gnupg.git;a=tree;f=artwork/icons
+  KiCad (kicad): https://www.kicad.org/about/kicad/
+  QuickLook (quicklook): https://github.com/QL-Win/QuickLook/blob/f726841d99bbceafd5399e5777b4dba302bf1e51/QuickLook/Resources/app.svg
+
+custom
+  Broadcom (broadcom): https://logorequest.broadcom.com/Home.aspx
+  Chia Network (chianetwork): https://www.chia.net/wp-content/uploads/2022/08/Chia-Trademark-Policy.pdf
+  Contentstack (contentstack): https://www.contentstack.com/legal/terms-of-service
+  Coreboot (coreboot): https://coreboot.org/about.html
+  Dify (dify): https://dify.ai/end-user-license-agreement
+  Douban (douban): https://www.douban.com/about/legal#info_data
+  Douban Read (doubanread): https://www.douban.com/about/legal#info_data
+  Effect (effect): https://effectful.co/terms-conditions
+  FCC (fcc): https://www.fcc.gov/licensing
+  Fedora (fedora): https://docs.fedoraproject.org/en-US/project/brand/
+  Flux (flux): https://www.linuxfoundation.org/legal/trademark-usage
+  Graphite (graphite_editor): https://graphite.art/license/#branding
+  Harbor (harbor): https://www.linuxfoundation.org/legal/trademark-usage
+  Kedro (kedro): https://www.linuxfoundation.org/trademark-usage
+  Keycloak (keycloak): https://www.linuxfoundation.org/legal/trademark-usage
+  Lemmy (lemmy): https://github.com/LemmyNet/lemmy/blob/main/LICENSE
+  MiniMax (minimax): https://github.com/simple-icons/simple-icons/pull/13982#issuecomment-3531627803
+  Pleroma (pleroma): https://git.pleroma.social/pleroma/pleroma/-/blob/develop/COPYING
+  Qase (qase): https://github.com/simple-icons/simple-icons/pull/9907#issuecomment-1831377594
+  Quasar (quasar): https://github.com/quasarframework/quasar-art/blob/6300e95687a923cd027dc4b8c356dd4e0cea618f/LICENSE
+  RustFS (rustfs): https://docs.rustfs.com/trademark/#trademark-usage-policy-document
+  Webex (webex): https://www.cisco.com/c/en/us/about/legal/trademarks.html
+  Webpack (webpack): https://js.foundation/about/governance/trademark-policy
+
+----
+
+Licence texts for the logos above. Creative Commons licences are at https://creativecommons.org/licenses/<name>/<version>/.
+The Mozilla Public License 2.0 is at https://www.mozilla.org/MPL/2.0/; the SVG files are the source form, and they can be read
+with: sqlite3 icons.db "SELECT svg FROM icon WHERE pack='simple' AND name='<name in brackets>'"
+
+---- MIT ----
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+---- BSD-3-Clause ----
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
+following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following
+   disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following
+   disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products
+   derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+---- Apache-2.0 ----
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.

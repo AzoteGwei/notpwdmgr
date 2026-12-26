@@ -6,3 +6,5 @@ option('assets', type: 'string', value: 'assets',
   description: 'Folder filled by tools/fetch_assets.py; without it the system fonts and emoji are used')
 option('programs', type: 'string', value: 'programs',
   description: 'Folder filled by tools/fetch_programs.py; without it age is not available')
+option('fuzz', type: 'boolean', value: false,
+  description: 'Build the fuzzers in tests/fuzz; needs clang++ (CXX=clang++)')

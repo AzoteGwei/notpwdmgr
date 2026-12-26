@@ -33,6 +33,10 @@ endif
 libm = cxx.find_library('m', required: false)
 allocator = get_option('allocator') == 'hardened_malloc' ? dependency('hardened_malloc') : dependency('', required: false)
 
+# Icons without wx: the packs that come with the program, and those of the user.
+icons = static_library('npwicons', 'src/icon_name.cpp', 'src/icon_pack.cpp', 'src/svg_check.cpp', dependencies: [sqlite, zlib])
+icons_dep = declare_dependency(link_with: icons, include_directories: 'src', dependencies: [sqlite, zlib])
+
 core = static_library('npwcore', 'src/vault.cpp', 'src/guard.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 
@@ -44,7 +48,7 @@ pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp',
   cpp_args: '-DNPW_VERSION="@0@"'.format(meson.project_version()),
-  dependencies: [allocator, core_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, icons_dep, wx, gtk, fontconfig],
   install: true)
 
 # Fonts and icons. The program looks for them in ../share/notpwdmgr, then in ./data.
@@ -77,6 +81,11 @@ test_age = executable('test_age', 'tests/test_age.cpp', dependencies: [core_dep,
 # Meson makes glibc overwrite freed memory, which would hide what we forgot to wipe.
 test('age', test_age, depends: bundled, env: {'MALLOC_PERTURB_': '0'}, timeout: 120)
 benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600)
+test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
+test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: icons_dep), timeout: 120)
+if get_option('fuzz')
+  subdir('tests/fuzz')
+endif
 executable('make_demo', 'tests/make_demo.cpp', dependencies: core_dep, build_by_default: false)
 
 install_data('packaging/notpwdmgr.desktop', install_dir: get_option('datadir') / 'applications')
