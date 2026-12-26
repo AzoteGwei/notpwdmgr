@@ -64,7 +64,7 @@ void pass_wheel_on(wxChoice *c) {
             if (is_a(up, GTK_TYPE_SCROLLED_WINDOW)) return gtk_widget_event(up, e);
         return TRUE;
     };
-    g_signal_connect(c->m_widget, "scroll-event", G_CALLBACK(pass), nullptr);
+    g_signal_connect(c->m_widget, "scroll-event", reinterpret_cast<GCallback>(pass), nullptr);
 }
 
 void hide_text(wxTextCtrl *c, bool hide) { gtk_entry_set_visibility(entry_of(c), hide ? FALSE : TRUE); }

@@ -269,14 +269,15 @@ bool ask_offset(wxWindow *parent) {
             if (auto *ok = d.FindWindow(wxID_OK)) ok->SetFocus();        // Enter finishes it
         } else say(&d, tr("This is not a time. Write it like 16:05:00, or with the date like 2026-12-26 16:05:00."), wxICON_WARNING);
     });
+    std::int64_t chosen = 0;
     d.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) {
-        if (typed()) d.EndModal(wxID_OK);
+        if (const auto by = typed()) { chosen = *by; d.EndModal(wxID_OK); }
         else say(&d, tr("The correction is not a whole number. Write the seconds, such as 30 or -30."), wxICON_WARNING);
     }, wxID_OK);
     right->SetFocus();
     if (d.ShowModal() != wxID_OK) return false;
     const std::int64_t before = OtpClock::get().offset();
-    OtpClock::get().set_offset(*typed());
+    OtpClock::get().set_offset(chosen);
     return OtpClock::get().offset() != before;
 }
 

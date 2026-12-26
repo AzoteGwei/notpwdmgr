@@ -69,7 +69,7 @@ IconGrid::IconGrid(wxWindow *parent)
         if (const int i = at(e.GetPosition()); i >= 0) { go(i); choose(i); }
     });
     Bind(wxEVT_MOTION, [this](wxMouseEvent &e) {
-        if (const int i = at(e.GetPosition()); i >= 0 && on_look) on_look(offers_[i]);
+        if (const int i = at(e.GetPosition()); i >= 0 && look_told_) look_told_(offers_[i]);
     });
 }
 
@@ -176,11 +176,11 @@ void IconGrid::go(int i) {
     if (row < top) Scroll(0, row);
     else if (row >= top + rows) Scroll(0, row - rows + 1);
     Refresh();
-    if (on_look) on_look(offers_[cursor_]);
+    if (look_told_) look_told_(offers_[cursor_]);
 }
 
 void IconGrid::choose(int i) {
-    if (i >= 0 && i < static_cast<int>(offers_.size()) && on_choose) on_choose(offers_[i]);
+    if (i >= 0 && i < static_cast<int>(offers_.size()) && chosen_told_) chosen_told_(offers_[i]);
 }
 
 void IconGrid::key(wxKeyEvent &e) {
@@ -225,8 +225,7 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     row->Add(sources_ = new wxChoice(this, wxID_ANY), 0, wxALIGN_CENTER_VERTICAL);
     v->Add(row, 0, wxEXPAND | wxTOP, gap);
 
-    grid_ = new IconGrid(this);
-    v->Add(grid_, 1, wxEXPAND | wxTOP, gap);
+    v->Add(grid_ = new IconGrid(this), 1, wxEXPAND | wxTOP, gap);
     look_ = label(this, " ", 0, false, true);
     look_->SetWindowStyle(wxST_ELLIPSIZE_END);
     v->Add(look_, 0, wxEXPAND | wxTOP, gap / 2);
@@ -260,8 +259,8 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     sources_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { find(); });
     pack->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { attempt(this, [this] { load_pack(); }); });
     file->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { attempt(this, [this] { choose_file(); }); });
-    grid_->on_choose = [this](const IconOffer &offer) { attempt(this, [&] { choose(offer); }); };
-    grid_->on_look = [this](const IconOffer &offer) { look_->SetLabelText(U(offer.title) + U(" — ") + set_name(offer.source)); };
+    grid_->on_choose([this](const IconOffer &offer) { attempt(this, [&] { choose(offer); }); });
+    grid_->on_look([this](const IconOffer &offer) { look_->SetLabelText(U(offer.title) + U(" — ") + set_name(offer.source)); });
     fill_sources();
     find();
     changed();
@@ -318,7 +317,7 @@ void IconPicker::changed() {
             if (o.emoji == std::string_view(icon_).substr(2)) { marked = o; what_->SetLabelText(U(o.title) + U(" — ") + set_name(o.source)); break; }
     grid_->mark(marked);
     Layout();
-    if (on_change) on_change();
+    if (change_told_) change_told_();
 }
 
 void IconPicker::set_kind(Kind k) {

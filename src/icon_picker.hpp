@@ -26,7 +26,9 @@ public:
     void show(std::vector<IconOffer>);
     void mark(const std::optional<IconOffer> &);           // the chosen one
     void focus_first();
-    std::function<void(const IconOffer &)> on_choose, on_look;     // on_look: the pointer or the keyboard is there
+    using Told = std::function<void(const IconOffer &)>;
+    void on_choose(Told f) { chosen_told_ = std::move(f); }
+    void on_look(Told f) { look_told_ = std::move(f); }    // the pointer or the keyboard is there
 
 private:
     int columns() const;
@@ -47,6 +49,7 @@ private:
     std::vector<int> waiting_;                             // visible, and not drawn yet
     std::vector<IconOffer> offers_;
     std::optional<IconOffer> chosen_;
+    Told chosen_told_, look_told_;
     int cursor_ = 0;
 };
 
@@ -66,7 +69,7 @@ public:
     const std::string &icon() const { return icon_; }
     const std::string &png() const { return png_; }
     wxBitmap picture(int size) const;
-    std::function<void()> on_change;
+    void on_change(std::function<void()> f) { change_told_ = std::move(f); }
 
 private:
     void find();
@@ -77,6 +80,7 @@ private:
     std::optional<IconSource> source() const;
 
     Icons &icons_;
+    std::function<void()> change_told_;
     std::string icon_, before_, png_;
     Kind kind_;
     std::optional<IconOffer> chosen_;

@@ -307,8 +307,8 @@ void EditDialog::suggest_icons() {
     suggestion_ = new IconSuggestion(name_->GetParent(), *icon_);
     name_box_->Add(suggestion_, 0, wxTOP, FromDIP(6));
     name_->Bind(wxEVT_TEXT, [update](wxCommandEvent &e) { e.Skip(); update(); });
-    otp_->on_change = update;
-    icon_->on_change = update;
+    otp_->on_change(update);
+    icon_->on_change(update);
 }
 
 // ---- page 3: history ----

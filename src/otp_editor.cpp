@@ -196,7 +196,7 @@ void OtpEditor::method_changed() {
 
 void OtpEditor::changed() {
     preview();
-    if (on_change) on_change();
+    if (change_told_) change_told_();
 }
 
 void OtpEditor::rebuild_bar() {

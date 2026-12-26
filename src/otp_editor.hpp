@@ -26,7 +26,7 @@ public:
     // or Complaint.
     Secret content() const;
     wxString issuer() const;
-    std::function<void()> on_change;       // after the user changed something
+    void on_change(std::function<void()> f) { change_told_ = std::move(f); }      // after the user changed something
 
 private:
     enum Method : std::uint8_t { ByTime, ByCounter, Steam };       // in the order of the list
@@ -39,6 +39,7 @@ private:
     void preview();
     void rebuild_bar();
 
+    std::function<void()> change_told_;
     std::optional<Otp> base_;              // where the settings came from that no field shows
     Secret stored_;                        // as load() got it
     Secret as_loaded_;                     // and as this window would write it
