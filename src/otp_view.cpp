@@ -142,7 +142,7 @@ void OtpView::tick(std::int64_t now) {
     }
     const int left = otp_.seconds_left(now);
     countdown_->set(left, otp_.period());
-    say_beside(wxString::Format(tr("%d s left"), left));
+    say_beside(wxString::Format(tr("%d s"), left));
 }
 
 void OtpView::say_beside(const wxString &text) {
@@ -154,7 +154,7 @@ void OtpView::say_beside(const wxString &text) {
 
 void OtpView::show(const TakenCode &taken) {
     show(taken.code.clone());
-    say_beside(wxString::Format(tr("Code no. %s, for one login"), U(std::to_string(taken.counter))));
+    say_beside(wxString::Format(tr("Code no. %s"), U(std::to_string(taken.counter))));
 }
 
 void OtpView::show(Secret code) {

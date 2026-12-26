@@ -103,7 +103,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     wxString foot;
     switch (n.kind) {
     case Kind::Otp: {
-        foot = kind_name(n.kind);
+        if (!self) foot = kind_name(n.kind);
         try {
             auto *code = new OtpView(c, Otp::parse(vault().content(n.id).view()), ticker_, self ? 12 : 7);
             v->Add(code, 0, wxTOP, gap);
@@ -113,7 +113,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
                 if (vault().read_only()) explanation(tr("The vault is read-only, so the counter cannot be stored and there is no code."));
             }
             actions.push_back({tr("Copy"), [code](wxButton *b) { code->copy(b); }});
-            if (const wxString whose = code->whose(); !whose.empty()) foot = self ? whose : foot + U(" · ") + whose;
+            if (const wxString whose = code->whose(); !whose.empty()) explanation(whose);
             break;
         } catch (const OtpError &e) { explanation(explain(e.problem)); }
         catch (const Error &e) { explanation(explain(e)); }
@@ -167,7 +167,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         if (!n.expires.empty()) foot += U(" · ⏰ ") + due(n.expires);
         actions.push_back({tr("打開"), [this, id = n.id](wxButton *) { links().open(id); }});
     }
-    v->Add(label(c, foot, -1, false, true), 0, wxTOP, gap);
+    if (!foot.empty()) v->Add(label(c, foot, -1, false, true), 0, wxTOP, gap);
     h->Add(v, 1, wxTOP | wxBOTTOM | wxALIGN_CENTER_VERTICAL, FromDIP(10));
     for (Action &a : actions) {
         auto *b = button(c, a.text);

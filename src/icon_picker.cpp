@@ -211,6 +211,7 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     preview_ = new wxStaticBitmap(this, wxID_ANY, picture(FromDIP(48)));
     top->Add(preview_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
     what_ = label(this, "");
+    what_->SetWindowStyle(wxST_ELLIPSIZE_END);
     top->Add(what_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     auto_ = button(this, tr("Use the automatic icon"));
     top->Add(auto_, 0, wxALIGN_CENTER_VERTICAL);
@@ -304,11 +305,11 @@ wxBitmap IconPicker::picture(int size) const {
 void IconPicker::changed() {
     preview_->SetBitmap(picture(FromDIP(48)));
     wxString what;
-    if (automatic()) what = tr("Automatic: the icon follows the kind of content.");
+    if (automatic()) what = tr("Automatic, by kind of content");
     else if (chosen_) what = U(chosen_->title) + U(" — ") + set_name(chosen_->source);
-    else if (icon_.starts_with("e:")) what = tr("An emoji.");
-    else if (!png_.empty()) what = tr("Your own picture.");
-    else what = tr("A picture that is stored in the vault.");
+    else if (icon_.starts_with("e:")) what = tr("An emoji");
+    else if (!png_.empty()) what = tr("Your own picture");
+    else what = tr("A picture from the vault");
     what_->SetLabelText(what);
     auto_->Enable(!automatic());
     std::optional<IconOffer> marked = chosen_;

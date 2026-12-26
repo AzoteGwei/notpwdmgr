@@ -20,7 +20,7 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
 
     auto *key_row = new wxBoxSizer(wxHORIZONTAL);
     key_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
-    key_->SetHint(tr("Paste the key, or the address that starts with otpauth:// or steam://"));
+    key_->SetHint(tr("Paste the key, or an otpauth:// or steam:// address"));
     auto *show = new wxCheckBox(this, wxID_ANY, tr("Show"));
     key_row->Add(label(this, tr("Key")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     key_row->Add(key_, 1, wxALIGN_CENTER_VERTICAL);
