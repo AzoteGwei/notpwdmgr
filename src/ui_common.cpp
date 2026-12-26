@@ -130,6 +130,7 @@ wxBitmap Icons::emoji(const wxWindow *w, const std::string &text, int size) {
     const std::string key = "e" + std::to_string(size) + "@" + std::to_string(scale) + text;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     const int px = std::max(1, static_cast<int>(size * scale));
+    if (style_ == IconStyle::System) return cache_[key] = from_image(system_emoji(text, px), scale);
     const Assets &assets = Assets::get();
     std::string svg;
     if (style_ == IconStyle::Lucide) {
@@ -137,7 +138,7 @@ wxBitmap Icons::emoji(const wxWindow *w, const std::string &text, int size) {
         svg = assets.lucide(Assets::lucide_for(text), colour);
     }
     // Lucide has no icon for most emoji; the coloured one is better than none.
-    if (svg.empty() && style_ != IconStyle::System) svg = assets.twemoji(text);
+    if (svg.empty()) svg = assets.twemoji(text);
     if (!svg.empty()) {
         const wxSize box(px, px);
         if (auto b = wxBitmapBundle::FromSVG(svg.c_str(), box); b.IsOk())
@@ -235,6 +236,7 @@ void show_text(wxWindow *w, const wxString &title, const Secret &text) {
     wxDialog d(w, wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto *v = new wxBoxSizer(wxVERTICAL);
     auto *field = new wxTextCtrl(&d, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
+    use_mono(field);
     set_secret(field, text);
     v->Add(field, 1, wxEXPAND | wxALL, d.FromDIP(12));
     v->Add(new wxButton(&d, wxID_CANCEL, tr("Close")), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, d.FromDIP(12));

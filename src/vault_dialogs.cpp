@@ -116,6 +116,7 @@ wxTextCtrl *SlowDialog::field(wxSizer *s, const wxString &name) {
     const int m = FromDIP(16);
     s->Add(label(this, name), 0, wxLEFT | wxRIGHT | wxTOP, m);
     auto *f = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(kTextWidth, -1)), wxTE_PASSWORD);
+    use_mono(f);
     f->SetName(name);                // for screen readers
     s->Add(f, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(4));
     s->GetItem(f)->SetFlag(wxEXPAND | wxLEFT | wxRIGHT);

@@ -28,6 +28,7 @@ add_project_link_arguments('-Wl,-z,relro,-z,now,-z,noexecstack', language: 'cpp'
 wx = dependency('wxwidgets', version: '>=3.2', modules: ['core', 'base'], static: static_deps)
 gtk = dependency('gtk+-3.0')
 fontconfig = dependency('fontconfig')
+pangoft2 = dependency('pangoft2')      # part of Pango: tells it which fontconfig to use
 # SQLCipher contains SQLite. Always this copy, because distributions have old
 # versions, and one that cannot encrypt would only show when it is too late.
 sqlcipher = subproject('sqlcipher', default_options: {'static_crypto': static_deps})
@@ -143,10 +144,10 @@ components = configure_file(input: 'src/components.hpp.in', output: 'components.
 subdir('licenses')
 pkgdata = get_option('datadir') / 'notpwdmgr'
 executable('notpwdmgr',
-  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/messages.cpp', 'src/language.cpp',
+  'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/fonts.cpp', 'src/messages.cpp', 'src/language.cpp',
   'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp', 'src/about.cpp', components,
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version())],
-  dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig],
+  dependencies: [allocator, core_dep, age_dep, otp_dep, icons_dep, signature_dep, wx, gtk, fontconfig, pangoft2],
   install: true)
 
 subdir('po')

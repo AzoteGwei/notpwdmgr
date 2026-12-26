@@ -5,7 +5,6 @@
 #include <array>
 #include <clocale>
 #include <cstdlib>
-#include <fontconfig/fontconfig.h>
 #include <gtk/gtk.h>
 #include <libintl.h>
 #include <set>
@@ -180,36 +179,6 @@ void tell_toolkit_language(const std::string &code) {
         for (const std::string &other : {code + ".UTF-8", std::string("en_US.UTF-8")})
             if (setlocale(LC_MESSAGES, other.c_str())) break;
     textdomain(textdomain(nullptr));     // tells gettext to forget what it has looked up
-}
-
-// The program's own fonts, for this process only.
-void add_fonts() {
-    const std::string &dir = Assets::get().folder();
-    if (dir.empty() || !FcInit()) return;
-    for (const char *f : {"NotoSans.ttf", "NotoSansMono.ttf", "NotoSansCJK-VF.ttc", "TwemojiMozilla.ttf"})
-        FcConfigAppFontAddFile(nullptr, reinterpret_cast<const FcChar8 *>((dir + "/" + f).c_str()));
-}
-
-// Latin from Noto Sans, Chinese from Noto Sans CJK, emoji from Twemoji. One
-// character can look different in Taiwan, China and Japan, so the language says
-// which face of Noto Sans CJK comes first. The size stays what the user chose
-// for the desktop.
-void use_our_fonts() {
-    if (Assets::get().folder().empty()) return;
-    GtkSettings *settings = gtk_settings_get_default();
-    gchar *current = nullptr;
-    g_object_get(settings, "gtk-font-name", &current, nullptr);
-    PangoFontDescription *font = pango_font_description_from_string(current ? current : "Sans 11");
-    // TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
-    // Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
-    // "JP", Korean "KR". For any other language repeat the English one.
-    const std::string family = "Noto Sans," + S(tr("Noto Sans CJK TC")) + ",Twemoji Mozilla";
-    pango_font_description_set_family(font, family.c_str());
-    gchar *ours = pango_font_description_to_string(font);
-    g_object_set(settings, "gtk-font-name", ours, nullptr);
-    g_free(ours);
-    pango_font_description_free(font);
-    g_free(current);
 }
 
 } // namespace npw

@@ -184,6 +184,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         password_ = new wxTextCtrl(q, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
         password_open_ = new wxTextCtrl(q, wxID_ANY, "");
         password_open_->Hide();
+        for (wxTextCtrl *f : {password_, password_open_}) use_mono(f);
         v->Add(password_, 0, wxEXPAND);
         v->Add(password_open_, 0, wxEXPAND);
         auto *h = new wxBoxSizer(wxHORIZONTAL);
@@ -221,6 +222,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         auto *q = new wxPanel(editor_);
         auto *v = new wxBoxSizer(wxVERTICAL);
         v->Add(memo_ = area(q, 120), 1, wxEXPAND);
+        use_mono(memo_);             // recovery codes are kept here
         q->SetSizer(v);
         editor_->AddPage(q, "");
     }

@@ -80,6 +80,7 @@ AboutDialog::AboutDialog(wxWindow *parent, const std::optional<SignatureResult> 
     all->Add(list, 2, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
     all->GetItem(list)->SetBorder(m);
     text_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(700, 120)), wxTE_MULTILINE | wxTE_READONLY);
+    use_mono(text_);
     text_->SetName(tr("License"));
     all->Add(text_, 3, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, m);
     auto *close = new wxButton(this, wxID_CANCEL, tr("Close"));
