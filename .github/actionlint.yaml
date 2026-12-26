@@ -1,0 +1,3 @@
+self-hosted-runner:
+  # Hosted by GitHub, but newer than actionlint 1.7.12's list. Remove when it knows it.
+  labels: [ubuntu-26.04]
