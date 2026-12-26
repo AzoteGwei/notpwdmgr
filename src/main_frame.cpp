@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "main_frame.hpp"
 #include "messages.hpp"
+#include "vault_dialogs.hpp"
 
 #include <array>
 #include <cstdint>
@@ -15,11 +16,12 @@ namespace npw {
 enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile,
     ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find,
-    ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
+    ID_Twemoji, ID_Lucide, ID_System,     // same order as IconStyle
+    ID_Lock, ID_Passphrase, ID_SaveEncrypted, ID_SaveBare
 };
 
 MainFrame::MainFrame(bool sandboxed)
-    : wxFrame(nullptr, wxID_ANY, "notpwdmgr"), sandboxed_(sandboxed), icons_(nullptr), links_(page_links()) {
+    : wxFrame(nullptr, wxID_ANY, "notpwdmgr"), sandboxed_(sandboxed), session_([this] { locked(); }), icons_(nullptr), links_(page_links()) {
     build_menu();
     build_tools();
     build_content();
@@ -75,7 +77,8 @@ void MainFrame::build_content() {
     page_ = welcome_ = new WelcomePage(split_, links_, icons_);
     node_ = new NodePage(split_, links_, icons_);
     results_ = new ResultsPage(split_, links_, icons_);
-    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_)}) p->Hide();
+    locked_ = new LockedPage(split_, links_, icons_, later([this] { open_vault(locked_path_); }), later([this] { close_vault(); }));
+    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(locked_)}) p->Hide();
     split_->SplitVertically(tree_, page_, FromDIP(290));
     split_->SetMinimumPaneSize(FromDIP(180));
 }
@@ -121,6 +124,11 @@ void MainFrame::build_menu() {
     file->Append(ID_NewVault, tr("新建庫…\tCtrl+N"));
     file->Append(wxID_OPEN, tr("打開庫…\tCtrl+O"));
     file->Append(ID_CloseVault, tr("關閉庫\tCtrl+W"));
+    file->Append(ID_Lock, tr("Lock\tCtrl+L"));
+    file->AppendSeparator();
+    file->Append(ID_SaveEncrypted, tr("Save encrypted copy…"));
+    file->Append(ID_SaveBare, tr("Save bare copy…"));
+    file->Append(ID_Passphrase, tr("Change passphrase…"));
     file->AppendSeparator();
     file->Append(ID_Check, tr("檢查庫是否完好"));
     file->AppendSeparator();
@@ -157,6 +165,10 @@ void MainFrame::build_menu() {
     on(ID_NewVault, [this] { new_vault(); });
     on(wxID_OPEN, [this] { ask_open(); });
     on(ID_CloseVault, [this] { close_vault(); });
+    on(ID_Lock, [this] { session_.lock(); });
+    on(ID_SaveEncrypted, [this] { if (auto v = save_encrypted_copy(this, *vault_, session_.dialogs())) use(std::move(v)); });
+    on(ID_SaveBare, [this] { save_bare_copy(this, *vault_, session_.dialogs()); });
+    on(ID_Passphrase, [this] { change_passphrase(this, *vault_, session_.dialogs()); });
     on(ID_Check, [this] {
         const wxBusyCursor busy;
         const std::optional<Error> bad = vault_->check();
@@ -193,7 +205,11 @@ void MainFrame::build_menu() {
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
         const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
-        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Expand || id == ID_Collapse) e.Enable(open);
+        if (id == ID_CloseVault) e.Enable(open || !locked_path_.empty());
+        if (id == ID_SaveEncrypted) e.Enable(open && !vault_->encrypted());
+        if (id == ID_Lock || id == ID_SaveBare) e.Enable(open && vault_->encrypted());
+        if (id == ID_Passphrase) e.Enable(writable && vault_->encrypted());
+        if (id == ID_Check || id == ID_Find || id == ID_Expand || id == ID_Collapse) e.Enable(open);
         if (id >= ID_AddFolder && id <= ID_AddTop) e.Enable(writable);
         if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
         if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
@@ -225,10 +241,16 @@ bool MainFrame::accept_place(const wxString &path, bool creating) {
 }
 
 void MainFrame::new_vault() {
+    const std::optional<bool> encrypted = ask_kind_of_vault(this);
+    if (!encrypted) return;
     FileDialog d(this, tr("新建庫"), "", tr("保險庫.npw"), tr("notpwdmgr 庫 (*.npw)|*.npw"), wxFD_SAVE);
     if (d.ShowModal() != wxID_OK) return;
     wxString path = d.GetPath();
     if (!path.Lower().EndsWith(".npw")) path += ".npw";
+    if (*encrypted) {
+        if (auto v = create_encrypted(this, path)) use(std::move(v));
+        return;
+    }
     if (!accept_place(path, true)) return;
     use(Vault::create(S(path)));
 }
@@ -241,6 +263,10 @@ void MainFrame::ask_open() {
 void MainFrame::open_vault(const wxString &path) {
     attempt(this, [&] {
         if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("找不到 %s"), path));
+        if (may_be_encrypted(S(path))) {
+            if (auto v = open_encrypted(this, path)) use(std::move(v));
+            return;
+        }
         if (!accept_place(path, false)) return;
         use(Vault::open(S(path)));
     });
@@ -249,6 +275,8 @@ void MainFrame::open_vault(const wxString &path) {
 void MainFrame::use(std::unique_ptr<Vault> v) {
     page_->leave();                      // it refers to the old one
     vault_ = std::move(v);
+    locked_path_.clear();
+    session_.guard(vault_ && vault_->encrypted());
     IconStyle style = icons_.style();
     if (const std::string s = vault_ ? vault_->setting("icons") : ""; s == "0" || s == "1" || s == "2")
         style = static_cast<IconStyle>(s[0] - '0');
@@ -263,23 +291,32 @@ void MainFrame::use(std::unique_ptr<Vault> v) {
 
 void MainFrame::close_vault() { use(nullptr); }
 
+void MainFrame::locked() {
+    const wxString path = U(vault_->path());
+    close_vault();
+    locked_path_ = path;
+    refresh_all();
+}
+
 void MainFrame::watch() {
     if (vault_ && !wxFileExists(U(vault_->path()))) {
         close_vault();
         say(this, tr("庫文件不見了，可能是加密卷已經卸載。庫已關閉。"), wxICON_WARNING);
         return;
     }
-    wxString where = tr("沒有打開庫");
+    wxString where = locked_path_.empty() ? tr("沒有打開庫") : U("🔒 ") + tr("The vault is locked.");
     if (vault_) {
         const Place safety = place_.place();
         const wxString light = safety == Place::Encrypted ? U("🟢 ") : safety == Place::Plain ? U("🔴 ") : U("🟡 ");
-        where = light + wxFileName(U(vault_->path())).GetFullName() + U(" · ") + describe(place_);
+        const wxString name = wxFileName(U(vault_->path())).GetFullName() + U(" · ");
+        if (vault_->encrypted()) where = U("🟢 ") + name + tr("encrypted vault");     // wherever the file is
+        else where = light + name + tr("bare vault") + U(" · ") + describe(place_);
         if (vault_->read_only()) where += U(" · ") + tr("只讀");
     }
     auto nics = online_interfaces();
     wxString names;
     for (auto &n : nics) names += U(n) + " ";
-    wxString net = nics.empty() ? U("🟢 ") + tr("沒有網卡在線") : U(vault_ ? "🔴 " : "🟡 ") + wxString::Format(tr("網卡在線：%s"), names);
+    wxString net = nics.empty() ? U("🟢 ") + tr("沒有網卡在線") : U(vault_ && !vault_->encrypted() ? "🔴 " : "🟡 ") + wxString::Format(tr("網卡在線：%s"), names);
     if (!sandboxed_) net += U("⚠️ ") + tr("本程序的斷網限制沒有生效");
     const wxString count = vault_ ? wxString::Format(tr("%zu 個節點"), tree_->size()) : wxString();
     int field = 0;
@@ -418,7 +455,8 @@ void MainFrame::turn_to(Page &next) {
 
 void MainFrame::show_page() {
     const wxWindowUpdateLocker still(split_);
-    if (!vault_) { turn_to(*welcome_); welcome_->show(); }
+    if (!vault_ && !locked_path_.empty()) { turn_to(*locked_); locked_->show(locked_path_, session_.dialogs().interrupted()); }
+    else if (!vault_) { turn_to(*welcome_); welcome_->show(); }
     else if (!search_.empty()) { turn_to(*results_); results_->show(*vault_, search_); }
     else { turn_to(*node_); node_->show(*vault_, selected_); }
 }

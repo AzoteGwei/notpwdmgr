@@ -12,9 +12,9 @@ static Fields F(std::string name, std::string descr = "", std::string icon = "",
 }
 
 int main(int argc, char **argv) {
-    if (argc != 2) { std::cerr << "usage: make_demo NEW.npw\n"; return 2; }
+    if (argc != 2 && argc != 3) { std::cerr << "usage: make_demo NEW.npw [PASSPHRASE]\n"; return 2; }
     std::filesystem::remove(argv[1]);
-    auto v = Vault::create(argv[1]);
+    auto v = argc == 3 ? Vault::create(argv[1], argv[2]) : Vault::create(argv[1]);
     const Id pgp = v->add(kRoot, F("PGP", "根密鑰，只在冷機使用", "e:🔑"));
     v->add(pgp, F("Alice 主鑰", "", "e:🔑", {"根密鑰"}), Kind::File, std::string(5400, 'x'));
     v->add(pgp, F("吊銷證書", "另有一份在保險箱", "e:🚫", {"根密鑰"}), Kind::File, std::string(900, 'y'));

@@ -134,7 +134,8 @@ void set_secret(wxTextCtrl *, const Secret &);           // sends no event
 Secret get_secret(const wxTextCtrl *);
 void clear_secret(wxTextCtrl *);
 bool is_text(const Secret &);                            // else the controls above show nothing
+void show_letters(wxTextCtrl *, bool);                    // of a passphrase field
 void set_secret(wxStaticText *, const Secret &);
-void wrap_secret(wxStaticText *, int width);             // also gives the label its size
+void wrap_secret(wxStaticText *, int width);             // also gives the label its size; good for any text
 
 } // namespace npw

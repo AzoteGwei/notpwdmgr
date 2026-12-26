@@ -15,6 +15,7 @@
 #include <sstream>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
 using namespace npw;
 namespace fs = std::filesystem;
@@ -274,6 +275,40 @@ void change_passphrase() {
     std::cout << "passphrase change killed 6 times, " << halfway << " with a journal left; the old one opened " << with_old << "\n";
 }
 
+void ask_old_passphrase() {
+    const std::string file = g_dir + "/asked";
+    auto v = Vault::create(file, kPass);
+    fill(*v);
+    const std::string bytes = slurp(file);
+    CHECK(v->passphrase_is(kPass) && !v->passphrase_is("wrong") && !v->passphrase_is(kPass + " "));
+    CHECK(refuses([&] { (void)v->passphrase_is(""); }, Problem::BadPassphrase));
+    CHECK(slurp(file) == bytes);
+    CHECK(refuses([&] { Vault::open(file, kPass); }, Problem::AlreadyOpen));      // still ours
+    v->change_passphrase("next");
+    CHECK(v->passphrase_is("next") && !v->passphrase_is(kPass));
+    const std::string bare = g_dir + "/asked-bare";
+    CHECK(refuses([&] { (void)Vault::create(bare)->passphrase_is(kPass); }, Problem::NotEncrypted));
+}
+
+void stopped() {
+    const std::string file = g_dir + "/long", copy = g_dir + "/long.copy";
+    auto v = Vault::create(file, kPass);
+    for (int i = 0; i < 16; ++i) v->add(kRoot, named(std::to_string(i)), Kind::File, random_password(1 << 20, true).view());
+    for (const bool bare : {true, false}) {
+        std::jthread nag([&](const std::stop_token &end) {
+            while (!end.stop_requested()) { v->stop_saving(); std::this_thread::sleep_for(std::chrono::microseconds(200)); }
+        });
+        CHECK(refuses([&] { bare ? v->save_bare_copy(copy) : v->save_encrypted_copy(copy, "x"); }, Problem::Database));
+        nag.request_stop();
+        nag.join();
+        CHECK(!fs::exists(copy) && !fs::exists(copy + "-journal"));
+        CHECK(v->count() == 16 && !v->check());
+        v->save_bare_copy(copy);                      // nothing is left attached
+        CHECK(Vault::open(copy)->count() == 16);
+        fs::remove(copy);
+    }
+}
+
 void damage() {
     const std::string file = g_dir + "/whole", broken = g_dir + "/broken";
     { auto v = Vault::create(file, kPass); fill(*v); }
@@ -329,6 +364,8 @@ int main(int argc, char **argv) {
     convert(false);
     read_only();
     change_passphrase();
+    ask_old_passphrase();
+    stopped();
     damage();
     sh("chmod -R u+w '" + g_dir + "'");
     fs::remove_all(g_dir);

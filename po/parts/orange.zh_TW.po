@@ -1,0 +1,157 @@
+msgid ""
+msgstr ""
+"Language: zh_TW\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Lock\tCtrl+L"
+msgstr "鎖上\tCtrl+L"
+
+msgid "Save encrypted copy…"
+msgstr "另存加密的一份…"
+
+msgid "Save bare copy…"
+msgstr "另存裸庫的一份…"
+
+msgid "Change passphrase…"
+msgstr "更改口令…"
+
+msgid "The vault is locked."
+msgstr "庫已經鎖上。"
+
+msgid "encrypted vault"
+msgstr "加密庫"
+
+msgid "bare vault"
+msgstr "裸庫"
+
+msgid "The window “%s” was open. What you typed there and did not save is gone."
+msgstr "鎖上時「%s」窗口還開着。在那裏輸入而沒有保存的內容已經沒有了。"
+
+msgid "Unlock…"
+msgstr "解鎖…"
+
+msgid "Close vault"
+msgstr "關閉庫"
+
+msgid "Passphrase:"
+msgstr "口令："
+
+msgid "Present passphrase:"
+msgstr "現在的口令："
+
+msgid "New passphrase:"
+msgstr "新口令："
+
+msgid "The same passphrase again:"
+msgstr "再輸入一次："
+
+msgid "Show what I type"
+msgstr "顯示輸入的字"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "The two new passphrases are not the same. Type both again."
+msgstr "兩次輸入的新口令不一樣。請兩個都重新輸入。"
+
+msgid "Type a passphrase first."
+msgstr "請先輸入口令。"
+
+msgid "The present passphrase is wrong. Check capital letters and the input method, and type it again."
+msgstr "現在的口令不對。請檢查大小寫和輸入法，再輸入一次。"
+
+msgid "Try again"
+msgstr "再試一次"
+
+msgid "Stopping…"
+msgstr "正在停止…"
+
+msgid "Take at least five random words, or sixteen random characters. Nobody can open the vault without the passphrase, so keep a copy of it on paper in a safe place."
+msgstr "口令至少用五個隨機的詞，或者十六個隨機的字符。沒有口令，誰也打不開這個庫，所以請抄一份在紙上，放在安全的地方。"
+
+msgid "notpwdmgr vault (*.npw)|*.npw"
+msgstr "notpwdmgr 庫 (*.npw)|*.npw"
+
+msgid "New vault"
+msgstr "新建庫"
+
+msgid "Encrypted vault"
+msgstr "加密庫"
+
+msgid "A passphrase locks the file, so you can keep it on a machine that you use every day."
+msgstr "文件用口令鎖住，所以可以放在每天使用的機器上。"
+
+msgid "Bare vault"
+msgstr "裸庫"
+
+msgid "The file has no lock of its own and any SQLite program can read it, so keep it in an encrypted volume and open it only on a machine without a network."
+msgstr "文件本身沒有鎖，任何 SQLite 程序都讀得出來，所以要放在加密卷裏，只在斷網的機器上打開。"
+
+msgid "Continue"
+msgstr "繼續"
+
+msgid "Passphrase for the new vault"
+msgstr "新庫的口令"
+
+msgid "This machine is online. The file is safe here, but a program on this machine could read the vault while it is open. Root keys and recovery codes belong in a bare vault on a machine without a network."
+msgstr "這台機器在線上。文件放在這裏是安全的，但是庫打開的時候，這台機器上的程序可能讀到它。根密鑰和恢復碼應該放在斷網機器上的裸庫裏。"
+
+msgid "Create vault"
+msgstr "新建庫"
+
+msgid "Creating the vault…"
+msgstr "正在新建庫…"
+
+msgid "Open encrypted vault"
+msgstr "打開加密庫"
+
+msgid "Open"
+msgstr "打開"
+
+msgid "Opening the vault…"
+msgstr "正在打開庫…"
+
+msgid "Save encrypted copy"
+msgstr "另存加密的一份"
+
+msgid "-encrypted"
+msgstr "-加密"
+
+msgid "Passphrase for the encrypted copy"
+msgstr "加密庫的口令"
+
+msgid "Save copy"
+msgstr "保存"
+
+msgid "Saving and checking the copy…"
+msgstr "正在保存並檢查…"
+
+msgid "The encrypted copy is saved and is open now:\n%s\n\nThe old file is still there, and it is not encrypted:\n%s\n\nWhether you delete it is up to you. First make sure that you can open the encrypted copy again."
+msgstr "加密的一份已經存好，現在打開的就是它：\n%s\n\n原來的文件還在，它沒有加密：\n%s\n\n要不要刪除它，由你決定。刪除之前，請先確認加密的一份能再次打開。"
+
+msgid "The copy will not be encrypted. Everybody who gets the file can read everything in it, also what you deleted from this vault later. Save it only inside an encrypted volume, on a machine without a network."
+msgstr "存出來的這一份沒有加密。拿到文件的人都能讀到裏面的一切，包括你以後從這個庫裏刪掉的內容。只該存到加密卷裏，而且在斷網的機器上做。"
+
+msgid "Save bare copy"
+msgstr "另存裸庫的一份"
+
+msgid "-bare"
+msgstr "-裸庫"
+
+msgid "This folder is on a disk without encryption. A file on it can often be recovered even after you delete it. Save the bare copy here anyway?"
+msgstr "這個文件夾在沒有加密的磁碟上。那裏的文件刪除之後，往往還能恢復。仍然把裸庫存在這裏？"
+
+msgid "Save anyway"
+msgstr "仍然保存"
+
+msgid "The bare copy is saved:\n%s\n\nThe encrypted vault is still the one that is open. Changes in one do not reach the other."
+msgstr "裸庫已經存好：\n%s\n\n現在打開的仍然是加密庫。改了其中一個，另一個不會跟着變。"
+
+msgid "Change passphrase"
+msgstr "更改口令"
+
+msgid "Encrypting the vault again…"
+msgstr "正在重新加密…"
+
+msgid "The passphrase is changed. Copies of the file that you made before still open with the old one."
+msgstr "口令已經更改。之前複製出來的文件，仍然用舊口令打開。"

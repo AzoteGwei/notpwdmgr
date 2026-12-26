@@ -72,6 +72,10 @@ Secret get_secret(const wxTextCtrl *c) {
     return out;
 }
 
+void show_letters(wxTextCtrl *c, bool on) {
+    if (GtkEntry *e = entry_of(c)) gtk_entry_set_visibility(e, on ? TRUE : FALSE);
+}
+
 void set_secret(wxStaticText *l, const Secret &s) { gtk_label_set_text(as<GtkLabel>(l->m_widget, GTK_TYPE_LABEL), for_gtk(s).data()); }
 
 // GTK breaks the lines, so nobody has to keep the text to break it again.

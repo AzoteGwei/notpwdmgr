@@ -67,8 +67,8 @@ public:
         s.bind(file_address(path)).blob(passphrase).run();
     }
     ~Attached() {
-        if (!sqlite3_get_autocommit(db_)) sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
-        sqlite3_exec(db_, "DETACH copy", nullptr, nullptr, nullptr);
+        if (!sqlite3_get_autocommit(db_)) insist("ROLLBACK");
+        insist("DETACH copy");
     }
     Attached(const Attached &) = delete;
     Attached &operator=(const Attached &) = delete;
@@ -76,6 +76,8 @@ public:
     Attached &operator=(Attached &&) = delete;
 
 private:
+    // stop_saving() may come once more while this cleans up after the first one.
+    void insist(const char *sql) noexcept { while (sqlite3_exec(db_, sql, nullptr, nullptr, nullptr) == SQLITE_INTERRUPT) {} }
     sqlite3 *db_;
 };
 
@@ -119,6 +121,27 @@ void Vault::unlock(std::string_view passphrase) {
     if (tried != SQLITE_OK) fail_sql(db_.get());
 }
 
+bool Vault::passphrase_is(std::string_view passphrase) const {
+    const TraceWipe after;
+    check_passphrase(passphrase);
+    if (!encrypted_) throw Error(Problem::NotEncrypted);
+    // A second connection. SQLite knows that both are in one process, so closing
+    // it does not drop the locks of the first.
+    Vault probe;
+    probe.connect(file_address(path_));
+    try { probe.unlock(passphrase); }
+    catch (const Error &e) {
+        if (e.problem == Problem::WrongPassphrase) return false;
+        throw;
+    }
+    return true;
+}
+
+void Vault::stop_saving() const noexcept {
+    stop_saving_ = true;             // SQLite forgets it between two statements
+    sqlite3_interrupt(db_.get());
+}
+
 void Vault::change_passphrase(std::string_view passphrase) {
     const TraceWipe after;
     check_writable();
@@ -139,6 +162,8 @@ void Vault::save_bare_copy(const std::string &path) const { save_copy(path, {});
 void Vault::save_copy(const std::string &path, std::string_view passphrase) const {
     const TraceWipe after;
     NewFile file(path);
+    stop_saving_ = false;
+    const auto go_on = [this] { if (stop_saving_) throw Error(Problem::Database, {}, 0, sqlite3_errstr(SQLITE_INTERRUPT)); };
     {
         const Attached copy(db_.get(), path, passphrase);
         run_sql(db_.get(), "PRAGMA copy.synchronous=EXTRA; PRAGMA copy.secure_delete=ON; BEGIN");
@@ -148,11 +173,13 @@ void Vault::save_copy(const std::string &path, std::string_view passphrase) cons
         run_sql(db_.get(), ("PRAGMA copy.application_id=" + std::to_string(kAppId)).c_str());
         run_sql(db_.get(), "COMMIT");
     }
+    go_on();
     file.sync();
     // Read back from the file with nothing but the passphrase, as next time.
     const auto copy = passphrase.empty() ? open(path) : open(path, passphrase);
     if (auto damage = copy->check()) throw Error(*damage);
     if (row_counts(copy->db_.get()) != row_counts(db_.get())) throw Error(Problem::DamagedFile);
+    go_on();
     file.keep();
 }
 

@@ -2,8 +2,10 @@
 // The main window: menus, the open vault, and which page is visible.
 #pragma once
 #include "guard.hpp"
+#include "lock_page.hpp"
 #include "node_page.hpp"
 #include "page.hpp"
+#include "session.hpp"
 #include "tree_pane.hpp"
 #include "ui.hpp"
 
@@ -34,6 +36,7 @@ private:
     void ask_open();
     void use(std::unique_ptr<Vault>);
     void close_vault();
+    void locked();                      // by the session
     void watch();
     void use_icons(IconStyle);
 
@@ -56,6 +59,8 @@ private:
 
     const bool sandboxed_;
     std::unique_ptr<Vault> vault_;
+    Session session_;
+    wxString locked_path_;              // of the vault to unlock; empty when none is locked
     Icons icons_;
     Location place_;
     Id selected_ = kRoot;
@@ -67,6 +72,7 @@ private:
     WelcomePage *welcome_ = nullptr;
     NodePage *node_ = nullptr;
     ResultsPage *results_ = nullptr;
+    LockedPage *locked_ = nullptr;
     Page *page_ = nullptr;              // the visible one of them
     std::vector<std::pair<int, std::string>> tools_;     // toolbar button, emoji
     wxSearchCtrl *search_box_ = nullptr;

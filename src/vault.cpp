@@ -306,6 +306,16 @@ std::unique_ptr<Vault> Vault::open(const std::string &path) {
     return v;
 }
 
+void Vault::connect(const std::string &address) {
+    sqlite3 *db = nullptr;
+    // Never READONLY: ATTACH would inherit it, and a read-only vault could not
+    // be copied. SQLite notices by itself that it cannot write the file.
+    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | SQLITE_OPEN_READWRITE, nullptr);
+    db_.reset(db);                       // also after an error there is something to close
+    if (!db) throw Error(Problem::NoMemory);
+    if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
+}
+
 void Vault::open_db(const std::string &path, bool create, std::string_view passphrase) {
     sqlite_uses_wiped_memory();
     path_ = path;
@@ -346,13 +356,8 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
     if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
     const std::string address = file_address(path) + (read_only_ && wal ? "?immutable=1" : "");
 
-    sqlite3 *db = nullptr;
-    // Never READONLY: ATTACH would inherit it, and a read-only vault could not
-    // be copied. SQLite notices by itself that it cannot write the file.
-    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | SQLITE_OPEN_READWRITE, nullptr);
-    db_.reset(db);                       // also after an error there is something to close
-    if (!db) throw Error(Problem::NoMemory);
-    if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
+    connect(address);
+    sqlite3 *db = db_.get();
     sqlite3_busy_timeout(db, 2000);
     sqlite3_db_config(db, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
     sqlite3_db_config(db, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
