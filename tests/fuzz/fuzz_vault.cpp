@@ -97,6 +97,25 @@ private:
     int work_ = 0;
 };
 
+// SQLite (3.45 to 3.55 at least) skips the list of free pages in integrity_check
+// when its hash table happens to put a view first, and "files" is a view. Writes
+// to a file with a bad list can destroy it, and that is not the vault's fault.
+bool whole_free_list(const std::string &path) {
+    const std::string copy = path + "-copy";
+    write_file(copy, read_file(path));
+    std::string answer;
+    {
+        sqlite3 *db = nullptr;
+        sqlite3_open(copy.c_str(), &db);
+        const auto keep = [](void *to, int, char **row, char **) { *static_cast<std::string *>(to) = row[0] ? row[0] : ""; return 0; };
+        sqlite3_exec(db, "PRAGMA ignore_check_constraints=ON; DROP VIEW IF EXISTS files", nullptr, nullptr, nullptr);
+        sqlite3_exec(db, "PRAGMA integrity_check", keep, &answer, nullptr);
+        sqlite3_close(db);
+    }
+    remove_file(copy);
+    return answer == "ok";
+}
+
 std::string small_pages(const std::string &path) {
     // More of a small file is structure, and more inputs run in a second.
     Raw(path).run("PRAGMA page_size=512; VACUUM");
@@ -305,7 +324,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
     if (all.size() > 12) ids.push_back(all.back().id);
 
     bool sound = false;
-    attempt([&] { sound = v->check().empty(); });
+    attempt([&] { sound = v->check().empty() && whole_free_list(path); });
     checked += sound;
     std::vector<Id> versions{0, 1};
     const auto look = [&] {
@@ -359,9 +378,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
     look();
     if (sound) attempt([&] {
         const std::string bad = v->check();
-        // SQLite does not always notice pages that belonged to a table which the
-        // mutator took out of the schema, until another table is made.
-        if (!bad.empty() && bad.find(": never used") == std::string::npos) broken(("a sound vault was damaged by our own writes: " + bad).c_str());
+        if (!bad.empty()) broken(("a sound vault was damaged by our own writes: " + bad).c_str());
     });
     [[maybe_unused]] static volatile std::size_t sink;
     sink = bytes;
