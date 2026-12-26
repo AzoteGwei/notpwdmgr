@@ -72,6 +72,14 @@ int main() {
             return throws([&] { v->content(2); }) && !v->check().empty();
         }));
 
+    // shift: the index of siblings has lost the node
+    CHECK(survives([f = hostile("CREATE TEMP TABLE keep AS SELECT * FROM sqlite_schema WHERE name='node_parent';"
+                                "DELETE FROM sqlite_schema WHERE name='node_parent'; PRAGMA writable_schema=RESET; PRAGMA writable_schema=ON;"
+                                "UPDATE node SET parent=1 WHERE id=4; INSERT INTO sqlite_schema SELECT * FROM keep")] {
+        const auto v = Vault::open(f);
+        return v->children(1).size() == 1 && throws([&] { v->shift(4, -1); }) && !v->check().empty();
+    }));
+
     if (std::system(("rm -r " + dir).c_str()) != 0) ++failed;
     std::cout << passed << " passed, " << failed << " failed\n";
     return failed != 0;

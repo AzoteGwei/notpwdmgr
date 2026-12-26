@@ -505,6 +505,8 @@ void Vault::shift(Id id, int delta) {
     check_writable();
     auto list = children(get(id).parent);
     auto at = std::find_if(list.begin(), list.end(), [&](const Node &n) { return n.id == id; }) - list.begin();
+    // children() goes through an index. A damaged one may not know this node.
+    if (at == static_cast<std::ptrdiff_t>(list.size())) throw Error("找不到節點的位置，庫可能已損壞");
     auto to = at + delta;
     if (delta == 0 || to < 0 || to >= static_cast<std::ptrdiff_t>(list.size())) return;
     std::swap(list[at], list[to]);
