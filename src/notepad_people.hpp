@@ -44,7 +44,7 @@ private:
     std::function<void()> changed_, resized_;
     std::string filter_;
     std::vector<Row> rows_;
-    Model *model_ = nullptr;             // the control shares it
+    Model *model_;                       // the control shares it
     wxDataViewCtrl *list_ = nullptr;
     wxStaticText *about_ = nullptr;      // the marked row in a whole sentence
 };

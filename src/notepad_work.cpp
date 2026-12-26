@@ -147,8 +147,8 @@ NoteResult NoteWork::encrypt(NoteInput in, KeyFamily family, const std::vector<K
         try {
             r.data = pgp_.encrypt(in.text.view(), to, signer ? signer->text.view() : std::string_view(), armored, stop);
         } catch (const PgpError &e) {
-            std::vector<std::string> names;
-            for (const std::size_t i : e.which) names.push_back(name_at(receivers, i));
+            std::vector<std::string> names(e.which.size());
+            std::ranges::transform(e.which, names.begin(), [&](std::size_t i) { return name_at(receivers, i); });
             const bool by_signer = e.problem == PgpProblem::CannotSign || e.problem == PgpProblem::LockedKey;
             if (names.empty() && signer && by_signer) names.push_back(signer->name);
             throw NoteFailure(std::current_exception(), std::move(names));
@@ -249,7 +249,7 @@ const std::vector<std::string> &NoteWork::fingerprints(std::string_view certific
     return known_.emplace(std::string(certificate), std::move(all)).first->second;
 }
 
-void NoteWork::name(std::vector<PgpSignature> &&found, const Signers &s, NoteResult &r, const std::stop_token &stop) {
+void NoteWork::name(std::vector<PgpSignature> found, const Signers &s, NoteResult &r, const std::stop_token &stop) {
     for (PgpSignature &one : found) {
         NoteSignature n{.verdict = verdict_of(one.verdict), .node = {}, .name = {}, .own = false, .fingerprint = std::move(one.signer), .name_space = {}};
         for (std::size_t i = 0; i < s.texts.size() && !n.node && !n.fingerprint.empty() && one.verdict != PgpVerdict::UnknownSigner; ++i) {

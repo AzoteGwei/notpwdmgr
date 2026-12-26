@@ -2,6 +2,7 @@
 #include "notepad_people.hpp"
 #include "messages.hpp"
 
+#include <cstdint>
 #include <utility>
 #include <wx/dataview.h>
 #include <wx/settings.h>
@@ -10,7 +11,7 @@
 
 namespace npw {
 namespace {
-enum Column : unsigned { kChosen, kName, kWhere, kRemark, kColumns };
+enum Column : std::uint8_t { kChosen, kName, kWhere, kRemark, kColumns };
 }
 
 wxString explain(KeyTrouble t) {
@@ -83,10 +84,9 @@ private:
 };
 
 PeopleList::PeopleList(wxWindow *parent, Icons &icons, const std::vector<NoteKey> &keys, Receivers &receivers, std::function<void()> changed, std::function<void()> resized)
-    : wxPanel(parent), icons_(icons), keys_(keys), groups_(key_groups(keys)), receivers_(receivers), changed_(std::move(changed)), resized_(std::move(resized)) {
+    : wxPanel(parent), icons_(icons), keys_(keys), groups_(key_groups(keys)), receivers_(receivers), changed_(std::move(changed)), resized_(std::move(resized)), model_(new Model(*this)) {
     auto *s = new wxBoxSizer(wxVERTICAL);
     list_ = new wxDataViewCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 172)), wxDV_ROW_LINES | wxDV_SINGLE | wxDV_NO_HEADER);
-    model_ = new Model(*this);
     list_->AssociateModel(model_);
     model_->DecRef();
     list_->AppendToggleColumn("", kChosen, wxDATAVIEW_CELL_ACTIVATABLE, FromDIP(36));

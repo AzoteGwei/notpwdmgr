@@ -272,7 +272,7 @@ void test_age(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir
     const std::vector<KeyText> receivers = collect_receivers(v, keys, to);
     NoteResult made = work.encrypt(text("Hello \u4f60\u597d"), to.family(), receivers, nullptr, true);
     CHECK(made.has_data && !made.opened && recognise(made.data.view()).kind == NoteKind::AgeMessage && recognise(made.data.view()).armored);
-    NoteResult back = work.open(text("Look:\n" + std::string(made.data.view())), bunch);
+    const NoteResult back = work.open(text("Look:\n" + std::string(made.data.view())), bunch);
     CHECK(back.data == "Hello \u4f60\u597d" && back.key_name == "Alice age" && back.key == key(keys, "Alice age").id && back.opened && back.more_around);
     CHECK(back.signatures.empty() && back.family == KeyFamily::Age);
 
@@ -328,7 +328,7 @@ void test_pgp(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir
     CHECK(failure([&] { work.open(text(bad), bunch); }) == say(PgpProblem::Damaged));
 
     // Signatures.
-    NoteResult clear = work.sign(text("I agree.\n- really\n"), carol, true);
+    const NoteResult clear = work.sign(text("I agree.\n- really\n"), carol, true);
     CHECK(recognise(clear.data.view()).kind == NoteKind::PgpCleartext);
     KeyBunch reader;
     reader.certificates.push_back({9, "Broken", Secret("-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nAAAA\n-----END PGP PUBLIC KEY BLOCK-----\n")});
@@ -428,8 +428,8 @@ void test_cancel(NoteWork &work, const Keys &k, const fs::path &dir) {
 
 // 500 MB each way through age and sq, and one byte too many.
 void test_large(NoteWork &work, const Keys &k, const fs::path &dir) {
-    const fs::path in = dir / "in", sealed = dir / "sealed";
-    spit(in, noise(kMaxContent));
+    const fs::path plain = dir / "in", sealed = dir / "sealed";
+    spit(plain, noise(kMaxContent));
     KeyBunch bunch;
     bunch.age.push_back({1, "Alice", k.alice_file.clone()});
     bunch.pgp.push_back({2, "Carol", k.carol.key.clone()});
@@ -442,21 +442,21 @@ void test_large(NoteWork &work, const Keys &k, const fs::path &dir) {
         std::cout << what << ": " << std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count() << " s" << std::endl;
         return r;
     };
-    const std::string same = "cmp " + in.string() + " " + (dir / "back").string();
+    const std::string same = "cmp " + plain.string() + " " + (dir / "back").string();
     for (const KeyFamily f : {KeyFamily::Age, KeyFamily::Pgp}) {
         const bool pgp = f == KeyFamily::Pgp;
         {
-            const NoteResult r = timed(pgp ? "sq encrypts" : "age encrypts", [&] { return work.encrypt(file(in), f, pgp ? pgp_to : age_to, nullptr, false); });
+            const NoteResult r = timed(pgp ? "sq encrypts" : "age encrypts", [&] { return work.encrypt(file(plain), f, pgp ? pgp_to : age_to, nullptr, false); });
             write_whole(sealed.string(), r.data.view());
         }
         const NoteResult r = timed(pgp ? "sq decrypts" : "age decrypts", [&] { return work.open(file(sealed), bunch); });
         write_whole((dir / "back").string(), r.data.view());
         CHECK(sh(same).empty());
     }
-    const NoteResult signature = timed("sq signs", [&] { return work.sign(file(in), bunch.pgp[0], false); });
-    CHECK(timed("sq checks", [&] { return work.check(file(in), text(signature.data.view()), bunch); }).signatures.at(0).verdict == Verdict::Good);
-    std::ofstream(in, std::ios::app) << 'x';
-    CHECK(failure([&] { work.encrypt(file(in), KeyFamily::Age, age_to, nullptr, false); }) == say(NoteProblem::TooBig));
+    const NoteResult signature = timed("sq signs", [&] { return work.sign(file(plain), bunch.pgp[0], false); });
+    CHECK(timed("sq checks", [&] { return work.check(file(plain), text(signature.data.view()), bunch); }).signatures.at(0).verdict == Verdict::Good);
+    std::ofstream(plain, std::ios::app) << 'x';
+    CHECK(failure([&] { work.encrypt(file(plain), KeyFamily::Age, age_to, nullptr, false); }) == say(NoteProblem::TooBig));
 }
 
 } // namespace

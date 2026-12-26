@@ -45,6 +45,7 @@ struct NoteError : std::exception {
 
 // An error of age, sq or ssh-keygen, together with the nodes it is about.
 struct NoteFailure : std::exception {
+    // NOLINTNEXTLINE(bugprone-throw-keyword-missing): the pointer is kept, not thrown
     NoteFailure(std::exception_ptr c, std::vector<std::string> n) : cause(std::move(c)), about(std::move(n)) {}
     const char *what() const noexcept override { return "notepad"; }
     std::exception_ptr cause;
@@ -123,7 +124,7 @@ private:
     Signers signers(const KeyBunch &, NoteResult &, const std::stop_token &);
     // Leaves out the certificates that sq cannot read, and says which.
     void drop_broken(Signers &, NoteResult &, const std::stop_token &);
-    void name(std::vector<PgpSignature> &&, const Signers &, NoteResult &, const std::stop_token &);
+    void name(std::vector<PgpSignature>, const Signers &, NoteResult &, const std::stop_token &);
     const std::vector<std::string> &fingerprints(std::string_view certificate, const std::stop_token &);
     void open_age(std::string_view, const KeyBunch &, NoteResult &, const std::stop_token &);
     void open_pgp(const Recognised &, const KeyBunch &, NoteResult &, const std::stop_token &);

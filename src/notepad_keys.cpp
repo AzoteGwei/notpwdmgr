@@ -8,7 +8,10 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <string>
 #include <utility>
+
+using namespace std::string_literals;
 
 namespace npw {
 namespace {
@@ -274,7 +277,7 @@ std::string result_name(std::string_view source, NoteResultType type, KeyFamily 
     const bool pgp = family == KeyFamily::Pgp;
     const std::string base = source.empty() ? "message" : std::string(source);
     switch (type) {
-    case NoteResultType::Encrypted: return base + (!pgp ? ".age" : armored ? ".asc" : ".pgp");
+    case NoteResultType::Encrypted: return base + (!pgp ? ".age"s : armored ? ".asc"s : ".pgp"s);
     case NoteResultType::Cleartext: case NoteResultType::Signature: return base + ".asc";
     case NoteResultType::Opened: break;
     }
