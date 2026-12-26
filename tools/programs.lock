@@ -1,0 +1,6 @@
+# name  sha256  url
+# The programs that ship beside notpwdmgr. After changing a version:
+#  - check its Sigsum proof as SIGSUM.md in the age repository describes;
+#  - compare "go version -m" with licenses/age.txt;
+#  - run tests/test_age.cpp: it knows the words of age's messages.
+age-v1.4.0-linux-amd64.tar.gz 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
