@@ -1,0 +1,12 @@
+# The author's release. (wrapdb zlib_1.4-1 has the same hash, but calls this
+# .tar.gz a .tar.xz.)
+[wrap-file]
+directory = zlib-1.4
+source_url = https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz
+source_fallback_url = https://www.zlib.net/zlib-1.4.tar.gz
+source_filename = zlib-1.4.tar.gz
+source_hash = 02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584
+patch_directory = zlib
+
+[provide]
+zlib = zlib_dep

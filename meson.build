@@ -23,8 +23,9 @@ wx = dependency('wxwidgets', version: '>=3.2', modules: ['core', 'base'], static
 gtk = dependency('gtk+-3.0')
 fontconfig = dependency('fontconfig')
 if static_deps
-  sqlite = cxx.find_library('sqlite3', static: true)
-  zlib = cxx.find_library('z', static: true)
+  # From subprojects/*.wrap, never the distribution's copies: same version everywhere.
+  sqlite = subproject('sqlite3').get_variable('sqlite3_dep')
+  zlib = subproject('zlib').get_variable('zlib_dep')
   add_project_link_arguments('-static-libstdc++', '-static-libgcc', language: 'cpp')
 else
   sqlite = dependency('sqlite3')

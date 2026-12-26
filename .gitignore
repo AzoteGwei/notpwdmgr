@@ -3,3 +3,5 @@
 /assets/
 /subprojects/packagecache/
 /subprojects/hardened_malloc-*/
+/subprojects/sqlite-amalgamation-*/
+/subprojects/zlib-*/
