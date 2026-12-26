@@ -7,8 +7,9 @@
 #
 # There is no official binary of sq that uses OpenSSL. The archives below are
 # checked against a SHA-256; the crate of sq contains the Cargo.lock with the
-# SHA-256 of every other crate. Needs a C compiler, perl, make and capnproto
-# (Debian: capnproto; it only generates code, nothing of it is in sq).
+# SHA-256 of every other crate. Needs a C compiler, perl, make, patch,
+# capnproto and libclang (Debian: libclang1-18 libclang-common-18-dev). The last
+# two only generate code, nothing of them is in sq.
 #
 # After changing a version: read the NEWS of sequoia-sq, run
 # tests/test_pgp.cpp, which knows the words of sq's messages, and make
