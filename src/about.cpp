@@ -35,7 +35,7 @@ wxString licence_text(std::string_view name) {
         const std::string text{std::istreambuf_iterator<char>(f), {}};
         if (!text.empty()) return U(text);
     }
-    return tr("The text of this licence is missing from this copy of the program. You find it in the folder “licenses” of the source code.");
+    return tr("The text of this license is missing from this copy of the program. You find it in the folder “licenses” of the source code.");
 }
 
 class AboutDialog : public wxDialog {
@@ -65,11 +65,11 @@ AboutDialog::AboutDialog(wxWindow *parent, const std::optional<SignatureResult> 
     line(check ? explain(*check) : tr("The program is still checking its own file. Open this window again in a moment."), 1);
     if (check && check->state != SignatureState::NotConfigured) line(limits_of_the_check(), 0, true);
 
-    line(tr("The program consists of these parts. Choose one to read its licence:"), 1);
+    line(tr("The program consists of these parts. Choose one to read its license:"), 1);
     auto *list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(700, 120)), wxLC_REPORT | wxLC_SINGLE_SEL);
     list->AppendColumn(tr("Part"));
     list->AppendColumn(tr("Version"));
-    list->AppendColumn(tr("Licence"));
+    list->AppendColumn(tr("License"));
     for (long row = 0; const Component &c : parts_) {
         list->InsertItem(row, U(std::string(c.name)));
         list->SetItem(row, 1, U(std::string(c.version)));
@@ -80,7 +80,7 @@ AboutDialog::AboutDialog(wxWindow *parent, const std::optional<SignatureResult> 
     all->Add(list, 2, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
     all->GetItem(list)->SetBorder(m);
     text_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(700, 120)), wxTE_MULTILINE | wxTE_READONLY);
-    text_->SetName(tr("Licence"));
+    text_->SetName(tr("License"));
     all->Add(text_, 3, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, m);
     auto *close = new wxButton(this, wxID_CANCEL, tr("Close"));
     all->Add(close, 0, wxALIGN_RIGHT | wxALL, m);

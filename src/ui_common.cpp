@@ -23,20 +23,21 @@ namespace npw {
 
 wxString kind_name(Kind k) {
     switch (k) {
-    case Kind::Password: return tr("口令");
-    case Kind::Memo: return tr("備忘");
-    case Kind::File: return tr("附件");
-    case Kind::Age: return tr("age 私鑰");
-    case Kind::Recipient: return tr("收件人的公鑰");
-    case Kind::Otp: return tr("一次性密碼");
-    case Kind::Pgp: return tr("PGP 私鑰");
+    case Kind::Password: return tr("Password");
+    case Kind::Memo: return tr("Memo");
+    case Kind::File: return tr("Attachment");
+    case Kind::Age: return tr("age private key");
+    case Kind::Recipient: return tr("Public key of a recipient");
+    case Kind::Otp: return tr("One-time password");
+    case Kind::Pgp: return tr("PGP private key");
+    case Kind::Ssh: return tr("SSH private key");
     case Kind::None: break;
     }
-    return tr("無（只當文件夾）");
+    return tr("None (only a folder)");
 }
 
 wxString nice_size(std::int64_t n) {
-    if (n < 1024) return wxString::Format(tr("%lld 字節"), static_cast<long long>(n));
+    if (n < 1024) return wxString::Format(trn("%lld byte", "%lld bytes", static_cast<std::size_t>(n)), static_cast<long long>(n));
     const auto size = static_cast<double>(n);
     if (n < std::int64_t{1024} * 1024) return wxString::Format("%.1f KB", size / 1024);
     return wxString::Format("%.1f MB", size / (1024 * 1024));
@@ -114,7 +115,7 @@ std::string Icons::automatic(Kind k) {
     case Kind::Password: return "🔒";
     case Kind::Memo: return "📝";
     case Kind::File: return "📄";
-    case Kind::Age: case Kind::Pgp: return "🔑";
+    case Kind::Age: case Kind::Pgp: case Kind::Ssh: return "🔑";
     case Kind::Recipient: return "👤";
     case Kind::Otp: return "⏱️";
     case Kind::None: break;
@@ -181,19 +182,19 @@ wxBitmap Icons::get(const wxWindow *w, const Node &n, int size) {
 
 std::string Icons::shrink_png(const wxString &path) {
     Secret raw;
-    if (!read_file(nullptr, path, raw)) throw Complaint(tr("讀不出這個文件。請確認它還在，而且你有權限讀它。"));
+    if (!read_file(nullptr, path, raw)) throw Complaint(tr("This file cannot be read. Check that it still exists and that you are allowed to read it."));
     auto be32 = [&](std::size_t at) {
         std::uint32_t v = 0;
         for (int i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(raw.data()[at + i]);
         return v;
     };
     // Check the claimed size first, so a small file cannot unpack into gigabytes.
-    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Complaint(tr("只支持 PNG 圖片。請先把它轉成 PNG。"));
-    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("圖片太大：邊長最多 4096。請先縮小它。"));
+    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Complaint(tr("Only PNG pictures are supported. Convert it to PNG first."));
+    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("The picture is too big. Each side can have 4096 pixels. Make it smaller first."));
     wxMemoryInputStream in(raw.data(), raw.size());
     wxImage img;
     const wxLogNull quiet;
-    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("這張 PNG 打不開，可能已損壞。請選別的圖片。"));
+    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("This PNG cannot be opened. It may be damaged. Choose another picture."));
     if (!img.HasAlpha()) img.InitAlpha();
     const double k = 128.0 / std::max(img.GetWidth(), img.GetHeight());
     img.Rescale(std::max(1, wxRound(img.GetWidth() * k)), std::max(1, wxRound(img.GetHeight() * k)), wxIMAGE_QUALITY_HIGH);
@@ -202,7 +203,7 @@ std::string Icons::shrink_png(const wxString &path) {
     std::memset(square.GetAlpha(), 0, std::size_t{128} * 128);
     square.Paste(img, (128 - img.GetWidth()) / 2, (128 - img.GetHeight()) / 2);
     wxMemoryOutputStream out;
-    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("圖標轉換失敗。請選別的圖片。"));
+    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("The picture could not be converted. Choose another one."));
     std::string png(out.GetSize(), '\0');
     out.CopyTo(png.data(), png.size());
     return png;
@@ -220,13 +221,13 @@ bool attempt(wxWindow *w, const std::function<void()> &f) {
 
 void say(wxWindow *w, const wxString &text, long icon) {
     wxMessageDialog d(w, text, "notpwdmgr", wxOK | icon);
-    d.SetOKLabel(tr("好"));
+    d.SetOKLabel(tr("OK"));
     d.ShowModal();
 }
 
 bool ask(wxWindow *w, const wxString &question, const wxString &yes, bool dangerous) {
     wxMessageDialog d(w, question, "notpwdmgr", wxYES_NO | (dangerous ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
-    d.SetYesNoLabels(yes, tr("取消"));
+    d.SetYesNoLabels(yes, tr("Cancel"));
     return d.ShowModal() == wxID_YES;
 }
 
@@ -236,7 +237,7 @@ void show_text(wxWindow *w, const wxString &title, const Secret &text) {
     auto *field = new wxTextCtrl(&d, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
     set_secret(field, text);
     v->Add(field, 1, wxEXPAND | wxALL, d.FromDIP(12));
-    v->Add(new wxButton(&d, wxID_CANCEL, tr("關閉")), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, d.FromDIP(12));
+    v->Add(new wxButton(&d, wxID_CANCEL, tr("Close")), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, d.FromDIP(12));
     d.SetSizer(v);
     d.ShowModal();
     clear_secret(field);
@@ -244,7 +245,7 @@ void show_text(wxWindow *w, const wxString &title, const Secret &text) {
 
 bool is_text_or_save(wxWindow *w, const wxString &name, const Secret &content) {
     if (is_text(content)) return true;
-    if (ask(w, tr("這份內容不是文字，顯示不了，也複製不了。要把它另存成文件嗎？"), tr("另存爲…"))) save_file(w, name, content);
+    if (ask(w, tr("This content is not text, so it cannot be shown or copied. Save it as a file?"), tr("Save as…"))) save_file(w, name, content);
     return false;
 }
 
@@ -277,28 +278,28 @@ bool read_file(wxWindow *w, const wxString &path, Secret &out) {
     wxFFile f;
     const wxString name = wxFileName(path).GetFullName();
     auto fail = [&](const wxString &why) {
-        if (w) say(w, wxString::Format(tr("%s：%s"), name, why), wxICON_ERROR);
+        if (w) say(w, wxString::Format(tr("%s: %s"), name, why), wxICON_ERROR);
         return false;
     };
-    if (wxDirExists(path)) return fail(tr("這是文件夾，不能當附件"));
-    if (!f.Open(path, "rb")) return fail(tr("打不開"));
+    if (wxDirExists(path)) return fail(tr("This is a folder. Only files can be attachments."));
+    if (!f.Open(path, "rb")) return fail(tr("The file cannot be opened. Check that you are allowed to read it."));
     // or stdio keeps a piece of the file in its own buffer
-    if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("打不開"));
+    if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("The file cannot be opened. Check that you are allowed to read it."));
     const wxFileOffset len = f.Length();
-    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("太大，一份最多 500 MB"));
+    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("The file is too big. The limit is 500 MB."));
     out.resize(static_cast<std::size_t>(len));
-    if (f.Read(out.data(), out.size()) != out.size()) return fail(tr("讀到一半出錯"));
+    if (f.Read(out.data(), out.size()) != out.size()) return fail(tr("Reading stopped halfway with an error. Try again."));
     return true;
 }
 
 bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     wxString name = suggested;
     name.Replace("/", U("／"));
-    FileDialog d(w, tr("另存爲"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    FileDialog d(w, tr("Save as"), "", name, tr("All files|*"), wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (d.ShowModal() != wxID_OK) return false;
     const std::string path = S(d.GetPath());
     if (locate(S(wxFileName(d.GetPath()).GetPath())).place() == Place::Plain &&
-        !ask(w, tr("這個位置在未加密的磁盤上。存過去之後，內容就離開了保險庫的保護。\n\n仍然保存？"), tr("保存"), true))
+        !ask(w, tr("This place is on a disk without encryption. A copy there is outside the protection of the vault.\n\nSave it anyway?"), tr("Save"), true))
         return false;
     Fd fd(::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
     bool ok = fd.open();
@@ -310,7 +311,7 @@ bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     if (ok) ok = fsync(fd.get()) == 0 || errno == EINVAL;
     if (ok) ok = fd.reset();             // a network file system may tell only now that it is full
     const int err = errno;
-    if (!ok) say(w, wxString::Format(tr("沒有保存成功：%s"), U(std::generic_category().message(err))), wxICON_ERROR);
+    if (!ok) say(w, wxString::Format(tr("The file was not saved: %s"), U(std::generic_category().message(err))), wxICON_ERROR);
     return ok;
 }
 

@@ -2,6 +2,7 @@
 // Every code has a sentence of its own, and the placeholders fit. That no code
 // is forgotten is the compiler's work; see messages.cpp.
 #include "../src/messages.hpp"
+#include "../src/language.hpp"
 
 #include <bit>
 #include <cstdint>
@@ -27,11 +28,7 @@ template <class Code, class Say> static bool all_worded(Code last_known, Say say
     return false;
 }
 
-int main() {
-    wxSetAssertHandler([](const wxString &, int, const wxString &, const wxString &cond, const wxString &msg) {
-        std::cerr << "  assert " << cond << ": " << msg << "\n";
-        ++failed;
-    });
+static void every_code() {
     CHECK(all_worded(Problem::NoMemory, [](Problem p) { return explain(Error(p, "名", 7)); }));
     CHECK(all_worded(AgeProblem::Failed, [](AgeProblem p) { return explain(AgeError(p)); }));
     CHECK(all_worded(PgpProblem::Failed, [](PgpProblem p) { return explain(PgpError(p)); }));
@@ -48,10 +45,21 @@ int main() {
         }));
     }
     CHECK(explain(SignatureResult{.state = SignatureState::Valid, .identity = "me@example.org", .detail = {}}).Contains("me@example.org"));
+}
+
+int main(int argc, char **argv) {
+    wxSetAssertHandler([](const wxString &, int, const wxString &, const wxString &cond, const wxString &msg) {
+        std::cerr << "  assert " << cond << ": " << msg << "\n";
+        ++failed;
+    });
+    // in English and in every language that the arguments name
+    every_code();
+    for (int i = 1; i < argc; ++i) { CHECK(use_language(argv[i])); every_code(); }
+    CHECK(use_language(kEnglish));
 
     // through the base class, as attempt() sees them
     const auto caught = [](const std::exception &e) { return S(explain(e)); };
-    CHECK(caught(Error(Problem::DamagedContent, "銀行")).find("「銀行」") != std::string::npos);
+    CHECK(caught(Error(Problem::DamagedContent, "銀行")).find("“銀行”") != std::string::npos);
     CHECK(caught(Error(Problem::OtherVersion, {}, 9)).find(" 9") != std::string::npos);
     CHECK(caught(Error(Problem::Database, {}, 0, "disk I/O error")).find("disk I/O error") != std::string::npos);
     CHECK(caught(Error(Problem::DamagedContent, "100%s")).find("100%s") != std::string::npos);
@@ -60,7 +68,7 @@ int main() {
     CHECK(caught(SshError(SshProblem::BadKey)) == S(explain(SshError(SshProblem::BadKey))));
     CHECK(caught(OtpError(OtpProblem::NoSecret)) == S(explain(OtpProblem::NoSecret)));
     CHECK(caught(PackError(PackProblem::NotZip)) == S(explain(PackProblem::NotZip)));
-    CHECK(caught(Complaint(tr("自己的話"))) == "自己的話");
+    CHECK(caught(Complaint("Own words.")) == "Own words.");
     CHECK(caught(std::bad_alloc()) == S(explain(Error(Problem::NoMemory))));
     CHECK(caught(std::runtime_error("other")).find("other") != std::string::npos);
 

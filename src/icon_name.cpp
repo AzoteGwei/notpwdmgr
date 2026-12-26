@@ -86,8 +86,8 @@ string_view cut_note(string_view s) {
 string_view cut_last_word(string_view s) {
     constexpr std::array<string_view, 41> kWords{
         "account", "login", "password", "passwords", "work", "personal", "home", "backup", "2fa", "mfa", "totp", "hotp", "otp",
-        "recovery", "codes", "code", "key", "keys", "token", "old", "new", "test", "admin", "main", "帳號", "帐号", "賬號", "账号",
-        "密碼", "密码", "口令", "個人", "个人", "工作", "公司", "備用", "备用", "恢復碼", "恢复码", "登錄", "登录"};
+        "recovery", "codes", "code", "key", "keys", "token", "old", "new", "test", "admin", "main",
+        /*data*/ "帳號", "帐号", "賬號", "账号", "密碼", "密码", "口令", "個人", "个人", "工作", "公司", "備用", "备用", "恢復碼", "恢复码", "登錄", "登录"};
     const auto space = s.rfind(' ');
     if (space == s.npos) return {};
     if (std::ranges::find(kWords, lower_ascii(s.substr(space + 1))) == kWords.end()) return {};

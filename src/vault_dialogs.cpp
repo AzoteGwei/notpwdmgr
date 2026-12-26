@@ -198,7 +198,7 @@ wxString same_name(const Vault &v, const wxString &addition) {
 
 // Where a copy goes. Empty when the user cancelled.
 wxString ask_place(wxWindow *parent, const wxString &title, const Vault &v, const wxString &name) {
-    FileDialog d(parent, title, wxFileName(U(v.path())).GetPath(), name, tr("notpwdmgr vault (*.npw)|*.npw"), wxFD_SAVE);
+    FileDialog d(parent, title, wxFileName(U(v.path())).GetPath(), name, tr("notpwdmgr vaults (*.npw)|*.npw"), wxFD_SAVE);
     if (d.ShowModal() != wxID_OK) return {};
     wxString path = d.GetPath();
     if (!path.Lower().EndsWith(".npw")) path += ".npw";
