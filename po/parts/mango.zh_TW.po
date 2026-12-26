@@ -69,6 +69,12 @@ msgstr "OpenPGP，抗量子（第 6 版）"
 msgid "To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet."
 msgstr "用來長期加密和簽名。GnuPG 和 YubiKey 目前還讀不了。"
 
+msgid "SSH (Ed25519)"
+msgstr "SSH（Ed25519）"
+
+msgid "To sign files and to log in to servers. It cannot decrypt anything."
+msgstr "用來給文件簽名和登入伺服器。它不能解密。"
+
 msgid "You can have both kinds of OpenPGP key side by side: keep the version 6 key only here, in the cold store, and take the subkeys of the version 4 key out as a hot package."
 msgstr "兩種 OpenPGP 金鑰可以並存：第 6 版的金鑰只留在這個冷庫裏，第 4 版的子金鑰則做成熱包帶出去。"
 
@@ -83,6 +89,12 @@ msgstr "可以留空"
 
 msgid "Last day"
 msgstr "最後一天"
+
+msgid "Comment"
+msgstr "註解"
+
+msgid "Everybody who gets the public key can read it"
+msgstr "拿到公鑰的人都看得到"
 
 msgid "Name in the tree"
 msgstr "在樹裏的名稱"
@@ -102,6 +114,9 @@ msgstr "OpenPGP 金鑰"
 msgid "OpenPGP key, version 6"
 msgstr "OpenPGP 金鑰，第 6 版"
 
+msgid "SSH key"
+msgstr "SSH 金鑰"
+
 msgid "Making the key…"
 msgstr "正在製作金鑰…"
 
@@ -120,8 +135,8 @@ msgstr "匯入私鑰"
 msgid "Add recipient"
 msgstr "加收件人"
 
-msgid "Paste your private key: from age, or from OpenPGP. Or choose its file."
-msgstr "貼上你的私鑰：age 的或 OpenPGP 的。也可以選擇它的文件。"
+msgid "Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file."
+msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它的文件。"
 
 msgid "Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file."
 msgstr "貼上你想寫信給他的人的公鑰：age1…、SSH .pub 文件裏的一行，或者 OpenPGP 公鑰。也可以選擇它的文件。"
@@ -161,6 +176,9 @@ msgstr "還有 %zu 把。"
 
 msgid "Each key becomes a node of its own."
 msgstr "每把金鑰成為一個獨立的節點。"
+
+msgid "This key has a passphrase, and it is stored with it. You will need the passphrase for every signature, so keep it as well."
+msgstr "這把金鑰有口令，存進來之後口令仍然在。每次簽名都要用這個口令，所以請把口令也保存好。"
 
 msgid "The passphrase fits. The key will be stored without it, because the vault protects it."
 msgstr "口令正確。金鑰存進來時會去掉口令，因為有保險庫保護它。"
@@ -275,6 +293,15 @@ msgstr "製作於 %s"
 
 msgid "The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."
 msgstr "這個節點裏沒有主私鑰。它可以簽名和解密，但是不能在這裏改日期。"
+
+msgid "Passphrase"
+msgstr "口令"
+
+msgid "The private key has a passphrase of its own. You need it for every signature."
+msgstr "這把私鑰有自己的口令，每次簽名都要用到。"
+
+msgid "None: the vault protects the private key."
+msgstr "沒有：由保險庫保護這把私鑰。"
 
 msgid "Subkeys"
 msgstr "子金鑰"
@@ -498,14 +525,11 @@ msgstr "GnuPG 會問你選的口令。匯入之後請刪除這個文件。"
 msgid "There is no key yet. Please paste one, or choose a file."
 msgstr "還沒有金鑰。請貼上一把，或者選擇文件。"
 
-msgid "This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH public keys. Please copy the whole key, with its first and last line."
-msgstr "程式不認得這種金鑰。它能讀 age 金鑰、OpenPGP 金鑰和 SSH 公鑰。請複製整把金鑰，包括第一行和最後一行。"
+msgid "This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH keys. Please copy the whole key, with its first and last line."
+msgstr "程式不認得這種金鑰。它能讀 age 金鑰、OpenPGP 金鑰和 SSH 金鑰。請複製整把金鑰，包括第一行和最後一行。"
 
 msgid "This is a private key, and nothing was stored. A recipient needs the public key only. If somebody sent you this, tell them that their private key is no longer secret and must be replaced. If it is your own, use “Import private key…” instead."
 msgstr "這是私鑰，什麼都沒有存下來。收件人只需要公鑰。如果是別人傳給你的，請告訴對方這把私鑰已經洩露，必須換掉。如果是你自己的，請改用「匯入私鑰…」。"
-
-msgid "This is an SSH private key. This program cannot use it as a key. You can keep it as an attachment, and store its public key as a recipient."
-msgstr "這是 SSH 私鑰。這個程式不能把它當金鑰使用。你可以把它存成附件，把它的公鑰存成收件人。"
 
 msgid "This age file is encrypted, so the key in it cannot be read. Please decrypt it first with “age --decrypt”, and import the result."
 msgstr "這個 age 文件是加密的，所以讀不到裏面的金鑰。請先用「age --decrypt」解密，再匯入解出來的內容。"
