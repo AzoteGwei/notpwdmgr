@@ -14,12 +14,13 @@ FROM docker.io/library/ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134
 ARG SNAPSHOT=20261220T000000Z
 
 # snapshot.ubuntu.com insists on HTTPS and the base image has no CA certificates.
-# So the builder fetches this one package, checked by hash, and apt borrows the
-# certificates in it. apt still checks the archive's signature with the key that
-# is in the base image. New SNAPSHOT: take path and hash from its Packages file.
-ADD --checksum=sha256:6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364 \
-    https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.24.04.1_all.deb \
+# So the builder fetches this one package, checked by hash before use, and apt
+# borrows the certificates in it. apt still checks the archive's signature with
+# the key that is in the base image. New SNAPSHOT: take path and hash from its
+# Packages file. (Not ADD --checksum: podman 4 does not know it.)
+ADD https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.24.04.1_all.deb \
     /opt/ca-certificates.deb
+RUN echo "6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364  /opt/ca-certificates.deb" | sha256sum -c -
 
 COPY apt-snapshot.sh /usr/local/sbin/apt-snapshot
 RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
