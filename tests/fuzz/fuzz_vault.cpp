@@ -324,7 +324,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
     if (all.size() > 12) ids.push_back(all.back().id);
 
     bool sound = false;
-    attempt([&] { sound = v->check().empty() && whole_free_list(path); });
+    attempt([&] { sound = !v->check() && whole_free_list(path); });
     checked += sound;
     std::vector<Id> versions{0, 1};
     const auto look = [&] {
@@ -377,8 +377,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size
     }
     look();
     if (sound) attempt([&] {
-        const std::string bad = v->check();
-        if (!bad.empty()) broken(("a sound vault was damaged by our own writes: " + bad).c_str());
+        if (const auto bad = v->check())
+            broken(("a sound vault was damaged by our own writes: problem " + std::to_string(static_cast<int>(bad->problem)) + " " + bad->detail).c_str());
     });
     [[maybe_unused]] static volatile std::size_t sink;
     sink = bytes;

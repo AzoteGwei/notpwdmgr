@@ -13,10 +13,10 @@ using namespace npw;
 
 static int failed = 0, passed = 0;
 #define CHECK(x) do { if (x) ++passed; else { ++failed; std::cerr << "FAIL " << __LINE__ << ": " #x "\n"; } } while (0)
-static bool refuses(const std::function<void()> &f, const char *why) {
+static bool refuses(const std::function<void()> &f, Problem why) {
     try { f(); } catch (const Error &e) {
-        if (std::string(e.what()).find(why) != std::string::npos) return true;
-        std::cerr << "  other reason: " << e.what() << "\n";
+        if (e.problem == why) return true;
+        std::cerr << "  other reason: " << static_cast<int>(e.problem) << " " << e.detail << "\n";
     }
     return false;
 }
@@ -32,18 +32,18 @@ int main() {
     {
         auto v = Vault::create(file);
         struct stat st; stat(file.c_str(), &st); CHECK((st.st_mode & 0777) == 0600);
-        CHECK(refuses([&] { Vault::create(file); }, "已存在"));
-        CHECK(refuses([&] { Vault::open(file); }, "另一個窗口"));
+        CHECK(refuses([&] { Vault::create(file); }, Problem::FileExists));
+        CHECK(refuses([&] { Vault::open(file); }, Problem::AlreadyOpen));
 
         Fields f = F("  Microsoft  "); f.descr = "個人\n帳號"; f.tags = {"個人", "恢復密鑰", "個人"}; f.expires = "2027-03-01"; f.icon = "e:🪟";
         Id ms = v->add(kRoot, f);
         Node n = v->get(ms);
         CHECK(n.name == "Microsoft" && n.descr == f.descr && n.expires == f.expires && n.icon == f.icon && n.uuid.size() == 32);
         CHECK(v->tags(ms).size() == 2);
-        f.expires = "2027-02-30"; CHECK(refuses([&] { v->update(ms, f); }, "到期日"));
-        CHECK(refuses([&] { v->add(kRoot, F("   ")); }, "不能爲空"));
-        CHECK(refuses([&] { v->add(kRoot, F(std::string(201, 'x'))); }, "太長"));
-        CHECK(refuses([&] { v->add(999, F("x")); }, "不存在"));
+        f.expires = "2027-02-30"; CHECK(refuses([&] { v->update(ms, f); }, Problem::BadDay));
+        CHECK(refuses([&] { v->add(kRoot, F("   ")); }, Problem::NameEmpty));
+        CHECK(refuses([&] { v->add(kRoot, F(std::string(201, 'x'))); }, Problem::NameTooLong));
+        CHECK(refuses([&] { v->add(999, F("x")); }, Problem::NoSuchNode));
 
         // content, history, restore, purge
         Id pw = v->add(ms, F("密碼"), Kind::Password, "first");
@@ -67,11 +67,11 @@ int main() {
         Id p = kRoot; std::vector<Id> chain;
         for (int i = 1; i <= kMaxDepth; ++i) chain.push_back(p = v->add(p, F("層" + std::to_string(i))));
         CHECK(v->depth(p) == 16 && v->subtree_height(chain[0]) == 16 && v->subtree_count(chain[0]) == 16);
-        CHECK(refuses([&] { v->add(p, F("17")); }, "16 層"));
-        CHECK(refuses([&] { v->move(chain[0], chain[5]); }, "子孫"));
-        CHECK(refuses([&] { v->move(chain[0], chain[0]); }, "子孫"));
-        CHECK(refuses([&] { v->move(chain[0], ms); }, "16 層"));
-        CHECK(refuses([&] { v->move(ms, chain[14]); }, "16 層"));   // ms has children
+        CHECK(refuses([&] { v->add(p, F("17")); }, Problem::TooDeep));
+        CHECK(refuses([&] { v->move(chain[0], chain[5]); }, Problem::IntoItself));
+        CHECK(refuses([&] { v->move(chain[0], chain[0]); }, Problem::IntoItself));
+        CHECK(refuses([&] { v->move(chain[0], ms); }, Problem::TooDeep));
+        CHECK(refuses([&] { v->move(ms, chain[14]); }, Problem::TooDeep));   // ms has children
         v->move(chain[8], ms); CHECK(v->depth(chain[15]) == 9);
         v->move(chain[8], kRoot); CHECK(v->depth(chain[8]) == 1);
 
@@ -95,7 +95,7 @@ int main() {
         Id tmp = v->add(kRoot, F("MARKER-branch")); Id kid = v->add(tmp, F("k"), Kind::Memo, "MARKER-gone-content");
         v->set_content(kid, Kind::Memo, "x"); v->remove(tmp);
         CHECK(!v->exists(kid) && slurp(file).find("MARKER-") == std::string::npos);
-        CHECK(v->check().empty());
+        CHECK(!v->check());
 
         // names that are awkward as files
         v->add(ms, F("a/b"), Kind::Memo, "slash"); v->add(ms, F("a/b"), Kind::Memo, "twin"); v->add(ms, F("content"), Kind::Memo, "c");
@@ -115,15 +115,16 @@ int main() {
         pid_t c = fork();
         if (!c) {
             if (setgid(65534) || setuid(65534)) _exit(9);
-            try { auto v = Vault::open(dir + "/ro/a.npw"); bool ok = v->read_only() && v->count() > 5 && refuses([&] { v->add(kRoot, F("x")); }, "只讀"); _exit(ok ? 0 : 1); }
+            try { auto v = Vault::open(dir + "/ro/a.npw"); bool ok = v->read_only() && v->count() > 5 && refuses([&] { v->add(kRoot, F("x")); }, Problem::ReadOnly); _exit(ok ? 0 : 1); }
             catch (const std::exception &e) { std::cerr << e.what() << "\n"; _exit(2); }
         }
         int st; waitpid(c, &st, 0); CHECK(WIFEXITED(st) && WEXITSTATUS(st) == 0);
     }
-    std::ofstream(dir + "/junk") << "hello"; CHECK(refuses([&] { Vault::open(dir + "/junk"); }, "不是裸庫"));
-    sh("sqlite3 " + dir + "/other.db 'create table t(a)'"); CHECK(refuses([&] { Vault::open(dir + "/other.db"); }, "不是 notpwdmgr"));
-    sh("cp " + file + " " + dir + "/new.npw; sqlite3 " + dir + "/new.npw 'pragma user_version=9'"); CHECK(refuses([&] { Vault::open(dir + "/new.npw"); }, "版本是 9"));
-    CHECK(refuses([&] { Vault::open(dir + "/none"); }, "不能打開"));
+    std::ofstream(dir + "/junk") << "hello"; CHECK(refuses([&] { Vault::open(dir + "/junk"); }, Problem::NotVault));
+    sh("sqlite3 " + dir + "/other.db 'create table t(a)'"); CHECK(refuses([&] { Vault::open(dir + "/other.db"); }, Problem::OtherDatabase));
+    sh("cp " + file + " " + dir + "/new.npw; sqlite3 " + dir + "/new.npw 'pragma user_version=9'"); CHECK(refuses([&] { Vault::open(dir + "/new.npw"); }, Problem::OtherVersion));
+    try { Vault::open(dir + "/new.npw"); } catch (const Error &e) { CHECK(e.number == 9); }
+    CHECK(refuses([&] { Vault::open(dir + "/none"); }, Problem::CannotOpen));
 
     {   // renaming a node must not change when its content was written
         auto v = Vault::create(dir + "/time.npw"); Id a = v->add(kRoot, F("a"), Kind::Password, "one");
@@ -139,13 +140,51 @@ int main() {
     }
     CHECK(Vault::open(dir + "/set.npw")->setting("icons") == "2");
 
+    {   // damage is found, named, and can be repaired
+        const std::string bad = dir + "/bad.npw";
+        { auto v = Vault::create(bad); const Id a = v->add(kRoot, F("a"), Kind::Memo, "old"); v->set_content(a, Kind::Memo, "new"); v->add(a, F("b"), Kind::Memo, "b"); }
+        const auto problem = [&](const std::string &sql) {
+            sh("cp " + bad + " " + bad + "2; sqlite3 " + bad + "2 \"" + sql + "\"");
+            return Vault::open(bad + "2")->check();
+        };
+        auto e = problem("UPDATE history SET content=x'00', sz=5"); CHECK(e && e->problem == Problem::DamagedOldVersion && e->name == "a");
+        e = problem("DELETE FROM node WHERE name='a'"); CHECK(e && e->problem == Problem::DamagedTree);
+        e = problem("UPDATE node SET content=x'0102', sz=5 WHERE name='a'"); CHECK(e && e->problem == Problem::DamagedContent && e->name == "a");
+        auto v = Vault::open(bad + "2"); const Id a = v->search("a")[0].id;
+        CHECK(refuses([&] { v->content(a); }, Problem::DamagedContent));
+        v->set_content(a, Kind::Memo, "good"); CHECK(v->content(a) == "good" && v->history(a).size() == 2);
+        CHECK(refuses([&] { v->version_content(v->history(a)[0].id); }, Problem::DamagedContent));
+        CHECK(sh("sqlite3 " + bad + "2 'SELECT hex(content) FROM history ORDER BY id DESC LIMIT 1'") == "0102\n");
+    }
+
+    {   // a vault that another tool has switched to WAL, in a folder with an awkward name
+        const std::string odd = dir + "/100% #1?a=b", wal = odd + "/w.npw", q = "'" + wal + "'";
+        sh("mkdir '" + odd + "'"); Vault::create(wal)->add(kRoot, F("one"));
+        CHECK(sh("sqlite3 " + q + " 'PRAGMA journal_mode=WAL'") == "wal\n");
+        sh("mkdir '" + odd + "/ro'; cp " + q + " '" + odd + "/ro/'");
+        { auto v = Vault::open(wal); v->add(kRoot, F("two")); CHECK(v->count() == 2 && sh("ls '" + odd + "'") == "ro\nw.npw\n"); }
+        CHECK(sh("sqlite3 " + q + " 'PRAGMA journal_mode'") == "delete\n");
+        const std::string ro = odd + "/ro/w.npw";
+        if (geteuid() == 0) {
+            const auto as_nobody = [&](const std::function<bool()> &f) {
+                sh("chmod 755 " + dir + " '" + odd + "'; chmod 444 '" + odd + "/ro/'*; chmod 555 '" + odd + "/ro'");
+                const pid_t c = fork();
+                if (!c) { bool ok = false; try { ok = !setgid(65534) && !setuid(65534) && f(); } catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; } _exit(ok ? 0 : 1); }
+                int st = 0; waitpid(c, &st, 0); return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+            };
+            CHECK(as_nobody([&] { auto v = Vault::open(ro); return v->read_only() && v->count() == 1 && !v->check(); }));
+            std::ofstream(ro + "-wal") << "something";
+            CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
+        }
+    }
+
     // killed in the middle of many writes: the file opens and is sound
     for (int round = 0; round < 5; ++round) {
         std::string k = dir + "/kill" + std::to_string(round);
         pid_t c = fork();
         if (!c) { auto v = Vault::create(k); for (int i = 0;; ++i) v->add(kRoot, F("n" + std::to_string(i)), Kind::File, binary); }
         usleep(60000 + round * 37000); kill(c, SIGKILL); waitpid(c, nullptr, 0);
-        auto v = Vault::open(k); CHECK(v->check().empty()); auto all = v->children(kRoot); CHECK(!all.empty());
+        auto v = Vault::open(k); CHECK(!v->check()); auto all = v->children(kRoot); CHECK(!all.empty());
         CHECK(all.empty() || v->content(all.back().id) == binary);
     }
     CHECK(split_tags(" a，b、a ; c\n") == (std::vector<std::string>{"a", "b", "c"}));

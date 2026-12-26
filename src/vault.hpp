@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The vault: one SQLite file holding one tree. No GUI code in here.
 #pragma once
+#include "fd.hpp"
 #include "secret.hpp"
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 struct sqlite3;
@@ -18,13 +20,64 @@ using Id = std::int64_t;
 constexpr Id kRoot = 0;              // parent of top-level nodes; not a row
 constexpr int kMaxDepth = 16;
 constexpr std::size_t kMaxNameBytes = 200;
+constexpr std::size_t kMaxPassphrase = 4096;      // bytes
 constexpr std::size_t kMaxContent = 500u << 20;
 
 enum class Kind { None, Password, Memo, File };
 const char *kind_code(Kind);         // as stored
 std::optional<Kind> kind_from(const std::string &);
 
-struct Error : std::runtime_error { using std::runtime_error::runtime_error; };
+// What went wrong. The words for the user belong to the window code, see messages.cpp.
+enum class Problem : std::uint8_t {
+    // what the user typed or asked for
+    NameEmpty,
+    NameTooLong,
+    NameLineBreak,
+    BadDay,
+    ContentTooBig,
+    TooDeep,            // below kMaxDepth
+    IntoItself,         // a node cannot move below itself
+    NoSuchNode,
+    NoSuchVersion,
+    // the file
+    FileExists,
+    CannotCreate,       // detail
+    CannotOpen,         // detail
+    NotVault,           // neither SQLite nor something that could be encrypted
+    NeedsPassphrase,    // an encrypted vault, or some other file: only a passphrase can tell
+    WrongPassphrase,    // or not a vault, or its first page is damaged: all look the same
+    BadPassphrase,      // empty, or longer than kMaxPassphrase
+    NotEncrypted,       // a passphrase was given for a bare vault
+    OtherDatabase,      // SQLite, but not ours
+    OtherVersion,       // number: the version of its format
+    OtherSchema,        // damaged, or changed by another program so that it could mislead ours
+    UnfinishedChanges,  // read-only, with changes in a journal beside it that only a writer can apply
+    AlreadyOpen,        // in another window
+    ReadOnly,
+    // damage
+    UnknownKind,        // name. Or made by a newer version
+    DamagedContent,     // name, when it is known
+    DamagedOldVersion,  // name of the node in whose history it is
+    DamagedTree,        // nodes below themselves or below nothing, two nodes in one place
+    DamagedFile,        // detail
+    // the machine
+    DiskFull,           // detail, and also for the next ones
+    Disk,
+    Busy,               // another program holds the file
+    Database,           // anything else from SQLite
+    NoRandom,
+    NoMemory,
+};
+
+struct Error : std::exception {
+    explicit Error(Problem p, std::string node = {}, std::int64_t n = 0, std::string d = {})
+        : problem(p), name(std::move(node)), number(n), detail(std::move(d)) {}
+    const char *what() const noexcept override { return "npw::Error"; }
+    Problem problem;
+    std::string name;                // the node it is about
+    std::int64_t number;
+    std::string detail;              // from the system or SQLite, in their language
+};
 
 struct Node {
     Id id = 0;
@@ -55,13 +108,25 @@ class Vault {
 public:
     static std::unique_ptr<Vault> create(const std::string &path);
     static std::unique_ptr<Vault> open(const std::string &path);
-    ~Vault();
+    // Encrypted vaults. Both take about as long as SQLCipher needs for the key,
+    // a noticeable part of a second. Locking one means destroying the object.
+    static std::unique_ptr<Vault> create(const std::string &path, std::string_view passphrase);
+    static std::unique_ptr<Vault> open(const std::string &path, std::string_view passphrase);
+    ~Vault() = default;
     Vault(const Vault &) = delete;
     Vault &operator=(const Vault &) = delete;
+    Vault(Vault &&) = delete;
+    Vault &operator=(Vault &&) = delete;
 
     const std::string &path() const { return path_; }
     bool read_only() const { return read_only_; }
-    std::string check() const;                 // empty when the file is sound
+    bool encrypted() const { return encrypted_; }
+    void change_passphrase(std::string_view);
+    // Writes everything into a new file, reads it back and checks it. This vault
+    // stays as it is; what becomes of its file is the user's decision.
+    void save_encrypted_copy(const std::string &path, std::string_view passphrase) const;
+    void save_bare_copy(const std::string &path) const;
+    std::optional<Error> check() const;        // the first damage found; nothing when the file is sound
 
     Node get(Id) const;
     bool exists(Id) const;
@@ -101,8 +166,9 @@ public:
 
 private:
     Vault() = default;
-    void open_db(const std::string &path, bool create);
-    void exec(const char *sql) const;
+    void open_db(const std::string &path, bool create, std::string_view passphrase = {});   // empty: a bare vault
+    void unlock(std::string_view passphrase);
+    void save_copy(const std::string &path, std::string_view passphrase) const;
     void check_writable() const;
     void keep_old_content(Id);
     void drop_unused_icons();
@@ -110,10 +176,15 @@ private:
     void set_tags(Id, const std::vector<std::string> &);
     std::vector<Node> query(const std::string &where_order, const std::vector<std::string> &args) const;
 
-    sqlite3 *db_ = nullptr;
-    int lock_fd_ = -1;
+    struct Close { void operator()(sqlite3 *) const noexcept; };
+    // The order matters. SQLite uses fcntl locks, and closing any descriptor of
+    // the file drops them. So lock_ has to outlive the connection: members are
+    // destroyed from the last to the first.
+    Fd lock_;
+    std::unique_ptr<sqlite3, Close> db_;
     std::string path_;
     bool read_only_ = false;
+    bool encrypted_ = false;
 };
 
 // "2026-12-26" is valid, "2026-02-30" is not. Empty is valid and means none.

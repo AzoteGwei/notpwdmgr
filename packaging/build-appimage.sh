@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds dist/notpwdmgr-<version>-x86_64.AppImage. Same inputs, same bytes.
-# DEPS is the folder that tools/build-deps.sh filled.
+# DEPS is the folder that tools/build-deps.sh and tools/build-openssl.sh filled.
 # The C library and compiler of the build machine go into the result, so use
 # packaging/reproduce.sh, which runs this in a pinned container, for a release.
 set -euo pipefail
@@ -18,10 +18,10 @@ python3 tools/fetch_programs.py
 work=$(mktemp -d); chmod 755 "$work"; trap 'rm -rf "$work"' EXIT
 printf "[binaries]\nwx-config = '%s'\n" "$DEPS/wx/bin/wx-config" > "$work/native.ini"
 map="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$work=. -ffile-prefix-map=$DEPS=deps"
+export PKG_CONFIG_PATH="$DEPS/openssl/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 signing=()
-if [ -n "${NPW_SIGNING_IDENTITY:-}${NPW_SIGNING_ISSUER:-}" ]; then  # needs tools/build-openssl.sh
+if [ -n "${NPW_SIGNING_IDENTITY:-}${NPW_SIGNING_ISSUER:-}" ]; then
     signing=("-Dsigning_identity=${NPW_SIGNING_IDENTITY:-}" "-Dsigning_issuer=${NPW_SIGNING_ISSUER:-}")
-    export PKG_CONFIG_PATH="$DEPS/openssl/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 fi
 CFLAGS="$map" CXXFLAGS="$map" meson setup "$work/build" . --prefix=/usr --native-file "$work/native.ini" -Dstatic_deps=true "${signing[@]}"
 meson compile -C "$work/build"

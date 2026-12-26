@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "guard.hpp"
+#include "fd.hpp"
 
 #include <algorithm>
 #include <climits>
@@ -45,17 +46,17 @@ std::string first_line(const fs::path &p) {
 // Follows a block device down through LVM and partitions to its crypt layer.
 Location crypt_layer(const fs::path &sys, int level = 0) {
     std::string uuid = first_line(sys / "dm/uuid"), name = first_line(sys / "dm/name");
-    if (name.rfind("veracrypt", 0) == 0) return {Place::Encrypted, "在 VeraCrypt 卷內"};
-    if (uuid.rfind("CRYPT-TCRYPT", 0) == 0 || name.rfind("tcrypt", 0) == 0) return {Place::Encrypted, "在 VeraCrypt 卷內"};
-    if (uuid.rfind("CRYPT-LUKS", 0) == 0) return {Place::Encrypted, "在 LUKS 加密卷內"};
-    if (uuid.rfind("CRYPT-", 0) == 0) return {Place::Encrypted, "在加密卷內"};
+    if (name.rfind("veracrypt", 0) == 0) return {Medium::VeraCrypt, {}};
+    if (uuid.rfind("CRYPT-TCRYPT", 0) == 0 || name.rfind("tcrypt", 0) == 0) return {Medium::VeraCrypt, {}};
+    if (uuid.rfind("CRYPT-LUKS", 0) == 0) return {Medium::Luks, {}};
+    if (uuid.rfind("CRYPT-", 0) == 0) return {Medium::OtherCrypt, {}};
     std::error_code ec;
     if (level < 8)
         for (auto &s : fs::directory_iterator(sys / "slaves", ec)) {
             Location l = crypt_layer(fs::canonical(s.path(), ec), level + 1);
-            if (l.place == Place::Encrypted) return l;
+            if (l.place() == Place::Encrypted) return l;
         }
-    return {Place::Plain, "在未加密的磁盤上"};
+    return {Medium::PlainDisk, {}};
 }
 
 std::string unescape(const std::string &s) {     // mountinfo writes a space as \040
@@ -92,13 +93,9 @@ bool forbid_network() {
 bool network_is_forbidden() {
     for (int family : {AF_INET, AF_INET6, AF_PACKET, AF_BLUETOOTH, AF_VSOCK})
         for (int type : {SOCK_STREAM, SOCK_DGRAM, SOCK_RAW}) {
-            int fd = socket(family, type, 0);
-            if (fd >= 0) { close(fd); return false; }
+            if (Fd(socket(family, type, 0)).open()) return false;
         }
-    int fd = socket(AF_UNIX, SOCK_STREAM, 0);     // the display still needs this one
-    if (fd < 0) return false;
-    close(fd);
-    return true;
+    return Fd(socket(AF_UNIX, SOCK_STREAM, 0)).open();     // the display still needs this one
 }
 
 std::vector<std::string> online_interfaces() {
@@ -112,10 +109,24 @@ std::vector<std::string> online_interfaces() {
     return out;
 }
 
+Place Location::place() const noexcept {
+    switch (medium) {
+    case Medium::VeraCrypt:
+    case Medium::Luks:
+    case Medium::OtherCrypt: return Place::Encrypted;
+    case Medium::Memory: return Place::Memory;
+    case Medium::PlainDisk: return Place::Plain;
+    case Medium::FileSystem:
+    case Medium::UnknownDisk:
+    case Medium::NotFound: break;
+    }
+    return Place::Unknown;
+}
+
 Location locate(const std::string &path) {
     char real[PATH_MAX];
     struct stat st;
-    if (!realpath(path.c_str(), real) || stat(real, &st) != 0) return {Place::Unknown, "看不出文件所在位置"};
+    if (!realpath(path.c_str(), real) || stat(real, &st) != 0) return {};
     std::ifstream info("/proc/self/mountinfo");
     std::string line, best, type, source;
     const std::string file = real;
@@ -131,16 +142,16 @@ Location locate(const std::string &path) {
         in >> type >> source;
         source = unescape(source);
     }
-    if (type == "tmpfs" || type == "ramfs") return {Place::Memory, "在內存盤上，關機就會消失"};
+    if (type == "tmpfs" || type == "ramfs") return {Medium::Memory, type};
     if (type.rfind("fuse", 0) == 0 && source.find("ntfs") == std::string::npos && source.rfind("/dev/", 0) != 0)
-        return {Place::Unknown, "在 " + type + " 上，看不出是否加密"};
+        return {Medium::FileSystem, type};
     dev_t dev = st.st_dev;
     struct stat ds;                                // btrfs reports an anonymous device
     if (source.rfind("/dev/", 0) == 0 && stat(source.c_str(), &ds) == 0 && S_ISBLK(ds.st_mode)) dev = ds.st_rdev;
-    if (major(dev) == 0) return {Place::Unknown, "在 " + type + " 上，看不出是否加密"};
+    if (major(dev) == 0) return {Medium::FileSystem, type};
     std::error_code ec;
     fs::path sys = fs::canonical("/sys/dev/block/" + std::to_string(major(dev)) + ":" + std::to_string(minor(dev)), ec);
-    if (ec) return {Place::Unknown, "看不出磁盤是否加密"};
+    if (ec) return {Medium::UnknownDisk, type};
     return crypt_layer(sys);
 }
 

@@ -1,5 +1,5 @@
 option('static_deps', type: 'boolean', value: false,
-  description: 'Link wxWidgets, SQLite, zlib and the C++ runtime statically (for the AppImage)')
+  description: 'Link wxWidgets, OpenSSL, zlib and the C++ runtime statically (for the AppImage)')
 option('allocator', type: 'combo', choices: ['mimalloc', 'hardened_malloc', 'system'], value: 'mimalloc',
   description: 'The first two also wipe what GTK and other libraries free; the sanitizers need system')
 option('assets', type: 'string', value: 'assets',

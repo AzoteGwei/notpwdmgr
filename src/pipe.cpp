@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "pipe.hpp"
+#include "fd.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -27,22 +28,6 @@ constexpr std::chrono::milliseconds kLook{50};     // how soon a cancel is notic
 constexpr std::chrono::milliseconds kLookForExit{2};
 
 [[noreturn]] void fail(int error, const char *what) { throw std::system_error(error, std::generic_category(), what); }
-
-class Fd {
-public:
-    explicit Fd(int fd = -1) noexcept : fd_(fd) {}
-    ~Fd() { reset(); }
-    Fd(Fd &&o) noexcept : fd_(std::exchange(o.fd_, -1)) {}
-    Fd &operator=(Fd &&o) noexcept { if (this != &o) { reset(); fd_ = std::exchange(o.fd_, -1); } return *this; }
-    Fd(const Fd &) = delete;
-    Fd &operator=(const Fd &) = delete;
-    int get() const noexcept { return fd_; }
-    bool open() const noexcept { return fd_ >= 0; }
-    void reset() noexcept { if (fd_ >= 0) close(std::exchange(fd_, -1)); }
-
-private:
-    int fd_;
-};
 
 struct Pipe {
     Fd ours, theirs;

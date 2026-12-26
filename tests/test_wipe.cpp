@@ -134,7 +134,7 @@ void use_a_vault(const std::string &file, std::vector<Watched> &watched) {
         const Secret made = random_password(40, true);
         watch(watched, "random password", made.view(), 16);
         v->set_content(c, Kind::Password, made.view());
-        check(v->check().empty(), "vault is sound");
+        check(!v->check(), "vault is sound");
         v->purge_version(v->history(a)[0].id);
         v->remove(b);
     }

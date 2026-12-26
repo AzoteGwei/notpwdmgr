@@ -1,9 +1,9 @@
 #!/bin/bash
-# Fills $DEPS/openssl with a static libcrypto, for builds that check their own
-# signature (-Dsigning_identity, see DEVELOPMENT_SIGNING.md). Other builds do
-# not need it. Same inputs, same bytes. The version is the current long-term
-# support series; only what src/signature_verify.cpp uses is left in, and the
-# parts that could load code, read a configuration or open a socket are out.
+# Fills $DEPS/openssl with a static libcrypto, for builds with -Dstatic_deps=true:
+# SQLCipher encrypts with it, and a build with -Dsigning_identity checks its own
+# signature. Same inputs, same bytes. The version is the current long-term
+# support series; only what those two use is left in, and the parts that could
+# load code, read a configuration or open a socket are out.
 #   --fetch-only  download and check, build nothing; a later run needs no network
 #   NPW_MIRROR    see tools/build-deps.sh
 set -euo pipefail
