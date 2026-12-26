@@ -294,7 +294,7 @@ bool read_file(wxWindow *w, const wxString &path, Secret &out) {
 bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     wxString name = suggested;
     name.Replace("/", U("／"));
-    FileDialog d(w, tr("Save as"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    FileDialog d(w, tr("Save as"), "", name, tr("All files|*"), wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (d.ShowModal() != wxID_OK) return false;
     const std::string path = S(d.GetPath());
     if (locate(S(wxFileName(d.GetPath()).GetPath())).place() == Place::Plain &&

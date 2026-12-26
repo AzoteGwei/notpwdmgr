@@ -291,7 +291,7 @@ void EditDialog::load_content() {
 }
 
 void EditDialog::choose_file() {
-    FileDialog d(this, tr("Choose files to store in the vault"), "", "", "*", wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    FileDialog d(this, tr("Choose files to store in the vault"), "", "", tr("All files|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     if (d.ShowModal() != wxID_OK || !read_file(this, d.GetPath(), file_data_)) return;
     file_loaded_ = true;
     file_info_->SetLabelText(wxString::Format(tr("%s, %s"), d.GetFilename(), nice_size(static_cast<std::int64_t>(file_data_.size()))));

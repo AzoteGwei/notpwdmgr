@@ -29,6 +29,7 @@ MainFrame::MainFrame(bool sandboxed)
     CreateStatusBar(3);
     const std::array widths{-4, -3, -1};
     SetStatusWidths(static_cast<int>(widths.size()), widths.data());
+    SetStatusBarPane(-1);                // or wxWidgets explains "Open" there, in its own words
 
     watch_.SetOwner(this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { watch(); }, watch_.GetId());
@@ -354,7 +355,7 @@ void MainFrame::add_node(Id parent, Kind kind) {
 }
 
 void MainFrame::add_files(Id parent) {
-    FileDialog d(this, tr("Choose files to store in the vault"), "", "", "*", wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
+    FileDialog d(this, tr("Choose files to store in the vault"), "", "", tr("All files|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
     if (d.ShowModal() != wxID_OK) return;
     wxArrayString paths;
     d.GetPaths(paths);

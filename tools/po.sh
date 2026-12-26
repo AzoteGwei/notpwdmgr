@@ -46,8 +46,8 @@ merge() {
 
 # A part may come without a header, and then gettext would not know its encoding.
 with_header() {
-    if msgcat "$1" 2> /dev/null | grep -q '^"Content-Type:.*UTF-8'; then cat "$1"
-    else msgattrib --only-translated --no-wrap "$2" | sed '/^$/,$d'; echo; cat "$1"; fi
+    if grep '^"Content-Type:.*UTF-8' "$1" > /dev/null; then cat "$1"
+    else sed '/^$/,$d' "$2"; echo; cat "$1"; fi
 }
 
 check() {

@@ -55,6 +55,10 @@ msgid "%zu node"
 msgid_plural "%zu nodes"
 msgstr[0] "%zu 個節點"
 
+#: src/edit_dialog.cpp src/main_frame.cpp src/ui_common.cpp
+msgid "All files|*"
+msgstr "所有文件|*"
+
 #: src/edit_dialog.cpp
 msgid "An erased version cannot be brought back. Erase this old version?"
 msgstr "清除之後找不回來。清除這一份舊版本？"
