@@ -315,9 +315,22 @@ msgstr "Noto Sans CJK SC"
 msgid "Open"
 msgstr "打开"
 
+#: src/gtk.cpp
+msgid "Please choose an existing file."
+msgstr "请选择一个已经存在的文件。"
+
+#: src/gtk.cpp
+msgid "Replace"
+msgstr "替换"
+
 #: src/gtk.cpp src/ui_common.cpp
 msgid "Save"
 msgstr "保存"
+
+#: src/gtk.cpp
+#, c-format
+msgid "The file “%s” already exists. Replace it?"
+msgstr "文件“%s”已经存在，要替换它吗？"
 
 #. TRANSLATORS: the name of your language, as its speakers write it. It is shown in the menu.
 #: src/language.cpp
@@ -1490,10 +1503,6 @@ msgstr "文件“%s”已经存在，确定要覆盖它吗？"
 #: wxWidgets
 msgid "No"
 msgstr "否"
-
-#: wxWidgets
-msgid "Please choose an existing file."
-msgstr "请选择一个已经存在的文件。"
 
 #: wxWidgets
 msgid "Yes"

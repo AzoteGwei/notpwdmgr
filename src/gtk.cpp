@@ -11,6 +11,7 @@
 #include <set>
 #include <string.h>
 #include <string_view>
+#include <wx/filename.h>
 #include <wx/stattext.h>
 #include <wx/textctrl.h>
 
@@ -49,6 +50,18 @@ GtkEntry *entry_of(const wxTextCtrl *c) {
 GtkTextBuffer *buffer_of(const wxTextCtrl *c) {
     GtkWidget *view = gtk_bin_get_child(as<GtkBin>(c->m_widget, GTK_TYPE_BIN));
     return gtk_text_view_get_buffer(as<GtkTextView>(view, GTK_TYPE_TEXT_VIEW));
+}
+
+// GTK's own question has English buttons where GTK has no translations.
+GtkFileChooserConfirmation ask_before_overwriting(GtkFileChooser *chooser, gpointer dialog) {
+    gchar *name = gtk_file_chooser_get_current_name(chooser);
+    bool yes = false;
+    attempt(static_cast<wxWindow *>(dialog), [&] {
+        yes = ask(static_cast<wxWindow *>(dialog), wxString::Format(tr("The file “%s” already exists. Replace it?"), wxString::FromUTF8(name)),
+                  tr("Replace"), true);
+    });
+    g_free(name);
+    return yes ? GTK_FILE_CHOOSER_CONFIRMATION_ACCEPT_FILENAME : GTK_FILE_CHOOSER_CONFIRMATION_SELECT_AGAIN;
 }
 
 } // namespace
@@ -100,12 +113,25 @@ int FileDialog::ShowModal() {
     // GTK writes these two itself, and in English where it has no translations.
     // The rest of the dialog cannot be helped.
     if (is_a(m_widget, GTK_TYPE_DIALOG)) {
+        g_signal_connect(m_widget, "confirm-overwrite", G_CALLBACK(ask_before_overwriting), static_cast<wxWindow *>(this));
         const auto name = [this](int response, const wxString &text) {
             GtkWidget *b = gtk_dialog_get_widget_for_response(as<GtkDialog>(m_widget, GTK_TYPE_DIALOG), response);
             if (b && is_a(b, GTK_TYPE_BUTTON)) gtk_button_set_label(as<GtkButton>(b, GTK_TYPE_BUTTON), S(text).c_str());
         };
         name(GTK_RESPONSE_CANCEL, tr("Cancel"));
         name(GTK_RESPONSE_ACCEPT, HasFdFlag(wxFD_SAVE) ? tr("Save") : tr("Open"));
+    }
+    // The same for the message of wx about a file that is not there.
+    if (HasFdFlag(wxFD_FILE_MUST_EXIST)) {
+        SetWindowStyleFlag(GetWindowStyleFlag() & ~wxFD_FILE_MUST_EXIST);
+        Bind(wxEVT_BUTTON, [this](wxCommandEvent &e) {
+            wxArrayString paths;
+            if (HasFdFlag(wxFD_MULTIPLE)) GetPaths(paths);
+            else paths.push_back(GetPath());
+            const bool all = std::ranges::all_of(paths, [](const wxString &p) { return wxFileName::Exists(p); });
+            if (all) e.Skip();
+            else say(this, tr("Please choose an existing file."), wxICON_ERROR);
+        }, wxID_OK);
     }
     const auto before = recent_files();
     const int answer = wxFileDialog::ShowModal();
