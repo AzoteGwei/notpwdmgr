@@ -378,6 +378,16 @@ void test_pgp(NoteWork &work, const Vault &v, const Keys &k, const fs::path &dir
     }
     CHECK(!sh(gpg + "-u dave@example.org -b -o " + (dir / "gpg.sig").string() + " " + (dir / "contract.pdf").string()).contains("[status"));
     CHECK(work.check(file(dir / "contract.pdf"), file(dir / "gpg.sig"), bunch).signatures.at(0).verdict == Verdict::Good);
+
+    // Dave revokes the key: the signature still fits, but must not count as good.
+    spit(dir / "dave.rev", k.dave.revocation.view());
+    sh(gpg + "--import " + (dir / "dave.rev").string());
+    const std::string revoked = sh(gpg + "-a --export dave@example.org");
+    CHECK(revoked.contains("BEGIN PGP PUBLIC KEY BLOCK"));
+    KeyBunch later;
+    later.certificates.push_back({11, "Dave", Secret(revoked)});
+    const NoteSignature ended = work.check(file(dir / "contract.pdf"), file(dir / "gpg.sig"), later).signatures.at(0);
+    CHECK(ended.verdict == Verdict::KeyNotValid && ended.name == "Dave" && ended.node == Id{11});
     sh("gpgconf --homedir " + home.string() + " --kill all");
 }
 
