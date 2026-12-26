@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "../src/guard.hpp"
 #include "../src/vault.hpp"
 #include <array>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <functional>
 #include <iostream>
 #include <sstream>
+#include <sched.h>
+#include <sqlite3.h>
+#include <sys/mount.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -205,6 +212,20 @@ int main() {
         usleep(60000 + round * 37000); kill(c, SIGKILL); waitpid(c, nullptr, 0);
         auto v = Vault::open(k); CHECK(!v->check()); auto all = v->children(kRoot); CHECK(!all.empty());
         CHECK(all.empty() || v->content(all.back().id) == binary);
+    }
+    for (const bool lowered : {false, true}) {   // a crash leaves no memory on a disk
+        const pid_t c = fork();
+        if (!c) {
+            const rlimit none{0, 0};
+            if (lowered && (setrlimit(RLIMIT_CORE, &none) || (geteuid() == 0 && setuid(65534)))) _exit(9);
+            forbid_core_dumps();
+            rlimit now{};
+            getrlimit(RLIMIT_CORE, &now);
+            if (now.rlim_cur != 1 && prctl(PR_GET_DUMPABLE) != 0) _exit(1);
+            signal(SIGABRT, SIG_DFL);
+            abort();
+        }
+        int st = 0; waitpid(c, &st, 0); CHECK(WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT && !WCOREDUMP(st));
     }
     CHECK(split_tags(" a，b、a ; c\n") == (std::vector<std::string>{"a", "b", "c"}));
     CHECK(valid_day("2028-02-29") && !valid_day("2027-02-29") && !valid_day("2027-13-01") && !valid_day("27-1-1") && valid_day(""));
