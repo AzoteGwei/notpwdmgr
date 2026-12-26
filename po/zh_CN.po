@@ -64,32 +64,17 @@ msgid "An erased version cannot be brought back. Erase this old version?"
 msgstr "清除之后找不回来。清除这一份旧版本？"
 
 #: src/edit_dialog.cpp
-msgid "Another emoji"
-msgstr "别的 emoji"
-
-#: src/edit_dialog.cpp
 msgid "Below it"
 msgstr "下面共有"
 
-#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/ui_common.cpp
+#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/otp_view.cpp
+#: src/ui_common.cpp
 msgid "Cancel"
 msgstr "取消"
 
 #: src/edit_dialog.cpp
 msgid "Changed"
 msgstr "修改"
-
-#: src/edit_dialog.cpp
-msgid "Choose PNG…"
-msgstr "选 PNG…"
-
-#: src/edit_dialog.cpp
-msgid "Choose a PNG picture"
-msgstr "选择 PNG 图片"
-
-#: src/edit_dialog.cpp
-msgid "Choose by type of content"
-msgstr "按内容类型自动选"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Choose files to store in the vault"
@@ -229,10 +214,6 @@ msgid "Old version"
 msgstr "旧版本"
 
 #: src/edit_dialog.cpp
-msgid "PNG pictures|*.png;*.PNG"
-msgstr "PNG 图片|*.png;*.PNG"
-
-#: src/edit_dialog.cpp
 msgid "Properties"
 msgstr "属性"
 
@@ -252,17 +233,13 @@ msgstr "恢复这一份"
 msgid "Separate them with commas"
 msgstr "用逗号分隔"
 
-#: src/edit_dialog.cpp src/node_page.cpp
+#: src/edit_dialog.cpp src/node_page.cpp src/otp_editor.cpp
 msgid "Show"
 msgstr "显示"
 
 #: src/edit_dialog.cpp
 msgid "Size"
 msgstr "大小"
-
-#: src/edit_dialog.cpp
-msgid "Stored in the vault as 128×128"
-msgstr "缩成 128×128 存进库"
 
 #: src/edit_dialog.cpp
 msgid "Symbols"
@@ -297,14 +274,6 @@ msgstr ""
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
 msgstr "类型"
-
-#: src/edit_dialog.cpp
-msgid "Use an emoji"
-msgstr "用 emoji"
-
-#: src/edit_dialog.cpp
-msgid "Use my own picture"
-msgstr "用自己的图片"
 
 #: src/edit_dialog.cpp src/main_frame_keys.cpp src/node_page.cpp
 msgid "Vault"
@@ -349,6 +318,104 @@ msgstr "保存"
 #, c-format
 msgid "The file “%s” already exists. Replace it?"
 msgstr "文件“%s”已经存在，要替换它吗？"
+
+#: src/icon_picker.cpp
+#, c-format
+msgid "%zu icon. Click it, or use the arrow keys and the space bar."
+msgid_plural "%zu icons. Click one, or use the arrow keys and the space bar."
+msgstr[0] "%zu 个图标。点一下选择，或用方向键和空格键。"
+
+#: src/icon_picker.cpp
+msgid "A picture from the vault"
+msgstr "库里的图片"
+
+#: src/icon_picker.cpp
+msgid "All icons"
+msgstr "全部图标"
+
+#: src/icon_picker.cpp
+msgid "An emoji"
+msgstr "一个 emoji"
+
+#: src/icon_picker.cpp
+msgid "Automatic, by kind of content"
+msgstr "自动，按内容类型"
+
+#: src/icon_picker.cpp
+msgid "Brand logos are trademarks of their owners, who have nothing to do with this program."
+msgstr "品牌标志是各自所有者的商标，他们和本程序无关。"
+
+#: src/icon_picker.cpp
+msgid "Choose a PNG picture"
+msgstr "选择 PNG 图片"
+
+#: src/icon_picker.cpp
+msgid "Choose a PNG picture…"
+msgstr "选择 PNG 图片…"
+
+#: src/icon_picker.cpp
+msgid "Choose the zip file of an Aegis icon pack"
+msgstr "选择 Aegis 图标包的 zip 文件"
+
+#: src/icon_picker.cpp
+msgid "Do not use it"
+msgstr "不用它"
+
+#: src/icon_picker.cpp
+msgid "Icon packs (*.zip)|*.zip;*.ZIP|All files|*"
+msgstr "图标包 (*.zip)|*.zip;*.ZIP|所有文件|*"
+
+#: src/icon_picker.cpp
+msgid "Load an Aegis icon pack…"
+msgstr "载入 Aegis 图标包…"
+
+#: src/icon_picker.cpp
+#, c-format
+msgid "Loaded, but %zu icon of the pack cannot be used. The pack stays in memory until the program closes."
+msgid_plural "Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes."
+msgstr[0] "已载入，但图标包里有 %zu 个图标不能用。图标包留在内存里，直到程序关闭。"
+
+#: src/icon_picker.cpp
+msgid "Loaded. The pack stays in memory until the program closes; the vault gets only the icons that you choose."
+msgstr "已载入。图标包留在内存里，直到程序关闭；只有你选的图标会存进库。"
+
+#: src/icon_picker.cpp
+msgid "Nothing found. Some brands are missing here, such as Microsoft and Amazon; an Aegis icon pack may have them."
+msgstr "没有找到。这里缺少一些品牌，例如 Microsoft 和 Amazon；Aegis 图标包里可能有。"
+
+#: src/icon_picker.cpp
+msgid "PNG pictures|*.png;*.PNG"
+msgstr "PNG 图片|*.png;*.PNG"
+
+#: src/icon_picker.cpp
+msgid "Search all icons"
+msgstr "搜索全部图标"
+
+#: src/icon_picker.cpp
+#, c-format
+msgid "Suggested icon: %s"
+msgstr "建议的图标：%s"
+
+#: src/icon_picker.cpp
+#, c-format
+msgid "The icon will be: %s"
+msgstr "图标会是：%s"
+
+#: src/icon_picker.cpp
+msgid "Use the automatic icon"
+msgstr "用自动图标"
+
+#: src/icon_picker.cpp
+msgid "Use this icon"
+msgstr "用这个图标"
+
+#: src/icon_picker.cpp
+msgid "Your icon pack"
+msgstr "你的图标包"
+
+#: src/icon_picker.cpp
+msgid "Your own picture"
+msgstr "你自己的图片"
 
 #: src/key_dialogs.cpp
 msgid "A subkey ends with the primary key at the latest. The revocation certificate stays valid."
@@ -395,11 +462,11 @@ msgstr "关闭"
 msgid "Comment"
 msgstr "注释"
 
-#: src/key_dialogs.cpp src/key_panel.cpp src/node_page.cpp
+#: src/key_dialogs.cpp src/key_panel.cpp src/node_page.cpp src/otp_view.cpp
 msgid "Copied"
 msgstr "已复制"
 
-#: src/key_dialogs.cpp src/node_page.cpp
+#: src/key_dialogs.cpp src/node_page.cpp src/otp_view.cpp
 msgid "Copy"
 msgstr "复制"
 
@@ -1027,6 +1094,10 @@ msgstr "添加备注…\tCtrl+Shift+M"
 #: src/main_frame.cpp
 msgid "Add node at the top level…"
 msgstr "在最上层添加节点…"
+
+#: src/main_frame.cpp
+msgid "Add one-time password…\tCtrl+Shift+O"
+msgstr "添加一次性密码…\tCtrl+Shift+O"
 
 #: src/main_frame.cpp
 msgid "Add password…\tCtrl+Shift+P"
@@ -1994,6 +2065,10 @@ msgid "Clear"
 msgstr "清除"
 
 #: src/node_page.cpp
+msgid "Copy the stored text"
+msgstr "复制库里的原文"
+
+#: src/node_page.cpp
 msgid "Edit…"
 msgstr "编辑…"
 
@@ -2021,6 +2096,10 @@ msgstr[0] "三个月内到期：%zu 项"
 msgid "Hide"
 msgstr "隐藏"
 
+#: src/node_page.cpp src/otp_editor.cpp
+msgid "Next code"
+msgstr "下一个代码"
+
 #: src/node_page.cpp
 msgid "Nothing is here yet. Use “Add child”, or drop files here."
 msgstr "这里还是空的。用“添加子节点”，或直接把文件拖进来。"
@@ -2038,6 +2117,10 @@ msgid_plural "Tag “%s”: %zu items"
 msgstr[0] "标签“%s”：%zu 项"
 
 #: src/node_page.cpp
+msgid "The vault is read-only, so the counter cannot be stored and there is no code."
+msgstr "库是只读的，计数存不进去，所以不给代码。"
+
+#: src/node_page.cpp
 msgid "There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."
 msgstr "还没有节点。先添加一个，比如“PGP”或“账号”。"
 
@@ -2049,6 +2132,165 @@ msgstr "这份备注不是文字，显示不了。可以把它另存为文件，
 #, c-format
 msgid "changed on %s"
 msgstr "改于 %s"
+
+#: src/otp_editor.cpp
+msgid "Account"
+msgstr "账号"
+
+#: src/otp_editor.cpp
+msgid "Algorithm"
+msgstr "算法"
+
+#: src/otp_editor.cpp
+msgid "By counter (HOTP)"
+msgstr "按计数（HOTP）"
+
+#: src/otp_editor.cpp
+msgid "By time (TOTP)"
+msgstr "按时间（TOTP）"
+
+#: src/otp_editor.cpp
+msgid "Code now"
+msgstr "现在的代码"
+
+#: src/otp_editor.cpp
+msgid "Digits"
+msgstr "位数"
+
+#: src/otp_editor.cpp
+msgid "Key"
+msgstr "密钥"
+
+#: src/otp_editor.cpp
+msgid "Method"
+msgstr "方式"
+
+#: src/otp_editor.cpp
+msgid "Next code no."
+msgstr "下一个代码的序号"
+
+#: src/otp_editor.cpp
+msgid "Paste the key, or an otpauth:// or steam:// address"
+msgstr "粘贴密钥，或 otpauth://、steam:// 网址"
+
+#: src/otp_editor.cpp
+msgid "Seconds for each code"
+msgstr "每个代码的秒数"
+
+#: src/otp_editor.cpp
+msgid "Steam"
+msgstr "Steam"
+
+#: src/otp_editor.cpp
+msgid "There is no key yet. Paste the address or the key that the web site shows."
+msgstr "还没有密钥。请粘贴网站显示的网址或密钥。"
+
+#: src/otp_editor.cpp
+msgid "Web site"
+msgstr "网站"
+
+#: src/otp_view.cpp
+#, c-format
+msgid "%d s"
+msgstr "%d 秒"
+
+#: src/otp_view.cpp
+msgid "Change…"
+msgstr "更改…"
+
+#: src/otp_view.cpp
+#, c-format
+msgid "Code no. %s"
+msgstr "第 %s 个代码"
+
+#: src/otp_view.cpp
+msgid "Codes depend on the time. If this clock is half a minute off, they are refused. Compare it with a phone."
+msgstr "代码由时间算出。这个时钟只要差半分钟，代码就会被拒绝。请和手机对照。"
+
+#: src/otp_view.cpp
+msgid "Correct the time for codes"
+msgstr "校正代码用的时间"
+
+#: src/otp_view.cpp
+msgid "Corrected time for the codes:"
+msgstr "代码用的校正后时间："
+
+#: src/otp_view.cpp
+msgid "Correction in seconds"
+msgstr "校正的秒数"
+
+#: src/otp_view.cpp
+msgid "Correct…"
+msgstr "校正…"
+
+#: src/otp_view.cpp
+msgid "It is this time now"
+msgstr "现在就是这个时间"
+
+#: src/otp_view.cpp
+msgid "No code: the time is wrong."
+msgstr "没有代码：时间不对。"
+
+#: src/otp_view.cpp
+msgid "Right time, in the same time zone"
+msgstr "正确的时间（同一时区）"
+
+#: src/otp_view.cpp
+msgid "The codes will use"
+msgstr "代码会用"
+
+#: src/otp_view.cpp
+msgid "The correction is for all codes. It does not change this machine's clock, is not saved, and ends when the program closes."
+msgstr "校正对所有代码有效。它不会改动这台机器的时钟，也不会存下来，程序关闭就失效。"
+
+#: src/otp_view.cpp
+msgid "The correction is not a whole number. Write the seconds, such as 30 or -30."
+msgstr "校正值不是整数。请填秒数，例如 30 或 -30。"
+
+#: src/otp_view.cpp
+msgid "There is no code yet. Press “Next code” first."
+msgstr "还没有代码。请先按“下一个代码”。"
+
+#: src/otp_view.cpp
+msgid "This clock is certainly wrong, and so are the codes. Correct the time first."
+msgstr "这个时钟一定不对，代码也就不对。请先校正时间。"
+
+#: src/otp_view.cpp
+msgid "This is not a time. Write it like 16:05:00, or with the date like 2026-12-26 16:05:00."
+msgstr "这不是时间。请写成 16:05:00，或加上日期，像 2026-12-26 16:05:00。"
+
+#: src/otp_view.cpp
+#, c-format
+msgid "This machine's clock is corrected by %s for all codes, until the program closes."
+msgstr "所有代码都把这台机器的时钟校正 %s，直到程序关闭。"
+
+#: src/otp_view.cpp
+msgid "This machine's time"
+msgstr "这台机器的时间"
+
+#: src/otp_view.cpp
+msgid "This machine's time:"
+msgstr "这台机器的时间："
+
+#: src/otp_view.cpp
+msgid "Turn off"
+msgstr "关掉"
+
+#: src/otp_view.cpp
+msgid "Type the time that a phone shows, a little ahead, and press “It is this time now” at that moment. Or type the correction in seconds."
+msgstr "把手机显示的时间稍微提前一点填进来，到那一刻按“现在就是这个时间”。也可以直接填校正的秒数。"
+
+#: src/otp_view.cpp
+msgid "Use this correction"
+msgstr "使用这个校正"
+
+#: src/otp_view.cpp
+msgid "Without a network, this machine has only the clock on its board. When that is half a minute off, the codes are wrong and the web site refuses them."
+msgstr "没有网络时，这台机器只有主板上的时钟。它差了半分钟，代码就不对，网站会拒绝。"
+
+#: src/otp_view.cpp
+msgid "Write a whole number, such as 30 or -30."
+msgstr "请填整数，例如 30 或 -30。"
 
 #: src/page.cpp
 msgid "New vault…"

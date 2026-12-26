@@ -16,7 +16,7 @@
 namespace npw {
 
 enum : std::uint16_t {
-    ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile,
+    ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile, ID_AddOtp,
     ID_NewKey, ID_ImportKey, ID_AddRecipient, ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find, ID_Keys,
     ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
 };
@@ -96,7 +96,7 @@ TreeEvents MainFrame::tree_events() {
             open(id);
             wxMenu m;
             const auto add = [&](std::initializer_list<int> ids) { for (const int i : ids) m.Append(i, GetMenuBar()->FindItem(i)->GetItemLabel()); };
-            add({ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile});
+            add({ID_AddFolder, ID_AddPassword, ID_AddOtp, ID_AddMemo, ID_AddFile});
             m.AppendSeparator();
             add({ID_NewKey, ID_ImportKey, ID_AddRecipient});
             m.AppendSeparator();
@@ -123,6 +123,7 @@ PageLinks MainFrame::page_links() {
     to.open_vault = later([this] { ask_open(); });
     to.add_menu = [this](wxButton *b) { add_menu(b); };
     to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
+    to.next_code = [this](Id id) { return take_next_code(*vault_, id); };
     to.new_key = later([this] { new_key(selected_); });
     to.import_key = [this](KeyPurpose p) { later([this, p] { import_key(selected_, p); })(); };
     to.key = [this](Id id, KeyTask t) { later([this, id, t] { key_task(id, t); })(); };
@@ -141,6 +142,7 @@ void MainFrame::build_menu() {
     file->Append(wxID_EXIT, tr("Quit\tCtrl+Q"));
     node->Append(ID_AddFolder, tr("Add folder…\tCtrl+Shift+N"));
     node->Append(ID_AddPassword, tr("Add password…\tCtrl+Shift+P"));
+    node->Append(ID_AddOtp, tr("Add one-time password…\tCtrl+Shift+O"));
     node->Append(ID_AddMemo, tr("Add memo…\tCtrl+Shift+M"));
     node->Append(ID_AddFile, tr("Add attachment…\tCtrl+Shift+A"));
     node->AppendSeparator();
@@ -200,6 +202,7 @@ void MainFrame::bind_menu() {
     on(wxID_EXIT, [this] { Close(); });
     on(ID_AddFolder, [this] { add_node(selected_, Kind::None); });
     on(ID_AddPassword, [this] { add_node(selected_, Kind::Password); });
+    on(ID_AddOtp, [this] { add_node(selected_, Kind::Otp); });
     on(ID_AddMemo, [this] { add_node(selected_, Kind::Memo); });
     on(ID_AddFile, [this] { add_files(selected_); });
     on(ID_NewKey, [this] { new_key(selected_); });
@@ -448,7 +451,7 @@ void MainFrame::remove_selected() {
 
 void MainFrame::add_menu(wxButton *under) {
     wxMenu m;
-    for (const int id : {ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
+    for (const int id : {ID_AddFolder, ID_AddPassword, ID_AddOtp, ID_AddMemo, ID_AddFile}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
     m.AppendSeparator();
     for (const int id : {ID_NewKey, ID_ImportKey, ID_AddRecipient}) m.Append(id, GetMenuBar()->FindItem(id)->GetItemLabelText());
     under->PopupMenu(&m, 0, under->GetSize().y);
