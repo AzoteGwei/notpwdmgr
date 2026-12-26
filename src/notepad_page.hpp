@@ -51,8 +51,6 @@ private:
         NoteResult result;
         bool readable = false;           // a text that is short enough for a field
     };
-    using Work = std::function<void(const std::stop_token &, Outcome &)>;
-    using Done = std::function<void(Outcome)>;
 
     // the parts of the page
     void fill(wxSizer *) override;
@@ -96,8 +94,9 @@ private:
     const NoteKey *signer() const;
     KeyText signer_text() const;
     void fill_ssh(wxSizer *);
-    void start(const wxString &what, NoteResultType, std::function<NoteResult(const std::stop_token &)>);
-    void begin(const wxString &what, Work, Done);
+    // job(stop_token) gives a NoteResult; work(stop_token, Outcome &) fills an Outcome, and done(Outcome) gets it.
+    template <class Job> void start(const wxString &what, NoteResultType, Job job);
+    template <class Work, class Done> void begin(const wxString &what, Work work, Done done);
     void finished();
     void cancel();
     void stop_work();

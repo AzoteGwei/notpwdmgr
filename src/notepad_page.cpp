@@ -785,7 +785,7 @@ void NotepadPage::open() {
     }
 }
 
-void NotepadPage::start(const wxString &what, NoteResultType type, std::function<NoteResult(const std::stop_token &)> job) {
+template <class Job> void NotepadPage::start(const wxString &what, NoteResultType type, Job job) {
     result_.reset();
     result_type_ = type;
     begin(what, [job = std::move(job)](const std::stop_token &stop, Outcome &out) {
@@ -799,7 +799,7 @@ void NotepadPage::start(const wxString &what, NoteResultType type, std::function
 
 // Runs the work on another thread. After it, done is called here, unless the
 // page was left or something else was begun in the meantime.
-void NotepadPage::begin(const wxString &what, Work work, Done done) {
+template <class Work, class Done> void NotepadPage::begin(const wxString &what, Work work, Done done) {
     stop_work();
     trouble_.clear();
     remark_.clear();
