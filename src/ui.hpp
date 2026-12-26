@@ -32,6 +32,9 @@ void clickable(wxWindow *, std::function<void()> f);
 wxWindow *chip(wxWindow *, const wxString &, std::function<void()> f);      // a tag that can be clicked
 // Files dropped on the window, and where. Also after the event.
 void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)> f);
+// For a field with several lines on such a window: files dropped on the field
+// count as dropped on the window. Text can no longer be dropped on it.
+void leave_drops_to_parent(wxTextCtrl *);
 
 // Draws emoji and stored PNGs to bitmaps, and keeps them.
 class Icons {

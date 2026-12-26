@@ -88,8 +88,7 @@ NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons)
 
 void NotepadPage::show(Vault &v) {
     vault_ = &v;
-    if (lower_) clear(lower_);           // the list in it refers to the keys
-    people_ = nullptr;
+    empty_lower();                       // the list in it refers to the keys
     keys_ = note_keys(v);
     receivers_.keep_only(keys_);
     if (!signer()) signer_ = 0;
@@ -110,14 +109,12 @@ void NotepadPage::leave() {
         draft_ = get_secret(text_);
         clear_secret(text_);
     }
-    if (shown_) clear_secret(shown_);
+    empty_lower();
     result_.reset();
     trouble_.clear();
     remark_.clear();
-    text_ = shown_ = nullptr;
-    input_ = files_ = lower_ = chosen_ = signing_ = nullptr;
-    people_ = nullptr;
-    gauge_ = nullptr;
+    text_ = nullptr;
+    input_ = files_ = lower_ = nullptr;
     modes_ = {};
     Page::leave();
     keys_.clear();
@@ -177,7 +174,7 @@ void NotepadPage::fill_input(wxSizer *s) {
     text_ = new wxTextCtrl(input_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 120)), wxTE_MULTILINE);
     text_->SetMargins(8, 6);
     text_->SetName(tr("Text or message"));
-    accept_files(text_, [this](const wxArrayString &files, wxPoint) { take_files(files); });
+    leave_drops_to_parent(text_);
     text_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
         unsaved_ = true;                 // look_at_text() knows better a moment later
         look_.StartOnce(kTypingPause);
@@ -237,7 +234,7 @@ void NotepadPage::show_files() {
         const wxString name = signature_->path.empty() ? tr("The signature that you pasted") : wxString::Format(tr("Signature: %s"), wxFileName(U(signature_->path)).GetFullName());
         row("🖋️", name, [this] { signature_.reset(); });
     }
-    if (!file_.empty() && !signature_) {
+    if (!file_.empty() && !signature_ && file_kind_ == NoteKind::Plain) {
         auto *l = label(files_, tr("To check a signature of this file, drop the signature as well or paste it above."), 0, false, true);
         wrap(l, l->GetLabelText(), FromDIP(40));
         s->Add(l, 0, wxTOP, FromDIP(4));
@@ -338,15 +335,19 @@ void NotepadPage::look_at_text(bool may_start) {
 
 void NotepadPage::lower_later() { CallAfter([this] { if (lower_) show_lower(); }); }
 
-void NotepadPage::show_lower() {
+void NotepadPage::empty_lower() {
     if (shown_) clear_secret(shown_);
-    // Until the fields get their text, see set_secret().
-    std::optional<wxWindowUpdateLocker> still(this);
     shown_ = nullptr;
     chosen_ = signing_ = nullptr;
     people_ = nullptr;
     gauge_ = nullptr;
-    clear(lower_);
+    if (lower_) clear(lower_);
+}
+
+void NotepadPage::show_lower() {
+    empty_lower();
+    // Until the fields get their text, see set_secret().
+    std::optional<wxWindowUpdateLocker> still(this);
     auto *s = new wxBoxSizer(wxVERTICAL);
     if (busy()) fill_busy(s);
     else {
@@ -610,7 +611,7 @@ void NotepadPage::fill_result(wxSizer *s) {
     };
     if (r.has_data) {
         if (result_->readable) {
-            shown_ = new wxTextCtrl(lower_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 220)), wxTE_MULTILINE | wxTE_READONLY);
+            shown_ = new wxTextCtrl(lower_, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(-1, 180)), wxTE_MULTILINE | wxTE_READONLY);
             shown_->SetMargins(8, 6);
             shown_->SetName(tr("Result"));
             s->Add(shown_, 0, wxEXPAND | wxTOP, FromDIP(10));
@@ -652,6 +653,9 @@ void NotepadPage::run_main() {
     const TraceWipe after;
     try {
         if (mode_ != Mode::Open && !has_subject()) throw Complaint(tr("There is nothing here yet. Write a text above, or choose a file."));
+        look_at_text(false);             // the user may be faster than the pause
+        if (!file_.empty() && !text_empty_ && !is_signature(text_kind_))
+            throw Complaint(tr("There is a file and a text, and only one of them can be used. Remove the file or empty the text field."));
         switch (mode_) {
         case Mode::Encrypt: encrypt(); break;
         case Mode::Sign: sign(); break;

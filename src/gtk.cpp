@@ -75,6 +75,10 @@ Secret get_secret(const wxTextCtrl *c) {
     return out;
 }
 
+// The text view takes every drag first and refuses files, so the window behind
+// it would never see them.
+void leave_drops_to_parent(wxTextCtrl *c) { if (!entry_of(c)) gtk_drag_dest_unset(gtk_bin_get_child(as<GtkBin>(c->m_widget, GTK_TYPE_BIN))); }
+
 void set_secret(wxStaticText *l, const Secret &s) { gtk_label_set_text(as<GtkLabel>(l->m_widget, GTK_TYPE_LABEL), for_gtk(s).data()); }
 
 // GTK breaks the lines, so nobody has to keep the text to break it again.

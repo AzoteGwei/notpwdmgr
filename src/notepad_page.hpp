@@ -53,6 +53,7 @@ private:
     void fill(wxSizer *) override;
     void fill_input(wxSizer *);
     void show_files();                   // the line that names the files
+    void empty_lower();
     void show_lower();                   // whatever belongs below the input now
     void lower_later();                  // the same, after the event that asks for it
     void set_mode(Mode);
