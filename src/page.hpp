@@ -7,15 +7,20 @@
 // visible; content of the vault it has to drop in leave(). When the user chooses
 // another language, language_changed() is called.
 #pragma once
+#include "keys.hpp"
 #include "otp_session.hpp"
 #include "ui.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
 #include <wx/scrolwin.h>
 
 namespace npw {
+
+// What can be done with a node that holds a key; the window runs the dialogs.
+enum class KeyTask : std::uint8_t { Extend, Replace, Revocation, HotPackage };
 
 // What a page asks the window to do. Safe to call from any event handler:
 // nothing of it runs before that handler has returned, except add_menu and next_code.
@@ -27,6 +32,10 @@ struct PageLinks {
     std::function<void(wxButton *)> add_menu;              // below that button
     std::function<void(const wxArrayString &)> files;      // dropped on the page
     std::function<TakenCode(Id)> next_code;                // take_next_code(); may throw
+    std::function<void()> new_key;
+    std::function<void(KeyPurpose)> import_key;
+    std::function<void(Id, KeyTask)> key;
+    std::function<void(Id, const std::string &)> key_expires;      // the last day that was found in the key itself
 };
 
 class Page : public wxScrolledWindow {

@@ -147,7 +147,10 @@ public:
 
     Id add(Id parent, const Fields &, Kind = Kind::None, std::string_view content = {});
     void update(Id, const Fields &);
-    void set_content(Id, Kind, std::string_view content);
+    // With `expires` the date changes in the same step, so that a key and the
+    // date in the tree cannot disagree.
+    void set_content(Id, Kind, std::string_view content, const std::optional<std::string> &expires = {});
+    void set_expires(Id, const std::string &day);
     // Without a version in the history, for content that counts: the kind stays,
     // and the old text must be worthless. See take_next_code().
     void replace_content(Id, std::string_view content);
@@ -181,7 +184,8 @@ private:
     void save_copy(const std::string &path, std::string_view passphrase) const;
     void check_writable() const;
     void keep_old_content(Id);
-    void write_content(Id, Kind, std::string_view content, bool keep_old);
+    void write_content(Id, Kind, std::string_view content, bool keep_old,
+                       const std::optional<std::string> &expires);
     void drop_unused_icons();
     void compact();
     void set_tags(Id, const std::vector<std::string> &);

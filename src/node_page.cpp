@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "node_page.hpp"
+#include "key_panel.hpp"
 #include "messages.hpp"
 
 #include <algorithm>
@@ -120,7 +121,16 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         actions.push_back({tr("Copy the stored text"), copy});
         break;
     }
-    case Kind::Age: case Kind::Pgp: case Kind::Ssh:
+    case Kind::Age: case Kind::Recipient: case Kind::Pgp: case Kind::Ssh:
+        // Only what may be given away: the rest is on the node's own page.
+        try {
+            KeyGlance key = glance_words(n.kind, vault().content(n.id));
+            explanation(key.line);
+            if (!key.public_key.empty())
+                actions.push_back({tr("Copy public key"), [t = std::make_shared<const Secret>(std::move(key.public_key))](wxButton *b) { if (copy_secret(*t)) b->SetLabel(tr("Copied")); }});
+        } catch (const Error &e) { explanation(explain(e)); }
+        foot = kind_name(n.kind);
+        break;
     case Kind::Password: {
         auto *value = content(Secret(kDots));
         actions.push_back({tr("Show"), [this, value, n, hidden = true](wxButton *b) mutable {
@@ -135,7 +145,6 @@ wxWindow *CardPage::card(const Node &n, Card what) {
         foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("changed on %s"), nice_time(n.written).Left(10));
         break;
     }
-    case Kind::Recipient:
     case Kind::Memo: {
         // One that cannot be read must not hide the others.
         try {
@@ -232,7 +241,8 @@ void NodePage::fill(wxSizer *s) {
         const Node &n = way.back();
         fill_head(s, way);
         time_bar(s);
-        if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        if (holds_key(n.kind)) s->Add(new KeyPanel(this, vault(), n, links()), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        else if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (kids.empty()) s->Add(label(this, tr("Nothing is here yet. Use “Add child”, or drop files here."), 0, false, true), 0, wxLEFT, m);
     } else {
         auto *h = new wxBoxSizer(wxHORIZONTAL);

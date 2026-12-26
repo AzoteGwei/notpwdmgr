@@ -74,6 +74,7 @@ private:
     void make_room();
     void show_notice();
     void load_content();
+    void load_key();
     void load_history();
     void choose_file();
     void suggest_icons();
@@ -96,9 +97,10 @@ private:
     wxTextCtrl *name_ = nullptr, *descr_ = nullptr, *tags_ = nullptr, *expires_ = nullptr;
     wxCheckBox *has_expiry_ = nullptr;
     wxChoice *kind_ = nullptr;
+    std::vector<Kind> kinds_;      // in the order of that list
     wxSimplebook *editor_ = nullptr;
     wxTextCtrl *password_ = nullptr, *password_open_ = nullptr, *memo_ = nullptr;
-    wxStaticText *file_info_ = nullptr, *notice_ = nullptr;
+    wxStaticText *file_info_ = nullptr, *notice_ = nullptr, *key_info_ = nullptr;
     wxBoxSizer *name_box_ = nullptr;      // below the name is room for the suggested icon
     IconPicker *icon_ = nullptr;
     IconSuggestion *suggestion_ = nullptr;

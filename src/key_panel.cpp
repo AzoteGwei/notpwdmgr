@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "key_panel.hpp"
+#include "messages.hpp"
+
+#include <algorithm>
+#include <wx/wrapsizer.h>
+#include <wx/wupdlock.h>
+
+namespace npw {
+namespace {
+
+constexpr int kPad = 14;                 // around the content of the card
+constexpr int kEdges = 2 * kPad + 4;
+
+} // namespace
+
+KeyPanel::KeyPanel(wxScrolledWindow *page, const Vault &v, const Node &n, const PageLinks &links)
+    : wxPanel(page, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME), page_(page), vault_(v), node_(n), links_(links),
+      body_(new wxBoxSizer(wxVERTICAL)) {
+    SetBackgroundColour(card_colour());
+    auto *all = new wxBoxSizer(wxVERTICAL);
+    all->Add(label(this, kind_name(n.kind), 0, true), 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(kPad));
+    all->Add(body_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(kPad));
+    SetSizer(all);
+    body_->Add(text(this, tr("Reading the key…"), true), 0, wxTOP, FromDIP(8));
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
+        e.Skip();
+        if (e.GetSize().x == width_) return;      // else a new height would bring us here again
+        width_ = e.GetSize().x;
+        lay_out();
+    });
+    inspect();
+}
+
+KeyPanel::~KeyPanel() { if (secret_) clear_secret(secret_); }
+
+wxStaticText *KeyPanel::text(wxWindow *parent, const wxString &t, bool dim) {
+    auto *l = label(parent, t, 0, false, dim);
+    texts_.push_back({l, kEdges});
+    return l;
+}
+
+void KeyPanel::lay_out() {
+    const int room = width_ > 0 ? width_ : page_->GetClientSize().x - FromDIP(40);
+    for (const Text &t : texts_) wrap_secret(t.label, std::max(FromDIP(120), room - FromDIP(t.margin)));
+    Layout();
+    InvalidateBestSize();
+    page_->FitInside();
+    page_->Layout();
+}
+
+void KeyPanel::inspect() {
+    try {
+        if (static_cast<std::size_t>(node_.size) > kMaxKeyText) throw KeyError(KeyProblem::TooBig);
+        // Read here, because the vault belongs to this thread.
+        job_.run([kind = node_.kind, content = vault_.content(node_.id)](const std::stop_token &stop) {
+            const Keys keys;
+            Seen s{keys.describe(kind, content.view(), stop), {}};
+            if (!s.info.public_key.empty()) s.public_text = s.info.public_key;
+            else if (kind == Kind::Recipient) s.public_text = content.view();
+            else s.public_text = keys.pgp().public_certificate(split_pgp(content.view()).key, stop);
+            return s;
+        }, [this](const Seen &s) { show(s); },
+        [this](const std::exception &e) { show_problem(explain(e)); });
+    } catch (const std::exception &e) { show_problem(explain(e)); }
+}
+
+void KeyPanel::show_problem(const wxString &why) {
+    const wxWindowUpdateLocker quiet(page_);
+    body_->Clear(true);
+    texts_.clear();
+    body_->Add(text(this, why), 0, wxTOP, FromDIP(8));
+    if (!vault_.read_only()) {
+        auto *again = button(this, tr("Replace…"));
+        again->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links_.key(node_.id, KeyTask::Replace); });
+        body_->Add(again, 0, wxTOP, FromDIP(10));
+    }
+    if (holds_private_key(node_.kind)) fill_private();      // whatever it is, it is still the user's
+    lay_out();
+}
+
+void KeyPanel::show(const Seen &s) {
+    const wxWindowUpdateLocker quiet(page_);
+    body_->Clear(true);
+    texts_.clear();
+    fill_facts(s.info);
+    if (s.info.pgp && s.info.pgp->keys.size() > 1) fill_subkeys(*s.info.pgp);
+    fill_buttons(s);
+    if (holds_private_key(node_.kind)) fill_private();
+    lay_out();
+    // The date in the tree is a copy, and restoring an old version from the
+    // history changes only the key.
+    if (s.info.pgp && s.info.expires != node_.expires && !vault_.read_only()) links_.key_expires(node_.id, s.info.expires);
+}
+
+void KeyPanel::fill_facts(const KeyInfo &info) {
+    const int gap = FromDIP(8);
+    const auto fact = [&](const wxString &name, const wxString &value) {
+        body_->Add(label(this, name, -1, false, true), 0, wxTOP, gap);
+        body_->Add(text(this, value), 0, wxTOP, FromDIP(1));
+    };
+    if (const wxString warning = key_warning(node_.kind, info); !warning.empty()) body_->Add(text(this, U("⚠️ ") + warning), 0, wxTOP, gap);
+    fact(tr("Type"), type_name(info));
+    if (!info.public_key.empty()) {
+        // A post-quantum key is two thousand characters long.
+        constexpr std::size_t most = 800;
+        fact(tr("Public key"), U(info.public_key.size() > most ? short_form(info) : info.public_key));
+    }
+    if (info.pgp) {
+        fact(tr("Fingerprint"), U(grouped(info.fingerprint)));
+        wxString names;
+        for (const PgpUserId &u : info.pgp->user_ids) {
+            if (!names.empty()) names += "\n";
+            names += u.revoked ? wxString::Format(tr("%s (revoked)"), U(u.text)) : u.valid ? U(u.text) : wxString::Format(tr("%s (not valid)"), U(u.text));
+        }
+        fact(tr("User IDs"), names.empty() ? tr("none") : names);
+        const PgpKey &primary = info.pgp->primary();
+        fact(tr("Primary key"), state_words(*info.pgp, primary) + U(" · ") + U(primary.algorithm) + U(" · ") +
+                                    wxString::Format(tr("made on %s"), nice_time(primary.created).Left(10)));
+        if (node_.kind == Kind::Pgp && primary.secret == PgpSecret::Elsewhere)
+            body_->Add(text(this, tr("The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."), true), 0, wxTOP, gap);
+    } else if (!info.fingerprint.empty()) fact(tr("Fingerprint"), U(info.fingerprint));
+    if (node_.kind == Kind::Ssh)
+        fact(tr("Passphrase"), info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("None: the vault protects the private key."));
+}
+
+void KeyPanel::fill_subkeys(const PgpIdentity &id) {
+    body_->Add(label(this, tr("Subkeys"), -1, false, true), 0, wxTOP, FromDIP(8));
+    constexpr int between = 16;
+    auto *g = new wxFlexGridSizer(3, FromDIP(6), FromDIP(between));
+    std::vector<wxStaticText *> last;
+    int first = 0, second = 0;           // the width of the columns that are not broken
+    for (std::size_t i = 1; i < id.keys.size(); ++i) {
+        const PgpKey &k = id.keys[i];
+        auto *use = label(this, abilities(k)), *state = label(this, state_words(id, k));
+        if (state_of(id, k) != KeyState::Good) state->SetForegroundColour(wxColour(200, 40, 40));
+        auto *rest = label(this, U(k.algorithm) + U(" · ") + U(short_form(k.fingerprint)), 0, false, true);
+        for (wxStaticText *l : {use, state, rest}) g->Add(l);
+        last.push_back(rest);
+        first = std::max(first, use->GetBestSize().x);
+        second = std::max(second, state->GetBestSize().x);
+    }
+    for (wxStaticText *l : last) texts_.push_back({l, kEdges + 2 * between + ToDIP(first + second)});
+    body_->Add(g, 0, wxTOP, FromDIP(3));
+}
+
+void KeyPanel::fill_buttons(const Seen &s) {
+    auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
+    const auto add = [&](const wxString &name, std::function<void(wxButton *)> f, bool possible = true) {
+        auto *b = button(this, name);
+        b->Enable(possible);
+        b->Bind(wxEVT_BUTTON, [this, b, f = std::move(f)](wxCommandEvent &) { attempt(this, [&] { f(b); }); });
+        row->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
+    };
+    const auto task = [this](KeyTask t) { return [this, t](wxButton *) { links_.key(node_.id, t); }; };
+    add(tr("Copy public key"), [t = s.public_text](wxButton *b) { if (copy_secret(Secret(t))) b->SetLabel(tr("Copied")); });
+    const wxString ending = s.info.pgp ? U(".asc") : node_.kind == Kind::Ssh ? U(".pub") : U(".txt");
+    // The dialog may outlive this card, when the vault closes under it.
+    add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + ending, top = wxGetTopLevelParent(this)](wxButton *) {
+        wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
+    });
+    const bool writable = !vault_.read_only();
+    if (node_.kind == Kind::Pgp) {
+        const PgpKey &primary = s.info.identity().primary();
+        add(tr("Extend…"), task(KeyTask::Extend), writable && primary.secret == PgpSecret::Open && !primary.revoked);
+        // GnuPG knows no other version, and a hot package is made for it.
+        if (primary.version == 4) add(tr("Hot package…"), task(KeyTask::HotPackage));
+        add(tr("Revocation certificate…"), task(KeyTask::Revocation));
+    }
+    add(tr("Replace…"), task(KeyTask::Replace), writable);
+    body_->Add(row, 0, wxEXPAND | wxTOP, FromDIP(8));
+}
+
+void KeyPanel::fill_private() {
+    body_->Add(label(this, tr("Private key"), -1, false, true), 0, wxTOP, FromDIP(14));
+    dots_ = label(this, U("••••••••••••"));
+    body_->Add(dots_, 0, wxTOP, FromDIP(2));
+    secret_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxSize(-1, FromDIP(170)), wxTE_MULTILINE | wxTE_READONLY);
+    secret_->Hide();
+    body_->Add(secret_, 0, wxEXPAND | wxTOP, FromDIP(2));
+    auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
+    show_ = button(this, tr("Show private key"));
+    show_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { attempt(this, [this] { toggle_private(); }); });
+    copy_secret_ = button(this, tr("Copy private key"));
+    copy_secret_->Hide();
+    copy_secret_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+        attempt(this, [this] { if (copy_secret(vault_.content(node_.id))) copy_secret_->SetLabel(tr("Copied")); });
+    });
+    for (wxButton *b : {show_, copy_secret_}) row->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
+    body_->Add(row, 0, wxEXPAND);
+}
+
+void KeyPanel::toggle_private() {
+    const bool open = !secret_->IsShown();
+    if (open) {
+        const Secret content = vault_.content(node_.id);
+        if (!is_text_or_save(this, U(node_.name), content)) return;
+        set_secret(secret_, content);
+    } else clear_secret(secret_);
+    secret_->Show(open);
+    dots_->Show(!open);
+    copy_secret_->Show(open);
+    show_->SetLabel(open ? tr("Hide private key") : tr("Show private key"));
+    lay_out();
+}
+
+} // namespace npw

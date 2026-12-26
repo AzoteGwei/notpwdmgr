@@ -575,9 +575,17 @@ void Vault::keep_old_content(Id id) {
         .bind(std::int64_t{std::time(nullptr)}).bind(id).run();
 }
 
-void Vault::set_content(Id id, Kind kind, std::string_view data) {
+void Vault::set_expires(Id id, const std::string &day) {
+    check_writable();
+    if (!valid_day(day)) throw Error(Problem::BadDay);
+    if (!exists(id)) throw Error(Problem::NoSuchNode);
+    Stmt(db_.get(), "UPDATE node SET expires=?, modified=? WHERE id=?").bind(day).bind(std::int64_t{std::time(nullptr)}).bind(id).run();
+}
+
+void Vault::set_content(Id id, Kind kind, std::string_view data, const std::optional<std::string> &expires) {
     const TraceWipe after;
     check_writable();
+    if (expires && !valid_day(*expires)) throw Error(Problem::BadDay);
     Node old = get(id);
     const auto unchanged = [&] {
         if (old.kind != kind) return false;
@@ -588,16 +596,20 @@ void Vault::set_content(Id id, Kind kind, std::string_view data) {
             return false;                // so that good content can take its place
         }
     };
-    if (!unchanged()) write_content(id, kind, data, true);
+    if (unchanged()) {
+        if (expires && *expires != old.expires) set_expires(id, *expires);
+        return;
+    }
+    write_content(id, kind, data, true, expires);
 }
 
 void Vault::replace_content(Id id, std::string_view data) {
     const TraceWipe after;
     check_writable();
-    write_content(id, get(id).kind, data, false);
+    write_content(id, get(id).kind, data, false, {});
 }
 
-void Vault::write_content(Id id, Kind kind, std::string_view data, bool keep_old) {
+void Vault::write_content(Id id, Kind kind, std::string_view data, bool keep_old, const std::optional<std::string> &expires) {
     const Secret packed = pack(data);
     Transaction t(db_.get());
     if (keep_old) keep_old_content(id);
@@ -607,6 +619,7 @@ void Vault::write_content(Id id, Kind kind, std::string_view data, bool keep_old
     else s.blob(packed.empty() ? data : packed.view()).bind(static_cast<std::int64_t>(data.size()));
     const std::int64_t now = std::time(nullptr);
     s.bind(now).bind(now).bind(id).run();
+    if (expires) set_expires(id, *expires);
     t.commit();
 }
 
