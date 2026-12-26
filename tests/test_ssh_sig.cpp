@@ -96,6 +96,14 @@ void test_verify(const SshSig &ssh, const fs::path &dir) {
         try { CHECK(ssh.verify(big, changed, all).verdict == SshVerdict::Bad); } catch (const SshError &e) { CHECK(e.problem == SshProblem::NotSignature); }
         ++at;
     }
+    // Purposes that would look like "file", like nothing, or like another text.
+    const std::vector<std::pair<std::string, std::string>> purposes{{"file\u200b", "file\\u{200b}"}, {"\u202eelif", "\\u{202e}elif"}, {"\xff\xc0\x80", "\\xff\\xc0\\x80"},
+                                                                    {"file\\u{200b}", "file\\\\u{200b}"}, {"\u5099\u8a3b @x", "\u5099\u8a3b @x"}};
+    for (const auto &[purpose, shown] : purposes) {
+        const std::string private_key = slurp(dir / "ed25519"), sig = ssh.sign(data, private_key, purpose);
+        v = ssh.verify(data, sig, all);
+        CHECK(v.verdict == SshVerdict::Good && v.name_space == shown);
+    }
     CHECK(problem(SshProblem::NotSignature, [&] { ssh.verify(data, "hello", {kKey}); }));
     CHECK(problem(SshProblem::BadKey, [&] { ssh.verify(data, kSignature, {kKey, "hello"}); }, {1}));
     CHECK(problem(SshProblem::ProgramMissing, [&] { SshSig("/nonexistent").verify(data, kSignature, {kKey}); }));

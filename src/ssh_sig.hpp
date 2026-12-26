@@ -29,7 +29,8 @@ enum class SshVerdict : std::uint8_t {
 struct SshVerified {
     SshVerdict verdict = SshVerdict::Bad;
     std::optional<std::size_t> signer;   // the position of the key that the signature names
-    std::string name_space;              // what the signer said it is for: "file", "git"... To be shown to the user
+    std::string name_space;              // what the signer said it is for: "file", "git"... To be shown to the user:
+                                         // what cannot be seen is escaped, as in "file\u{200b}"
 };
 
 // The calls block and throw SshError.
