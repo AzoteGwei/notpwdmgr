@@ -412,6 +412,16 @@ void test_pgp(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     sh("gpgconf --homedir " + home.string() + " --kill all");
 }
 
+// Mallory's certificate has Alice's key in it, see tests/data/pgp/README.md.
+void test_borrowed_key(NoteWork &work, const fs::path &data) {
+    KeyBunch bunch;
+    bunch.certificates.push_back({1, "Mallory", Secret(slurp(data / "mallory.asc"))});
+    bunch.certificates.push_back({2, "Alice", Secret(slurp(data / "alice.asc"))});
+    const NoteResult r = work.open(file(data / "alice-signed.asc"), bunch);
+    CHECK(r.data == "hi\n" && r.signatures.size() == 1 && r.signatures[0].verdict == Verdict::Good);
+    CHECK(r.signatures.at(0).name == "Alice" && r.signatures.at(0).node == Id{2});
+}
+
 void test_ssh(NoteWork &work, const fs::path &dir) {
     if (!have("ssh-keygen")) { std::cout << "no ssh-keygen command: skipped\n"; return; }
     const std::string key = (dir / "id").string(), other = (dir / "id2").string();
@@ -530,6 +540,7 @@ int main(int argc, char **argv) {
         test_choosing(*vault);
         test_age(work, *vault, keys, folder.path);
         test_pgp(work, *vault, keys, folder.path);
+        test_borrowed_key(work, argc > 1 ? argv[1] : "tests/data/pgp");
         test_ssh(work, folder.path);
         test_cancel(work, keys, folder.path);
     }

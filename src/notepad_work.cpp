@@ -269,8 +269,12 @@ void NoteWork::name(std::vector<PgpSignature> found, const Signers &s, NoteResul
         NoteSignature n{.verdict = verdict_of(one.verdict), .node = {}, .name = {}, .own = false, .fingerprint = std::move(one.signer), .name_space = {}};
         for (std::size_t i = 0; i < s.texts.size() && !n.node && !n.fingerprint.empty() && one.verdict != PgpVerdict::UnknownSigner; ++i) {
             try {
+                // sq names a bad signature by the key in it, which may be a subkey. In all
+                // other cases it names the certificate, and then only the primary key
+                // counts: anybody can add the key of somebody else to their own as a subkey.
                 const std::vector<std::string> &has = fingerprints(s.texts[i].view(), stop);
-                if (std::ranges::find(has, n.fingerprint) == has.end()) continue;
+                const auto last = one.verdict == PgpVerdict::Bad ? has.end() : has.begin() + 1;
+                if (std::find(has.begin(), last, n.fingerprint) == last) continue;
             } catch (const PgpError &e) {
                 if (e.problem == PgpProblem::Cancelled) throw;
                 continue;
