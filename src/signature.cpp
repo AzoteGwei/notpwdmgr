@@ -31,7 +31,7 @@ const char *reason_code(SignatureReason reason) noexcept {
     return "internal";
 }
 
-SignatureResult check_self() noexcept {
+SignatureResult check_self([[maybe_unused]] const std::stop_token &stop) noexcept {
     SignatureResult result;
 #ifdef NPW_SIGNING_IDENTITY
     result.state = SignatureState::Invalid;
@@ -45,7 +45,7 @@ SignatureResult check_self() noexcept {
             return result;
         }
         const std::string file = image;
-        return verify_signature(file, file + ".sigstore.json", NPW_SIGNING_IDENTITY, NPW_SIGNING_ISSUER, kTrustedRoot);
+        return verify_signature(file, file + ".sigstore.json", NPW_SIGNING_IDENTITY, NPW_SIGNING_ISSUER, kTrustedRoot, stop);
     } catch (const std::exception &) {
         return result;   // out of memory
     }

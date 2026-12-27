@@ -9,6 +9,8 @@ file, icons.db, so that the program opens one file instead of thousands:
   meta(pack, name, title, colour, emoji, words, ord)     what the search looks at
   brand(key, slug, rule), domain(domain, slug)           which logo belongs to an issuer
 
+TwemojiMozilla.ttf gets the emoji that it lacks, see emoji_font.py.
+
 The output is the same bytes every time for the same lock file and the same
 SQLite version.
 
@@ -25,6 +27,8 @@ import tarfile
 import unicodedata
 import urllib.parse
 import urllib.request
+
+import emoji_font
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LICENCE = ROOT / "licenses" / "SimpleIcons.txt"
@@ -256,7 +260,7 @@ def main() -> None:
         if line and not line.startswith("#"):
             name, sha256, url = line.split()
             files[name] = fetch(cache, name, sha256, url)
-            if name.endswith((".ttf", ".ttc")):
+            if name.endswith((".ttf", ".ttc")) and name != "TwemojiMozilla.ttf":
                 (out / name).write_bytes(files[name].read_bytes())
 
     def archive(prefix):
@@ -279,6 +283,11 @@ def main() -> None:
                    for n, i in enumerate(simple)],
     }
     brand, domain = brands(simple)
+
+    font, new = emoji_font.complete(files["TwemojiMozilla.ttf"].read_bytes(), archive("fonttools-"),
+                                    {emoji: packs["twemoji"][name] for name, _, _, emoji, _, _ in meta["twemoji"]})
+    (out / "TwemojiMozilla.ttf").write_bytes(font)
+    print("font:", len(new), "emoji added,", sum(len(e) == 1 for e in new), "of them single characters")
 
     db = out / "icons.db"
     db.unlink(missing_ok=True)

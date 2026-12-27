@@ -308,6 +308,16 @@ std::unique_ptr<Vault> Vault::open(const std::string &path) {
     return v;
 }
 
+void Vault::connect(const std::string &address) {
+    sqlite3 *db = nullptr;
+    // Never READONLY: ATTACH would inherit it, and a read-only vault could not
+    // be copied. SQLite notices by itself that it cannot write the file.
+    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | SQLITE_OPEN_READWRITE, nullptr);
+    db_.reset(db);                       // also after an error there is something to close
+    if (!db) throw Error(Problem::NoMemory);
+    if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
+}
+
 void Vault::open_db(const std::string &path, bool create, std::string_view passphrase) {
     sqlite_uses_wiped_memory();
     path_ = path;
@@ -350,13 +360,8 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
     if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
     const std::string address = file_address(path) + (read_only_ && wal ? "?immutable=1" : "");
 
-    sqlite3 *db = nullptr;
-    // Never READONLY: ATTACH would inherit it, and a read-only vault could not
-    // be copied. SQLite notices by itself that it cannot write the file.
-    const int opened = sqlite3_open_v2(address.c_str(), &db, SQLITE_OPEN_URI | SQLITE_OPEN_READWRITE, nullptr);
-    db_.reset(db);                       // also after an error there is something to close
-    if (!db) throw Error(Problem::NoMemory);
-    if (opened != SQLITE_OK) throw Error(Problem::CannotOpen, {}, 0, sqlite3_errmsg(db));
+    connect(address);
+    sqlite3 *db = db_.get();
     sqlite3_busy_timeout(db, 2000);
     sqlite3_db_config(db, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr);
     sqlite3_db_config(db, SQLITE_DBCONFIG_TRUSTED_SCHEMA, 0, nullptr);
@@ -423,7 +428,15 @@ std::optional<Error> Vault::check() const {
 }
 
 void Vault::check_writable() const {
+    // Or SQLite would write to a file without a name, and put its journal beside
+    // whatever has the name now.
+    check_in_place();
     if (read_only_) throw Error(Problem::ReadOnly);
+}
+
+bool Vault::in_place() const {
+    struct stat ours{}, there{};
+    return fstat(lock_.get(), &ours) == 0 && stat(path_.c_str(), &there) == 0 && ours.st_dev == there.st_dev && ours.st_ino == there.st_ino;
 }
 
 // ---- reading ----

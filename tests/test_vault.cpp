@@ -6,6 +6,7 @@
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <fcntl.h>
@@ -184,6 +185,37 @@ int main() {
     CHECK(slurp(m + "恢復密鑰.pdf") == binary); CHECK(slurp(m + "content") == "own content"); CHECK(slurp(m + "description.txt") == "個人\n帳號");
     CHECK(slurp(m + "a／b") == "slash"); CHECK(slurp(m + ".._") == "dots");
     CHECK(sh("ls " + m + " | grep -c 'a／b #'") == "1\n"); CHECK(sh("cat " + m + "content\\ \\#*") == "c");
+
+    // the file goes away while it is open
+    {
+        const std::string here = dir + "/here.npw", away = dir + "/away.npw";
+        auto v = Vault::create(here);
+        const Id id = v->add(kRoot, F("a"), Kind::Memo, "before");
+        const auto nothing_written = [&] {
+            const std::string was = slurp(away);
+            bool all = !v->in_place() && v->content(id) == "before";
+            all = refuses([&] { v->add(kRoot, F("b")); }, Problem::FileGone) && all;
+            all = refuses([&] { v->update(id, F("b")); }, Problem::FileGone) && all;
+            all = refuses([&] { v->set_content(id, Kind::Memo, "after"); }, Problem::FileGone) && all;
+            all = refuses([&] { v->remove(id); }, Problem::FileGone) && all;
+            all = refuses([&] { v->set_setting("icons", "1"); }, Problem::FileGone) && all;
+            return all && slurp(away) == was;
+        };
+        CHECK(v->in_place());
+        std::filesystem::rename(here, away);
+        CHECK(nothing_written());
+        CHECK(!std::filesystem::exists(here) && !std::filesystem::exists(here + "-journal"));
+        std::filesystem::copy_file(file, here);              // another file under the name
+        const std::string other = slurp(here);
+        CHECK(nothing_written());
+        CHECK(slurp(here) == other);
+        std::filesystem::rename(away, here);                 // the same one is back
+        v->set_content(id, Kind::Memo, "after");
+        CHECK(v->in_place() && v->content(id) == "after");
+        v.reset();
+        CHECK(Vault::open(here)->content(id) == "after");
+        std::filesystem::remove(here);
+    }
 
     // reopen, read-only, foreign files
     { auto v = Vault::open(file); CHECK(v->search("Microsoft").size() == 1 && !v->read_only()); }

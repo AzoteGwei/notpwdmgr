@@ -139,14 +139,16 @@ wxBitmap Icons::emoji(const wxWindow *w, const std::string &text, int size) {
     const std::string key = "e" + std::to_string(size) + "@" + std::to_string(scale) + text;
     if (auto it = cache_.find(key); it != cache_.end()) return it->second;
     const int px = std::max(1, static_cast<int>(size * scale));
+    if (style_ == IconStyle::System)
+        if (const wxImage own = system_emoji(text, px); own.IsOk()) return cache_[key] = from_image(own, scale);
     const Assets &assets = Assets::get();
     std::string svg;
     if (style_ == IconStyle::Lucide) {
         const std::string colour = S(wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOWTEXT).GetAsString(wxC2S_HTML_SYNTAX));
         svg = assets.lucide(Assets::lucide_for(text), colour);
     }
-    // Lucide has no icon for most emoji; the coloured one is better than none.
-    if (svg.empty() && style_ != IconStyle::System) svg = assets.twemoji(text);
+    // Lucide and old fonts lack some emoji; the coloured one is better than none.
+    if (svg.empty()) svg = assets.twemoji(text);
     if (!svg.empty()) {
         const wxSize box(px, px);
         if (auto b = wxBitmapBundle::FromSVG(svg.c_str(), box); b.IsOk())
@@ -229,21 +231,23 @@ bool attempt(wxWindow *w, const std::function<void()> &f) {
 }
 
 void say(wxWindow *w, const wxString &text, long icon) {
-    wxMessageDialog d(w, text, "notpwdmgr", wxOK | icon);
+    wxMessageDialog d(wxGetTopLevelParent(w), text, "notpwdmgr", wxOK | icon);
     d.SetOKLabel(tr("OK"));
     d.ShowModal();
 }
 
 bool ask(wxWindow *w, const wxString &question, const wxString &yes, bool dangerous) {
-    wxMessageDialog d(w, question, "notpwdmgr", wxYES_NO | (dangerous ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
+    wxMessageDialog d(wxGetTopLevelParent(w), question, "notpwdmgr", wxYES_NO | (dangerous ? wxNO_DEFAULT | wxICON_WARNING : wxICON_QUESTION));
     d.SetYesNoLabels(yes, tr("Cancel"));
     return d.ShowModal() == wxID_YES;
 }
 
 void show_text(wxWindow *w, const wxString &title, const Secret &text) {
-    wxDialog d(w, wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    // Not w itself: a page deletes its children when it is filled again.
+    wxDialog d(wxGetTopLevelParent(w), wxID_ANY, title, wxDefaultPosition, w->FromDIP(wxSize(560, 380)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto *v = new wxBoxSizer(wxVERTICAL);
     auto *field = new wxTextCtrl(&d, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
+    use_mono(field);
     set_secret(field, text);
     v->Add(field, 1, wxEXPAND | wxALL, d.FromDIP(12));
     v->Add(new wxButton(&d, wxID_CANCEL, tr("Close")), 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, d.FromDIP(12));

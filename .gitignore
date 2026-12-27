@@ -7,3 +7,4 @@
 /subprojects/mimalloc-*/
 /subprojects/sqlcipher-*/
 /subprojects/zlib-*/
+/tools/__pycache__/

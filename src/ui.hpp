@@ -120,11 +120,16 @@ private:
 
 class FileDialog : public wxFileDialog {
 public:
-    using wxFileDialog::wxFileDialog;
+    // The parent can be a page: it deletes its children when it is filled again, so the window above it gets the dialog.
+    FileDialog(wxWindow *parent, const wxString &title, const wxString &folder, const wxString &name, const wxString &kinds, long style)
+        : wxFileDialog(wxGetTopLevelParent(parent), title, folder, name, kinds, style) {}
     int ShowModal() override;      // leaves no trace in the desktop's list of recent files
 };
 void name_program();
 void add_fonts();      // before GTK starts
+void allocate(wxTopLevelWindow *);     // before Show(), or tools and buttons get no room for a moment and GTK complains
+void use_mono(wxWindow *);     // for passwords and keys: 0 and O, 1, l and I look different. Keeps the size
+wxImage system_emoji(const std::string &, int size);     // drawn with the system's font, not ours. Not Ok() when that lacks it
 void use_our_fonts();  // after GTK has started, and again when the language changes
 // The file dialog and the menu of a text field belong to GTK, which has its own
 // translations. Before GTK starts, after it, and when the language changes.
@@ -158,6 +163,6 @@ void pass_wheel_on(wxChoice *);
 void hide_text(wxTextCtrl *, bool hide);                 // dots instead of letters, in a one-line field
 bool is_text(const Secret &);                            // else the controls above show nothing
 void set_secret(wxStaticText *, const Secret &);
-void wrap_secret(wxStaticText *, int width);             // also gives the label its size
+void wrap_secret(wxStaticText *, int width);             // also gives the label its size; good for any text
 
 } // namespace npw

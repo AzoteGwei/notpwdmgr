@@ -9,6 +9,62 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: src/about.cpp
+msgid "A password manager that never uses the network."
+msgstr "一个从不联网的“密码”管理器。"
+
+#: src/about.cpp
+msgid "About notpwdmgr"
+msgstr "关于 notpwdmgr"
+
+#: src/about.cpp src/key_dialogs.cpp src/ui_common.cpp
+msgid "Close"
+msgstr "关闭"
+
+#: src/about.cpp
+msgid "Continue anyway"
+msgstr "仍然继续"
+
+#: src/about.cpp
+msgid "If you quit now, what you typed in the open window and did not save is lost."
+msgstr "现在退出的话，在打开的窗口里输入而没有保存的内容就没有了。"
+
+#: src/about.cpp
+msgid "License"
+msgstr "许可证"
+
+#: src/about.cpp
+msgid "Part"
+msgstr "组件"
+
+#: src/about.cpp
+msgid "Quit"
+msgstr "退出"
+
+#: src/about.cpp
+msgid "So the program may be damaged, or it is not an official release. If you are not sure, download it again on another machine and check it there with cosign."
+msgstr "所以程序可能已经损坏，或者不是正式发布的版本。如果不确定，请在另一台机器上重新下载，并在那里用 cosign 验证。"
+
+#: src/about.cpp
+msgid "The program consists of these parts. Choose one to read its license:"
+msgstr "程序由这些部分组成。选一项，可以读它的许可证："
+
+#: src/about.cpp
+msgid "The program is still checking its own file. Open this window again in a moment."
+msgstr "程序还在检查自己的文件。请过一会儿再打开这个窗口。"
+
+#: src/about.cpp
+msgid "The text of this license is missing from this copy of the program. You find it in the folder “licenses” of the source code."
+msgstr "这一份程序里没有这个许可证的全文。请到源代码的 licenses 文件夹里看。"
+
+#: src/about.cpp
+msgid "This check finds a damaged file. It does not prove that the program is genuine: whoever can replace the program can also replace the check. For that, run “cosign verify-blob” on another machine."
+msgstr "这项检查只能发现文件损坏，不能证明程序是真的：能换掉程序的人，也能换掉这项检查。要确认真假，请在另一台机器上运行 cosign verify-blob。"
+
+#: src/about.cpp
+msgid "Version"
+msgstr "版本"
+
 #: src/app.cpp
 msgid "The network block does not work."
 msgstr "断网限制没有生效。"
@@ -30,6 +86,7 @@ msgid ""
 "  --lang LANGUAGE   language of the window: %s.\n"
 "                    A vault that has a language of its own changes it.\n"
 "  --network-test    check that the program cannot use the network\n"
+"  --check-signature check that the file of this program is not damaged\n"
 "  --version         print the version\n"
 msgstr ""
 "用法：notpwdmgr [--lang 语言] [库.npw]\n"
@@ -37,6 +94,7 @@ msgstr ""
 "  --lang 语言       界面语言：%s。\n"
 "                    如果库里记着另一种语言，打开之后用库的。\n"
 "  --network-test    检查断网限制是否有效\n"
+"  --check-signature 检查这个程序的文件有没有损坏\n"
 "  --version         显示版本\n"
 
 #: src/edit_dialog.cpp
@@ -69,6 +127,7 @@ msgstr "下面共有"
 
 #: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/notepad_page.cpp
 #: src/notepad_store.cpp src/otp_view.cpp src/ui_common.cpp
+#: src/vault_dialogs.cpp
 msgid "Cancel"
 msgstr "取消"
 
@@ -96,7 +155,7 @@ msgstr "内容"
 msgid "Content size"
 msgstr "内容大小"
 
-#: src/edit_dialog.cpp
+#: src/edit_dialog.cpp src/vault_dialogs.cpp
 msgid "Continue"
 msgstr "继续"
 
@@ -298,11 +357,11 @@ msgstr "写入时间"
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
 #. "JP", Korean "KR". For any other language repeat the English one.
-#: src/gtk.cpp
+#: src/fonts.cpp
 msgid "Noto Sans CJK TC"
 msgstr "Noto Sans CJK SC"
 
-#: src/gtk.cpp src/node_page.cpp
+#: src/gtk.cpp src/node_page.cpp src/vault_dialogs.cpp
 msgid "Open"
 msgstr "打开"
 
@@ -453,10 +512,6 @@ msgstr "选择密钥文件"
 #: src/key_dialogs.cpp
 msgid "Choose an icon"
 msgstr "选择图标"
-
-#: src/key_dialogs.cpp src/ui_common.cpp
-msgid "Close"
-msgstr "关闭"
 
 #: src/key_dialogs.cpp
 msgid "Comment"
@@ -1018,6 +1073,18 @@ msgstr "最上层"
 msgid "English"
 msgstr "简体中文"
 
+#: src/lock_page.cpp
+msgid "Close vault"
+msgstr "关闭库"
+
+#: src/lock_page.cpp src/main_frame.cpp
+msgid "The vault is locked."
+msgstr "库已经锁定。"
+
+#: src/lock_page.cpp
+msgid "Unlock…"
+msgstr "解锁…"
+
 #: src/main_frame.cpp
 #, c-format
 msgid "%s was not found. Check that the volume is mounted."
@@ -1040,21 +1107,6 @@ msgstr "节点(&N)"
 #: src/main_frame.cpp
 msgid "&Vault"
 msgstr "库(&V)"
-
-#: src/main_frame.cpp
-#, c-format
-msgid ""
-"A manager of passwords and keys that never goes online.\n"
-"\n"
-"BSD-3-Clause. Uses wxWidgets, SQLite, zlib and %s.\n"
-"Icons: Twemoji (CC-BY 4.0, Twitter and contributors), Lucide (ISC). Fonts: Noto (OFL 1.1).\n"
-"All licenses are in usr/share/licenses inside the AppImage."
-msgstr ""
-"一个从不联网的“密码”管理器。\n"
-"\n"
-"BSD-3-Clause。使用 wxWidgets、SQLite、zlib 和 %s。\n"
-"图标：Twemoji（CC-BY 4.0，Twitter 与贡献者）、Lucide（ISC）。字体：Noto（OFL 1.1）。\n"
-"许可证全文附在 AppImage 里的 usr/share/licenses。"
 
 #: src/main_frame.cpp
 msgid "A problem was found:"
@@ -1107,6 +1159,10 @@ msgstr "添加口令…\tCtrl+Shift+P"
 #: src/main_frame.cpp
 msgid "Add recipient…\tCtrl+Shift+R"
 msgstr "加收件人…\tCtrl+Shift+R"
+
+#: src/main_frame.cpp
+msgid "Change passphrase…"
+msgstr "更改口令…"
 
 #: src/main_frame.cpp
 msgid "Check the vault for damage"
@@ -1180,6 +1236,10 @@ msgid "Language"
 msgstr "语言"
 
 #: src/main_frame.cpp
+msgid "Lock\tCtrl+L"
+msgstr "锁定\tCtrl+L"
+
+#: src/main_frame.cpp
 msgid "Move down\tAlt+Down"
 msgstr "下移\tAlt+Down"
 
@@ -1200,7 +1260,7 @@ msgstr "网卡在线：%s"
 msgid "New key…\tCtrl+Shift+K"
 msgstr "新密钥…\tCtrl+Shift+K"
 
-#: src/main_frame.cpp
+#: src/main_frame.cpp src/vault_dialogs.cpp
 msgid "New vault"
 msgstr "新建库"
 
@@ -1241,6 +1301,14 @@ msgid "Quit\tCtrl+Q"
 msgstr "退出\tCtrl+Q"
 
 #: src/main_frame.cpp
+msgid "Save bare copy…"
+msgstr "另存裸库的一份…"
+
+#: src/main_frame.cpp
+msgid "Save encrypted copy…"
+msgstr "另存加密的一份…"
+
+#: src/main_frame.cpp
 msgid "Search\tCtrl+F"
 msgstr "搜索\tCtrl+F"
 
@@ -1260,12 +1328,20 @@ msgstr ""
 "原文件不会被删除。"
 
 #: src/main_frame.cpp
+msgid "The Notepad held a text that you wrote and did not store. It is gone."
+msgstr "便笺里有你写了而没有保存的文字，已经没有了。"
+
+#: src/main_frame.cpp
 msgid "The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."
 msgstr "便笺里还有你写的文字。它没有存在任何地方，关闭保险库就会丢掉它。"
 
 #: src/main_frame.cpp
 msgid "The network block of this program does not work"
 msgstr "本程序的断网限制没有生效"
+
+#: src/main_frame.cpp
+msgid "The vault file is gone. The encrypted volume may have been unmounted. The Notepad still holds a text that you wrote, so the vault stays open. Copy the text to a safe place, then close the vault."
+msgstr "库文件不见了，可能是加密卷已经卸载。便笺里还有你写的文字，所以库没有关闭。请把文字复制到安全的地方，再关闭库。"
 
 #: src/main_frame.cpp
 msgid "The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."
@@ -1278,6 +1354,11 @@ msgstr "库是完好的，每一份内容都读得出来。"
 #: src/main_frame.cpp
 msgid "The vault is read-only and cannot be changed."
 msgstr "库是只读的，不能修改。"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "The window “%s” was open. What you typed there and did not save is gone."
+msgstr "锁定时“%s”窗口还开着。在那里输入而没有保存的内容已经没有了。"
 
 #: src/main_frame.cpp
 msgid "This folder is on a disk without encryption. A plain vault is only safe inside a VeraCrypt or LUKS volume."
@@ -1301,6 +1382,14 @@ msgid "V&iew"
 msgstr "查看(&I)"
 
 #: src/main_frame.cpp
+msgid "bare vault"
+msgstr "裸库"
+
+#: src/main_frame.cpp
+msgid "encrypted vault"
+msgstr "加密库"
+
+#: src/main_frame.cpp src/vault_dialogs.cpp
 msgid "notpwdmgr vaults (*.npw)|*.npw"
 msgstr "notpwdmgr 库 (*.npw)|*.npw"
 
@@ -1315,6 +1404,10 @@ msgstr "只读"
 #: src/main_frame.cpp
 msgid "the top level"
 msgstr "最上层"
+
+#: src/main_frame.cpp
+msgid "the vault file is gone"
+msgstr "库文件不见了"
 
 #: src/main_frame.cpp
 msgid "vault.npw"
@@ -1440,6 +1533,10 @@ msgstr "手上的 PGP 私钥都解不开它：它是加密给别人的。请确�
 #: src/messages.cpp
 msgid "None of your private keys can decrypt this. It was encrypted for somebody else, or its beginning is damaged. Ask the sender which of your public keys they used."
 msgstr "手上的私钥都解不开它：它是加密给别人的，或者开头已损坏。请确认对方用的是你的哪一把公钥。"
+
+#: src/messages.cpp
+msgid "Nothing was saved: the vault file is no longer in its place. It was moved, deleted or replaced, or its volume was unmounted. If this window has something that you typed, copy it to a safe place before you close the window. If you put the same file back, you can save again."
+msgstr "什么都没有保存：库文件已经不在原处。它被移动、删除或替换了，或者它所在的卷被卸载了。如果这个窗口里有你输入的内容，关闭窗口之前先把它复制到安全的地方。把同一个文件放回原处，就可以再次保存。"
 
 #: src/messages.cpp
 msgid "Post-quantum recipients cannot be mixed with ordinary ones, because one ordinary key would weaken the whole message. Encrypt twice instead."
@@ -2509,6 +2606,10 @@ msgstr "这些 SSH 密钥不能在这里签名：%s。它们损坏了、类型�
 msgid "These keys could not be read and were not tried: %s."
 msgstr "这些密钥读不出来，所以没有试：%s。"
 
+#: src/notepad_page.cpp src/ui_common.cpp
+msgid "This file is a vault that is open. Choose another name."
+msgstr "这个文件是正在打开的库。请换一个名称。"
+
 #: src/notepad_page.cpp
 msgid "This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first."
 msgstr "这是 PGP 消息，但这个保险库里没有能打开它的 PGP 私钥。请先把私钥存进保险库。"
@@ -2951,6 +3052,174 @@ msgstr ""
 msgid "age private key"
 msgstr "age 私钥"
 
+#: src/vault_dialogs.cpp
+msgid "-bare"
+msgstr "-裸库"
+
+#: src/vault_dialogs.cpp
+msgid "-encrypted"
+msgstr "-加密"
+
+#: src/vault_dialogs.cpp
+msgid "A passphrase locks the file, so you can keep it on a machine that you use every day."
+msgstr "文件用口令锁住，所以可以放在每天使用的机器上。"
+
+#: src/vault_dialogs.cpp
+msgid "Bare vault"
+msgstr "裸库"
+
+#: src/vault_dialogs.cpp
+msgid "Change passphrase"
+msgstr "更改口令"
+
+#: src/vault_dialogs.cpp
+msgid "Create vault"
+msgstr "新建库"
+
+#: src/vault_dialogs.cpp
+msgid "Creating the vault…"
+msgstr "正在新建库…"
+
+#: src/vault_dialogs.cpp
+msgid "Encrypted vault"
+msgstr "加密库"
+
+#: src/vault_dialogs.cpp
+msgid "Encrypting the vault again…"
+msgstr "正在重新加密…"
+
+#: src/vault_dialogs.cpp
+msgid "New passphrase:"
+msgstr "新口令："
+
+#: src/vault_dialogs.cpp
+msgid "Open encrypted vault"
+msgstr "打开加密库"
+
+#: src/vault_dialogs.cpp
+msgid "Opening the vault…"
+msgstr "正在打开库…"
+
+#: src/vault_dialogs.cpp
+msgid "Passphrase for the encrypted copy"
+msgstr "加密库的口令"
+
+#: src/vault_dialogs.cpp
+msgid "Passphrase for the new vault"
+msgstr "新库的口令"
+
+#: src/vault_dialogs.cpp
+msgid "Passphrase:"
+msgstr "口令："
+
+#: src/vault_dialogs.cpp
+msgid "Present passphrase:"
+msgstr "现在的口令："
+
+#: src/vault_dialogs.cpp
+msgid "Save anyway"
+msgstr "仍然保存"
+
+#: src/vault_dialogs.cpp
+msgid "Save bare copy"
+msgstr "另存裸库的一份"
+
+#: src/vault_dialogs.cpp
+msgid "Save copy"
+msgstr "保存"
+
+#: src/vault_dialogs.cpp
+msgid "Save encrypted copy"
+msgstr "另存加密的一份"
+
+#: src/vault_dialogs.cpp
+msgid "Saving and checking the copy…"
+msgstr "正在保存并检查…"
+
+#: src/vault_dialogs.cpp
+msgid "Show what I type"
+msgstr "显示输入的字"
+
+#: src/vault_dialogs.cpp
+msgid "Stopping…"
+msgstr "正在停止…"
+
+#: src/vault_dialogs.cpp
+msgid "Take at least five random words, or sixteen random characters. Nobody can open the vault without the passphrase, so keep a copy of it on paper in a safe place."
+msgstr "口令至少用五个随机的词，或者十六个随机的字符。没有口令，谁也打不开这个库，所以请抄一份在纸上，放在安全的地方。"
+
+#: src/vault_dialogs.cpp
+#, c-format
+msgid ""
+"The bare copy is saved:\n"
+"%s\n"
+"\n"
+"The encrypted vault is still the one that is open. Changes in one do not reach the other."
+msgstr ""
+"裸库已经存好：\n"
+"%s\n"
+"\n"
+"现在打开的仍然是加密库。改了其中一个，另一个不会跟着变。"
+
+#: src/vault_dialogs.cpp
+msgid "The copy will not be encrypted. Everybody who gets the file can read everything in it, also what you deleted from this vault later. Save it only inside an encrypted volume, on a machine without a network."
+msgstr "存出来的这一份没有加密。拿到文件的人都能读到里面的一切，包括你以后从这个库里删掉的内容。只该存到加密卷里，而且在断网的机器上做。"
+
+#: src/vault_dialogs.cpp
+#, c-format
+msgid ""
+"The encrypted copy is saved and is open now:\n"
+"%s\n"
+"\n"
+"The old file is still there, and it is not encrypted:\n"
+"%s\n"
+"\n"
+"Whether you delete it is up to you. First make sure that you can open the encrypted copy again."
+msgstr ""
+"加密的一份已经存好，现在打开的就是它：\n"
+"%s\n"
+"\n"
+"原来的文件还在，它没有加密：\n"
+"%s\n"
+"\n"
+"要不要删除它，由你决定。删除之前，请先确认加密的一份能再次打开。"
+
+#: src/vault_dialogs.cpp
+msgid "The file has no lock of its own and any SQLite program can read it, so keep it in an encrypted volume and open it only on a machine without a network."
+msgstr "文件本身没有锁，任何 SQLite 程序都读得出来，所以要放在加密卷里，只在断网的机器上打开。"
+
+#: src/vault_dialogs.cpp
+msgid "The passphrase is changed. Copies of the file that you made before still open with the old one."
+msgstr "口令已经更改。之前复制出来的文件，仍然用旧口令打开。"
+
+#: src/vault_dialogs.cpp
+msgid "The present passphrase is wrong. Check capital letters and the input method, and type it again."
+msgstr "现在的口令不对。请检查大小写和输入法，再输入一次。"
+
+#: src/vault_dialogs.cpp
+msgid "The same passphrase again:"
+msgstr "再输入一次："
+
+#: src/vault_dialogs.cpp
+msgid "The two new passphrases are not the same. Type both again."
+msgstr "两次输入的新口令不一样。请两个都重新输入。"
+
+#: src/vault_dialogs.cpp
+msgid "This folder is on a disk without encryption. A file on it can often be recovered even after you delete it. Save the bare copy here anyway?"
+msgstr "这个文件夹在没有加密的磁盘上。那里的文件删除之后，往往还能恢复。仍然把裸库存在这里？"
+
+#: src/vault_dialogs.cpp
+msgid "This machine is online. The file is safe here, but a program on this machine could read the vault while it is open. Root keys and recovery codes belong in a bare vault on a machine without a network."
+msgstr "这台机器在线。文件放在这里是安全的，但是库打开的时候，这台机器上的程序可能读到它。根密钥和恢复码应该放在断网机器上的裸库里。"
+
+#: src/vault_dialogs.cpp
+msgid "Try again"
+msgstr "再试一次"
+
+#: src/vault_dialogs.cpp
+msgid "Type a passphrase first."
+msgstr "请先输入口令。"
+
 #: wxWidgets
 #, c-format
 msgid "%s Error"
@@ -3027,6 +3296,3 @@ msgstr "否"
 #: wxWidgets
 msgid "Yes"
 msgstr "是"
-
-msgid "This file is a vault that is open. Choose another name."
-msgstr "这个文件是正在打开的库。请换一个名称。"

@@ -36,14 +36,14 @@ static Words words(const std::string &language) {
 }
 
 int main(int argc, char **argv) {
-    const std::string language = argc == 3 ? argv[2] : "en";
-    if (argc < 2 || argc > 3 || (language != "en" && language != "zh_TW" && language != "zh_CN")) {
-        std::cerr << "usage: make_demo NEW.npw [en|zh_TW|zh_CN]\n";
+    const std::string language = argc > 2 ? argv[2] : "en";
+    if (argc < 2 || argc > 4 || (language != "en" && language != "zh_TW" && language != "zh_CN")) {
+        std::cerr << "usage: make_demo NEW.npw [en|zh_TW|zh_CN [PASSPHRASE]]\n";
         return 2;
     }
     const Words w = words(language);
     std::filesystem::remove(argv[1]);
-    auto v = Vault::create(argv[1]);
+    auto v = argc == 4 ? Vault::create(argv[1], argv[3]) : Vault::create(argv[1]);
     v->set_setting("language", language);      // the program opens it in this language
     const Id pgp = v->add(kRoot, F("PGP", w.pgp_descr, "e:🔑"));
     v->add(pgp, F(w.alice, "", "e:🔑", {w.root_tag}), Kind::File, std::string(5400, 'x'));

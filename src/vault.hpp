@@ -3,6 +3,7 @@
 #pragma once
 #include "fd.hpp"
 #include "secret.hpp"
+#include <atomic>
 #include <cstdint>
 #include <exception>
 #include <memory>
@@ -60,6 +61,7 @@ enum class Problem : std::uint8_t {
     OtherSchema,        // damaged, or changed by another program so that it could mislead ours
     UnfinishedChanges,  // read-only, with changes in a journal beside it that only a writer can apply
     AlreadyOpen,        // in another window
+    FileGone,           // while it was open
     ReadOnly,
     // damage
     UnknownKind,        // name. Or made by a newer version
@@ -127,12 +129,22 @@ public:
 
     const std::string &path() const { return path_; }
     bool read_only() const { return read_only_; }
+    // False when the open file is no longer at path(): moved, deleted, replaced,
+    // or on a volume that went away. Reading may still work. Writing throws.
+    bool in_place() const;
+    void check_in_place() const { if (!in_place()) throw Error(Problem::FileGone); }
     bool encrypted() const { return encrypted_; }
     void change_passphrase(std::string_view);
+    // Whether that is the passphrase of this vault. As slow as opening it.
+    bool passphrase_is(std::string_view) const;
     // Writes everything into a new file, reads it back and checks it. This vault
     // stays as it is; what becomes of its file is the user's decision.
     void save_encrypted_copy(const std::string &path, std::string_view passphrase) const;
     void save_bare_copy(const std::string &path) const;
+    // From another thread: a running save_..._copy fails and leaves no file, at
+    // the latest when it has checked the copy. Does nothing when none is running
+    // yet, so a caller repeats it until that ends.
+    void stop_saving() const noexcept;
     std::optional<Error> check() const;        // the first damage found; nothing when the file is sound
 
     Node get(Id) const;
@@ -180,6 +192,7 @@ public:
 private:
     Vault() = default;
     void open_db(const std::string &path, bool create, std::string_view passphrase = {});   // empty: a bare vault
+    void connect(const std::string &address);
     void unlock(std::string_view passphrase);
     void save_copy(const std::string &path, std::string_view passphrase) const;
     void check_writable() const;
@@ -200,6 +213,7 @@ private:
     std::string path_;
     bool read_only_ = false;
     bool encrypted_ = false;
+    mutable std::atomic<bool> stop_saving_ = false;
 };
 
 // "2026-12-26" is valid, "2026-02-30" is not. Empty is valid and means none.

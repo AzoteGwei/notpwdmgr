@@ -3,11 +3,13 @@
 #include "key_dialogs.hpp"
 #include "language.hpp"
 #include "messages.hpp"
+#include "vault_dialogs.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <wx/filedlg.h>
 #include <wx/filename.h>
 #include <wx/splitter.h>
@@ -19,11 +21,12 @@ namespace npw {
 enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile, ID_AddOtp,
     ID_NewKey, ID_ImportKey, ID_AddRecipient, ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find, ID_Keys, ID_Notepad,
-    ID_Twemoji, ID_Lucide, ID_System      // same order as IconStyle
+    ID_Twemoji, ID_Lucide, ID_System,     // same order as IconStyle
+    ID_Lock, ID_Passphrase, ID_SaveEncrypted, ID_SaveBare
 };
 
 MainFrame::MainFrame(bool sandboxed)
-    : wxFrame(nullptr, wxID_ANY, "notpwdmgr"), sandboxed_(sandboxed), icons_(nullptr), without_vault_(language()), links_(page_links()) {
+    : wxFrame(nullptr, wxID_ANY, "notpwdmgr"), sandboxed_(sandboxed), session_([this] { locked(); }), icons_(nullptr), without_vault_(language()), links_(page_links()) {
     build_menu();
     bind_menu();
     build_tools();
@@ -87,7 +90,8 @@ void MainFrame::build_content() {
     results_ = new ResultsPage(split_, links_, icons_);
     notepad_ = new NotepadPage(split_, links_, icons_);
     keys_ = new KeysPage(split_, links_, icons_);
-    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_), static_cast<Page *>(keys_)}) p->Hide();
+    locked_ = new LockedPage(split_, links_, icons_, later([this] { open_vault(locked_path_); }), later([this] { close_vault(); }));
+    for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_), static_cast<Page *>(keys_), static_cast<Page *>(locked_)}) p->Hide();
     split_->SplitVertically(tree_, page_, FromDIP(290));
     split_->SetMinimumPaneSize(FromDIP(180));
 }
@@ -141,6 +145,11 @@ void MainFrame::build_menu() {
     file->Append(ID_NewVault, tr("New vault…\tCtrl+N"));
     file->Append(wxID_OPEN, tr("Open vault…\tCtrl+O"));
     file->Append(ID_CloseVault, tr("Close vault\tCtrl+W"));
+    file->Append(ID_Lock, tr("Lock\tCtrl+L"));
+    file->AppendSeparator();
+    file->Append(ID_SaveEncrypted, tr("Save encrypted copy…"));
+    file->Append(ID_SaveBare, tr("Save bare copy…"));
+    file->Append(ID_Passphrase, tr("Change passphrase…"));
     file->AppendSeparator();
     file->Append(ID_Check, tr("Check the vault for damage"));
     file->AppendSeparator();
@@ -199,6 +208,10 @@ void MainFrame::bind_menu() {
     on(ID_NewVault, [this] { new_vault(); });
     on(wxID_OPEN, [this] { ask_open(); });
     on(ID_CloseVault, [this] { if (may_drop_note()) close_vault(); });
+    on(ID_Lock, [this] { if (may_drop_note()) session_.lock(); });
+    on(ID_SaveEncrypted, [this] { if (!may_drop_note()) return; if (auto v = save_encrypted_copy(this, *vault_, session_.dialogs())) use(std::move(v)); });
+    on(ID_SaveBare, [this] { save_bare_copy(this, *vault_, session_.dialogs()); });
+    on(ID_Passphrase, [this] { change_passphrase(this, *vault_, session_.dialogs()); });
     on(ID_Notepad, [this] { open_notepad(); });
     Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &e) {
         if (e.CanVeto() && !may_drop_note()) e.Veto();
@@ -235,17 +248,15 @@ void MainFrame::bind_menu() {
             refresh_all();
             if (vault_ && !vault_->read_only()) vault_->set_setting("icons", std::to_string(id - ID_Twemoji));
         });
-    on(wxID_ABOUT, [this] {
-        say(this, "notpwdmgr " NPW_VERSION "\n\n" +
-                      wxString::Format(tr("A manager of passwords and keys that never goes online.\n\n"
-                                          "BSD-3-Clause. Uses wxWidgets, SQLite, zlib and %s.\n"
-                                          "Icons: Twemoji (CC-BY 4.0, Twitter and contributors), Lucide (ISC). Fonts: Noto (OFL 1.1).\n"
-                                          "All licenses are in usr/share/licenses inside the AppImage."), U(NPW_ALLOCATOR)));
-    });
+    on(wxID_ABOUT, [this] { show_about(this, self_check_.result()); });
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         const int id = e.GetId();
         const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
-        if (id == ID_CloseVault || id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
+        if (id == ID_CloseVault) e.Enable(open || !locked_path_.empty());
+        if (id == ID_SaveEncrypted) e.Enable(open && !vault_->encrypted());
+        if (id == ID_Lock || id == ID_SaveBare) e.Enable(open && vault_->encrypted());
+        if (id == ID_Passphrase) e.Enable(writable && vault_->encrypted());
+        if (id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
         if (id >= ID_AddFolder && id <= ID_AddTop) e.Enable(writable);
         if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
         if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
@@ -307,12 +318,15 @@ bool MainFrame::accept_place(const wxString &path, bool creating) {
 }
 
 void MainFrame::new_vault() {
+    const std::optional<bool> encrypted = ask_kind_of_vault(this);
+    if (!encrypted) return;
     FileDialog d(this, tr("New vault"), "", tr("vault.npw"), tr("notpwdmgr vaults (*.npw)|*.npw"), wxFD_SAVE);
     if (d.ShowModal() != wxID_OK) return;
     wxString path = d.GetPath();
     if (!path.Lower().EndsWith(".npw")) path += ".npw";
-    if (!accept_place(path, true) || !may_drop_note()) return;
-    auto fresh = Vault::create(S(path));
+    if ((!*encrypted && !accept_place(path, true)) || !may_drop_note()) return;
+    auto fresh = *encrypted ? create_encrypted(this, path) : Vault::create(S(path));
+    if (!fresh) return;
     if (language() != kEnglish) fresh->set_setting("language", language());
     use(std::move(fresh));
 }
@@ -325,17 +339,25 @@ void MainFrame::ask_open() {
 void MainFrame::open_vault(const wxString &path) {
     attempt(this, [&] {
         if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("%s was not found. Check that the volume is mounted."), path));
+        if (may_be_encrypted(S(path))) {
+            if (!may_drop_note()) return;
+            if (auto v = open_encrypted(this, path)) use(std::move(v));
+            return;
+        }
         if (!accept_place(path, false) || !may_drop_note()) return;
         use(Vault::open(S(path)));
     });
 }
 
+// Never while a dialog is open: it, and the function that opened it, still use
+// the old vault. See OpenDialogs::close_then().
 void MainFrame::use(std::unique_ptr<Vault> v) {
     page_->leave();                      // it refers to the old one
     notepad_->forget();
     at_notepad_ = false;
-    KeyDialog::close_all();
     vault_ = std::move(v);
+    locked_path_.clear();
+    session_.guard(vault_ && vault_->encrypted());
     IconStyle style = icons_.style();
     if (const std::string s = vault_ ? vault_->setting("icons") : ""; s == "0" || s == "1" || s == "2")
         style = static_cast<IconStyle>(s[0] - '0');
@@ -355,23 +377,62 @@ void MainFrame::use(std::unique_ptr<Vault> v) {
 
 void MainFrame::close_vault() { use(nullptr); }
 
+void MainFrame::locked() {
+    const wxString path = U(vault_->path());
+    // The page that asks for the passphrase keeps the language of the vault.
+    const std::string later = std::exchange(without_vault_, language());
+    lost_.clear();
+    for (const wxString &title : session_.dialogs().interrupted())
+        lost_.push_back(wxString::Format(tr("The window “%s” was open. What you typed there and did not save is gone."), title));
+    if (notepad_->unsaved()) lost_.push_back(tr("The Notepad held a text that you wrote and did not store. It is gone."));
+    close_vault();
+    without_vault_ = later;
+    locked_path_ = path;
+    refresh_all();
+}
+
+void MainFrame::self_checked() {
+    if (IsBeingDeleted()) return;
+    wxWindow *front = session_.dialogs().innermost();
+    if (self_check_.warn(front ? front : this, session_.dialogs())) session_.dialogs().close_then([this] { Close(true); });
+    else if (!first_path_.empty() && !session_.dialogs().any()) open_vault(std::exchange(first_path_, {}));
+}
+
+void MainFrame::open_first(const wxString &path) {
+    if (session_.dialogs().any()) first_path_ = path;
+    else open_vault(path);
+}
+
 void MainFrame::watch() {
-    if (vault_ && !wxFileExists(U(vault_->path()))) {
-        close_vault();
-        say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."), wxICON_WARNING);
-        return;
-    }
-    wxString where = tr("No vault is open");
+    const bool gone = vault_ && !vault_->in_place();
+    // A dialog or the Notepad may hold text that is nowhere else. So the vault
+    // waits until the user has closed the one and emptied the other. Nothing is
+    // written meanwhile, and saving says why.
+    if (gone && !session_.dialogs().any() && !(notepad_->unsaved() && told_gone_))
+        session_.dialogs().close_then([this] {
+            told_gone_ = notepad_->unsaved();
+            if (told_gone_) {
+                say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The Notepad still holds a text that you wrote, so the vault stays open. Copy the text to a safe place, then close the vault."), wxICON_WARNING);
+                return;
+            }
+            close_vault();
+            say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."), wxICON_WARNING);
+        });
+    if (!gone) told_gone_ = false;
+    wxString where = locked_path_.empty() ? tr("No vault is open") : U("🔒 ") + tr("The vault is locked.");
     if (vault_) {
         const Place safety = place_.place();
         const wxString light = safety == Place::Encrypted ? U("🟢 ") : safety == Place::Plain ? U("🔴 ") : U("🟡 ");
-        where = light + wxFileName(U(vault_->path())).GetFullName() + U(" · ") + describe(place_);
+        const wxString name = wxFileName(U(vault_->path())).GetFullName() + U(" · ");
+        if (vault_->encrypted()) where = U("🟢 ") + name + tr("encrypted vault");     // wherever the file is
+        else where = light + name + tr("bare vault") + U(" · ") + describe(place_);
         if (vault_->read_only()) where += U(" · ") + tr("read-only");
+        if (gone) where = U("🔴 ") + name + tr("the vault file is gone");
     }
     auto nics = online_interfaces();
     wxString names;
     for (auto &n : nics) names += U(n) + " ";
-    wxString net = nics.empty() ? U("🟢 ") + tr("No network interface is online") : U(vault_ ? "🔴 " : "🟡 ") + wxString::Format(tr("Network interfaces online: %s"), names);
+    wxString net = nics.empty() ? U("🟢 ") + tr("No network interface is online") : U(vault_ && !vault_->encrypted() ? "🔴 " : "🟡 ") + wxString::Format(tr("Network interfaces online: %s"), names);
     if (!sandboxed_) net += U("⚠️ ") + tr("The network block of this program does not work");
     const wxString count = vault_ ? wxString::Format(trn("%zu node", "%zu nodes", tree_->size()), tree_->size()) : wxString();
     int field = 0;
@@ -532,7 +593,8 @@ void MainFrame::show_page() {
     // The Notepad moves its text in and out, which a frozen field cannot do.
     std::optional<wxWindowUpdateLocker> still;
     if (!at_notepad_ && page_ != notepad_) still.emplace(split_);
-    if (!vault_) { turn_to(*welcome_); welcome_->show(); }
+    if (!vault_ && !locked_path_.empty()) { turn_to(*locked_); locked_->show(locked_path_, lost_); }
+    else if (!vault_) { turn_to(*welcome_); welcome_->show(); }
     else if (at_notepad_) { turn_to(*notepad_); notepad_->show(*vault_); }
     else if (!search_.empty()) { turn_to(*results_); results_->show(*vault_, search_); }
     else if (all_keys_) { turn_to(*keys_); keys_->show(*vault_); }

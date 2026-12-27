@@ -92,6 +92,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
     const Action save{tr("Save as…"), [this, n](wxButton *) { save_file(this, U(n.name), vault().content(n.id)); }};
     const auto content = [&](const Secret &text) {
         auto *value = label(c, "", 1);
+        use_mono(value);
         wrap(value, text, side);
         v->Add(value, 0, wxTOP, gap);
         return value;

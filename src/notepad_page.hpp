@@ -34,8 +34,6 @@ public:
     NotepadPage(wxWindow *parent, const PageLinks &, Icons &);
     // Also after the vault has changed: what the user has typed stays.
     void show(Vault &);
-    // The vault can close at any time, also while a dialog of this page is open:
-    // its volume may go away. After a dialog nothing here can be taken for granted.
     // Ends the work that is going on and drops the result. The user's own text
     // waits in a Secret: a look at a node must not cost it.
     void leave() override;

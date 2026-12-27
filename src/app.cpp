@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "about.hpp"
 #include "guard.hpp"
 #include "icon_png.hpp"
 #include "language.hpp"
@@ -19,7 +20,7 @@ using npw::S, npw::tr;
 namespace {
 // What the command line asks for.
 struct Wishes {
-    enum What : std::uint8_t { Window, Version, NetworkTest, Help } what = Window;
+    enum What : std::uint8_t { Window, Version, NetworkTest, CheckSignature, Help } what = Window;
     std::string language = npw::kEnglish, vault;
 };
 
@@ -29,6 +30,7 @@ Wishes read_arguments(const std::vector<std::string> &given) {
         const std::string &a = given[i];
         if (a == "--version") w.what = Wishes::Version;
         else if (a == "--network-test") w.what = Wishes::NetworkTest;
+        else if (a == "--check-signature") w.what = Wishes::CheckSignature;
         else if (a == "--help") w.what = Wishes::Help;
         else if (a.starts_with("--lang=")) w.language = a.substr(std::string_view("--lang=").size());
         else if (a == "--lang") w.language = i + 1 < given.size() ? given[++i] : "";
@@ -52,12 +54,13 @@ public:
         wxIcon ic;
         ic.CopyFromBitmap(wxBitmap(picture));
         f->SetIcon(ic);
+        npw::allocate(f);
         f->Show();
         // Read again, because GTK has taken its own options out.
         std::vector<std::string> left;
         for (int i = 1; i < argc; ++i) left.push_back(S(argv[i]));
         if (const std::string vault = read_arguments(left).vault; !vault.empty())
-            f->CallAfter([f, path = npw::U(vault)] { f->open_vault(path); });
+            f->CallAfter([f, path = npw::U(vault)] { f->open_first(path); });
         return true;
     }
 
@@ -73,6 +76,7 @@ wxString help() {
                                "  --lang LANGUAGE   language of the window: %s.\n"
                                "                    A vault that has a language of its own changes it.\n"
                                "  --network-test    check that the program cannot use the network\n"
+                               "  --check-signature check that the file of this program is not damaged\n"
                                "  --version         print the version\n"), codes);
 }
 } // namespace
@@ -93,6 +97,7 @@ int main(int argc, char **argv) {
         std::cout << S(sandboxed ? tr("The network block works.") : tr("The network block does not work.")) << '\n';
         return sandboxed ? 0 : 1;
     }
+    if (wishes.what == Wishes::CheckSignature) return npw::print_signature_check();
     if (wishes.what == Wishes::Help) { std::cout << S(help()); return 0; }
     npw::sqlite_uses_wiped_memory();             // before the icons, the first use of SQLite
     npw::name_program();

@@ -15,6 +15,10 @@ e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03  $DEPS/appimage
 SUMS
 python3 tools/fetch_assets.py
 python3 tools/fetch_programs.py
+# Meson only warns about these, which is right for a build to try things out.
+for program in age age-keygen sq; do
+    [ -x "programs/$program" ] || { echo "programs/$program is missing; for sq run tools/build-sq.sh" >&2; exit 1; }
+done
 work=$(mktemp -d); chmod 755 "$work"; trap 'rm -rf "$work"' EXIT
 printf "[binaries]\nwx-config = '%s'\n" "$DEPS/wx/bin/wx-config" > "$work/native.ini"
 map="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$work=. -ffile-prefix-map=$DEPS=deps"
@@ -28,6 +32,7 @@ meson compile -C "$work/build"
 meson test -C "$work/build" --print-errorlogs
 app="$work/AppDir"
 meson install -C "$work/build" --destdir "$app" --strip --skip-subprojects
+for program in age age-keygen sq; do cmp "programs/$program" "$app/usr/libexec/notpwdmgr/$program"; done
 version=$("$app/usr/bin/notpwdmgr" --version | cut -d' ' -f2)
 ln -s usr/bin/notpwdmgr "$app/AppRun"
 # Not cp: it would copy the permissions of the checkout, which follow the umask.

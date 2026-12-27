@@ -769,14 +769,16 @@ void check_into(SignatureResult &out, const std::string &digest, std::string_vie
     out.state = SignatureState::Valid;
 }
 
-std::string hash_file(const std::filesystem::path &file) {
+std::string hash_file(const std::filesystem::path &file, const std::stop_token &stop) {
     std::ifstream f(file, std::ios::binary);
     need(f.is_open(), Reason::FileUnreadable, "cannot open " + file.string());
     const Digester c(EVP_MD_CTX_new());
     need(c && EVP_DigestInit_ex(c.get(), EVP_sha256(), nullptr) == 1, Reason::Internal, "SHA-256 is not available");
     std::vector<char> block(1 << 16);
-    while (f.read(block.data(), static_cast<std::streamsize>(block.size())) || f.gcount() > 0)
+    while (f.read(block.data(), static_cast<std::streamsize>(block.size())) || f.gcount() > 0) {
+        need(!stop.stop_requested(), Reason::Internal, "stopped");
         need(EVP_DigestUpdate(c.get(), block.data(), static_cast<std::size_t>(f.gcount())) == 1, Reason::Internal, "cannot hash");
+    }
     // A disc with a bad sector ends here, and not in a wrong digest.
     need(f.eof() && !f.bad(), Reason::FileUnreadable, "cannot read " + file.string());
     std::string out(32, '\0');
@@ -803,7 +805,7 @@ SignatureResult verify_digest(const Sha256 &digest, std::string_view bundle_json
 }
 
 SignatureResult verify_signature(const std::filesystem::path &file, const std::filesystem::path &bundle, const std::string &identity,
-                                 const std::string &issuer, std::string_view trusted_root) noexcept {
+                                 const std::string &issuer, std::string_view trusted_root, const std::stop_token &stop) noexcept {
     return guarded([&](SignatureResult &out) {
         std::error_code err;
         if (std::filesystem::symlink_status(bundle, err).type() == std::filesystem::file_type::not_found) {
@@ -812,7 +814,7 @@ SignatureResult verify_signature(const std::filesystem::path &file, const std::f
             return;
         }
         const std::string json = read_bundle(bundle);
-        check_into(out, hash_file(file), json, identity, issuer, trusted_root);
+        check_into(out, hash_file(file, stop), json, identity, issuer, trusted_root);
     });
 }
 

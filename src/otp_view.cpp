@@ -214,7 +214,7 @@ wxString OtpTimeBar::hint_text() {
 }
 
 bool ask_offset(wxWindow *parent) {
-    wxDialog d(parent, wxID_ANY, tr("Correct the time for codes"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    wxDialog d(wxGetTopLevelParent(parent), wxID_ANY, tr("Correct the time for codes"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     const int m = d.FromDIP(14);
     auto *v = new wxBoxSizer(wxVERTICAL);
     const auto text = [&](const wxString &s) {
