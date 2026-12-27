@@ -15,7 +15,11 @@ mapfile -t made < <(ninja -C "$build" -t targets all | sed -n 's/^\(.*\.h\(pp\)\
 [ ${#made[@]} = 0 ] || ninja -C "$build" "${made[@]}" > /dev/null
 # The first version that knows a check may bring new warnings, so prefer 18.
 run=$(command -v run-clang-tidy-18 || command -v run-clang-tidy)
+for word in "$@"; do      # a misspelled one would look like a file without warnings
+    grep '^ *"file": ' "$build/compile_commands.json" | grep -E '/(src|tests)/' | grep -F -e "$word" > /dev/null ||
+        { echo "no file in src/ or tests/ has \"$word\" in its path" >&2; exit 2; }
+done
 words=$(IFS='|'; echo "$*")
 # Its output has a line for every file, and counts of warnings in system headers.
 "$run" -quiet -j "${JOBS:-$(nproc)}" -p "$build" -warnings-as-errors='*' \
-    "$PWD/(src|tests)/.*(${words//./\\.}).*" 2> >(grep -v 'warnings\? .*generated\.$' >&2) | { grep -v '^clang-tidy' || true; }
+    "$PWD/(?=(src|tests)/).*(${words//./\\.}).*" 2> >(grep -v 'warnings\? .*generated\.$' >&2) | { grep -v '^clang-tidy' || true; }

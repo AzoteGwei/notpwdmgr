@@ -16,6 +16,7 @@
 #include <linux/filter.h>
 #include <linux/seccomp.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -96,6 +97,17 @@ bool network_is_forbidden() {
             if (Fd(socket(family, type, 0)).open()) return false;
         }
     return Fd(socket(AF_UNIX, SOCK_STREAM, 0)).open();     // the display still needs this one
+}
+
+void forbid_core_dumps() {
+    // Not 0: when the system pipes dumps to a program such as systemd-coredump or
+    // apport, the kernel ignores the limit, except for the value 1. And 1 is too
+    // small for a file. See core(5) and fs/coredump.c.
+    const rlimit one{1, 1};
+    if (setrlimit(RLIMIT_CORE, &one) == 0) return;
+    // The system's own limit is 0 already and cannot be raised. This stops the
+    // pipe too, but only for this program, not for those it starts.
+    prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
 }
 
 std::vector<std::string> online_interfaces() {

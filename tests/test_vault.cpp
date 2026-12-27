@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "../src/guard.hpp"
 #include "../src/vault.hpp"
 #include <array>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <fcntl.h>
 #include <iostream>
 #include <sstream>
+#include <sched.h>
+#include <sqlite3.h>
+#include <sys/mount.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -24,6 +32,27 @@ static bool refuses(const std::function<void()> &f, Problem why) {
 static std::string slurp(const std::string &p) { const std::ifstream f(p, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
 static Fields F(const std::string &n) { Fields f; f.name = n; return f; }
 static std::string sh(const std::string &c) { std::string o; FILE *p = popen((c + " 2>&1").c_str(), "r"); std::array<char, 4096> b{}; while (const size_t n = fread(b.data(), 1, b.size(), p)) o.append(b.data(), n); pclose(p); return o; }
+
+// In a child, with a disk of its own at `where` that has 8 MB. fill(n) leaves n bytes free on it.
+static bool on_small_disk(const std::string &where, const std::function<bool(const std::function<void(off_t)> &)> &f) {
+    const pid_t c = fork();
+    if (!c) {
+        if (unshare(CLONE_NEWNS) || mount("none", "/", nullptr, MS_REC | MS_PRIVATE, nullptr) ||
+            mount("small", where.c_str(), "tmpfs", 0, "size=8m")) { std::cout << "skipped: no disk of our own\n"; _exit(0); }
+        const auto fill = [&](off_t room) {
+            const Fd big(::open((where + "/filler").c_str(), O_CREAT | O_WRONLY | O_TRUNC | O_CLOEXEC, 0600));
+            const std::string block(4096, 'x');
+            while (write(big.get(), block.data(), block.size()) > 0) {}
+            if (ftruncate(big.get(), lseek(big.get(), 0, SEEK_CUR) - room) != 0) _exit(3);
+        };
+        bool ok = false;
+        try { ok = f(fill); } catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; }
+        _exit(ok ? 0 : 1);
+    }
+    int st = 0;
+    waitpid(c, &st, 0);
+    return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
 
 int main() {
     std::string tmpl = "/tmp/npwtest.XXXXXX";
@@ -181,7 +210,65 @@ int main() {
             CHECK(as_nobody([&] { auto v = Vault::open(ro); return v->read_only() && v->count() == 1 && !v->check(); }));
             std::ofstream(ro + "-wal") << "something";
             CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
+            // the journal is not beside a link, but beside the file
+            sh("ln -s '" + ro + "' '" + odd + "/link.npw'");
+            CHECK(as_nobody([&] { return refuses([&] { Vault::open(odd + "/link.npw"); }, Problem::UnfinishedChanges); }));
+            // stopped in the middle of a change: without its journal this file is damaged
+            sh("chmod 755 '" + odd + "/ro'; rm -f '" + odd + "/ro/'*");
+            { auto v = Vault::create(odd + "/hot.npw"); v->add(kRoot, F("big"), Kind::File, binary + binary); }
+            const pid_t c = fork();
+            if (!c) {
+                sqlite3 *db = nullptr;
+                sqlite3_open((odd + "/hot.npw").c_str(), &db);
+                sqlite3_exec(db, "PRAGMA cache_size=2; BEGIN; UPDATE node SET content=randomblob(140000)", nullptr, nullptr, nullptr);
+                sh("cp '" + odd + "/hot.npw' '" + ro + "'; cp '" + odd + "/hot.npw-journal' '" + ro + "-journal'");
+                _exit(0);
+            }
+            waitpid(c, nullptr, 0);
+            CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
         }
+    }
+
+    CHECK(Vault::open("/" + dir + "/set.npw")->setting("icons") == "2");      // two slashes at the front
+
+    if (geteuid() == 0) {   // no space left
+        const std::string small = dir + "/small";
+        sh("mkdir " + small);
+        CHECK(on_small_disk(small, [&](const auto &fill) {
+            // What cannot be made leaves nothing, so that it can be tried again.
+            for (const char *pass : {"", "secret"}) {
+                const auto create = [&] { return *pass ? Vault::create(small + "/v", pass) : Vault::create(small + "/v"); };
+                fill(4096);
+                if (!refuses([&] { create(); }, Problem::DiskFull) || !sh("ls " + small + "/v*").starts_with("ls:")) return false;
+                fill(100000);
+                create()->add(kRoot, F("a"));
+                sh("rm " + small + "/v");
+            }
+            return true;
+        }));
+        CHECK(on_small_disk(small, [&](const auto &fill) {
+            // Deleting works, and says so, although the file cannot be made smaller.
+            auto v = Vault::create(small + "/v");
+            v->add(kRoot, F("big"), Kind::File, random_password(1000000, true).view());
+            const Id a = v->add(kRoot, F("a"), Kind::Memo, "MARKER-one"), b = v->add(kRoot, F("b"), Kind::Memo, "MARKER-two");
+            v->set_content(a, Kind::Memo, "x");
+            const auto size = slurp(small + "/v").size();
+            fill(200000);
+            v->purge_version(v->history(a)[0].id);
+            v->remove(b);
+            const std::string left = slurp(small + "/v");
+            return left.size() == size && left.find("MARKER") == std::string::npos && v->history(a).empty() && !v->exists(b) && !v->check();
+        }));
+        CHECK(on_small_disk(small, [&](const auto &fill) {
+            auto v = Vault::create(small + "/v", "old");
+            v->add(kRoot, F("big"), Kind::File, random_password(1000000, true).view());
+            fill(200000);
+            if (!refuses([&] { v->change_passphrase("new"); }, Problem::DiskFull)) return false;
+            v->set_setting("after", "1");
+            v.reset();
+            v = Vault::open(small + "/v", "old");
+            return v->setting("after") == "1" && !v->check();
+        }));
     }
 
     // killed in the middle of many writes: the file opens and is sound
@@ -205,6 +292,20 @@ int main() {
         usleep(60000 + round * 37000); kill(c, SIGKILL); waitpid(c, nullptr, 0);
         auto v = Vault::open(k); CHECK(!v->check()); auto all = v->children(kRoot); CHECK(!all.empty());
         CHECK(all.empty() || v->content(all.back().id) == binary);
+    }
+    for (const bool lowered : {false, true}) {   // a crash leaves no memory on a disk
+        const pid_t c = fork();
+        if (!c) {
+            const rlimit none{0, 0};
+            if (lowered && (setrlimit(RLIMIT_CORE, &none) || (geteuid() == 0 && setuid(65534)))) _exit(9);
+            forbid_core_dumps();
+            rlimit now{};
+            getrlimit(RLIMIT_CORE, &now);
+            if (now.rlim_cur != 1 && prctl(PR_GET_DUMPABLE) != 0) _exit(1);
+            signal(SIGABRT, SIG_DFL);
+            abort();
+        }
+        int st = 0; waitpid(c, &st, 0); CHECK(WIFSIGNALED(st) && WTERMSIG(st) == SIGABRT && !WCOREDUMP(st));
     }
     CHECK(split_tags(" a，b、a ; c\n") == (std::vector<std::string>{"a", "b", "c"}));
     CHECK(valid_day("2028-02-29") && !valid_day("2027-02-29") && !valid_day("2027-13-01") && !valid_day("27-1-1") && valid_day(""));

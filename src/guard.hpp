@@ -10,6 +10,8 @@ namespace npw {
 bool forbid_network();
 bool network_is_forbidden();                 // tries to make sockets
 std::vector<std::string> online_interfaces();
+// A crash must not write the memory of this program, or of one it starts, to a disk.
+void forbid_core_dumps();
 
 enum class Medium : std::uint8_t {
     VeraCrypt, Luks, OtherCrypt,
