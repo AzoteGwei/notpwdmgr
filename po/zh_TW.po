@@ -330,6 +330,10 @@ msgstr ""
 "\n"
 "要替換這把私鑰嗎？"
 
+#: src/edit_dialog.cpp
+msgid "Throw the change away"
+msgstr "放棄修改"
+
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
 msgstr "類型"
@@ -353,6 +357,10 @@ msgstr "內容改成「無」之後，現在的內容會移到歷史裏。繼續
 #: src/edit_dialog.cpp
 msgid "Written"
 msgstr "寫下的時間"
+
+#: src/edit_dialog.cpp
+msgid "You have changed the content on the first page, and that is not saved yet. The old version would take its place."
+msgstr "第一頁上的內容已修改，但還沒有儲存。恢復舊版本會取代它。"
 
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
@@ -2563,6 +2571,10 @@ msgstr "簽名者簽它的用途是：「%s」。請確認這和你預期的一�
 #: src/notepad_page.cpp
 msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
 msgstr "缺少被簽名的文字或文件。請貼上文字，或者選擇文件。"
+
+#: src/notepad_page.cpp
+msgid "The text that you wrote is not stored anywhere."
+msgstr "你寫的文字沒有存在任何地方。"
 
 #: src/notepad_page.cpp
 msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."
