@@ -76,8 +76,10 @@ void TreePane::bind() {
     // Dragging a node stays inside this window: nothing goes through the
     // desktop's drag and drop, so no other program can see it.
     tree_->Bind(wxEVT_TREE_BEGIN_DRAG, [this](wxTreeEvent &e) {
-        dragged_ = id_of(e.GetItem());
-        if (writable_ && dragged_ != kRoot) e.Allow();
+        const Id id = id_of(e.GetItem());
+        if (!writable_ || id == kRoot) return;
+        dragged_ = id;
+        e.Allow();
     });
     tree_->Bind(wxEVT_TREE_END_DRAG, [this](wxTreeEvent &e) {
         const Id moving = std::exchange(dragged_, kRoot);
@@ -85,6 +87,8 @@ void TreePane::bind() {
         const bool outside = !e.GetItem().IsOk() && !tree_->GetClientRect().Contains(e.GetPoint());
         if (moving != kRoot && moving != to && !outside) CallAfter([this, moving, to] { events_.move(moving, to); });
     });
+    // A dialog has opened, for example. Not at once: wxWidgets still counts the mouse as ours.
+    tree_->Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { CallAfter([this] { end_drag(); }); });
 }
 
 void TreePane::select(Id id) {
@@ -101,6 +105,17 @@ void TreePane::expand(Id id) {
 void TreePane::expand_all() { tree_->ExpandAll(); }
 void TreePane::collapse_all() { tree_->CollapseAll(); }
 
+// wxTreeCtrl keeps pointers to its items as long as a node is dragged, and the
+// mouse as well. The vault may close at that moment, or something new arrive.
+void TreePane::end_drag() {
+    if (std::exchange(dragged_, kRoot) == kRoot) return;       // also tells wxEVT_TREE_END_DRAG that nothing moves
+    if (!tree_->HasCapture()) tree_->CaptureMouse();           // the tree gives it back
+    wxMouseEvent up(wxEVT_LEFT_UP);
+    up.SetEventObject(tree_);
+    up.SetPosition(wxPoint(-1, -1));
+    tree_->HandleWindowEvent(up);
+}
+
 void TreePane::fill(const Vault *vault) {
     // Everything that can fail comes first.
     std::map<Id, std::vector<Node>> kids;
@@ -112,6 +127,7 @@ void TreePane::fill(const Vault *vault) {
     writable_ = vault && !vault->read_only();
     std::set<Id> open;
     for (const auto &[id, item] : items_) if (tree_->IsExpanded(item)) open.insert(id);
+    end_drag();
     tree_->DeleteAllItems();
     items_.clear();
     if (!vault) return;

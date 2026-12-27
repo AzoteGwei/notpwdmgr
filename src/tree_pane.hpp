@@ -44,6 +44,7 @@ public:
 private:
     void bind();
     void fill_tags(const Vault *);
+    void end_drag();
     Id id_of(const wxTreeItemId &) const;
 
     Icons &icons_;
