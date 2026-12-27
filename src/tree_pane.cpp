@@ -105,6 +105,9 @@ void TreePane::expand(Id id) {
 void TreePane::expand_all() { tree_->ExpandAll(); }
 void TreePane::collapse_all() { tree_->CollapseAll(); }
 
+// A window that is destroyed must not hold the mouse.
+TreePane::~TreePane() { end_drag(); }
+
 // wxTreeCtrl keeps pointers to its items as long as a node is dragged, and the
 // mouse as well. The vault may close at that moment, or something new arrive.
 void TreePane::end_drag() {
