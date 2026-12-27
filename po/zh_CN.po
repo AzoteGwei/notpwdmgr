@@ -2606,6 +2606,10 @@ msgstr "这些 SSH 密钥不能在这里签名：%s。它们损坏了、类型�
 msgid "These keys could not be read and were not tried: %s."
 msgstr "这些密钥读不出来，所以没有试：%s。"
 
+#: src/notepad_page.cpp src/ui_common.cpp
+msgid "This file is a vault that is open. Choose another name."
+msgstr "这个文件是正在打开的库。请换一个名称。"
+
 #: src/notepad_page.cpp
 msgid "This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first."
 msgstr "这是 PGP 消息，但这个保险库里没有能打开它的 PGP 私钥。请先把私钥存进保险库。"
@@ -3292,6 +3296,3 @@ msgstr "否"
 #: wxWidgets
 msgid "Yes"
 msgstr "是"
-
-msgid "This file is a vault that is open. Choose another name."
-msgstr "这个文件是正在打开的库。请换一个名称。"
