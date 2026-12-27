@@ -1158,7 +1158,7 @@ msgstr "在最上層加節點…"
 
 #: src/main_frame.cpp
 msgid "Add one-time password…\tCtrl+Shift+O"
-msgstr "新增一次性密碼…\tCtrl+Shift+O"
+msgstr "加一次性密碼…\tCtrl+Shift+O"
 
 #: src/main_frame.cpp
 msgid "Add password…\tCtrl+Shift+P"
