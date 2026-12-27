@@ -146,6 +146,8 @@ void NotepadPage::forget() {
 }
 
 void NotepadPage::start_over() {
+    if (unsaved_ && !ask(this, tr("The text that you wrote is not stored anywhere."), tr("Throw the text away"), true)) return;
+    if (!text_) return;                  // the vault was closed meanwhile
     clear_secret(text_);
     const std::string keep = filter_;
     forget();
@@ -365,11 +367,18 @@ void NotepadPage::look_at_text(bool may_start) {
 
 // ---- the lower part ----
 
+// What f() asks in a dialog has to be answered first: the second of two quick
+// clicks would otherwise open the same dialog inside the first one.
 void NotepadPage::soon(const std::function<void()> &f) {
-    CallAfter([this, f] { if (text_ && vault_) f(); });
+    CallAfter([this, f] {
+        if (!text_ || !vault_ || asking_) return;
+        asking_ = true;
+        attempt(this, f);
+        asking_ = false;
+    });
 }
 
-void NotepadPage::lower_later() { soon([this] { show_lower(); }); }
+void NotepadPage::lower_later() { CallAfter([this] { if (text_ && vault_) show_lower(); }); }
 
 void NotepadPage::empty_lower() {
     if (shown_) clear_secret(shown_);

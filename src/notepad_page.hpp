@@ -124,6 +124,7 @@ private:
     std::optional<NoteInput> signature_; // apart from the text or the file
 
     std::shared_ptr<Outcome> result_;    // may be gone after every dialog: see leave()
+    bool asking_ = false;                // something from soon() is running, perhaps in a dialog
     NoteStoreDialog *storing_ = nullptr; // while it is open
     NoteResultType result_type_ = NoteResultType::Encrypted;
     wxString trouble_, remark_;          // the last error, and what became of the result

@@ -30,6 +30,11 @@ struct TreeEvents {
 class TreePane : public wxPanel {
 public:
     TreePane(wxWindow *parent, Icons &, TreeEvents);
+    ~TreePane() override;
+    TreePane(const TreePane &) = delete;
+    TreePane &operator=(const TreePane &) = delete;
+    TreePane(TreePane &&) = delete;
+    TreePane &operator=(TreePane &&) = delete;
 
     // Shows the vault, or nothing. Branches that were open stay open. When the
     // vault cannot be read it throws, and the tree stays as it was.
@@ -44,6 +49,7 @@ public:
 private:
     void bind();
     void fill_tags(const Vault *);
+    void end_drag();
     Id id_of(const wxTreeItemId &) const;
 
     Icons &icons_;

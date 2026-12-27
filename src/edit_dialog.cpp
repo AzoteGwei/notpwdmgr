@@ -214,9 +214,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     row(tr("Expires"), ex);
 
     kind_ = new wxChoice(p, wxID_ANY);
-    // A key has windows of its own that look whether it is one. Here it can only stay.
-    for (const Kind k : kKinds) if (!holds_key(k) || k == node_.kind) kinds_.push_back(k);
-    for (const Kind k : kinds_) kind_->Append(kind_name(k));
+    offer_kinds();
     g->Add(label(p, tr("Content")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
     g->Add(kind_);
     kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
@@ -312,6 +310,15 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     return p;
 }
 
+// A key has windows of its own that look whether it is one. Here it can only
+// stay, or come back from the history.
+void EditDialog::offer_kinds() {
+    kinds_.clear();
+    kind_->Clear();
+    for (const Kind k : kKinds) if (!holds_key(k) || k == node_.kind) kinds_.push_back(k);
+    for (const Kind k : kinds_) kind_->Append(kind_name(k));
+}
+
 void EditDialog::show_editor(Kind k) {
     for (std::size_t i = 0; i < kinds_.size(); ++i) if (kinds_[i] == k) kind_->SetSelection(static_cast<int>(i));
     editor_->ChangeSelection(editor_for(k));
@@ -347,6 +354,8 @@ Kind EditDialog::chosen_kind() const { return kinds_[std::max(0, kind_->GetSelec
 void EditDialog::load_content() {
     if (id_) node_ = vault_.get(id_);
     untouchable_ = false;
+    offer_kinds();                      // another one than before, when an old version was restored
+    expires_->GetParent()->Enable();    // load_key() may turn it off
     show_editor(node_.kind);            // first: it moves the focus, and that selects the text in a field
     wxTextCtrl *field = content_field(node_.kind);
     if (id_ && (field || node_.kind == Kind::Otp)) {
@@ -370,6 +379,20 @@ void EditDialog::load_content() {
     if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("%s stored now. A new file will replace it."), nice_size(node_.size)));
     file_loaded_ = false;
     if (holds_key(node_.kind)) load_key();
+}
+
+// Whether the first page holds content that the vault does not have.
+bool EditDialog::content_typed() const {
+    const Kind k = chosen_kind();
+    if (k != node_.kind) return true;
+    if (k == Kind::File) return file_loaded_;
+    const wxTextCtrl *field = content_field(k);
+    if (untouchable_) return field ? !get_secret(field).empty() : !otp_->empty();
+    if (field) return get_secret(field) != vault_.content(id_);
+    if (k != Kind::Otp) return false;
+    try { return otp_->content() != vault_.content(id_); }
+    catch (const Error &) { throw; }
+    catch (const std::exception &) { return true; }          // half an address, for example
 }
 
 // The key itself is not shown. Its date belongs to it: only the key can change it.
@@ -454,7 +477,12 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
         if (h2.kind == Kind::File) save_file(this, U(node_.name), old);
         else if (is_text_or_save(this, U(node_.name), old)) show_text(this, tr("Old version"), old);
     }));
-    back->Bind(wxEVT_BUTTON, guarded([this](Id v2) { vault_.restore(v2); load_content(); load_history(); }));
+    back->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
+        if (content_typed() && !ask(this, tr("You have changed the content on the first page, and that is not saved yet. The old version would take its place."), tr("Throw the change away"), true)) return;
+        vault_.restore(v2);
+        load_content();
+        load_history();
+    }));
     gone->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
         if (!ask(this, tr("An erased version cannot be brought back. Erase this old version?"), tr("Erase"), true)) return;
         vault_.purge_version(v2);

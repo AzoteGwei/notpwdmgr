@@ -79,10 +79,12 @@ private:
     wxWindow *page_properties(wxWindow *);
     void select_page(int);
     void tab_key(wxKeyEvent &, int page);
+    void offer_kinds();
     void show_editor(Kind);
     void make_room();
     void show_notice();
     void load_content();
+    bool content_typed() const;
     void load_key();
     void load_history();
     void choose_file();

@@ -32,7 +32,12 @@ KeyPanel::KeyPanel(wxScrolledWindow *page, const Vault &v, const Node &n, const 
     inspect();
 }
 
-KeyPanel::~KeyPanel() { if (secret_) clear_secret(secret_); }
+KeyPanel::~KeyPanel() {
+    if (!secret_) return;
+    // The page is frozen while it is filled again, and then the field shows another buffer: see set_secret().
+    while (secret_->IsFrozen()) secret_->Thaw();
+    clear_secret(secret_);
+}
 
 wxStaticText *KeyPanel::text(wxWindow *parent, const wxString &t, bool dim) {
     auto *l = label(parent, t, 0, false, dim);

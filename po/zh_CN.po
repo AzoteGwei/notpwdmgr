@@ -330,6 +330,10 @@ msgstr ""
 "\n"
 "要替换这把私钥吗？"
 
+#: src/edit_dialog.cpp
+msgid "Throw the change away"
+msgstr "放弃修改"
+
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
 msgstr "类型"
@@ -353,6 +357,10 @@ msgstr "内容改成“无”之后，现在的内容会移到历史里。继续
 #: src/edit_dialog.cpp
 msgid "Written"
 msgstr "写入时间"
+
+#: src/edit_dialog.cpp
+msgid "You have changed the content on the first page, and that is not saved yet. The old version would take its place."
+msgstr "第一页上的内容已修改，但还没有保存。恢复旧版本会取代它。"
 
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
@@ -426,17 +434,17 @@ msgstr "图标包 (*.zip)|*.zip;*.ZIP|所有文件|*"
 
 #: src/icon_picker.cpp
 msgid "Load an Aegis icon pack…"
-msgstr "载入 Aegis 图标包…"
+msgstr "加载 Aegis 图标包…"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "Loaded, but %zu icon of the pack cannot be used. The pack stays in memory until the program closes."
 msgid_plural "Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes."
-msgstr[0] "已载入，但图标包里有 %zu 个图标不能用。图标包留在内存里，直到程序关闭。"
+msgstr[0] "已加载，但图标包里有 %zu 个图标不能用。图标包留在内存里，直到程序关闭。"
 
 #: src/icon_picker.cpp
 msgid "Loaded. The pack stays in memory until the program closes; the vault gets only the icons that you choose."
-msgstr "已载入。图标包留在内存里，直到程序关闭；只有你选的图标会存进库。"
+msgstr "已加载。图标包留在内存里，直到程序关闭；只有你选的图标会存进库。"
 
 #: src/icon_picker.cpp
 msgid "Nothing found. Some brands are missing here, such as Microsoft and Amazon; an Aegis icon pack may have them."
@@ -482,7 +490,7 @@ msgstr "子密钥最晚和主密钥同时到期。撤销证书仍然有效。"
 
 #: src/key_dialogs.cpp
 msgid "Add recipient"
-msgstr "加收件人"
+msgstr "添加收件人"
 
 #: src/key_dialogs.cpp
 msgid "Afterwards, send your new public key to everybody who has the old one. In their copy, the old last day still counts."
@@ -676,7 +684,7 @@ msgstr "“%s”里的密钥永不到期。"
 #: src/key_dialogs.cpp
 #, c-format
 msgid "The key will be stored in: %s"
-msgstr "密钥会存在：%s"
+msgstr "密钥会存到：%s"
 
 #: src/key_dialogs.cpp
 msgid "The last day cannot be read. Please write it like 2030-12-31."
@@ -936,7 +944,7 @@ msgstr "已撤销"
 
 #: src/key_words.cpp
 msgid "SSH key inside a security key"
-msgstr "安全密钥设备里的 SSH 密钥"
+msgstr "硬件安全密钥里的 SSH 密钥"
 
 #: src/key_words.cpp
 msgid "SSH key, ECDSA"
@@ -952,7 +960,7 @@ msgstr "SSH 密钥，RSA"
 
 #: src/key_words.cpp
 msgid "The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
-msgstr "这把密钥的私钥从不离开安全密钥设备，而那个设备只能签名。所以 age 不能加密给它。你可以用这把密钥检查 SSH 签名。要把机密的东西交给它的主人，请向对方要一把 age 密钥。"
+msgstr "这把密钥的私钥从不离开硬件安全密钥，而它只能签名。所以 age 不能加密给它。你可以用这把密钥检查 SSH 签名。要把机密的东西交给它的主人，请向对方要一把 age 密钥。"
 
 #: src/key_words.cpp
 msgid "This is not a key that the program can read. Open it to see why."
@@ -1010,7 +1018,7 @@ msgstr "还有 %zu 把在读取"
 
 #: src/keys_page.cpp
 msgid "Add recipient…"
-msgstr "加收件人…"
+msgstr "添加收件人…"
 
 #: src/keys_page.cpp
 msgid "All"
@@ -1158,7 +1166,7 @@ msgstr "添加口令…\tCtrl+Shift+P"
 
 #: src/main_frame.cpp
 msgid "Add recipient…\tCtrl+Shift+R"
-msgstr "加收件人…\tCtrl+Shift+R"
+msgstr "添加收件人…\tCtrl+Shift+R"
 
 #: src/main_frame.cpp
 msgid "Change passphrase…"
@@ -1515,7 +1523,7 @@ msgstr "已取消。"
 
 #: src/messages.cpp
 msgid "Encrypting for this key is not possible. It has expired, was revoked, or has no subkey for encryption. Ask its owner for a new public key."
-msgstr "不能加密给这把密钥：它过期了、被吊销了，或者没有加密用的子密钥。请向对方要一份新的公钥。"
+msgstr "不能加密给这把密钥：它过期了、被撤销了，或者没有加密用的子密钥。请向对方要一份新的公钥。"
 
 #: src/messages.cpp
 msgid "Files in the icon pack overlap. It may be malicious, so it was not loaded. Download it again from the original project."
@@ -1590,11 +1598,11 @@ msgstr "检查本身出错了。"
 
 #: src/messages.cpp
 msgid "The clock of this machine is wrong, so the codes would not work. Set the clock first."
-msgstr "这台机器的时间不对，算出来的验证码不能用。请先校准时间。"
+msgstr "这台机器的时间不对，算出来的代码不能用。请先校准时间。"
 
 #: src/messages.cpp
 msgid "The comment of the SSH key is too long or has control characters. Write a short one, or leave it empty."
-msgstr "SSH 密钥的备注太长，或者含有控制字符。请写短一点，或者留空。"
+msgstr "SSH 密钥的注释太长，或者含有控制字符。请写短一点，或者留空。"
 
 #: src/messages.cpp
 #, c-format
@@ -1816,7 +1824,7 @@ msgstr "%s的内容类型无法识别。它可能由新版本写入，请用新�
 
 #: src/messages.cpp
 msgid "The user ID cannot be used. It is empty, too long, or has control characters. Write something short, like “Name <mail address>”."
-msgstr "用户标识不可用：它是空的、太长，或者含有控制字符。请改短一点，例如“名字 <邮箱>”。"
+msgstr "用户标识不可用：它是空的、太长，或者含有控制字符。请改短一点，例如“名字 <邮件地址>”。"
 
 #: src/messages.cpp
 msgid "The value of the counter is wrong or used up. Get a new secret from the website."
@@ -1869,7 +1877,7 @@ msgstr "这把 SSH 密钥在硬件安全密钥里，这里用不了。请选另�
 
 #: src/messages.cpp
 msgid "This SSH key lives in a hardware key. It can only sign, not decrypt. Ask its owner for an age public key."
-msgstr "这是硬件密钥里的 SSH 密钥，它只能签名，无法解密。请对方给你一把 age 公钥。"
+msgstr "这是硬件安全密钥里的 SSH 密钥，它只能签名，无法解密。请对方给你一把 age 公钥。"
 
 #: src/messages.cpp
 msgid "This SSH private key is protected by a passphrase. Enter it to sign. The key in the vault stays protected."
@@ -2011,7 +2019,7 @@ msgstr "这个文件太大，不会是密钥：最多 %zu MB。请选择别的�
 
 #: src/messages.cpp
 msgid "This key cannot sign. It has expired, was revoked, or has no private key for signing. Extend it first, or use another key."
-msgstr "不能用这把密钥签名：它过期了、被吊销了，或者没有签名用的私钥。请先延长有效期，或者换一把。"
+msgstr "不能用这把密钥签名：它过期了、被撤销了，或者没有签名用的私钥。请先延长有效期，或者换一把。"
 
 #: src/messages.cpp
 msgid "This needs the private part of the primary key, and only subkeys are here. Use the complete private key."
@@ -2027,7 +2035,7 @@ msgstr "这个旧版本已经不存在，可能刚被清除。"
 
 #: src/messages.cpp
 msgid "This one-time password counts uses (HOTP) and has no countdown. Press once for each code."
-msgstr "这是按次数计算的一次性密码（HOTP），没有倒计时。请按一次取一个验证码。"
+msgstr "这是按次数计算的一次性密码（HOTP），没有倒计时。请按一次取一个代码。"
 
 #: src/messages.cpp
 msgid "This private key is protected by a passphrase. Unlock it with the passphrase first."
@@ -2563,6 +2571,10 @@ msgstr "签名者签它的用途是：“%s”。请确认这和你预期的一�
 #: src/notepad_page.cpp
 msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
 msgstr "缺少被签名的文字或文件。请粘贴文字，或者选择文件。"
+
+#: src/notepad_page.cpp
+msgid "The text that you wrote is not stored anywhere."
+msgstr "你写的文字没有存在任何地方。"
 
 #: src/notepad_page.cpp
 msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."

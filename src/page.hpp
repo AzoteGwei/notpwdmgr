@@ -23,7 +23,8 @@ namespace npw {
 enum class KeyTask : std::uint8_t { Extend, Replace, Revocation, HotPackage };
 
 // What a page asks the window to do. Safe to call from any event handler:
-// nothing of it runs before that handler has returned, except add_menu and next_code.
+// nothing of it runs before that handler has returned, except add_menu and next_code. And
+// nothing happens when a dialog is open by then: another click was faster.
 struct PageLinks {
     std::function<void(Id)> open;                          // go to a node, or to the root
     std::function<void(const std::string &)> show_tag;
