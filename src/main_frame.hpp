@@ -35,7 +35,8 @@ private:
     void build_content();
     TreeEvents tree_events();
     PageLinks page_links();
-    std::function<void()> later(std::function<void()>);     // runs it after the current event, and shows what it throws
+    std::function<void()> later(std::function<void()>);     // runs it after the current event, see unless_asking()
+    void unless_asking(const std::function<void()> &);      // not while a dialog is open; shows what it throws
 
     bool accept_place(const wxString &path, bool creating);
     void new_vault();

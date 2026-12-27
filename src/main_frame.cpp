@@ -48,7 +48,15 @@ MainFrame::MainFrame(bool sandboxed)
 }
 
 std::function<void()> MainFrame::later(std::function<void()> f) {
-    return [this, f = std::move(f)] { CallAfter([this, f] { attempt(this, f); }); };
+    return [this, f = std::move(f)] { CallAfter([this, f] { unless_asking(f); }); };
+}
+
+// Two quick clicks or keys wait together. When the first one opens a dialog,
+// the second one runs inside it: "Delete" would ask twice, and the second
+// answer would delete another node. The same holds for a file that is dropped
+// on this window while a dialog is open.
+void MainFrame::unless_asking(const std::function<void()> &f) {
+    if (!session_.dialogs().any()) attempt(this, f);
 }
 
 void MainFrame::build_tools() {
@@ -97,7 +105,7 @@ void MainFrame::build_content() {
 }
 
 TreeEvents MainFrame::tree_events() {
-    const auto guarded = [this](auto f) { return [this, f](auto... a) { attempt(this, [&] { f(a...); }); }; };
+    const auto guarded = [this](auto f) { return [this, f](auto... a) { unless_asking([&] { f(a...); }); }; };
     return {
         .selected = [this](Id id) { selected_ = id; at_notepad_ = false; clear_search(); show_page(); },
         .menu = [this](Id id) {
@@ -519,7 +527,7 @@ void MainFrame::remove_selected() {
     const wxString q = below ? wxString::Format(trn("Delete “%s” and the %zu node below it?", "Delete “%s” and the %zu nodes below it?", below), U(n.name), below)
                              : wxString::Format(tr("Delete “%s”?"), U(n.name));
     if (!ask(this, q + "\n\n" + tr("Its history is deleted too. This cannot be undone."), tr("Delete"), true)) return;
-    vault_->remove(selected_);
+    vault_->remove(n.id);                // the one that the question was about
     selected_ = n.parent;
     refresh_all();
 }
