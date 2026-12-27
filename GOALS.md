@@ -18,11 +18,18 @@
 
 ## 現在
 
-- 里程碑：M0
-- 下一步：M0 的第一項
+- 里程碑：M0 到 M7 的代碼都寫完了，沒打勾的只剩要在 GitHub 上做的事，和次要的 deb/rpm。
+- 下一步：用戶建好倉庫之後，推上去跑 `ci.yml` 和 `reproduce.yml`，再按下面「要用戶做的」逐條核對，然後發佈 0.2.0。
 - 版本：0.2.0-dev
 
-已經有的：裸庫、樹（≤16 層）、圖標、描述、標籤、到期日、拖動、口令、備忘、附件、歷史；Meson + C++23；自帶字體；Twemoji / Lucide / 系統三種圖標；hardened_malloc；AppImage。
+**要用戶做的**（沒有做之前都是「未驗證」）：
+
+- 倉庫：建好之後保護 `v*` 標籤，打開不可變 release；把 `wx.tar.bz2`、`appimagetool`、`runtime-x86_64` 放進一個 release，並設 `NPW_MIRROR`。
+- 在自己的電腦上跑 `packaging/reproduce.sh`，和這裏的 SHA-256 比對。
+- 用一份**副本**試打開真的 0.1.0 庫。測試裏的舊庫是按 0.1.0 的表結構造的，不是 0.1.0 寫出來的。
+- 真的 Steam 帳號；從 Aegis 圖標包的發佈頁下載的 zip；YubiKey 導入熱包；sk 公鑰。
+- 請台灣和大陸的母語者各看一遍 `po/zh_TW.po` 和 `po/zh_CN.po`。台灣常說「圖示」，現在寫的是「圖標」。
+- 每次發佈前跑 `tools/update_trusted_root.sh`，並把 `sq` 的源碼包（約 122 MB）放在 AppImage 旁邊；`release.yml` 會自動放。
 
 ## 已經查明的事
 
@@ -30,16 +37,24 @@
 
 | 事 | 結果 |
 |---|---|
-| 分配器 | 選 hardened_malloc 的 light 配置。釋放 800 塊帶標記的內存後，殘留標記：glibc 58 萬，mimalloc 安全模式 54 萬，hardened_malloc 0。2 萬節點時速度和 glibc 一樣，內存略少。`experiments/leftover_memory.cpp` 可重現 |
-| 真實效果 | 顯示口令再關庫，掃描進程內存：0.1.0 剩 1 份，0.2.0-dev 剩 0 份 |
+| 分配器 | 用戶決定默認用 mimalloc 3.7.3（`MI_SECURE=2`），hardened_malloc 可選。祕密由程序自己用 `explicit_bzero` 清零（`src/secret.hpp`），不依賴分配器；墊在 mimalloc 上的一層（`src/alloc_wipe.cpp`）再清掉 GTK 等庫釋放的副本。2 萬節點時速度在誤差內，峰值內存多約 10% |
+| 真實效果 | 關庫後掃描進程內存，口令／備忘的完整副本：mimalloc 加清零層 0/0，hardened_malloc 0/0，mimalloc 不加清零層 0/3，系統 malloc 0/1–2，舊代碼配系統 malloc 1/5–7 |
+| 內存掃描的陷阱 | 動態鏈接器首次調用庫函數時，會把向量寄存器存到棧上，留下 32 字節的內容碎片，由 `TraceWipe` 清掉。掃描時遇到保護頁要跳過繼續，不能停 |
+| 崩潰轉儲 | `core_pattern` 是管道時（systemd-coredump、apport），內核不理會大小為 0 的限制，只有 1 才擋得住。依據是內核源碼，沒有用真的轉儲試過 |
+| age | 1.4.0 官方包在 seccomp 下可用，Sigsum 證明已驗，用 go1.27.0 重建逐字節相同。1.4 起默認抗量子。它不說用了哪把私鑰，所以我們自己找 |
+| sq | 1.5.1，靜態 OpenSSL 4.1.1，補丁在 `tools/sq.patch`：去掉聯網代碼，不把管道的輸出先寫進臨時文件，v4 新鑰只聲明 GnuPG 讀得懂的格式。RustCrypto 不是密碼後端，但 argon2、blake2、sha2 仍鏈接在裏面。私鑰過期、撤銷或太弱時，它不看內容就停，所以不能說「簽名符合」 |
+| ssh-keygen | 簽名時把私鑰打開三次，管道不行，所以用 memfd（AGENTS 第 2 條）。要 Linux 5.1 以上 |
+| SQLCipher | 4.22.0（SQLite 3.55.0），標準格式，和官方命令行互相能打開。開庫約 0.2 秒 |
+| SVG 的風險 | nanosvg 讀沒有右括號的 `url(#a` 會越界，由 `check_svg()` 先擋掉。它不理會 `<style>`，Dreamhost、Turso、eBay 畫得不同多半是因為這個 |
+| Simple Icons | 發佈 3424 個，54 個因許可證不發佈，名單在 `licenses/SimpleIcons.txt` |
 | C++ 版本 | 用 C++23。C++26 在 2026 年 3 月定稿，GCC 16 的支持仍標為實驗性；GCC 16 自己的默認是 C++20 |
 | CJK 字體 | 用 `NotoSansCJK-VF.ttc`，壓縮後 18 MB，含繁簡日韓和全部字重。只留 TC+SC 是 16 MB，不值得裁 |
-| Twemoji | `twitter/twemoji` 停在 14.0.3；用社區分支 `jdecked/twemoji` 17.0.3。圖標用 SVG，文字裏的 emoji 用 Mozilla 的字體（缺 34 個較新的） |
-| 離線驗 cosign | 可行。cosign v3.1.7 的官方簽名，在切斷網絡的命名空間裏，用 cosign 和 `experiments/sigstore_verify.cpp` 都驗過；八種篡改或不匹配都判失敗，其中有刪掉 inclusion proof |
+| Twemoji | `twitter/twemoji` 停在 14.0.3；用社區分支 `jdecked/twemoji` 17.0.3。圖標用 SVG，文字裏的 emoji 用 Mozilla 的字體，缺的 320 個（34 個單字，其餘是組合）由 `tools/emoji_font.py` 從 17.0.3 的 SVG 補上 |
+| 離線驗 cosign | 可行。cosign v3.1.7 的官方簽名，在切斷網絡的命名空間裏，用 cosign 和我們的代碼都驗過；八種篡改或不匹配都判失敗，其中有刪掉 inclusion proof |
 | 簽名包 | v0.3 格式自帶 inclusion proof；用舊 Rekor（v1）時還帶 SET。離線驗證必須要有這些，cosign 默認就會寫進去 |
 | Aegis 圖標包 | `aegis-simple-icons` 是 CC0，源頭是 Simple Icons。`aegis-icons` 混有 GPL-3 來源和商標圖案，不能隨包發佈，只能讓用戶自己載入 |
 | SVG 渲染 | wx 自帶的 nanosvg 畫 `aegis-icons` 858 個主圖標，855 個和 librsvg 幾乎相同；明顯不同的是 Dreamhost、Turso、eBay |
-| 可復現 | 同一台機器、兩個不同目錄，AppImage 逐字節相同。換一台機器還沒試 |
+| 可復現 | 同一台機器，容器構建換目錄、用戶、umask、語言、docker/podman，AppImage 逐字節相同。換一台機器還沒試 |
 | wxWidgets | 3.4.0 剛發佈，是新的穩定系列。目前用 3.2.12 |
 
 **還沒驗證，需要用戶的設備**：在 Tails 上啓動；Tails 的 IBus 輸入中文；VeraCrypt 卷能不能被認出來；Wayland 上的拖放；CD-R。
@@ -50,24 +65,24 @@
 
 先做它，因為後面每一步都靠它把關。
 
-- [ ] `git init`，首次提交。問用戶：倉庫地址、版權人寫誰（`LICENSE` 現在是「the notpwdmgr authors」）。
-- [ ] 鎖住剩下的依賴。SQLite 和 zlib 現在用發行版的 `.a`，改成 Meson wrap（`meson wrap install sqlite3 zlib`），帶 `source_hash`。`appimagetool` 和 `runtime-x86_64` 的上游只有會變的 `continuous` 版本，把現在這兩個文件放到本倉庫的 release 裏，並改 `tools/build-deps.sh` 的地址。
-- [ ] 構建容器：`packaging/Containerfile`，基於 Ubuntu 24.04，用摘要（`@sha256:`）固定，apt 指向 `snapshot.ubuntu.com` 的某一天。選 24.04 是因為 glibc 2.39 夠舊，GCC 14 也有。
-- [ ] `ci.yml`：每次提交跑測試、sanitizer、clang-tidy。
-- [ ] `reproduce.yml`：兩個獨立的 job，在不同的 runner 鏡像上、用同一個容器、在不同的目錄裏構建，比較 SHA-256，不同就失敗，並用 diffoscope 輸出差異。
-- [ ] 所有 action 用完整的提交 SHA 固定；`permissions` 默認是空的。
+- [x] `git init`，首次提交。用戶決定：版權人寫「notpwdmgr contributors」，倉庫地址先空着。
+- [ ] 鎖住剩下的依賴。SQLite 和 zlib 現在用發行版的 `.a`，改成 Meson wrap（`meson wrap install sqlite3 zlib`），帶 `source_hash`。`appimagetool` 和 `runtime-x86_64` 的上游只有會變的 `continuous` 版本，把現在這兩個文件放到本倉庫的 release 裏，並改 `tools/build-deps.sh` 的地址。**只差上傳**：wrap 都做了（SQLite 換成了 SQLCipher）；有了倉庫之後，把 `wx.tar.bz2`、`appimagetool`、`runtime-x86_64` 按原名放進一個 release，並設倉庫變量 `NPW_MIRROR`。
+- [x] 構建容器：`packaging/Containerfile`，基於 Ubuntu 24.04，用摘要（`@sha256:`）固定，apt 指向 `snapshot.ubuntu.com` 的某一天。選 24.04 是因為 glibc 2.39 夠舊，GCC 14 也有。
+- [ ] `ci.yml`：每次提交跑測試、sanitizer、clang-tidy。**寫好了，沒在 GitHub 上跑過。**
+- [ ] `reproduce.yml`：兩個獨立的 job，在不同的 runner 鏡像上、用同一個容器、在不同的目錄裏構建，比較 SHA-256，不同就失敗，並用 diffoscope 輸出差異。**寫好了，沒在 GitHub 上跑過。**
+- [x] 所有 action 用完整的提交 SHA 固定；`permissions` 默認是空的。
 
 驗收：兩個 job 的 SHA-256 相同，並且等於用戶在自己電腦上用同一個容器構建的結果。
 
 ## M1 整理代碼
 
-- [ ] 清掉 `.clang-tidy` 報的約 54 條（含頭文件重複計數），再逐條打開關掉的檢查。確實不適用的，在 `.clang-tidy` 裏寫原因。
-- [ ] C 句柄都包起來：`sqlite3*`、文件描述符。`Vault` 的析構函數不再手動關閉。
-- [ ] `vault.cpp` 拋出錯誤代碼，不拋中文句子。句子由界面決定，這是 M2 的前提。
-- [ ] `main_frame.cpp` 有七百多行，把頁面和樹分成兩個 class。
-- [ ] 給庫文件加模糊測試：損壞或惡意的 `.npw` 不能讓程序崩潰。
-- [ ] 試 wxWidgets 3.4：界面逐頁截圖比對，拖放和輸入法正常就升級。它剛發佈，有問題就等 3.4.1。
-- [ ] deb 和 rpm：Meson 沒有 CPack。用 `meson dist` 加各自的打包文件，或者先不做。它們是次要的。
+- [x] 清掉 `.clang-tidy` 報的約 54 條（含頭文件重複計數），再逐條打開關掉的檢查。確實不適用的，在 `.clang-tidy` 裏寫原因。
+- [x] C 句柄都包起來：`sqlite3*`、文件描述符。`Vault` 的析構函數不再手動關閉。
+- [x] `vault.cpp` 拋出錯誤代碼，不拋中文句子。句子由界面決定，這是 M2 的前提。
+- [x] `main_frame.cpp` 有七百多行，把頁面和樹分成兩個 class。
+- [x] 給庫文件加模糊測試：損壞或惡意的 `.npw` 不能讓程序崩潰。
+- [x] 試 wxWidgets 3.4：能編譯，截圖腳本全程正常，拖放正常，只有圓角、縮進和幾個圖標有小差別。決定留在 3.2.12：沒有需要的新功能，而且這裏沒有輸入法可試。源碼兩邊都能用。
+- [ ] deb 和 rpm：Meson 沒有 CPack。用 `meson dist` 加各自的打包文件，或者先不做。它們是次要的。**先不做。**
 
 驗收：clang-tidy 零警告；測試和 sanitizer 通過；界面行為不變；模糊測試連續跑一小時沒有崩潰。
 
@@ -75,12 +90,12 @@
 
 在寫 Notepad 之前做。現在約有 240 行帶中文的字符串，做完 Notepad 會翻倍。
 
-- [ ] 用 gettext 和 `wxTranslations`。源碼裏的句子改成英文，`po/zh_TW.po` 和 `po/zh_CN.po` 是翻譯。Meson 的 `i18n` 模塊負責編譯，`.mo` 放進 `share/notpwdmgr/locale`。
-- [ ] 默認英文，不跟隨系統。「檢視 → 語言」可選 English、繁體中文、简体中文，寫進庫的 `setting` 表，因為 Tails 重啓後什麼都不留。沒有打開庫時用英文，也可以用 `--lang zh_TW` 指定。
-- [ ] 加一種語言只需要一個 `.po` 文件，不改代碼。菜單的列表從現有的 `.mo` 得出。
-- [ ] 字體跟語言走：繁中 `Noto Sans CJK TC` 在前，簡中 `SC` 在前。現在寫死是 TC，見 `src/gtk.cpp`。
-- [ ] 簡體不能只做字形轉換，用詞也要對：文件夾、口令、備注、導出。
-- [ ] 演示庫也按語言出三份。
+- [x] 用 gettext 和 `wxTranslations`。源碼裏的句子改成英文，`po/zh_TW.po` 和 `po/zh_CN.po` 是翻譯。Meson 的 `i18n` 模塊負責編譯，`.mo` 放進 `share/notpwdmgr/locale`。
+- [x] 默認英文，不跟隨系統。「檢視 → 語言」可選 English、繁體中文、简体中文，寫進庫的 `setting` 表，因為 Tails 重啓後什麼都不留。沒有打開庫時用英文，也可以用 `--lang zh_TW` 指定。
+- [x] 加一種語言只需要一個 `.po` 文件，不改代碼。菜單的列表從現有的 `.mo` 得出。
+- [x] 字體跟語言走：繁中 `Noto Sans CJK TC` 在前，簡中 `SC` 在前。現在寫死是 TC，見 `src/gtk.cpp`。
+- [x] 簡體不能只做字形轉換，用詞也要對：文件夾、口令、備注、導出。
+- [x] 演示庫也按語言出三份。
 
 驗收：三種語言各截一套圖，沒有截斷，沒有漏翻；`grep` 不到源碼裏有中文句子；切換語言不用重開程序。
 
@@ -88,38 +103,38 @@
 
 用戶說過這是最重要的。先冷環境，先 age。
 
-- [ ] 隨包帶官方的 `age` 1.3 以上（BSD-3，獨立程序），版本和雜湊寫進鎖文件。先確認它在 seccomp 限制下能運行。
-- [ ] 內容類型 `age`：私鑰和公鑰在同一個節點裏。能在程序裏新建，包括抗量子的混合類型。
-- [ ] 收件人：一個節點存一個公鑰，名稱、圖標、描述照舊。Notepad 選人時按圖標和名稱找，也能選標籤代表一組人。
-- [ ] Notepad 頁：貼上文字或拖入文件；選收件人就加密；貼上密文就自動找能解的私鑰。結果不自動入樹，用戶確認才存。
-- [ ] 密鑰總覽頁：一眼看到所有密鑰，包括類型、到期日、在樹裏的位置。
-- [ ] 私鑰和明文只走管道，不進參數、環境變量和臨時文件。
-- [ ] 不支持 ed25519-sk：硬件私鑰沒法解密，界面要說明原因。
+- [x] 隨包帶官方的 `age` 1.3 以上（BSD-3，獨立程序），版本和雜湊寫進鎖文件。先確認它在 seccomp 限制下能運行。
+- [x] 內容類型 `age`：私鑰和公鑰在同一個節點裏。能在程序裏新建，包括抗量子的混合類型。
+- [x] 收件人：一個節點存一個公鑰，名稱、圖標、描述照舊。Notepad 選人時按圖標和名稱找，也能選標籤代表一組人。
+- [x] Notepad 頁：貼上文字或拖入文件；選收件人就加密；貼上密文就自動找能解的私鑰。結果不自動入樹，用戶確認才存。
+- [x] 密鑰總覽頁：一眼看到所有密鑰，包括類型、到期日、在樹裏的位置。
+- [x] 私鑰和明文只走管道，不進參數、環境變量和臨時文件。
+- [x] 不支持 ed25519-sk：硬件私鑰沒法解密，界面要說明原因。
 
 驗收：和命令行 `age` 互相加解密；strace 裏看不到明文落盤或出現在參數裏；多個收件人、錯誤私鑰、損壞密文、500 MB 文件都有明確結果。
 
 ## M4 一次性密碼和品牌圖標
 
-- [ ] 內容類型 `otp`，存 `otpauth://` 網址。支持 TOTP 和 HOTP，SHA-1/256/512，6 到 8 位，任意週期。
-- [ ] Steam：同樣的 HMAC-SHA1 和 30 秒，但輸出 5 個字符，字母表 `23456789BCDFGHJKMNPQRTVWXY`，從低位開始取。接受 `otpauth://…encoder=steam`、`steam://密鑰`，以及 Base32 和 Base64 的密鑰。
-- [ ] 顯示代碼、倒計時和**這台機器的時間**。斷網的 Tails 只有主板時鐘，差了半分鐘代碼就不對；允許臨時設一個偏移，並說明原因。
-- [ ] 內嵌 Simple Icons（CC0，約 3,500 個，壓縮後 1.9 MB 以下），鎖版本。它沒有 Microsoft 和 Amazon。
-- [ ] 載入 Aegis 圖標包：讀用戶給的 zip（`pack.json` 加 SVG），兩個項目的包都是這個格式。只把用到的圖標轉成 PNG 存進庫，不存整包。zip 和 SVG 是外來數據：限制大小和數量，拒絕帶 `..` 的路徑。
-- [ ] 新建節點時按名稱或 `issuer` 自動建議圖標，用戶可以不要。
-- [ ] 圖標頁加搜尋，能選全部 Lucide、Twemoji 和 Simple Icons。
+- [x] 內容類型 `otp`，存 `otpauth://` 網址。支持 TOTP 和 HOTP，SHA-1/256/512，6 到 8 位，任意週期。
+- [x] Steam：同樣的 HMAC-SHA1 和 30 秒，但輸出 5 個字符，字母表 `23456789BCDFGHJKMNPQRTVWXY`，從低位開始取。接受 `otpauth://…encoder=steam`、`steam://密鑰`，以及 Base32 和 Base64 的密鑰。
+- [x] 顯示代碼、倒計時和**這台機器的時間**。斷網的 Tails 只有主板時鐘，差了半分鐘代碼就不對；允許臨時設一個偏移，並說明原因。
+- [x] 內嵌 Simple Icons（CC0，約 3,500 個，壓縮後 1.9 MB 以下），鎖版本。它沒有 Microsoft 和 Amazon。
+- [x] 載入 Aegis 圖標包：讀用戶給的 zip（`pack.json` 加 SVG），兩個項目的包都是這個格式。只把用到的圖標轉成 PNG 存進庫，不存整包。zip 和 SVG 是外來數據：限制大小和數量，拒絕帶 `..` 的路徑。
+- [x] 新建節點時按名稱或 `issuer` 自動建議圖標，用戶可以不要。
+- [x] 圖標頁加搜尋，能選全部 Lucide、Twemoji 和 Simple Icons。
 
 測試值（密鑰是 ASCII 的 `12345678901234567890`）：RFC 6238 在 t=59、8 位時是 `94287082`；Steam 在 t=59、1111111109、1234567890 時是 `PV9M4`、`PY4YB`、`VHHQY`。Steam 這三個是用獨立的 Python 腳本算的，沒有和真的 Steam 比對過。
 
-驗收：RFC 4226 和 6238 的全部向量；上面的 Steam 向量；用戶用一個真的 Steam 帳號核對一次。
+驗收：RFC 4226 和 6238 的全部向量；上面的 Steam 向量；用戶用一個真的 Steam 帳號核對一次（**還沒做**）。
 
 ## M5 PGP
 
-- [ ] 隨包帶 `sq`（LGPL，獨立程序，不用它的 C 接口）。密碼後端必須是 OpenSSL 4。RustCrypto 後端不是常數時間的，不要用。
-- [ ] 內容類型 `pgp`：一個身份的全部私鑰在一個節點裏，附上吊銷證書。
-- [ ] 新建、續期、寫回。支持兩把並行的主鑰：v4 給 YubiKey 和 GnuPG，v6 抗量子的留在冷庫。
-- [ ] 導出「熱包」：只含子鑰，不含主鑰。這一步和 v4 建鑰可以調用系統的 `gpg`。
-- [ ] Notepad 和密鑰總覽接上 PGP：加密、解密、簽名、驗證。
-- [ ] SSH：主要存公鑰；驗證和生成 `ssh-keygen -Y` 簽名。
+- [x] 隨包帶 `sq`（LGPL，獨立程序，不用它的 C 接口）。密碼後端必須是 OpenSSL 4。RustCrypto 後端不是常數時間的，不要用。
+- [x] 內容類型 `pgp`：一個身份的全部私鑰在一個節點裏，附上吊銷證書。
+- [x] 新建、續期、寫回。支持兩把並行的主鑰：v4 給 YubiKey 和 GnuPG，v6 抗量子的留在冷庫。
+- [x] 導出「熱包」：只含子鑰，不含主鑰。這一步和 v4 建鑰可以調用系統的 `gpg`。
+- [x] Notepad 和密鑰總覽接上 PGP：加密、解密、簽名、驗證。
+- [x] SSH：主要存公鑰；驗證和生成 `ssh-keygen -Y` 簽名。SSH 簽名總是單獨的文件，並寫明用途。
 
 驗收：和 GnuPG、`sq` 互相操作；熱包裏查不到主鑰；到期日和樹裏顯示的一致。
 
@@ -129,23 +144,23 @@
 
 **先分清兩件事。** 真正的驗證由用戶做：在熱機上對下載的文件跑 `cosign verify-blob`，通過了才燒進光盤。程序啓動時的自檢只能發現文件損壞、燒錄出錯或拿錯版本；能替換程序的人，也能刪掉自檢。文檔和界面都不能把後者說成前者。
 
-- [ ] Meson 選項 `signing_identity` 和 `signing_issuer`，默認都是空的。只填一個就報錯。這兩個值是公開的，填同樣的值就得到同樣的字節，所以簽名發佈照樣可以復現。
-- [ ] 簽名放在旁邊的 `<文件名>.AppImage.sigstore.json`，不嵌進去，因為嵌進去會改變被簽名的字節。文件路徑取自環境變量 `APPIMAGE`。
-- [ ] 沒有設定（自己構建的）：「關於」寫「這個構建沒有設定簽名驗證」，不警告。
-- [ ] 有設定：在後台線程驗證。通過就在「關於」寫明身份；**找不到簽名或驗證失敗**才彈窗，說明程序可能已損壞或不是正式發佈，讓用戶選退出或繼續。
-- [ ] 把 `trusted_root.json` 內嵌進去，來源和雜湊寫進鎖文件。
-- [ ] 把 `experiments/sigstore_verify.cpp` 改成正式代碼，補上它沒查的：證書裏的 SCT、RFC 3161 時間戳、Rekor v2（Ed25519 檢查點，沒有 `integratedTime`）。靜態鏈接 libcrypto 會多約 5 MB。這裏解析 X.509 只是為了驗簽，不是 X.509 功能。
-- [ ] `release.yml`：由標籤觸發，先等 `reproduce.yml` 的兩份結果相同，再用 `id-token: write` 簽名。身份是 `https://github.com/<帳號>/<倉庫>/.github/workflows/release.yml@refs/tags/v<版本>`。先建草稿、傳完文件再發佈，並打開不可變 release。
-- [ ] `DEVELOPMENT_SIGNING.md`：分叉的人怎麼用自己的身份簽名；怎麼在熱機上驗證；怎麼在斷網的機器上驗證（帶上 `trusted_root.json`）；自己構建時什麼都不用配。
-- [ ] 「關於」列出所有組件的版本和許可證。
+- [x] Meson 選項 `signing_identity` 和 `signing_issuer`，默認都是空的。只填一個就報錯。這兩個值是公開的，填同樣的值就得到同樣的字節，所以簽名發佈照樣可以復現。
+- [x] 簽名放在旁邊的 `<文件名>.AppImage.sigstore.json`，不嵌進去，因為嵌進去會改變被簽名的字節。文件路徑取自環境變量 `APPIMAGE`。
+- [x] 沒有設定（自己構建的）：「關於」寫「這個構建沒有設定簽名驗證」，不警告。
+- [x] 有設定：在後台線程驗證。通過就在「關於」寫明身份；**找不到簽名或驗證失敗**才彈窗，說明程序可能已損壞或不是正式發佈，讓用戶選退出或繼續。
+- [x] 把 `trusted_root.json` 內嵌進去，來源和雜湊寫進鎖文件。
+- [x] 用正式代碼（`src/signature_verify.cpp`）檢查 Sigstore 簽名，包括實驗版沒查的：證書裏的 SCT、RFC 3161 時間戳、Rekor v2（Ed25519 檢查點，沒有 `integratedTime`）。靜態鏈接 libcrypto 會多約 5 MB。這裏解析 X.509 只是為了驗簽，不是 X.509 功能。
+- [ ] `release.yml`：由標籤觸發，先等 `reproduce.yml` 的兩份結果相同，再用 `id-token: write` 簽名。身份是 `https://github.com/<帳號>/<倉庫>/.github/workflows/release.yml@refs/tags/v<版本>`。先建草稿、傳完文件再發佈，並打開不可變 release。**寫好了，沒在 GitHub 上跑過；`v*` 標籤保護和不可變 release 要在倉庫設置裏打開。**
+- [x] `DEVELOPMENT_SIGNING.md`：分叉的人怎麼用自己的身份簽名；怎麼在熱機上驗證；怎麼在斷網的機器上驗證（帶上 `trusted_root.json`）；自己構建時什麼都不用配。
+- [x] 「關於」列出所有組件的版本和許可證。
 
 驗收：正式包啓動時不警告；改一個字節、刪掉簽名、換成別人的簽名，三種都警告；沒設定的構建從不警告；在斷網的機器上結果相同；別人用同樣的參數能構建出相同的字節。
 
 ## M7 加密庫（溫環境）
 
-- [ ] SQLCipher 4 的庫，標準格式，沒有自定義的頭尾，官方 `sqlcipher` 命令能打開。
-- [ ] 5 分鐘不用就鎖上，剪貼板 30 秒後清除。只對加密庫生效，裸庫不變。
-- [ ] 裸庫和加密庫可以互相轉換，轉成裸庫前要警告。
+- [x] SQLCipher 4 的庫，標準格式，沒有自定義的頭尾，官方 `sqlcipher` 命令能打開。
+- [x] 5 分鐘不用就鎖上，剪貼板 30 秒後清除。只對加密庫生效，裸庫不變。
+- [x] 裸庫和加密庫可以互相轉換，轉成裸庫前要警告。
 
 驗收：官方 `sqlcipher` 能打開；錯誤口令有明確提示；鎖上之後在進程內存裏搜不到口令。
 
@@ -153,15 +168,75 @@
 
 不屬於任何里程碑，順手做。
 
-- [ ] 口令和恢復密鑰用 Noto Sans Mono 顯示，分清 `0/O`、`1/l/I`。字體已經在包裏。
-- [ ] 系統裝了 Noto Color Emoji 時，文字裏的 emoji（例如 ⏰）仍用系統的，沒用自帶的 Twemoji。給本進程單獨一份 fontconfig 設定。
-- [ ] 文字裏的 Twemoji 字體缺 34 個新 emoji，用 17.0.3 的 SVG 自己生成一份。
-- [ ] GTK 的「Negative content width」警告，來源是工具欄。
-- [ ] 完整許可證清單可以在「關於」裏直接看。
+- [x] 口令和恢復密鑰用 Noto Sans Mono 顯示，分清 `0/O`、`1/l/I`。字體已經在包裏。
+- [x] 系統裝了 Noto Color Emoji 時，文字裏的 emoji（例如 ⏰）仍用系統的，沒用自帶的 Twemoji。給本進程單獨一份 fontconfig 設定。
+- [x] 文字裏的 Twemoji 字體缺 34 個新 emoji，用 17.0.3 的 SVG 自己生成一份。
+- [x] GTK 的「Negative content width」警告，來源是工具欄。
+- [x] 完整許可證清單可以在「關於」裏直接看。
 
 ## 記錄
 
 新的寫在最上面：日期、做了什麼、證據、下一步。
+
+### 2026-12-27 — 0.2.0-dev，M0 到 M7
+
+分四輪做，每個子任務一個分支，合併前都讀過差異。最後一輪是審查。
+
+審查發現並修好的問題，每個都先用測試或實驗證明，或者對照源碼確認：
+
+- 崩潰轉儲可能把庫的內容交給 systemd-coredump 或 apport。
+- 「另存為」可以蓋掉正在打開的庫。現在先寫到旁邊再替換，並拒絕打開中的庫。
+- 磁盤寫滿時，已經完成的刪除被說成沒有保存；建庫失敗會留下半個文件。
+- 經符號鏈接打開只讀庫時，看不到旁邊沒寫完的 `-wal`，會少顯示節點而不警告。
+- 卷同時在加密和未加密的磁盤上時，被說成已加密。
+- 簽名用的密鑰過期或撤銷時，便箋說「簽名符合內容」，其實 `sq` 沒有檢查內容。
+- 別人把 Alice 的公鑰加成自己的子鑰，Alice 的簽名就會顯示成別人的名字。
+- 庫在對話框開着時關閉（例如卷被卸載），程序會用到已釋放的內存。
+- 快速按兩次刪除會問兩次，第二次可能刪掉上一層的節點和它下面的一切。
+- 顯示過的私鑰，換到別的節點之後還留在內存裏。
+- 恢復歷史版本、便箋的「重新開始」，會不問就丟掉輸入。
+
+改過的測試期望，和原因：
+
+- `test_vault`、`test_hostile`：由中文句子改成錯誤碼，因為 `vault.*` 不再寫句子。
+- `test_vault` 的「寫到一半被殺」：等第一次寫入之後才計時，因為機器忙時子進程還沒建好庫。
+- `test_pgp`：不再假設 Ed25519 私鑰一定是 32 字節。v4 格式會去掉開頭的零，約 256 把裏有一把較短。
+- `test_keys`：續期前等到下一秒，因為同一秒的兩個自簽名，沒有程序能分出先後。
+
+自己做的決定：
+
+- 語言：庫裏記着的優先，其次是 `--lang` 或菜單，都沒有就用英文。從不看系統的語言。
+- HOTP 取一個代碼只改計數器，不留歷史版本：密鑰沒有變，舊計數沒有用。
+- 存進庫的圖標畫成 PNG，不加新的前綴，這樣舊版也看得到。
+- 閒置鎖定不詢問，沒保存的文字會丟掉，解鎖頁會說明。留着它就等於把內容留在內存裏，自動保存則可能存進半個口令。
+- 帶口令的 SSH 私鑰保持鎖定，每次簽名都要輸入口令。帶口令的 PGP 私鑰導入時解鎖。
+
+已知的限制：
+
+- 存 500 MB 進庫時窗口不能操作。
+- 空的口令也顯示成一排圓點，看不出是空的。
+- 窗口小到 640×420 時，工具欄裏的搜尋欄會不見。
+- 便箋裏的文字加密過一次就算存過了，關閉庫時不再問。
+- 用官方 `sqlite3` 導出時，少見的重名（同層兩個 `a`，加上名字剛好是 `a #<編號>` 的節點）會得到同一個路徑；含大量斜線的名字會太長。修正要改 `files` 視圖，屬於庫的格式，等用戶決定。
+- GTK 自己的文字（文件對話框的一部分）跟系統的翻譯走。
+- 節點的名稱、描述和搜尋的文字不由我們清零。
+- 未驗證：GitHub 上的一切、第二台機器、輸入法、Tails、Wayland、VeraCrypt、Windows、深色主題、讀屏軟件、OpenSSH 9.6 以外的版本、Linux 6.3 以前的內核。
+
+證據（提交 518b4af；模糊測試是 931c0be，之後沒有改過庫的代碼）：
+
+| 檢查 | 結果 |
+|---|---|
+| `meson test -C build`（mimalloc） | 22 通過，0 失敗 |
+| `meson test -C build-hard`（hardened_malloc，931c0be） | 22 通過，0 失敗 |
+| `meson test -C build-asan`（ASan+UBSan） | 21 通過，0 失敗（`alloc` 測試不在這個構建裏） |
+| `tools/tidy.sh` 全部文件 | rc 0 |
+| `tools/po.sh check` | 778 句，zh_CN 和 zh_TW 齊全 |
+| `tools/scan_gui.sh` | rc 0；鎖上之後 16 種標記找到 0 種，每次約 8 頁內存讀不到 |
+| `fuzz_vault` 連續 3601 秒 | 129,957 個文件，65,663 個能打開，沒有崩潰，rc 0 |
+| `packaging/reproduce.sh` 兩次（不同目錄、主機名、時區、語言） | SHA-256 都是 `9a9750735ef99d39bf1c61ee9a7a8bf9d838d3d0712dcbe01c30b1a5c70f7665` |
+| AppImage | 界面、演示庫、「關於」正常；`--network-test` 通過 |
+
+下一步：推上 GitHub，跑 `ci.yml` 和 `reproduce.yml`。
 
 ### 2026-12-26 — 0.2.0-dev
 
