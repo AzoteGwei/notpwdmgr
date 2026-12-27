@@ -490,7 +490,7 @@ msgstr "子密鑰最晚和主密鑰同時到期。撤銷證書仍然有效。"
 
 #: src/key_dialogs.cpp
 msgid "Add recipient"
-msgstr "加收件人"
+msgstr "添加收件人"
 
 #: src/key_dialogs.cpp
 msgid "Afterwards, send your new public key to everybody who has the old one. In their copy, the old last day still counts."
@@ -1018,7 +1018,7 @@ msgstr "還有 %zu 把在讀取"
 
 #: src/keys_page.cpp
 msgid "Add recipient…"
-msgstr "加收件人…"
+msgstr "添加收件人…"
 
 #: src/keys_page.cpp
 msgid "All"
@@ -1126,47 +1126,47 @@ msgstr "關於"
 
 #: src/main_frame.cpp
 msgid "Add a folder"
-msgstr "加文件夾"
+msgstr "添加文件夾"
 
 #: src/main_frame.cpp
 msgid "Add a memo"
-msgstr "加備忘"
+msgstr "添加備忘"
 
 #: src/main_frame.cpp
 msgid "Add a password"
-msgstr "加口令"
+msgstr "添加口令"
 
 #: src/main_frame.cpp
 msgid "Add an attachment"
-msgstr "加附件"
+msgstr "添加附件"
+
+#: src/main_frame.cpp
+msgid "Add at the top level…"
+msgstr "在最上層添加…"
 
 #: src/main_frame.cpp
 msgid "Add attachment…\tCtrl+Shift+A"
-msgstr "加附件…\tCtrl+Shift+A"
+msgstr "添加附件…\tCtrl+Shift+A"
 
 #: src/main_frame.cpp
 msgid "Add folder…\tCtrl+Shift+N"
-msgstr "加文件夾…\tCtrl+Shift+N"
+msgstr "添加文件夾…\tCtrl+Shift+N"
 
 #: src/main_frame.cpp
 msgid "Add memo…\tCtrl+Shift+M"
-msgstr "加備忘…\tCtrl+Shift+M"
-
-#: src/main_frame.cpp
-msgid "Add node at the top level…"
-msgstr "在最上層加節點…"
+msgstr "添加備忘…\tCtrl+Shift+M"
 
 #: src/main_frame.cpp
 msgid "Add one-time password…\tCtrl+Shift+O"
-msgstr "加一次性密碼…\tCtrl+Shift+O"
+msgstr "添加一次性密碼…\tCtrl+Shift+O"
 
 #: src/main_frame.cpp
 msgid "Add password…\tCtrl+Shift+P"
-msgstr "加口令…\tCtrl+Shift+P"
+msgstr "添加口令…\tCtrl+Shift+P"
 
 #: src/main_frame.cpp
 msgid "Add recipient…\tCtrl+Shift+R"
-msgstr "加收件人…\tCtrl+Shift+R"
+msgstr "添加收件人…\tCtrl+Shift+R"
 
 #: src/main_frame.cpp
 msgid "Change passphrase…"
@@ -2171,12 +2171,8 @@ msgid_plural "%zu more are not shown here. See the tree on the left."
 msgstr[0] "還有 %zu 個沒有鋪開，請在左邊的樹裏看。"
 
 #: src/node_page.cpp
-msgid "Add child ▾"
-msgstr "加子節點 ▾"
-
-#: src/node_page.cpp
-msgid "Add node ▾"
-msgstr "加節點 ▾"
+msgid "Add…"
+msgstr "添加…"
 
 #: src/node_page.cpp src/ui_common.cpp
 msgid "Attachment"
@@ -2223,8 +2219,8 @@ msgid "Next code"
 msgstr "下一個代碼"
 
 #: src/node_page.cpp
-msgid "Nothing is here yet. Use “Add child”, or drop files here."
-msgstr "這裏還是空的。用「加子節點」，或直接把文件拖進來。"
+msgid "Nothing is here yet. Use “Add…”, or drop files here."
+msgstr "這裏還是空的。用「添加…」，或直接把文件拖進來。"
 
 #: src/node_page.cpp
 #, c-format

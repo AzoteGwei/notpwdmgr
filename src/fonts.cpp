@@ -23,13 +23,14 @@ using Object = std::unique_ptr<void, With<g_object_unref>>;
 
 const FcChar8 *fc(const std::string &s) { return reinterpret_cast<const FcChar8 *>(s.c_str()); }
 
-// Pango asks for the family "emoji" whenever it draws one, whatever the font of
-// the text is. So a font of the system would win; this comes after its rules.
+// Pango asks for the family "emoji", and nothing else, whenever it draws one.
+// This comes before the rules of the system and looks at the first family only:
+// they may add "emoji" to every text, and our font must not win there.
 constexpr const char *kEmojiRule = R"(<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
 <fontconfig>
   <match target="pattern">
-    <test name="family"><string>emoji</string></test>
+    <test name="family" qual="first"><string>emoji</string></test>
     <edit name="family" mode="prepend_first" binding="strong"><string>Twemoji Mozilla</string></edit>
   </match>
 </fontconfig>)";
@@ -60,9 +61,10 @@ PangoFontMap *fonts_of_the_system() {
 void add_fonts() {
     const std::string &dir = Assets::get().folder();
     if (dir.empty()) return;
-    FcConfig *ours = FcInitLoadConfig();     // the system's settings, for this process
+    FcConfig *ours = FcConfigCreate();
     if (!ours) return;
     FcConfigParseAndLoadFromMemory(ours, reinterpret_cast<const FcChar8 *>(kEmojiRule), FcFalse);
+    FcConfigParseAndLoad(ours, nullptr, FcFalse);     // the system's settings, for this process
     for (const char *f : {"NotoSans.ttf", "NotoSansMono.ttf", "NotoSansCJK-VF.ttc", "TwemojiMozilla.ttf"})
         FcConfigAppFontAddFile(ours, fc(dir + "/" + f));
     if (FcConfigBuildFonts(ours)) FcConfigSetCurrent(ours);

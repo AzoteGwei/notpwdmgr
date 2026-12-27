@@ -152,6 +152,22 @@ int main() {
         CHECK(refuses([&] { v->move(ms, chain[14]); }, Problem::TooDeep));   // ms has children
         v->move(chain[8], ms); CHECK(v->depth(chain[15]) == 9);
         v->move(chain[8], kRoot); CHECK(v->depth(chain[8]) == 1);
+        CHECK(refuses([&] { v->place(chain[0], chain[5], kRoot); }, Problem::IntoItself));
+        {
+            const Id box = v->add(kRoot, F("order"));
+            const Id a = v->add(box, F("a")), b = v->add(box, F("b")), c = v->add(box, F("c")), far = v->add(kRoot, F("far"));
+            const auto order = [&] {
+                std::string names;
+                for (const Node &n : v->children(box)) names += n.name + " ";
+                return names;
+            };
+            v->place(c, box, a); CHECK(order() == "c a b ");
+            v->place(c, box, kRoot); CHECK(order() == "a b c ");
+            v->place(a, box, a); CHECK(order() == "a b c ");
+            v->place(far, box, b); CHECK(order() == "a far b c " && v->get(far).parent == box);
+            v->place(b, kRoot, box); CHECK(order() == "a far c " && v->get(b).parent == kRoot);
+            v->remove(b); v->remove(box);
+        }
 
         // order
         auto names = [&] { std::string s; for (auto &c : v->children(ms)) s += c.name + "|"; return s; };

@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <wx/panel.h>
 #include <wx/treebase.h>
@@ -18,10 +19,10 @@ namespace npw {
 // may open windows and fill the tree again.
 struct TreeEvents {
     std::function<void(Id)> selected;
-    std::function<void(Id)> menu;                               // wanted for that node, at the pointer
+    std::function<void(Id)> menu;                               // wanted for that node, or the root, at the pointer
     std::function<void()> activated, remove;                    // the selected node
     std::function<void(int)> shift;                             // the selected node, -1 is up
-    std::function<void(Id, Id)> move;                           // a node, and its new parent
+    std::function<void(Id, Id, Id)> move;                       // a node, its new parent, and the node that comes after it; kRoot: none
     std::function<void(const wxArrayString &, Id)> files;       // dropped onto that node, or the root
     std::function<void(const std::string &)> tag;
     std::function<void()> expiring;
@@ -49,6 +50,10 @@ public:
 private:
     void bind();
     void fill_tags(const Vault *);
+    struct Drop { Id parent = kRoot, before = kRoot; wxTreeItemId onto; int line = -1; };      // onto: the item that takes it, or a line at that height
+    std::optional<Drop> drop_at(wxPoint) const;
+    void show_drop(const std::optional<Drop> &);
+    void drag(wxPoint);
     void end_drag();
     Id id_of(const wxTreeItemId &) const;
 
@@ -58,6 +63,9 @@ private:
     wxPanel *tags_ = nullptr;
     std::map<Id, wxTreeItemId> items_;
     Id dragged_ = kRoot;
+    wxTreeItemId lit_;                  // would take the dragged node
+    wxWindow *line_ = nullptr;          // or it would go there, between two others
+    bool open_ = false;
     bool writable_ = false;
     bool quiet_ = false;                // the selection changes by our own hand
 };

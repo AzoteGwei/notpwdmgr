@@ -168,6 +168,7 @@ public:
     void replace_content(Id, std::string_view content);
     Secret content(Id) const;
     void move(Id, Id new_parent);
+    void place(Id, Id parent, Id before);     // moves it there; kRoot: to the end
     void shift(Id, int delta);                 // reorder among siblings
     void remove(Id);
 

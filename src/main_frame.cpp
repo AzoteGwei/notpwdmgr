@@ -134,18 +134,24 @@ TreeEvents MainFrame::tree_events() {
         .menu = [this](Id id) {
             open(id);
             wxMenu m;
-            const auto add = [&](std::initializer_list<int> ids) { for (const int i : ids) m.Append(i, GetMenuBar()->FindItem(i)->GetItemLabel()); };
+            const auto add = [&](std::initializer_list<int> ids) {
+                for (const int i : ids) {
+                    const wxMenuItem *same = GetMenuBar()->FindItem(i);
+                    m.Append(i, same->GetItemLabel())->Enable(same->IsEnabled());
+                }
+            };
             add({ID_AddFolder, ID_AddPassword, ID_AddOtp, ID_AddMemo, ID_AddFile});
             m.AppendSeparator();
             add({ID_NewKey, ID_ImportKey, ID_AddRecipient});
             m.AppendSeparator();
-            add({ID_Edit, ID_Up, ID_Down, ID_ToTop, ID_Delete});
+            if (id != kRoot) add({ID_Edit, ID_Up, ID_Down, ID_ToTop, ID_Delete});
+            else add({ID_Expand, ID_Collapse});
             tree_->PopupMenu(&m);
         },
         .activated = guarded([this] { edit(); }),
         .remove = guarded([this] { remove_selected(); }),
         .shift = guarded([this](int by) { shift(by); }),
-        .move = guarded([this](Id id, Id to) { move(id, to); }),
+        .move = guarded([this](Id id, Id to, Id before) { vault_->place(id, to, before); selected_ = id; refresh_all(); }),
         .files = guarded([this](const wxArrayString &f, Id onto) { dropped(f, onto); }),
         .tag = [this](const std::string &t) { find({.text = {}, .tag = t}); },
         .expiring = [this] { find({.text = {}, .tag = {}, .expiring = true}); },
@@ -195,7 +201,7 @@ void MainFrame::build_menu() {
     node->Append(ID_ImportKey, tr("Import private key…\tCtrl+Shift+I"));
     node->Append(ID_AddRecipient, tr("Add recipient…\tCtrl+Shift+R"));
     node->AppendSeparator();
-    node->Append(ID_AddTop, tr("Add node at the top level…"));
+    node->Append(ID_AddTop, tr("Add at the top level…"));
     node->AppendSeparator();
     node->Append(ID_Edit, tr("Edit…\tF2"));
     node->Append(ID_Up, tr("Move up\tAlt+Up"));

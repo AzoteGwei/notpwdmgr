@@ -2,8 +2,10 @@
 #include "tree_pane.hpp"
 #include "node_page.hpp"
 
+#include <algorithm>
 #include <set>
 #include <utility>
+#include <wx/settings.h>
 #include <wx/treectrl.h>
 #include <wx/wrapsizer.h>
 #include <wx/wupdlock.h>
@@ -40,6 +42,9 @@ TreePane::TreePane(wxWindow *parent, Icons &icons, TreeEvents events) : wxPanel(
                                wxTR_FULL_ROW_HIGHLIGHT | wxTR_SINGLE | wxBORDER_THEME);
     tree_->SetSpacing(FromDIP(12));
     tree_->SetIndent(FromDIP(9));
+    line_ = new wxWindow(tree_, wxID_ANY);
+    line_->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT));
+    line_->Hide();
     s->Add(tree_, 1, wxEXPAND);
     tags_ = new wxPanel(this);
     s->Add(tags_, 0, wxEXPAND);
@@ -65,7 +70,8 @@ void TreePane::bind() {
     tree_->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
         const int key = e.GetKeyCode();
         const bool can = writable_ && id_of(tree_->GetSelection()) != kRoot;
-        if (can && key == WXK_DELETE) CallAfter(events_.remove);
+        if (dragged_ != kRoot) { if (key == WXK_ESCAPE) end_drag(); }      // nothing else may happen now
+        else if (can && key == WXK_DELETE) CallAfter(events_.remove);
         // Without this the tree takes Alt+arrow as plain arrow and only moves the selection.
         else if (can && e.AltDown() && (key == WXK_UP || key == WXK_DOWN)) CallAfter([this, by = key == WXK_UP ? -1 : 1] { events_.shift(by); });
         else e.Skip();
@@ -73,22 +79,90 @@ void TreePane::bind() {
     tree_->Bind(wxEVT_TREE_ITEM_MENU, [this](wxTreeEvent &e) {
         if (e.GetItem().IsOk()) events_.menu(id_of(e.GetItem()));
     });
+    tree_->Bind(wxEVT_RIGHT_UP, [this](wxMouseEvent &e) {
+        int where = 0;
+        if (open_ && dragged_ == kRoot && !tree_->HitTest(e.GetPosition(), where).IsOk()) events_.menu(kRoot);
+        else e.Skip();
+    });
     // Dragging a node stays inside this window: nothing goes through the
-    // desktop's drag and drop, so no other program can see it.
+    // desktop's drag and drop, so no other program can see it. The tree's own
+    // dragging can only drop onto a node, not between two, so it is not allowed
+    // to begin.
     tree_->Bind(wxEVT_TREE_BEGIN_DRAG, [this](wxTreeEvent &e) {
         const Id id = id_of(e.GetItem());
-        if (!writable_ || id == kRoot) return;
+        if (!writable_ || id == kRoot || dragged_ != kRoot) return;
         dragged_ = id;
-        e.Allow();
+        tree_->CaptureMouse();
+        tree_->SetCursor(wxCursor(wxCURSOR_HAND));
     });
-    tree_->Bind(wxEVT_TREE_END_DRAG, [this](wxTreeEvent &e) {
-        const Id moving = std::exchange(dragged_, kRoot);
-        const Id to = id_of(e.GetItem());
-        const bool outside = !e.GetItem().IsOk() && !tree_->GetClientRect().Contains(e.GetPoint());
-        if (moving != kRoot && moving != to && !outside) CallAfter([this, moving, to] { events_.move(moving, to); });
+    tree_->Bind(wxEVT_MOTION, [this](wxMouseEvent &e) {
+        if (dragged_ == kRoot) e.Skip();
+        else if (!e.LeftIsDown()) end_drag();
+        else drag(e.GetPosition());
     });
-    // A dialog has opened, for example. Not at once: wxWidgets still counts the mouse as ours.
-    tree_->Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { CallAfter([this] { end_drag(); }); });
+    tree_->Bind(wxEVT_LEFT_UP, [this](wxMouseEvent &e) {
+        e.Skip();                        // the tree notes that the button is up
+        const Id moving = dragged_;
+        if (moving == kRoot) return;
+        const auto drop = drop_at(e.GetPosition());
+        end_drag();
+        if (drop) CallAfter([this, moving, to = drop->parent, before = drop->before] { events_.move(moving, to, before); });
+    });
+    tree_->Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { end_drag(); });
+}
+
+// The upper and the lower edge of a line mean before and after that node, the
+// rest means inside it. Below the last line is the end of the top level.
+std::optional<TreePane::Drop> TreePane::drop_at(wxPoint at) const {
+    if (!tree_->GetClientRect().Contains(at)) return std::nullopt;
+    int where = 0;
+    const wxTreeItemId item = tree_->HitTest(at, where);
+    if (!item.IsOk()) {
+        int bottom = 0;
+        wxTreeItemId last = tree_->GetLastChild(tree_->GetRootItem());
+        while (last.IsOk() && tree_->IsExpanded(last) && tree_->ItemHasChildren(last)) last = tree_->GetLastChild(last);
+        if (wxRect r; last.IsOk() && tree_->GetBoundingRect(last, r)) bottom = r.GetBottom() + 1;
+        return Drop{.parent = kRoot, .before = kRoot, .onto = {}, .line = bottom};
+    }
+    for (wxTreeItemId up = item; up.IsOk() && up != tree_->GetRootItem(); up = tree_->GetItemParent(up))
+        if (id_of(up) == dragged_) return std::nullopt;        // not into itself
+    wxRect r;
+    if (!tree_->GetBoundingRect(item, r)) return std::nullopt;
+    const Id parent = id_of(tree_->GetItemParent(item));
+    const int edge = r.height / 4;
+    if (at.y < r.y + edge) return Drop{.parent = parent, .before = id_of(item), .onto = {}, .line = r.y};
+    if (at.y < r.y + r.height - edge) return Drop{.parent = id_of(item), .before = kRoot, .onto = item, .line = -1};
+    if (tree_->IsExpanded(item) && tree_->ItemHasChildren(item)) {     // its first child is what comes next
+        wxTreeItemIdValue cookie{};
+        return Drop{.parent = id_of(item), .before = id_of(tree_->GetFirstChild(item, cookie)), .onto = {}, .line = r.GetBottom() + 1};
+    }
+    wxTreeItemId next = tree_->GetNextSibling(item);
+    if (next.IsOk() && id_of(next) == dragged_) next = tree_->GetNextSibling(next);
+    return Drop{.parent = parent, .before = id_of(next), .onto = {}, .line = r.GetBottom() + 1};
+}
+
+void TreePane::show_drop(const std::optional<Drop> &drop) {
+    const wxTreeItemId onto = drop ? drop->onto : wxTreeItemId();
+    if (onto != lit_) {
+        if (lit_.IsOk()) tree_->SetItemDropHighlight(lit_, false);
+        if (onto.IsOk()) tree_->SetItemDropHighlight(onto, true);
+        lit_ = onto;
+    }
+    if (drop && drop->line >= 0) {
+        const int thick = FromDIP(3);
+        const wxSize room = tree_->GetClientSize();
+        line_->SetSize(0, std::clamp(drop->line - thick / 2, 0, std::max(0, room.y - thick)), room.x, thick);
+        line_->Show();
+    } else line_->Hide();
+}
+
+void TreePane::drag(wxPoint at) {
+    const int edge = FromDIP(12), height = tree_->GetClientSize().y;
+    if (at.y < edge) tree_->ScrollLines(-1);
+    else if (at.y > height - edge) tree_->ScrollLines(1);
+    const auto drop = drop_at(at);
+    tree_->SetCursor(wxCursor(drop ? wxCURSOR_HAND : wxCURSOR_NO_ENTRY));
+    show_drop(drop);
 }
 
 void TreePane::select(Id id) {
@@ -108,15 +182,12 @@ void TreePane::collapse_all() { tree_->CollapseAll(); }
 // A window that is destroyed must not hold the mouse.
 TreePane::~TreePane() { end_drag(); }
 
-// wxTreeCtrl keeps pointers to its items as long as a node is dragged, and the
-// mouse as well. The vault may close at that moment, or something new arrive.
+// Also when the vault closes or something new arrives in the middle of it.
 void TreePane::end_drag() {
-    if (std::exchange(dragged_, kRoot) == kRoot) return;       // also tells wxEVT_TREE_END_DRAG that nothing moves
-    if (!tree_->HasCapture()) tree_->CaptureMouse();           // the tree gives it back
-    wxMouseEvent up(wxEVT_LEFT_UP);
-    up.SetEventObject(tree_);
-    up.SetPosition(wxPoint(-1, -1));
-    tree_->HandleWindowEvent(up);
+    if (std::exchange(dragged_, kRoot) == kRoot) return;
+    show_drop(std::nullopt);
+    tree_->SetCursor(wxNullCursor);
+    if (tree_->HasCapture()) tree_->ReleaseMouse();
 }
 
 void TreePane::fill(const Vault *vault) {
@@ -127,6 +198,7 @@ void TreePane::fill(const Vault *vault) {
 
     const While ours(quiet_);
     const wxWindowUpdateLocker still(tree_);
+    open_ = vault != nullptr;
     writable_ = vault && !vault->read_only();
     std::set<Id> open;
     for (const auto &[id, item] : items_) if (tree_->IsExpanded(item)) open.insert(id);

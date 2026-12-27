@@ -647,17 +647,30 @@ void Vault::write_content(Id id, Kind kind, std::string_view data, bool keep_old
 }
 
 void Vault::move(Id id, Id to) {
+    if (get(id).parent != to) place(id, to, kRoot);
+}
+
+void Vault::place(Id id, Id to, Id before) {
     check_writable();
     const Node n = get(id);
-    if (n.parent == to) return;
-    auto way = path_to(to);
-    for (auto &p : way)
-        if (p.id == id) throw Error(Problem::IntoItself);
-    if (static_cast<int>(way.size()) + subtree_height(id) > kMaxDepth)
-        throw Error(Problem::TooDeep);
+    if (n.parent != to) {
+        const auto way = path_to(to);
+        for (auto &p : way)
+            if (p.id == id) throw Error(Problem::IntoItself);
+        if (static_cast<int>(way.size()) + subtree_height(id) > kMaxDepth)
+            throw Error(Problem::TooDeep);
+    }
+    if (before == id) return;
+    std::vector<Id> list;
+    for (const Node &c : children(to)) list.push_back(c.id);
+    const std::vector<Id> old = list;
+    std::erase(list, id);
+    list.insert(before == kRoot ? list.end() : std::ranges::find(list, before), id);
+    if (list == old) return;
     Transaction t(db_.get());
-    Stmt(db_.get(), "UPDATE node SET parent=?, ord=(SELECT ifnull(max(ord),0)+1 FROM node WHERE parent IS ?) WHERE id=?")
-        .parent(to).parent(to).bind(id).run();
+    for (std::size_t i = 0; i < list.size(); ++i)
+        if (list[i] == id) Stmt(db_.get(), "UPDATE node SET parent=?, ord=? WHERE id=?").parent(to).bind(static_cast<std::int64_t>(i + 1)).bind(id).run();
+        else Stmt(db_.get(), "UPDATE node SET ord=? WHERE id=?").bind(static_cast<std::int64_t>(i + 1)).bind(list[i]).run();
     t.commit();
 }
 

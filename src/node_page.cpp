@@ -220,7 +220,7 @@ void NodePage::fill_head(wxSizer *s, const std::vector<Node> &way) {
     v->Add(t, 0, wxTOP, FromDIP(4));
     h->Add(v, 1, wxALIGN_CENTER_VERTICAL);
     auto *edit = button(this, tr("Edit…"));
-    auto *add = button(this, tr("Add child ▾"));
+    auto *add = button(this, tr("Add…"));
     edit->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().edit(); });
     add->Bind(wxEVT_BUTTON, [this, add](wxCommandEvent &) { links().add_menu(add); });
     add->Enable(!vault().read_only());
@@ -244,11 +244,11 @@ void NodePage::fill(wxSizer *s) {
         time_bar(s);
         if (holds_key(n.kind)) s->Add(new KeyPanel(this, vault(), n, links()), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
-        else if (kids.empty()) s->Add(label(this, tr("Nothing is here yet. Use “Add child”, or drop files here."), 0, false, true), 0, wxLEFT, m);
+        else if (kids.empty()) s->Add(label(this, tr("Nothing is here yet. Use “Add…”, or drop files here."), 0, false, true), 0, wxLEFT, m);
     } else {
         auto *h = new wxBoxSizer(wxHORIZONTAL);
         h->Add(label(this, tr("Vault"), 7, true), 1, wxALIGN_CENTER_VERTICAL);
-        auto *a = button(this, tr("Add node ▾"));
+        auto *a = button(this, tr("Add…"));
         a->Enable(!vault().read_only());
         a->Bind(wxEVT_BUTTON, [this, a](wxCommandEvent &) { links().add_menu(a); });
         h->Add(a, 0, wxALIGN_CENTER_VERTICAL);

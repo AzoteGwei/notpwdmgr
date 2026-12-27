@@ -223,6 +223,15 @@ def complete(data: bytes, wheel, pictures: dict[str, str]) -> tuple[bytes, list[
             record.string = f"{record.toUnicode()}; {len(new)} emoji added by notpwdmgr"
     if left := missing(font, list(pictures)):
         raise ValueError(f"still missing: {left}")
+    # Digits, # and * are here only as the first part of a keycap, and empty. When
+    # the settings of a system put emoji fonts first, a number would be invisible.
+    for sub in font["cmap"].tables:
+        for blank in "0123456789#*":
+            sub.cmap.pop(ord(blank), None)
+    for code, name in font.getBestCmap().items():
+        joins = code in (0x200d, 0x20e3) or 0xfe00 <= code <= 0xfe0f or 0xe0000 <= code <= 0xe007f
+        if name not in coloured and not glyf[name].numberOfContours and not joins:
+            raise ValueError(f"U+{code:04X} is invisible")
     out = io.BytesIO()
     font.save(out)
     return out.getvalue(), new

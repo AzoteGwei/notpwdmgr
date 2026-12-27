@@ -1141,6 +1141,10 @@ msgid "Add an attachment"
 msgstr "添加附件"
 
 #: src/main_frame.cpp
+msgid "Add at the top level…"
+msgstr "在最上层添加…"
+
+#: src/main_frame.cpp
 msgid "Add attachment…\tCtrl+Shift+A"
 msgstr "添加附件…\tCtrl+Shift+A"
 
@@ -1151,10 +1155,6 @@ msgstr "添加文件夹…\tCtrl+Shift+N"
 #: src/main_frame.cpp
 msgid "Add memo…\tCtrl+Shift+M"
 msgstr "添加备注…\tCtrl+Shift+M"
-
-#: src/main_frame.cpp
-msgid "Add node at the top level…"
-msgstr "在最上层添加节点…"
 
 #: src/main_frame.cpp
 msgid "Add one-time password…\tCtrl+Shift+O"
@@ -2171,12 +2171,8 @@ msgid_plural "%zu more are not shown here. See the tree on the left."
 msgstr[0] "还有 %zu 个没有展开，请在左边的树里看。"
 
 #: src/node_page.cpp
-msgid "Add child ▾"
-msgstr "添加子节点 ▾"
-
-#: src/node_page.cpp
-msgid "Add node ▾"
-msgstr "添加节点 ▾"
+msgid "Add…"
+msgstr "添加…"
 
 #: src/node_page.cpp src/ui_common.cpp
 msgid "Attachment"
@@ -2223,8 +2219,8 @@ msgid "Next code"
 msgstr "下一个代码"
 
 #: src/node_page.cpp
-msgid "Nothing is here yet. Use “Add child”, or drop files here."
-msgstr "这里还是空的。用“添加子节点”，或直接把文件拖进来。"
+msgid "Nothing is here yet. Use “Add…”, or drop files here."
+msgstr "这里还是空的。用“添加…”，或直接把文件拖进来。"
 
 #: src/node_page.cpp
 #, c-format

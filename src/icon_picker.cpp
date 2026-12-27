@@ -240,10 +240,13 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     auto *o = new wxBoxSizer(wxVERTICAL);
     o->Add(v, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
     SetSizer(o);
-    law->Bind(wxEVT_SIZE, [law, text = law->GetLabelText(), width = 0](wxSizeEvent &e) mutable {
+    // By the width of the page, not of the label: breaking the lines changes
+    // that one, and the two would chase each other for ever.
+    Bind(wxEVT_SIZE, [this, law, text = law->GetLabelText(), width = 0](wxSizeEvent &e) mutable {
         e.Skip();
-        if (std::exchange(width, e.GetSize().x) == e.GetSize().x) return;
-        law->CallAfter([law, text, w = width] { law->SetLabelText(text); law->Wrap(w); law->GetParent()->Layout(); });
+        const int now = GetClientSize().x - FromDIP(14);
+        if (now <= 0 || std::exchange(width, now) == now) return;
+        CallAfter([this, law, text, now] { law->SetLabelText(text); law->Wrap(now); Layout(); });
     });
 
     auto_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_automatic(); });
