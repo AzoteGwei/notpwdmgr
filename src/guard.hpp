@@ -2,6 +2,7 @@
 // Guard rails around the process: no network, and where does the vault sit?
 #pragma once
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 namespace npw {
@@ -10,6 +11,8 @@ namespace npw {
 bool forbid_network();
 bool network_is_forbidden();                 // tries to make sockets
 std::vector<std::string> online_interfaces();
+// A crash must not write the memory of this program, or of one it starts, to a disk.
+void forbid_core_dumps();
 
 enum class Medium : std::uint8_t {
     VeraCrypt, Luks, OtherCrypt,
@@ -26,4 +29,7 @@ struct Location {
     Place place() const noexcept;                // what that means for a vault
 };
 Location locate(const std::string &path);
+// The same for a block device in /sys: goes down through LVM, RAID and partitions
+// to the crypt layer below them.
+Location crypt_layer(const std::filesystem::path &sys, int level = 0);
 }

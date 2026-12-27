@@ -43,7 +43,7 @@ std::string input_path(std::size_t i);
 // The program starts with an empty environment, in /, without a controlling
 // terminal, with default signals and with no file descriptors but its pipes. It
 // inherits the network filter of guard.hpp, "no new privileges" and the core
-// limit of 0. It can NOT inherit PR_SET_DUMPABLE: execve sets that back to 1,
+// limit of forbid_core_dumps(). It can NOT inherit PR_SET_DUMPABLE: execve sets that back to 1,
 // so another process of the same user may read its memory while it runs, unless
 // the system forbids it (kernel.yama.ptrace_scope).
 //

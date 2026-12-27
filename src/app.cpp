@@ -9,7 +9,6 @@
 #include <cstdint>
 #include <iostream>
 #include <string>
-#include <sys/resource.h>
 #include <sys/stat.h>
 #include <vector>
 #include <wx/icon.h>
@@ -84,8 +83,7 @@ wxString help() {
 
 int main(int argc, char **argv) {
     umask(077);
-    const rlimit none{0, 0};
-    setrlimit(RLIMIT_CORE, &none);               // a crash must not write memory to disk
+    npw::forbid_core_dumps();
     const bool sandboxed = npw::forbid_network() && npw::network_is_forbidden();
     const Wishes wishes = read_arguments({argv + 1, argv + argc});
     if (!npw::use_language(wishes.language)) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "notepad_work.hpp"
+#include "save.hpp"
 #include "fd.hpp"
 #include "wiped_memory.hpp"
 
@@ -409,24 +410,10 @@ Secret read_head(const std::string &path) {
 }
 
 void write_whole(const std::string &path, std::string_view data, const std::stop_token &stop) {
-    const std::string part = path + ".part";
-    Fd fd(::open(part.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600));
-    if (!fd.open()) throw NoteError(NoteProblem::CannotWrite, part + ": " + system_words(errno));
-    int error = 0;
-    bool stopped = false;
-    for (std::size_t at = 0; at < data.size() && !error && !stopped;) {
-        const ssize_t n = ::write(fd.get(), data.data() + at, std::min(kPiece, data.size() - at));
-        if (n > 0) at += static_cast<std::size_t>(n);
-        else if (n == 0 || errno != EINTR) error = n == 0 ? EIO : errno;
-        stopped = stop.stop_requested();
-    }
-    if (!error && !stopped && ::fsync(fd.get()) != 0 && errno != EINVAL) error = errno;
-    if (!fd.reset() && !error) error = errno;        // a network file system may tell only now that it is full
-    if (!error && !stopped && std::rename(part.c_str(), path.c_str()) != 0) error = errno;
-    if (!error && !stopped) return;
-    ::unlink(part.c_str());
-    if (error) throw NoteError(NoteProblem::CannotWrite, system_words(error));
-    throw NoteError(NoteProblem::Cancelled);
+    const std::error_code e = save_whole(path, data, stop);
+    if (!e) return;
+    if (e == std::errc::operation_canceled) throw NoteError(NoteProblem::Cancelled);
+    throw NoteError(e == std::errc::text_file_busy ? NoteProblem::OpenVault : NoteProblem::CannotWrite, e.message());
 }
 
 } // namespace npw

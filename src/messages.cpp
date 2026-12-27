@@ -42,7 +42,7 @@ wxString sentence(const Error &e) {
         return wxString::Format(tr("The vault has format version %lld, which this program does not know. Open it with a newer notpwdmgr."), static_cast<long long>(e.number));
     case Problem::OtherSchema: return tr("The structure of the vault is wrong. It may be damaged, or another program has changed it. To be safe, it was not opened. Use a backup.");
     case Problem::UnfinishedChanges:
-        return tr("The -wal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there.");
+        return tr("The -wal or -journal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there.");
     case Problem::AlreadyOpen: return tr("This vault is already open in another window. Use that window, or close it first.");
     case Problem::FileGone:
         return tr("Nothing was saved: the vault file is no longer in its place. It was moved, deleted or replaced, or its volume was unmounted. If this window has something that you typed, copy it to a safe place before you close the window. If you put the same file back, you can save again.");

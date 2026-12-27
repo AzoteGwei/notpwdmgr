@@ -4,6 +4,8 @@
 #include "../src/svg_check.hpp"
 
 #include <chrono>
+#include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <map>
 #include <set>
@@ -28,8 +30,21 @@ static bool suggests(const char *text, const char *slug) {
     return got == slug;
 }
 
-int main() {
+// A copy of this test, in a folder whose name means something in an address.
+static bool found_in_odd_folder() {
+    namespace fs = std::filesystem;
+    std::string where = (fs::temp_directory_path() / "npw#1?a=b%41.XXXXXX").string();
+    if (!mkdtemp(where.data())) return false;
+    fs::copy_file("/proc/self/exe", where + "/test");
+    fs::create_symlink(fs::read_symlink("/proc/self/exe").parent_path() / "icons.db", where + "/icons.db");
+    const int status = std::system(("'" + where + "/test' only-look").c_str());
+    fs::remove_all(where);
+    return status == 0;
+}
+
+int main(int argc, char **) {
     const Assets &a = Assets::get();
+    if (argc > 1) return a.search("", 1).empty() ? 1 : 0;
     if (a.search("", 1).empty()) {
         std::cout << "skipped: no icons.db, or one from an older version; run tools/fetch_assets.py\n";
         return 77;       // Meson's code for a skipped test
@@ -53,6 +68,7 @@ int main() {
     }
     CHECK(empty == 0 && refused.empty());
     CHECK(names.size() == all.size());
+    CHECK(found_in_odd_folder());
     CHECK(count[IconSet::Twemoji] > 3900 && count[IconSet::Lucide] > 1500 && count[IconSet::Simple] > 3300);
 
     CHECK(a.simple("github").find("fill=\"#181717\"") != std::string::npos);

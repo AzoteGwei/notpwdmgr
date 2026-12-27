@@ -45,6 +45,7 @@ using Reason = SignatureReason;
 using Millis = std::int64_t;   // since 1970, UTC
 
 constexpr std::size_t kMaxBundle = 1 << 20;   // real ones have 6 to 20 KB
+constexpr std::size_t kMaxJsonPath = 300;     // real ones have less than 100
 constexpr std::size_t kMaxProof = 64;         // a tree has less than 2^63 leaves
 constexpr int kSecurityLevel = 2;             // 112 bits: no SHA-1, no short keys
 
@@ -202,6 +203,8 @@ public:
                          }), r, what_ + ": strange name in " + path);
                     path += "." + key;
                 }
+                // Every value below repeats it, so a long name would cost gigabytes.
+                need(path.size() <= kMaxJsonPath, r, what_ + ": a name is too long");
             }
             paths[sqlite3_column_int64(rows.get(), 0)] = path;
             const bool added = nodes_.try_emplace(path, Node{column(rows.get(), 3), column(rows.get(), 4)}).second;

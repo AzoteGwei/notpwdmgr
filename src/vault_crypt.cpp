@@ -149,7 +149,9 @@ void Vault::change_passphrase(std::string_view passphrase) {
     if (!encrypted_) throw Error(Problem::NotEncrypted);
     // One transaction over every page. Stopped halfway, the journal brings the
     // old state back, and the old passphrase stays the right one.
-    if (sqlite3_rekey_v2(db_.get(), "main", passphrase.data(), static_cast<int>(passphrase.size())) != SQLITE_OK) fail_sql(db_.get());
+    // It returns the error, but does not store it in the connection for fail_sql().
+    const int rc = sqlite3_rekey_v2(db_.get(), "main", passphrase.data(), static_cast<int>(passphrase.size()));
+    if (rc != SQLITE_OK) throw Error(problem_of(rc), {}, 0, sqlite3_errstr(rc));
 }
 
 void Vault::save_encrypted_copy(const std::string &path, std::string_view passphrase) const {

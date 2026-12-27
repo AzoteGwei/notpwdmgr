@@ -225,7 +225,8 @@ std::string like_pattern(const std::string &text) {
 
 } // namespace
 
-std::string file_address(const std::string &path) { return "file:" + escaped(std::filesystem::absolute(path).string()); }
+// With an empty authority: a path that starts with two slashes would become one.
+std::string file_address(const std::string &path) { return "file://" + escaped(std::filesystem::absolute(path).string()); }
 
 const char *kind_code(Kind k) {
     switch (k) {
@@ -352,8 +353,10 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
     // A disc or another read-only copy cannot hold the shared memory that WAL
     // needs. SQLite reads it as an unchanging file, which would silently miss
     // whatever still waits in a journal beside it.
+    // SQLite follows links, and the journal is beside the file itself.
     std::error_code none;
-    const bool journal = std::filesystem::file_size(path + "-wal", none) > 0 && !none;
+    const std::string real = std::filesystem::canonical(path, none).string();
+    const bool journal = std::filesystem::file_size((none ? path : real) + "-wal", none) > 0 && !none;
     if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
     const std::string address = file_address(path) + (read_only_ && wal ? "?immutable=1" : "");
 
@@ -372,12 +375,19 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
                 "PRAGMA ignore_check_constraints=ON;");
 
     if (create) {
-        run_sql(db_.get(), "PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
-        Transaction t(db_.get());
-        run_sql(db_.get(), kSchema);
-        run_sql(db_.get(), ("PRAGMA application_id=" + std::to_string(kAppId)).c_str());
-        run_sql(db_.get(), ("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
-        t.commit();
+        try {
+            run_sql(db_.get(), "PRAGMA page_size=4096; PRAGMA journal_mode=DELETE;");
+            Transaction t(db_.get());
+            run_sql(db_.get(), kSchema);
+            run_sql(db_.get(), ("PRAGMA application_id=" + std::to_string(kAppId)).c_str());
+            run_sql(db_.get(), ("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
+            t.commit();
+        } catch (...) {
+            // Half a vault could neither be opened nor made again under this name.
+            db_.reset();
+            ::unlink(path_.c_str());
+            throw;
+        }
         return;
     }
     const auto pragma = [db](const char *sql) { Stmt q(db, sql); q.step(); return q.integer(0); };
@@ -680,8 +690,10 @@ void Vault::drop_unused_icons() {
     run_sql(db_.get(), "DELETE FROM icon WHERE 'i:'||id NOT IN (SELECT icon FROM node)");
 }
 
-// secure_delete already zeroes freed bytes; this also gives the space back.
-void Vault::compact() { run_sql(db_.get(), "VACUUM"); }
+// secure_delete already zeroes freed bytes; this also gives the space back. It
+// needs room for a second copy. Without that the file only stays as large as it
+// was: what the user asked for is done, and must not be reported as failed.
+void Vault::compact() noexcept { sqlite3_exec(db_.get(), "VACUUM", nullptr, nullptr, nullptr); }
 
 // ---- history ----
 

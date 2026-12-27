@@ -31,6 +31,7 @@ wxString words(const NoteError &e) {
     case NoteProblem::NoPgpKey: return tr("This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first.");
     case NoteProblem::KeyGone: return tr("One of the chosen keys cannot be used any more. Choose the keys again.");
     case NoteProblem::CannotRead: return tr("The file cannot be read. Check that it is still there and that you may read it.");
+    case NoteProblem::OpenVault: return tr("This file is a vault that is open. Choose another name.");
     case NoteProblem::CannotWrite: return tr("The file was not saved. Check that there is enough space and that you may write there, or choose another place.");
     case NoteProblem::NotFile: return tr("This is not a file. Folders have to be packed into one file first.");
     case NoteProblem::TooBig: return wxString::Format(tr("The file is too large: %zu MB is the most. Split it first."), kMaxContent >> 20);

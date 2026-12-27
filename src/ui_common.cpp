@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "guard.hpp"
 #include "messages.hpp"
+#include "save.hpp"
 #include "ui.hpp"
 
 #include <wx/clipbrd.h>
@@ -13,10 +14,8 @@
 #include <wx/mstream.h>
 #include <wx/settings.h>
 
-#include <cerrno>
 #include <cstring>
 #include <system_error>
-#include <fcntl.h>
 #include <unistd.h>
 
 namespace npw {
@@ -315,18 +314,10 @@ bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     if (locate(S(wxFileName(d.GetPath()).GetPath())).place() == Place::Plain &&
         !ask(w, tr("This place is on a disk without encryption. A copy there is outside the protection of the vault.\n\nSave it anyway?"), tr("Save"), true))
         return false;
-    Fd fd(::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600));
-    bool ok = fd.open();
-    for (std::size_t at = 0; ok && at < data.size();) {
-        const ssize_t n = ::write(fd.get(), data.data() + at, data.size() - at);
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) ok = false; else at += static_cast<std::size_t>(n);
-    }
-    if (ok) ok = fsync(fd.get()) == 0 || errno == EINVAL;
-    if (ok) ok = fd.reset();             // a network file system may tell only now that it is full
-    const int err = errno;
-    if (!ok) say(w, wxString::Format(tr("The file was not saved: %s"), U(std::generic_category().message(err))), wxICON_ERROR);
-    return ok;
+    const std::error_code e = save_whole(path, data.view());
+    if (e == std::errc::text_file_busy) say(w, tr("This file is a vault that is open. Choose another name."), wxICON_ERROR);
+    else if (e) say(w, wxString::Format(tr("The file was not saved: %s"), U(e.message())), wxICON_ERROR);
+    return !e;
 }
 
 } // namespace npw
