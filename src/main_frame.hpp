@@ -33,6 +33,8 @@ private:
     wxMenu *language_menu();
     void build_tools();
     void build_content();
+    void fit_tree();
+    void fit_search();
     TreeEvents tree_events();
     PageLinks page_links();
     std::function<void()> later(std::function<void()>);     // runs it after the current event, see unless_asking()
@@ -116,6 +118,7 @@ private:
 
     const PageLinks links_;
     wxSplitterWindow *split_ = nullptr;
+    int tree_width_ = 0;                 // as the user wants it; a narrow window gives less
     TreePane *tree_ = nullptr;
     WelcomePage *welcome_ = nullptr;
     NodePage *node_ = nullptr;

@@ -18,8 +18,11 @@
 #include <iostream>
 #include <iterator>
 #include <sstream>
+#include <sched.h>
+#include <csignal>
 #include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <system_error>
 #include <thread>
 #include <unistd.h>
@@ -452,6 +455,11 @@ int main(int argc, char **argv) {
     const rlimit none{0, 0};
     setrlimit(RLIMIT_CORE, &none);
     if (!forbid_network() || !network_is_forbidden()) { std::cerr << "no network filter\n"; return 1; }
+    // The desktop's picture loader looks for this very answer, see forbid_network().
+    errno = 0;
+    CHECK(unshare(CLONE_NEWUSER) == -1 && errno == EPERM);
+    errno = 0;
+    CHECK(syscall(SYS_clone, SIGCHLD | CLONE_NEWNS | CLONE_NEWUSER | CLONE_NEWNET, nullptr, nullptr, nullptr, 0UL) == -1 && errno == EPERM);
     const Age age;
     const std::string mode = argc > 1 ? argv[1] : "";
     if (mode == "--round-trip") return round_trip(age);

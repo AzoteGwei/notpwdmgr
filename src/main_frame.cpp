@@ -42,7 +42,9 @@ MainFrame::MainFrame(bool sandboxed)
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); }, search_wait_.GetId());
     watch_.Start(2000);
     SetSize(FromDIP(wxSize(1180, 760)));
-    SetMinSize(FromDIP(wxSize(720, 460)));
+    // A tiling window manager gives each window a place and does not ask for its
+    // least size. What does not fit there is cut off, and nobody can click it.
+    SetMinSize(FromDIP(wxSize(420, 300)));
     Centre();
     refresh_all();
 }
@@ -86,6 +88,7 @@ void MainFrame::build_tools() {
     search_box_->ShowCancelButton(true);
     bar->AddControl(search_box_);
     bar->Realize();
+    fit_search();
     search_box_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { search_wait_.StartOnce(180); });
     search_box_->Bind(wxEVT_SEARCH_CANCEL, [this](wxCommandEvent &) { search_box_->Clear(); });
 }
@@ -100,8 +103,28 @@ void MainFrame::build_content() {
     keys_ = new KeysPage(split_, links_, icons_);
     locked_ = new LockedPage(split_, links_, icons_, later([this] { open_vault(locked_path_); }), later([this] { close_vault(); }));
     for (Page *p : {static_cast<Page *>(node_), static_cast<Page *>(results_), static_cast<Page *>(notepad_), static_cast<Page *>(keys_), static_cast<Page *>(locked_)}) p->Hide();
-    split_->SplitVertically(tree_, page_, FromDIP(290));
-    split_->SetMinimumPaneSize(FromDIP(180));
+    tree_width_ = FromDIP(290);
+    split_->SplitVertically(tree_, page_, tree_width_);
+    split_->SetMinimumPaneSize(FromDIP(120));
+    split_->Bind(wxEVT_SPLITTER_SASH_POS_CHANGED, [this](wxSplitterEvent &e) { tree_width_ = e.GetSashPosition(); e.Skip(); });
+    split_->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_tree(); e.Skip(); });
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_search(); e.Skip(); });
+}
+
+// In a narrow window the tree leaves most of the room to the page. It gets its
+// width back when the window grows.
+void MainFrame::fit_tree() {
+    const int room = split_->GetClientSize().x;
+    if (split_->IsSplit() && room > 0) split_->SetSashPosition(std::min(tree_width_, room * 2 / 5));
+}
+
+// A tool bar hides what does not fit, so the search box shrinks first.
+void MainFrame::fit_search() {
+    if (!search_box_) return;
+    const int buttons = FromDIP(400), width = std::clamp(GetClientSize().x - buttons, FromDIP(90), FromDIP(370));
+    if (search_box_->GetMinSize().x == width) return;
+    search_box_->SetMinSize(wxSize(width, -1));
+    search_box_->SetSize(wxSize(width, -1));
 }
 
 TreeEvents MainFrame::tree_events() {
@@ -290,6 +313,7 @@ bool MainFrame::switch_language(const std::string &code) {
     SetMenuBar(nullptr);
     build_menu();
     const wxString sought = search_box_->GetValue();
+    search_box_ = nullptr;               // goes away with the old tool bar, which also changes the size of the window's inside
     delete GetToolBar();                 // it tells the frame
     build_tools();
     search_box_->ChangeValue(sought);

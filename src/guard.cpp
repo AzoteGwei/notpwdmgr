@@ -15,6 +15,7 @@
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
+#include <sched.h>
 #include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
@@ -77,21 +78,39 @@ std::string unescape(const std::string &s) {     // mountinfo writes a space as 
 
 } // namespace
 
+// New namespaces are refused too, and not only to be strict. New versions of
+// gdk-pixbuf decode each picture in a program of their own (glycin), inside a
+// sandbox made by bwrap. bwrap needs a netlink socket for its new network
+// namespace. Without one it fails, GTK cannot load even its picture for "no
+// picture", and aborts. When bwrap is told that it may not make a namespace,
+// glycin knows what that means and starts its decoder without bwrap. The
+// decoder still has no network, because it inherits this filter.
+//
+// clone3 passes its flags in memory, where a filter cannot look. It stays
+// allowed: bwrap does not use it, and a new namespace opens no way out.
 bool forbid_network() {
-    const auto arg0 = static_cast<unsigned>(offsetof(seccomp_data, args[0]));
+    const auto arg0 = static_cast<unsigned>(offsetof(seccomp_data, args[0]));    // the lower half: x86-64 and AArch64 are little-endian
     const unsigned deny = SECCOMP_RET_ERRNO | (EACCES & SECCOMP_RET_DATA);
+    const unsigned no_permission = SECCOMP_RET_ERRNO | (EPERM & SECCOMP_RET_DATA);    // what the kernel says when namespaces are off
+    const unsigned namespaces = CLONE_NEWUSER | CLONE_NEWNS | CLONE_NEWPID | CLONE_NEWNET | CLONE_NEWIPC | CLONE_NEWUTS | CLONE_NEWCGROUP;
     auto code = std::to_array<sock_filter>({
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, arch)),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, kArch, 1, 0),
         BPF_STMT(BPF_RET | BPF_K, deny),                       // 32-bit callers: nothing works
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(seccomp_data, nr)),
-        BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, kForeignBit, 5, 0),
-        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_io_uring_setup, 4, 0),  // can open sockets by itself
+        BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, kForeignBit, 7, 0),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_io_uring_setup, 6, 0),  // can open sockets by itself
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_clone, 6, 0),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_unshare, 5, 0),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_socket, 0, 2),
         BPF_STMT(BPF_LD | BPF_W | BPF_ABS, arg0),
         BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_UNIX, 0, 1),
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
         BPF_STMT(BPF_RET | BPF_K, deny),
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, arg0),              // the flags of clone and unshare
+        BPF_JUMP(BPF_JMP | BPF_JSET | BPF_K, namespaces, 1, 0),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
+        BPF_STMT(BPF_RET | BPF_K, no_permission),
     });
     sock_fprog prog{static_cast<unsigned short>(code.size()), code.data()};
     return prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0 && prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog) == 0;
