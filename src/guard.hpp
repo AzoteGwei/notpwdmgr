@@ -2,6 +2,7 @@
 // Guard rails around the process: no network, and where does the vault sit?
 #pragma once
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 namespace npw {
@@ -28,4 +29,7 @@ struct Location {
     Place place() const noexcept;                // what that means for a vault
 };
 Location locate(const std::string &path);
+// The same for a block device in /sys: goes down through LVM, RAID and partitions
+// to the crypt layer below them.
+Location crypt_layer(const std::filesystem::path &sys, int level = 0);
 }

@@ -71,7 +71,7 @@ else
   allocator_text = 'the malloc of the C library'
 endif
 
-core = static_library('npwcore', 'src/vault.cpp', 'src/vault_crypt.cpp', 'src/guard.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
+core = static_library('npwcore', 'src/vault.cpp', 'src/vault_crypt.cpp', 'src/guard.cpp', 'src/save.cpp', 'src/wiped_memory.cpp', dependencies: [sqlite, zlib, libm])
 core_dep = declare_dependency(link_with: core, include_directories: 'src', dependencies: [sqlite, zlib, libm])
 otp_dep = declare_dependency(link_with: static_library('npwotp', 'src/otp.cpp'), include_directories: 'src')
 otp_session_dep = declare_dependency(sources: files('src/otp_session.cpp'), dependencies: [otp_dep, core_dep])

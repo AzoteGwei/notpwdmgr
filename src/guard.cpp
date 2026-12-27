@@ -44,21 +44,27 @@ std::string first_line(const fs::path &p) {
     return s;
 }
 
-// Follows a block device down through LVM and partitions to its crypt layer.
-Location crypt_layer(const fs::path &sys, int level = 0) {
+} // namespace
+
+Location crypt_layer(const fs::path &sys, int level) {
     const std::string uuid = first_line(sys / "dm/uuid"), name = first_line(sys / "dm/name");
     if (name.rfind("veracrypt", 0) == 0) return {Medium::VeraCrypt, {}};
     if (uuid.rfind("CRYPT-TCRYPT", 0) == 0 || name.rfind("tcrypt", 0) == 0) return {Medium::VeraCrypt, {}};
     if (uuid.rfind("CRYPT-LUKS", 0) == 0) return {Medium::Luks, {}};
     if (uuid.rfind("CRYPT-", 0) == 0) return {Medium::OtherCrypt, {}};
+    // A volume can lie on several disks. One that is not encrypted is enough to
+    // give the file away.
     std::error_code ec;
+    Location found{Medium::PlainDisk, {}};
     if (level < 8)
         for (auto &s : fs::directory_iterator(sys / "slaves", ec)) {
-            Location l = crypt_layer(fs::canonical(s.path(), ec), level + 1);
-            if (l.place() == Place::Encrypted) return l;
+            found = crypt_layer(fs::canonical(s.path(), ec), level + 1);
+            if (found.place() != Place::Encrypted) return found;
         }
-    return {Medium::PlainDisk, {}};
+    return found;
 }
+
+namespace {
 
 std::string unescape(const std::string &s) {     // mountinfo writes a space as \040
     std::string o;

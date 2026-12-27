@@ -31,6 +31,7 @@ enum class NoteProblem : std::uint8_t {
     KeyGone,            // a chosen key cannot be used after all
     CannotRead,         // the file; see detail
     CannotWrite,        // the same
+    OpenVault,          // the file to replace is a vault that is open
     NotFile,            // a folder or a device
     TooBig,
     Cancelled,
@@ -143,8 +144,7 @@ private:
 Secret read_whole(const std::string &path, std::size_t most, const std::stop_token & = {});
 // The beginning, to see what it is.
 Secret read_head(const std::string &path);
-// Writes beside the target first, so that a failure leaves an older file of
-// that name as it was. Only the user can read the new one. Throws NoteError.
+// save_whole(), but throws NoteError.
 void write_whole(const std::string &path, std::string_view data, const std::stop_token & = {});
 
 } // namespace npw

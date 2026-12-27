@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include "../src/save.hpp"
 #include "../src/guard.hpp"
 #include "../src/vault.hpp"
 #include <array>
@@ -54,11 +55,52 @@ static bool on_small_disk(const std::string &where, const std::function<bool(con
     return WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
 
+// A saved file must not take the place of a vault that is open, and a failure
+// must leave the old file.
+void test_save(const std::string &dir) {
+    namespace fs = std::filesystem;
+    const std::string vault = dir + "/open.npw", link = dir + "/open-link", out = dir + "/saved";
+    const auto text = [](const std::string &path) { std::ifstream f(path, std::ios::binary); return std::string(std::istreambuf_iterator<char>(f), {}); };
+    fs::create_symlink(vault, link);
+    {
+        const auto v = Vault::create(vault);
+        const Id id = v->add(kRoot, F("a"));
+        CHECK(save_whole(vault, "x") == std::errc::text_file_busy && save_whole(link, "x") == std::errc::text_file_busy);
+        CHECK(v->get(id).name == "a" && fs::file_size(vault) > 1000);
+    }
+    CHECK(!save_whole(link, "x") && text(vault) == "x" && fs::is_symlink(link));        // closed: as the user wishes
+    CHECK(!save_whole(out, "first") && !save_whole(out, "second") && text(out) == "second" && !fs::exists(out + ".part"));
+    std::stop_source stop;           // NOLINT(misc-const-correctness): the request changes its state
+    stop.request_stop();
+    CHECK(save_whole(out, "third", stop.get_token()) == std::errc::operation_canceled && text(out) == "second" && !fs::exists(out + ".part"));
+    CHECK(save_whole(dir + "/no/such", "x") == std::errc::no_such_file_or_directory);
+}
+
+// Two disks below one volume, in a copy of the shape of /sys.
+void test_crypt_layer(const std::string &dir) {
+    namespace fs = std::filesystem;
+    const fs::path sys = fs::path(dir) / "sys";
+    const auto device = [&](const std::string &name, const std::string &uuid, const std::vector<std::string> &below) {
+        fs::create_directories(sys / name / "dm");
+        fs::create_directories(sys / name / "slaves");
+        std::ofstream(sys / name / "dm/uuid") << uuid << "\n";
+        for (const std::string &b : below) fs::create_directory_symlink(sys / b, sys / name / "slaves" / b);
+        return sys / name;
+    };
+    device("sda", "", {}); device("sdb", "", {});
+    device("locked-a", "CRYPT-LUKS2-1", {"sda"}); device("locked-b", "CRYPT-LUKS2-2", {"sdb"});
+    CHECK(crypt_layer(device("both", "LVM-1", {"locked-a", "locked-b"})).medium == Medium::Luks);
+    CHECK(crypt_layer(device("half", "LVM-2", {"locked-a", "sdb"})).place() == Place::Plain);
+    CHECK(crypt_layer(device("top", "LVM-3", {"both"})).medium == Medium::Luks && crypt_layer(device("bad", "LVM-4", {"half"})).place() == Place::Plain);
+}
+
 int main() {
     std::string tmpl = "/tmp/npwtest.XXXXXX";
     std::string dir = mkdtemp(tmpl.data()), file = dir + "/a.npw";
     std::string binary; for (int i = 0; i < 70000; ++i) binary += static_cast<char>(i * 7919 >> 5);
     const std::string secret = "MARKER-hunter2-secret";
+    test_save(dir);
+    test_crypt_layer(dir);
     {
         auto v = Vault::create(file);
         struct stat st{}; stat(file.c_str(), &st); CHECK((st.st_mode & 0777) == 0600);

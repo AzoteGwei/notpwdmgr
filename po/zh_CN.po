@@ -3027,3 +3027,6 @@ msgstr "否"
 #: wxWidgets
 msgid "Yes"
 msgstr "是"
+
+msgid "This file is a vault that is open. Choose another name."
+msgstr "这个文件是正在打开的库。请换一个名称。"
