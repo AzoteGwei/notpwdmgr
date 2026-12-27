@@ -287,6 +287,11 @@ void test_age(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     CHECK(work.open(file(dir / "in.bin.age"), bunch).data.view() == noise(200000));
     CHECK(fs::status(dir / "in.bin.age").permissions() == (fs::perms::owner_read | fs::perms::owner_write) && !fs::exists(dir / "in.bin.age.part"));
 
+    // An own key without the comment above it, as another program may have stored it.
+    std::vector<KeyText> bare;
+    bare.push_back({98, "Bare", std::move(parse_identities(k.alice_file.view()).at(0).key)});
+    CHECK(work.open(text(work.encrypt(text("x"), KeyFamily::Age, bare, nullptr, true).data.view()), bunch).key_name == "Alice age");
+
     KeyBunch others;
     others.age.push_back({99, "Other", Age().generate(AgeKeyType::X25519)});
     CHECK(failure([&] { work.open(file(dir / "in.bin.age"), others); }) == say(AgeProblem::WrongKey));
@@ -383,7 +388,7 @@ void test_pgp(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     CHECK(!sh(gpg + "-u dave@example.org -b -o " + (dir / "gpg.sig").string() + " " + (dir / "contract.pdf").string()).contains("[status"));
     CHECK(work.check(file(dir / "contract.pdf"), file(dir / "gpg.sig"), bunch).signatures.at(0).verdict == Verdict::Good);
 
-    // Dave revokes the key: the signature still fits, but must not count as good.
+    // Dave revokes the key: the signature must not count as good any more.
     spit(dir / "dave.rev", k.dave.revocation.view());
     sh(gpg + "--import " + (dir / "dave.rev").string());
     const std::string revoked = sh(gpg + "-a --export dave@example.org");
@@ -410,6 +415,16 @@ void test_pgp(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     judge(fine, all.describe(Kind::Pgp, pgp_node(k.carol)));
     CHECK(fine.can_receive() && fine.trouble == KeyTrouble::None);
     sh("gpgconf --homedir " + home.string() + " --kill all");
+}
+
+// Mallory's certificate has Alice's key in it, see tests/data/pgp/README.md.
+void test_borrowed_key(NoteWork &work, const fs::path &data) {
+    KeyBunch bunch;
+    bunch.certificates.push_back({1, "Mallory", Secret(slurp(data / "mallory.asc"))});
+    bunch.certificates.push_back({2, "Alice", Secret(slurp(data / "alice.asc"))});
+    const NoteResult r = work.open(file(data / "alice-signed.asc"), bunch);
+    CHECK(r.data == "hi\n" && r.signatures.size() == 1 && r.signatures[0].verdict == Verdict::Good);
+    CHECK(r.signatures.at(0).name == "Alice" && r.signatures.at(0).node == Id{2});
 }
 
 void test_ssh(NoteWork &work, const fs::path &dir) {
@@ -530,6 +545,7 @@ int main(int argc, char **argv) {
         test_choosing(*vault);
         test_age(work, *vault, keys, folder.path);
         test_pgp(work, *vault, keys, folder.path);
+        test_borrowed_key(work, argc > 1 ? argv[1] : "tests/data/pgp");
         test_ssh(work, folder.path);
         test_cancel(work, keys, folder.path);
     }

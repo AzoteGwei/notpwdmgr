@@ -639,8 +639,8 @@ void NotepadPage::fill_signature(wxSizer *s, const NoteSignature &n) {
         more = tr("The content is exactly what was signed.");
         break;
     case NoteSignature::Verdict::KeyNotValid:
-        title = wxString::Format(tr("Signed by %s, but the key was not valid"), who);
-        more = tr("The signature fits the content, but the key was expired, revoked or too weak at that time. Ask the signer in another way before you rely on it.");
+        title = wxString::Format(tr("Not checked: the key of %s was not valid"), who);
+        more = tr("The key has expired, was revoked or is too weak, so nobody has checked whether the signature fits the content. Anybody could have written this. Ask the owner of the key in another way before you rely on it.");
         break;
     case NoteSignature::Verdict::UnknownSigner:
         title = tr("Signed with a key that is not in this vault");

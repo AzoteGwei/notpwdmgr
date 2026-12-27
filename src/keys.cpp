@@ -266,7 +266,12 @@ KeyInfo Keys::describe_pgp(std::string_view key, const std::stop_token &stop) co
 KeyInfo Keys::describe(Kind kind, std::string_view content, const std::stop_token &stop) const {
     if (content.size() > kMaxKeyText) throw KeyError(KeyProblem::TooBig);
     if (kind == Kind::Pgp) return describe_pgp(split_pgp(content).key, stop);
-    if (kind == Kind::Recipient && pgp_armor(content) != PgpArmor::None) return describe_pgp(content, stop);
+    if (kind == Kind::Recipient && pgp_armor(content) != PgpArmor::None) {
+        KeyInfo info = describe_pgp(content, stop);
+        // Whatever its first line says: this is what the user gives away.
+        if (std::ranges::any_of(info.identity().keys, [](const PgpKey &k) { return k.secret != PgpSecret::None; })) throw KeyError(KeyProblem::PrivateNotPublic);
+        return info;
+    }
     std::optional<KeyInfo> info = kind == Kind::Ssh ? ssh_private_info(parse_ssh_private_key(content)) : glance(kind, content);
     if (!info) throw KeyError(KeyProblem::Unknown);
     if (kind == Kind::Age) info->public_key = age_.public_keys(content, stop).front();
@@ -356,7 +361,7 @@ std::vector<KeyDraft> Keys::recognise(std::string_view text, KeyPurpose purpose,
         if (!secret.empty() && !own) throw KeyError(KeyProblem::PrivateNotPublic);
         if (secret.size() > 1 || open.size() > kMostKeys) throw KeyError(KeyProblem::SeveralKeys);
         if (!secret.empty()) all.push_back(own_pgp(secret.front(), passphrase, open, stop));
-        else for (const std::string_view b : open) all.push_back(draft(Kind::Recipient, join_pgp(b, {}), describe_pgp(b, stop)));
+        else for (const std::string_view b : open) all.push_back(draft(Kind::Recipient, join_pgp(b, {}), describe(Kind::Recipient, b, stop)));
         if (all.empty()) throw KeyError(KeyProblem::Unknown);
         return all;
     }
