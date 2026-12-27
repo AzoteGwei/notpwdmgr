@@ -187,7 +187,7 @@
 - **樹**：空白處也有右鍵菜單。拖到一行的中間是放進去，上下邊緣是排在前後（`Vault::place()`，不改格式）；Esc 取消。
 - 按鈕「Add child」「Add node」都改成「Add…」。
 
-證據：`build` 22/22，`build-asan` 21/21，改過的文件 clang-tidy rc 0，`po.sh check` 777 句。用一份把 emoji 加到每段文字的 fontconfig 規則，中英文的編輯窗口都顯示數字和圓點，CPU 不再跑滿。拖動：之前、裏面、空白處、窗口外、Esc 都按預期。
+證據：`build` 22/22，`build-asan` 21/21，改過的文件 clang-tidy rc 0，`po.sh check` 777 句。用一份把 emoji 加到每段文字的 fontconfig 規則，中英文的編輯窗口都顯示數字和圓點，CPU 不再跑滿。拖動：之前、裏面、空白處、窗口外、Esc 都按預期。AppImage（提交 9b853a3）構建兩次，逐字節相同，SHA-256 `506c3526764adcf97cd3575a8434a88128b62f3566ac47bf26495bcaf8fff1b9`，也通過以上操作。
 
 ### 2026-12-27 — Wayland 平鋪環境的崩潰和窗口尺寸
 
