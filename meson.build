@@ -200,7 +200,7 @@ benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 
 test('keys', executable('test_keys', 'tests/test_keys.cpp', dependencies: [allocator, keys_dep]), depends: [bundled, bundled_sq], env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 60)
 test_notepad = executable('test_notepad', 'tests/test_notepad.cpp', dependencies: notepad_dep)
-test('notepad', test_notepad, depends: bundled + bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
+test('notepad', test_notepad, args: meson.current_source_dir() / 'tests/data/pgp', depends: bundled + bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('notepad-500MB', test_notepad, args: '--large', depends: bundled + bundled_sq, timeout: 600)
 test('icons', executable('test_icons', 'tests/test_icons.cpp', dependencies: icons_dep), timeout: 120)
 test('assets', executable('test_assets', 'tests/test_assets.cpp', 'src/assets.cpp', dependencies: [icons_dep, core_dep]), timeout: 120)

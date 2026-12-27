@@ -219,6 +219,10 @@ void test_keys(const Pgp &pgp, const std::string &sq) {
             const Secret text = pgp.sign_cleartext("x\n", a.key());
             const PgpVerified v = pgp.verify(text.view(), {merged.out.view()});
             CHECK(!v.good() && v.signatures.size() == 1 && v.signatures[0].verdict == PgpVerdict::KeyNotValid && v.signatures[0].signer == a.fingerprint);
+            // sq does not look at the text then, so nobody may be told that the signature fits.
+            std::string changed(text.view());
+            changed.replace(changed.find("\nx\n"), 3, "\ny\n");
+            CHECK(pgp.verify(changed, {merged.out.view()}).signatures.at(0).verdict == PgpVerdict::KeyNotValid);
         }
     }
     CHECK(problem(PgpProblem::BadUserId, [&] { pgp.generate(PgpProfile::V4, "", {}); }));

@@ -2364,6 +2364,11 @@ msgid "Message of %s"
 msgstr "%s 的消息"
 
 #: src/notepad_page.cpp
+#, c-format
+msgid "Not checked: the key of %s was not valid"
+msgstr "没有检查：%s 的密钥无效"
+
+#: src/notepad_page.cpp
 msgid "Notepad"
 msgstr "便笺"
 
@@ -2455,11 +2460,6 @@ msgid "Signed"
 msgstr "已签名"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "Signed by %s, but the key was not valid"
-msgstr "由%s签名，但那把密钥当时无效"
-
-#: src/notepad_page.cpp
 msgid "Signed with a key that is not in this vault"
 msgstr "签名用的密钥不在这个保险库里"
 
@@ -2522,6 +2522,10 @@ msgid "The file was not saved. Check that there is enough space and that you may
 msgstr "文件没有保存下来。请确认空间足够，而且你有权写到那里，或者换一个地方。"
 
 #: src/notepad_page.cpp
+msgid "The key has expired, was revoked or is too weak, so nobody has checked whether the signature fits the content. Anybody could have written this. Ask the owner of the key in another way before you rely on it."
+msgstr "那把密钥已经过期、被撤销，或者强度太弱，所以没有检查签名和内容是否相符。这段内容可能是任何人写的。依靠它之前，请用别的方式问问密钥的主人。"
+
+#: src/notepad_page.cpp
 msgid "The message is not signed: it could have been written by anybody who has your public key."
 msgstr "这条消息没有签名：任何有你公钥的人都可能写出它。"
 
@@ -2541,10 +2545,6 @@ msgstr "签名会成为一个单独的小文件。文件本身不变，两个都
 #: src/notepad_page.cpp
 msgid "The signature becomes a small file of its own. The text does not change, and you have to give away both."
 msgstr "签名会成为一个单独的小文件。文字本身不变，两个都要交给对方。"
-
-#: src/notepad_page.cpp
-msgid "The signature fits the content, but the key was expired, revoked or too weak at that time. Ask the signer in another way before you rely on it."
-msgstr "签名和内容相符，但那把密钥当时已经过期、被撤销，或者强度太弱。依靠它之前，请用别的方式问问签名者。"
 
 #: src/notepad_page.cpp
 #, c-format

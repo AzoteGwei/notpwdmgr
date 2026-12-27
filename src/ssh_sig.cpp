@@ -4,7 +4,9 @@
 #include "wiped_memory.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <format>
 #include <system_error>
 #include <unistd.h>
 
@@ -25,6 +27,45 @@ std::string_view trim(std::string_view s) {
 // It is going to be an argument of a program, and be shown to the user.
 bool good_namespace(std::string_view s) {
     return !s.empty() && s.size() <= kMaxNamespace && std::ranges::none_of(s, [](char c) { return static_cast<unsigned char>(c) < ' ' || c == '\x7f'; });
+}
+
+// The character at the front of a text in UTF-8, and its size: 0 when there is none.
+std::pair<char32_t, std::size_t> first_character(std::string_view s) {
+    const auto byte = [&](std::size_t i) { return static_cast<unsigned char>(s[i]); };
+    const std::size_t n = byte(0) < 0x80 ? 1 : (byte(0) & 0xe0) == 0xc0 ? 2 : (byte(0) & 0xf0) == 0xe0 ? 3 : (byte(0) & 0xf8) == 0xf0 ? 4 : 0;
+    if (n == 0 || n > s.size()) return {0, 0};
+    char32_t c = n == 1 ? byte(0) : byte(0) & (0x7fU >> n);
+    for (std::size_t i = 1; i < n; ++i) {
+        if ((byte(i) & 0xc0) != 0x80) return {0, 0};
+        c = c << 6 | (byte(i) & 0x3fU);
+    }
+    constexpr std::array<char32_t, 5> smallest{0, 0, 0x80, 0x800, 0x10000};
+    if (c < smallest.at(n) || c > 0x10ffff || (c >= 0xd800 && c < 0xe000)) return {0, 0};
+    return {c, n};
+}
+
+// Characters that nobody sees, or that turn the text around them.
+bool invisible(char32_t c) {
+    struct Range { char32_t from, to; };
+    constexpr std::array ranges{Range{0x80, 0xa0}, Range{0xad, 0xad}, Range{0x34f, 0x34f}, Range{0x61c, 0x61c}, Range{0x115f, 0x1160}, Range{0x17b4, 0x17b5},
+                                Range{0x180b, 0x180f}, Range{0x2000, 0x200f}, Range{0x2028, 0x202f}, Range{0x205f, 0x206f}, Range{0x3000, 0x3000}, Range{0x3164, 0x3164},
+                                Range{0xfe00, 0xfe0f}, Range{0xfeff, 0xfeff}, Range{0xffa0, 0xffa0}, Range{0xfff0, 0xfffb}, Range{0xe0000, 0xe0fff}};
+    return std::ranges::any_of(ranges, [c](Range r) { return c >= r.from && c <= r.to; });
+}
+
+// The signer can choose any bytes. "file" with an invisible character behind
+// it is another purpose, and must not look like "file".
+std::string visible(std::string_view s) {
+    std::string out;
+    while (!s.empty()) {
+        const auto [c, size] = first_character(s);
+        if (size == 0) out += std::format("\\x{:02x}", static_cast<unsigned>(static_cast<unsigned char>(s.front())));
+        else if (c == '\\') out += "\\\\";
+        else if (invisible(c)) out += std::format("\\u{{{:x}}}", static_cast<std::uint32_t>(c));
+        else out += s.substr(0, size);
+        s.remove_prefix(std::max<std::size_t>(size, 1));
+    }
+    return out;
 }
 
 struct Parts {
@@ -108,7 +149,7 @@ SshVerified SshSig::verify(std::string_view data, std::string_view signature, co
     const std::optional<Parts> parts = parse_signature(signature);
     if (!parts) throw SshError(SshProblem::NotSignature);
     SshVerified v;
-    v.name_space = parts->name_space;
+    v.name_space = visible(parts->name_space);
     std::string allowed;
     for (std::size_t i = 0; i < keys.size(); ++i) {
         const std::optional<SshKey> k = parse_ssh_key(keys[i]);
@@ -121,8 +162,8 @@ SshVerified SshSig::verify(std::string_view data, std::string_view signature, co
     // ssh-keygen compares the keys again: what was parsed here only picks the
     // one to ask about. The data has no time limit, it may be large.
     const std::vector<std::string> args = v.signer
-        ? std::vector<std::string>{"-Y", "verify", "-n", v.name_space, "-s", input_path(1), "-I", "signer", "-f", input_path(2)}
-        : std::vector<std::string>{"-Y", "check-novalidate", "-n", v.name_space, "-s", input_path(1)};
+        ? std::vector<std::string>{"-Y", "verify", "-n", parts->name_space, "-s", input_path(1), "-I", "signer", "-f", input_path(2)}
+        : std::vector<std::string>{"-Y", "check-novalidate", "-n", parts->name_space, "-s", input_path(1)};
     std::vector<std::string_view> inputs{data, clean};
     if (v.signer) inputs.emplace_back(allowed);
     const RunResult r = run_tool(program_, args, inputs, {}, stop);
