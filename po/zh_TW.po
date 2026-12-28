@@ -125,9 +125,9 @@ msgstr "清除之後找不回來。清除這一份舊版本？"
 msgid "Below it"
 msgstr "下面共有"
 
-#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/notepad_page.cpp
-#: src/notepad_store.cpp src/otp_view.cpp src/ui_common.cpp
-#: src/vault_dialogs.cpp
+#: src/edit_dialog.cpp src/gtk.cpp src/key_change_dialog.cpp
+#: src/key_dialogs.cpp src/notepad_page.cpp src/notepad_store.cpp
+#: src/otp_view.cpp src/ui_common.cpp src/vault_dialogs.cpp
 msgid "Cancel"
 msgstr "取消"
 
@@ -276,7 +276,7 @@ msgstr "舊版本"
 msgid "Properties"
 msgstr "屬性"
 
-#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/main_frame_keys.cpp
+#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp
 msgid "Replace"
 msgstr "取代"
 
@@ -284,7 +284,7 @@ msgstr "取代"
 msgid "Replaced"
 msgstr "被替換的時間"
 
-#: src/edit_dialog.cpp
+#: src/edit_dialog.cpp src/key_change_dialog.cpp
 msgid "Restore this version"
 msgstr "恢復這一份"
 
@@ -484,6 +484,98 @@ msgstr "你的圖標包"
 msgid "Your own picture"
 msgstr "你自己的圖片"
 
+#: src/key_change_dialog.cpp
+msgid "Current content"
+msgstr "目前的內容"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Expiration reminder: %s"
+msgstr "到期提醒：%s"
+
+#: src/key_change_dialog.cpp
+msgid "No expiration reminder"
+msgstr "沒有到期提醒"
+
+#: src/key_change_dialog.cpp
+msgid "Nothing was restored. To see the old version, select it in History and choose View."
+msgstr "未還原任何內容。若要查看舊版本，請在「歷史」中選取該版本，再按「查看」。"
+
+#: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
+msgid "Primary key"
+msgstr "主金鑰"
+
+#: src/key_change_dialog.cpp
+msgid "Private key held elsewhere"
+msgstr "私鑰存放於別處"
+
+#: src/key_change_dialog.cpp
+msgid "Private key locked"
+msgstr "私鑰已鎖定"
+
+#: src/key_change_dialog.cpp
+msgid "Private key present"
+msgstr "含私鑰"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Private key removed: %s"
+msgstr "將移除私鑰：%s"
+
+#: src/key_change_dialog.cpp
+msgid "Public key only"
+msgstr "僅含公鑰"
+
+#: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
+msgid "Reading the key…"
+msgstr "正在讀取密鑰…"
+
+#: src/key_change_dialog.cpp src/key_dialogs.cpp
+msgid "Replace key"
+msgstr "替換密鑰"
+
+#: src/key_change_dialog.cpp
+msgid "Replacement"
+msgstr "取代後的內容"
+
+#: src/key_change_dialog.cpp
+msgid "Restoring an older copy cannot undo a published revocation."
+msgstr "還原舊版本無法取消已公開的撤銷。"
+
+#: src/key_change_dialog.cpp
+msgid "Review key changes"
+msgstr "確認金鑰變更"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Revocation record removed: %s"
+msgstr "將移除撤銷紀錄：%s"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Subkey removed: %s"
+msgstr "將移除子金鑰：%s"
+
+#: src/key_change_dialog.cpp
+msgid "The current content will stay in the history."
+msgstr "目前的內容將保留在歷史紀錄中。"
+
+#: src/key_change_dialog.cpp
+msgid "The current revocation certificate will remain in the history only."
+msgstr "目前的撤銷憑證將只保留在歷史紀錄中。"
+
+#: src/key_change_dialog.cpp
+msgid "The node or its history changed. Review the changes again."
+msgstr "節點或歷史紀錄已變更。請重新確認變更。"
+
+#: src/key_change_dialog.cpp
+msgid "This is a different key. Verify the new fingerprint with its owner through another channel."
+msgstr "這是另一把金鑰。請透過其他管道與持有人核對新金鑰的指紋。"
+
+#: src/key_change_dialog.cpp
+msgid "Version to restore"
+msgstr "要還原的版本"
+
 #: src/key_dialogs.cpp
 msgid "A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."
 msgstr "子金鑰的有效期不能超過主金鑰。變更到期日後，撤銷憑證仍然有效。"
@@ -627,21 +719,9 @@ msgstr "貼上你想寫信給他的人的公鑰：age1…、SSH .pub 文件裏�
 msgid "Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file."
 msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它的文件。"
 
-#: src/key_dialogs.cpp src/key_panel.cpp
-msgid "Primary key"
-msgstr "主金鑰"
-
 #: src/key_dialogs.cpp
 msgid "Quick choice ▾"
 msgstr "快選 ▾"
-
-#: src/key_dialogs.cpp src/key_panel.cpp
-msgid "Reading the key…"
-msgstr "正在讀取密鑰…"
-
-#: src/key_dialogs.cpp
-msgid "Replace key"
-msgstr "替換密鑰"
 
 #: src/key_dialogs.cpp
 msgid "SSH (Ed25519)"
@@ -1477,16 +1557,6 @@ msgstr "這個節點沒有撤銷憑證。若有完整的私鑰，請重新匯入
 #, c-format
 msgid "This ends the key in “%s” when it is published. Keep it in a safe place."
 msgstr "公開此憑證將撤銷「%s」的整把金鑰。請妥善保管憑證。"
-
-#: src/main_frame_keys.cpp
-msgid ""
-"This is a different key, not a newer copy of the same one. If somebody sent it to you, check its fingerprint with them first, by phone or in person.\n"
-"\n"
-"Replace the key in the node?"
-msgstr ""
-"這是另一把密鑰，不是同一把密鑰的較新版本。如果是別人傳給你的，請先用電話或當面和對方核對指紋。\n"
-"\n"
-"要替換節點裏的密鑰嗎？"
 
 #: src/messages.cpp
 msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."

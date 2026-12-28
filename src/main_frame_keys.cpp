@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // What the main window does with keys. The dialogs get copies: none of them
 // touches the vault, which stays open as long as one of them is there.
+#include "key_change_dialog.hpp"
 #include "key_dialogs.hpp"
 #include "main_frame.hpp"
 #include "messages.hpp"
@@ -86,18 +87,7 @@ void MainFrame::replace_key(const Node &n) {
         if (d.ShowModal() != wxID_OK || !vault_) return;
         found = d.take();
     }
-    const KeyDraft &fresh = found.front();
-    std::string before;
-    try {
-        const wxBusyCursor busy;
-        before = Keys().describe(n.kind, vault_->content(n.id).view()).id();
-    } catch (const std::exception &) { before.clear(); }      // the present one is damaged: any key is better
-    if (!before.empty() && before != fresh.info.id() &&
-        !ask(this, tr("This is a different key, not a newer copy of the same one. If somebody sent it to you, check its fingerprint with them first, by phone or in person.\n\nReplace the key in the node?"), tr("Replace"), true))
-        return;
-    if (!vault_) return;
-    vault_->set_content(n.id, n.kind, fresh.content.view(), fresh.info.pgp ? std::optional(fresh.info.expires) : std::nullopt);
-    refresh_all();
+    if (review_key_change(this, *vault_, KeyChange(*vault_, n, std::move(found.front().content)))) refresh_all();
 }
 
 void MainFrame::show_revocation(const Node &n) {

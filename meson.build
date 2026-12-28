@@ -153,7 +153,7 @@ executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/fonts.cpp', 'src/messages.cpp', 'src/language.cpp',
   'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp', 'src/about.cpp', components,
   'src/otp_view.cpp', 'src/otp_editor.cpp', 'src/icon_catalogue.cpp', 'src/icon_picker.cpp',
-  'src/key_words.cpp', 'src/key_panel.cpp', 'src/key_dialogs.cpp', 'src/keys_page.cpp', 'src/main_frame_keys.cpp',
+  'src/key_words.cpp', 'src/key_change_dialog.cpp', 'src/key_panel.cpp', 'src/key_dialogs.cpp', 'src/keys_page.cpp', 'src/main_frame_keys.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version())],
   dependencies: [allocator, core_dep, keys_dep, notepad_dep, age_dep, otp_dep, otp_session_dep, icons_dep, signature_dep, wx, gtk, fontconfig, pangoft2],
   install: true)
