@@ -1181,8 +1181,16 @@ msgid "Close vault\tCtrl+W"
 msgstr "關閉庫\tCtrl+W"
 
 #: src/main_frame.cpp
+msgid "Closing the vault will discard the unsaved text in the Notepad. To keep it, cancel and copy the text to a safe place first."
+msgstr "關閉保險庫會捨棄便箋中未儲存的文字。若要保留，請按「取消」並先將文字複製到安全的地方。"
+
+#: src/main_frame.cpp
 msgid "Collapse all"
 msgstr "全部收起"
+
+#: src/main_frame.cpp
+msgid "Create unencrypted vault"
+msgstr "建立未加密的保險庫"
 
 #: src/main_frame.cpp
 msgid "Delete"
@@ -1207,6 +1215,10 @@ msgstr "刪除「%s」？"
 msgid "Delete…"
 msgstr "刪除…"
 
+#: src/main_frame.cpp src/notepad_page.cpp
+msgid "Discard unsaved text"
+msgstr "捨棄未儲存的文字"
+
 #: src/main_frame.cpp
 msgid "Edit…\tF2"
 msgstr "編輯…\tF2"
@@ -1230,10 +1242,6 @@ msgstr "匯入私鑰…\tCtrl+Shift+I"
 #: src/main_frame.cpp
 msgid "Its history is deleted too. This cannot be undone."
 msgstr "連同歷史一起刪掉，找不回來。"
-
-#: src/main_frame.cpp
-msgid "Just trying it out, continue"
-msgstr "只是試用，繼續"
 
 #: src/main_frame.cpp
 msgid "Keys and recipients\tCtrl+K"
@@ -1301,6 +1309,10 @@ msgid "Open a vault first. Then files can be stored in it."
 msgstr "先打開一個庫，才能把文件存進去。"
 
 #: src/main_frame.cpp
+msgid "Open unencrypted vault"
+msgstr "開啟未加密的保險庫"
+
+#: src/main_frame.cpp
 msgid "Open vault…\tCtrl+O"
 msgstr "打開庫…\tCtrl+O"
 
@@ -1336,16 +1348,12 @@ msgstr ""
 "原文件不會被刪除。"
 
 #: src/main_frame.cpp
-msgid "The Notepad held a text that you wrote and did not store. It is gone."
-msgstr "便箋裏有你寫了而沒有保存的文字，已經沒有了。"
-
-#: src/main_frame.cpp
-msgid "The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."
-msgstr "便箋裏還有你寫的文字。它沒有存在任何地方，關閉保險庫就會丟掉它。"
-
-#: src/main_frame.cpp
 msgid "The network block of this program does not work"
 msgstr "本程式的斷網限制沒有生效"
+
+#: src/main_frame.cpp
+msgid "The unsaved text in the Notepad was discarded when the vault locked."
+msgstr "保險庫鎖定時，已捨棄便箋中未儲存的文字。"
 
 #: src/main_frame.cpp
 msgid "The vault file is gone. The encrypted volume may have been unmounted. The Notepad still holds a text that you wrote, so the vault stays open. Copy the text to a safe place, then close the vault."
@@ -1380,10 +1388,6 @@ msgid ""
 msgstr ""
 "這台機器有網卡在線：%s\n"
 "裸庫沒有加密，只該在斷網的機器上使用。"
-
-#: src/main_frame.cpp
-msgid "Throw it away"
-msgstr "丟掉它"
 
 #: src/main_frame.cpp
 msgid "V&iew"
@@ -2304,6 +2308,10 @@ msgid "Choose the signed file…"
 msgstr "選擇被簽名的文件…"
 
 #: src/notepad_page.cpp
+msgid "Clearing the Notepad will discard your unsaved text."
+msgstr "清空便箋會捨棄尚未儲存的文字。"
+
+#: src/notepad_page.cpp
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
 
@@ -2400,6 +2408,10 @@ msgstr "已打開"
 #, c-format
 msgid "Opened with your key “%s”"
 msgstr "已用你的密鑰「%s」打開"
+
+#: src/notepad_page.cpp
+msgid "Opening this file will replace your unsaved text."
+msgstr "開啟此檔案會取代尚未儲存的文字。"
 
 #: src/notepad_page.cpp
 msgid "Passphrase of the key:"
@@ -2518,10 +2530,6 @@ msgid "The file is too large: %zu MB is the most. Split it first."
 msgstr "文件太大：最多 %zu MB。請先把它拆開。"
 
 #: src/notepad_page.cpp
-msgid "The file takes the place of the text that you wrote. The text is not stored anywhere."
-msgstr "這個文件會取代你寫的文字。那段文字沒有存在任何地方。"
-
-#: src/notepad_page.cpp
 msgid "The file was not saved. Check that there is enough space and that you may write there, or choose another place."
 msgstr "文件沒有存下來。請確認空間足夠，而且你有權寫到那裏，或者換一個地方。"
 
@@ -2567,10 +2575,6 @@ msgstr "簽名者簽它的用途是：「%s」。請確認這和你預期的一�
 #: src/notepad_page.cpp
 msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
 msgstr "缺少被簽名的文字或文件。請貼上文字，或者選擇文件。"
-
-#: src/notepad_page.cpp
-msgid "The text that you wrote is not stored anywhere."
-msgstr "你寫的文字沒有存在任何地方。"
 
 #: src/notepad_page.cpp
 msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."
@@ -2658,10 +2662,6 @@ msgstr "這不是文件。文件夾要先打包成一個文件。"
 #: src/notepad_page.cpp
 msgid "This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."
 msgstr "這個位置在沒有加密的磁碟上。拿到磁碟的人都能讀這個文件，刪除之後也一樣。"
-
-#: src/notepad_page.cpp
-msgid "Throw the text away"
-msgstr "丟掉文字"
 
 #: src/notepad_page.cpp
 msgid "To check a signature of this file, drop the signature as well or paste it above."

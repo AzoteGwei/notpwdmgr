@@ -352,7 +352,7 @@ bool MainFrame::accept_place(const wxString &path, bool creating) {
             why += (why.empty() ? "" : "\n\n") + tr("This folder is on a disk without encryption. A plain vault is only safe inside a VeraCrypt or LUKS volume.");
     }
     if (why.empty()) return true;
-    return ask(this, why, tr("Just trying it out, continue"), true);
+    return ask(this, why, creating ? tr("Create unencrypted vault") : tr("Open unencrypted vault"), true);
 }
 
 void MainFrame::new_vault() {
@@ -422,7 +422,7 @@ void MainFrame::locked() {
     lost_.clear();
     for (const wxString &title : session_.dialogs().interrupted())
         lost_.push_back(wxString::Format(tr("The window “%s” was open. What you typed there and did not save is gone."), title));
-    if (notepad_->unsaved()) lost_.push_back(tr("The Notepad held a text that you wrote and did not store. It is gone."));
+    if (notepad_->unsaved()) lost_.push_back(tr("The unsaved text in the Notepad was discarded when the vault locked."));
     close_vault();
     without_vault_ = later;
     locked_path_ = path;
@@ -598,7 +598,7 @@ void MainFrame::open_notepad() {
 
 bool MainFrame::may_drop_note() {
     if (!notepad_->unsaved()) return true;
-    return ask(this, tr("The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."), tr("Throw it away"), true);
+    return ask(this, tr("Closing the vault will discard the unsaved text in the Notepad. To keep it, cancel and copy the text to a safe place first."), tr("Discard unsaved text"), true);
 }
 
 void MainFrame::clear_search() {

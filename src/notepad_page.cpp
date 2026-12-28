@@ -146,7 +146,7 @@ void NotepadPage::forget() {
 }
 
 void NotepadPage::start_over() {
-    if (unsaved_ && !ask(this, tr("The text that you wrote is not stored anywhere."), tr("Throw the text away"), true)) return;
+    if (unsaved_ && !ask(this, tr("Clearing the Notepad will discard your unsaved text."), tr("Discard unsaved text"), true)) return;
     if (!text_) return;                  // the vault was closed meanwhile
     clear_secret(text_);
     const std::string keep = filter_;
@@ -311,7 +311,7 @@ void NotepadPage::take_files(const wxArrayString &paths) {
     if (!data.empty()) {
         // The field can hold a signature of the file, and nothing else.
         if (!text_empty_ && !is_signature(text_kind_)) {
-            if (unsaved_ && !ask(this, tr("The file takes the place of the text that you wrote. The text is not stored anywhere."), tr("Throw the text away"), true)) return;
+            if (unsaved_ && !ask(this, tr("Opening this file will replace your unsaved text."), tr("Discard unsaved text"), true)) return;
             if (!text_) return;
             clear_secret(text_);
         }
