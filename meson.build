@@ -83,7 +83,7 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 
 # sq runs as a separate program too, see tools/build-sq.sh; so does the
 # ssh-keygen of the system.
-pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
+pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/sq_output.cpp', 'src/sq_process.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
   include_directories: 'src')
 # What the nodes with keys contain, on top of both.
 keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
