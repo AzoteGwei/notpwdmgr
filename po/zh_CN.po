@@ -2396,6 +2396,10 @@ msgid "Check the signature"
 msgstr "检查签名"
 
 #: src/notepad_page.cpp
+msgid "Checking the keys…"
+msgstr "正在检查密钥…"
+
+#: src/notepad_page.cpp
 msgid "Checking the signature…"
 msgstr "正在检查签名…"
 
@@ -2406,6 +2410,10 @@ msgstr "为便笺选择文件"
 #: src/notepad_page.cpp
 msgid "Choose a file…"
 msgstr "选择文件…"
+
+#: src/notepad_page.cpp
+msgid "Choose a signing key"
+msgstr "选择签名密钥"
 
 #: src/notepad_page.cpp
 msgid "Choose at least one person or tag in the list first. Only they will be able to read the message."

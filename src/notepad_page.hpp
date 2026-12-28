@@ -99,6 +99,7 @@ private:
     void finished();
     void cancel();
     void stop_work();
+    void keep_choices();
     void judge_keys();                   // finds out which PGP keys can receive
     void copy_result(wxButton *);
     void save_result();
@@ -108,7 +109,9 @@ private:
     Icons &icons_;
     Vault *vault_ = nullptr;             // while the page is visible
     std::vector<NoteKey> keys_;
-    std::map<Id, KeyInfo> judged_;       // the PGP keys among them, as they were last time
+    // A node can hold a different key next time. Retain public identities only.
+    std::map<Id, std::vector<std::string>> identities_;
+    bool checking_ = false;
     Receivers receivers_;
     Id signer_ = 0;
     std::string filter_;

@@ -80,8 +80,7 @@ void NotepadPage::show(Vault &v) {
     judge_.stop();                       // and so does this
     keys_ = note_keys(v);
     judge_keys();
-    receivers_.keep_only(keys_);
-    if (!signer()) signer_ = 0;
+    if (!checking_) keep_choices();
     if (text_) { show_lower(); return; }
     build();
     set_mode(mode_);                     // the new buttons do not know it
@@ -115,7 +114,7 @@ void NotepadPage::leave() {
 }
 
 void NotepadPage::forget() {
-    judged_.clear();
+    if (!vault_) identities_.clear();
     draft_.clear();
     unsaved_ = false;
     text_empty_ = true;
@@ -385,6 +384,7 @@ void NotepadPage::show_lower() {
         }
         if (!result_ && remark_) line(s, remark_());
         if (result_) fill_result(s);
+        else if (checking_ && mode_ != Mode::Open) line(s, tr("Checking the keys…"));
         else switch (mode_) {
             case Mode::Encrypt: fill_encrypt(s); break;
             case Mode::Sign: fill_sign(s); break;
@@ -501,17 +501,14 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
     h->Add(label(signing_, title), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
     auto *field = new wxChoice(signing_, wxID_ANY);
     std::vector<Id> ids;
-    if (or_nobody) {
-        field->Append(tr("Do not sign"));
-        ids.push_back(0);
-    }
+    field->Append(or_nobody ? tr("Do not sign") : tr("Choose a signing key"));
+    ids.push_back(0);
     for (const NoteKey &k : keys_) {
         // A PGP message can only carry a signature of PGP.
-        if (k.signs_with() == SignMethod::None || (or_nobody && k.signs_with() != SignMethod::Pgp)) continue;
-        field->Append(U(k.name) + U(" · ") + key_words(k));
+        if (!k.can_sign() || (or_nobody && k.signs_with() != SignMethod::Pgp)) continue;
+        field->Append(U(k.name) + U(" · ") + (k.info ? type_name(*k.info) : key_words(k)));
         ids.push_back(k.id);
     }
-    if (ids.empty()) return;
     const auto now = std::ranges::find(ids, signer_);
     if (now == ids.end()) signer_ = ids.front();
     field->SetSelection(now == ids.end() ? 0 : static_cast<int>(now - ids.begin()));
@@ -531,7 +528,7 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
 }
 
 void NotepadPage::fill_sign(wxSizer *s) {
-    if (std::ranges::none_of(keys_, [](const NoteKey &k) { return k.signs_with() != SignMethod::None; })) {
+    if (std::ranges::none_of(keys_, [](const NoteKey &k) { return k.can_sign(); })) {
         line(s, tr("There is no private PGP or SSH key in this vault that can sign. Make a key or store one first."));
         return;
     }
@@ -556,7 +553,7 @@ void NotepadPage::fill_sign(wxSizer *s) {
         }
         break;
     case SignMethod::Ssh: fill_ssh(s); break;
-    case SignMethod::None: break;
+    case SignMethod::None: return;
     }
     line(s, tr("A signature does not hide anything: everybody can read what you sign."), true);
     auto *go = button(lower_, tr("Sign"));
@@ -712,7 +709,7 @@ void NotepadPage::fill_result(wxSizer *s) {
 
 const NoteKey *NotepadPage::signer() const {
     const auto k = std::ranges::find(keys_, signer_, &NoteKey::id);
-    return k == keys_.end() || k->signs_with() == SignMethod::None ? nullptr : &*k;
+    return k == keys_.end() || !k->can_sign() ? nullptr : &*k;
 }
 
 KeyText NotepadPage::signer_text() const {
@@ -726,6 +723,7 @@ void NotepadPage::run_main() {
     if (busy_ || !vault_ || !lower_) return;
     const TraceWipe after;
     try {
+        if (checking_ && mode_ != Mode::Open) return;
         if (mode_ != Mode::Open && !has_subject()) throw Complaint(tr("There is nothing here yet. Write a text above, or choose a file."));
         Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();         // now: the next line may make the fields anew
         look_at_text(false);             // the user may be faster than the pause
@@ -745,7 +743,7 @@ void NotepadPage::encrypt() {
     if (receivers_.empty()) throw Complaint(tr("Choose at least one person or tag in the list first. Only they will be able to read the message."));
     struct All { NoteInput in; std::vector<KeyText> to; std::optional<KeyText> signer; };
     auto all = std::make_shared<All>(All{input(), collect_receivers(*vault_, keys_, receivers_), {}});
-    if (receivers_.family() == KeyFamily::Pgp && signer()) all->signer = signer_text();
+    if (receivers_.family() == KeyFamily::Pgp && signer_ != 0) all->signer = signer_text();
     start(Operation::Encrypt, NoteResultType::Encrypted, [this, all, family = receivers_.family(), armored = file_.empty()](const std::stop_token &stop) {
         return work_.encrypt(std::move(all->in), family, all->to, all->signer ? &*all->signer : nullptr, armored, stop);
     });
@@ -855,6 +853,30 @@ void NotepadPage::stop_work() {
     if (std::exchange(busy_, false)) enable_input(true);
 }
 
+void NotepadPage::keep_choices() {
+    std::map<Id, std::vector<std::string>> current;
+    bool changed = false;
+    for (const NoteKey &key : keys_) {
+        auto &identity = current[key.id];
+        if (key.info) identity.push_back(key.info->fingerprint);
+        else identity = key.lines;
+        if (!receivers_.has(key.id) && key.id != signer_) continue;
+        const auto old = identities_.find(key.id);
+        if (!identity.empty() && old != identities_.end() && old->second == identity) continue;
+        changed = true;
+        receivers_.remove(key.id);
+        if (key.id == signer_) signer_ = 0;
+    }
+    identities_ = std::move(current);
+    const auto count = receivers_.size();
+    receivers_.keep_only(keys_);
+    if (signer_ != 0 && !signer()) {
+        signer_ = 0;
+        changed = true;
+    }
+    if (changed || count != receivers_.size()) trouble_ = [] { return explain(NoteError(NoteProblem::KeyGone)); };
+}
+
 void NotepadPage::judge_keys() {
     struct Content { Id id; Kind kind; Secret text; };
     auto all = std::make_shared<std::vector<Content>>();
@@ -862,9 +884,8 @@ void NotepadPage::judge_keys() {
         if (k.family != KeyFamily::Pgp) continue;
         all->push_back({k.id, k.kind, k.own() ? Secret(split_pgp(vault_->content(k.id).view()).key) : Secret(k.certificate)});
     }
-    // What was true a moment ago, so that the list does not flicker.
-    for (NoteKey &k : keys_) if (const auto j = judged_.find(k.id); j != judged_.end()) judge(k, j->second);
-    if (all->empty()) return;
+    checking_ = !all->empty();
+    if (!checking_) return;
     judge_.run([all](const std::stop_token &stop) {
         const Keys keys;
         std::map<Id, KeyInfo> known;
@@ -875,18 +896,21 @@ void NotepadPage::judge_keys() {
         }
         return known;
     }, [this](std::map<Id, KeyInfo> known) {
-        judged_ = std::move(known);
+        checking_ = false;
         for (NoteKey &k : keys_) {
-            const auto j = judged_.find(k.id);
-            if (j == judged_.end()) continue;
-            if (k.trouble == KeyTrouble::CannotEncrypt) { k.trouble = KeyTrouble::None; k.family = KeyFamily::Pgp; }
-            judge(k, j->second);
+            if (k.family != KeyFamily::Pgp) continue;
+            if (const auto j = known.find(k.id); j != known.end()) judge(k, std::move(j->second));
+            else {
+                k.family = KeyFamily::None;
+                k.trouble = KeyTrouble::NotKey;
+            }
         }
-        receivers_.keep_only(keys_);
-        if (!people_) return;
-        people_->reload();
-        fill_receivers();
-    }, [](const std::exception &) {});
+        keep_choices();
+        if (!busy_ && !result_ && mode_ != Mode::Open) show_lower();
+    }, [this](const std::exception &) {
+        trouble_ = current_problem();
+        show_lower();
+    });
 }
 
 // ---- what becomes of the result ----
