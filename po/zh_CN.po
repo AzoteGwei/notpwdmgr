@@ -2305,16 +2305,8 @@ msgid "A signature does not hide anything: everybody can read what you sign."
 msgstr "签名不会隐藏任何东西：每个人都能读到你签的内容。"
 
 #: src/notepad_page.cpp
-msgid "Anybody can make such a signature, so it proves nothing yet. Get the signer's public key from a source that you trust, store it in the vault and check again."
-msgstr "谁都可以做出这样的签名，所以它还不能证明什么。请从你信任的来源取得签名者的公钥，存进保险库，再检查一次。"
-
-#: src/notepad_page.cpp
 msgid "Back"
 msgstr "返回"
-
-#: src/notepad_page.cpp
-msgid "Bad signature: do not trust this content"
-msgstr "签名无效：不要相信这份内容"
 
 #: src/notepad_page.cpp
 msgid "Can be read by:"
@@ -2361,6 +2353,10 @@ msgid "Do not sign"
 msgstr "不签名"
 
 #: src/notepad_page.cpp
+msgid "Do not trust this content. Get the original content and its signature from the sender and try again."
+msgstr "请勿信任此内容。请向发送者索取原始内容和对应的签名后重试。"
+
+#: src/notepad_page.cpp
 msgid "Encrypt"
 msgstr "加密"
 
@@ -2381,14 +2377,8 @@ msgid "Filter by name, place or tag"
 msgstr "按名称、位置或标签筛选"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "Good signature by %s"
-msgstr "签名有效，签名者是%s"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "Good signature, made with your own key %s"
-msgstr "签名有效，是你自己的密钥%s签的"
+msgid "Get the signer’s public key from a trusted source, import it into the vault and verify the signature again."
+msgstr "请从可信来源获取签名者的公钥，导入保险库后重新验证签名。"
 
 #: src/notepad_page.cpp
 msgid "If you pasted the text, try the original file: one missing line end is enough."
@@ -2399,6 +2389,11 @@ msgid "It did not work."
 msgstr "没有成功。"
 
 #: src/notepad_page.cpp
+#, c-format
+msgid "Key %s is invalid. The content was not checked."
+msgstr "密钥 %s 无效，未检查内容。"
+
+#: src/notepad_page.cpp
 msgid "Looking for the key and opening the message…"
 msgstr "正在找密钥并打开消息…"
 
@@ -2406,11 +2401,6 @@ msgstr "正在找密钥并打开消息…"
 #, c-format
 msgid "Message of %s"
 msgstr "%s 的消息"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "Not checked: the key of %s was not valid"
-msgstr "没有检查：%s 的密钥无效"
 
 #: src/notepad_page.cpp
 msgid "Notepad"
@@ -2452,6 +2442,10 @@ msgstr "在上面粘贴消息，或者拖入文件。程序会自己认出它是
 #: src/notepad_page.cpp
 msgid "Paste the signed text next"
 msgstr "接着粘贴被签名的文字"
+
+#: src/notepad_page.cpp
+msgid "Public key missing from this vault"
+msgstr "保险库中缺少公钥"
 
 #: src/notepad_page.cpp
 msgid "Purpose:"
@@ -2496,16 +2490,22 @@ msgstr "用这把密钥签名："
 
 #: src/notepad_page.cpp
 #, c-format
+msgid "Signature verified with key %s"
+msgstr "已用密钥 %s 验证签名"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Signature verified with your key %s"
+msgstr "已用你的密钥 %s 验证签名"
+
+#: src/notepad_page.cpp
+#, c-format
 msgid "Signature: %s"
 msgstr "签名：%s"
 
 #: src/notepad_page.cpp
 msgid "Signed"
 msgstr "已签名"
-
-#: src/notepad_page.cpp
-msgid "Signed with a key that is not in this vault"
-msgstr "签名用的密钥不在这个保险库里"
 
 #: src/notepad_page.cpp
 msgid "Signing…"
@@ -2537,16 +2537,8 @@ msgid "The clipboard is in use by another program. Try again in a moment."
 msgstr "剪贴板正被另一个程序使用。请过一会儿再试。"
 
 #: src/notepad_page.cpp
-msgid "The content is exactly what was signed."
-msgstr "内容和签名时完全一样。"
-
-#: src/notepad_page.cpp
-msgid "The content or the signature was changed, or they do not belong together."
-msgstr "内容或签名被改动过，或者它们本来就不是一对。"
-
-#: src/notepad_page.cpp
-msgid "The key has expired, was revoked or is too weak, so nobody has checked whether the signature fits the content. Anybody could have written this. Ask the owner of the key in another way before you rely on it."
-msgstr "那把密钥已经过期、被撤销，或者强度太弱，所以没有检查签名和内容是否相符。这段内容可能是任何人写的。依靠它之前，请用别的方式问问密钥的主人。"
+msgid "The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it."
+msgstr "密钥已过期、已吊销或强度不足。请先通过其他渠道向发送者核实内容。"
 
 #: src/notepad_page.cpp
 msgid "The message is not signed: it could have been written by anybody who has your public key."
@@ -2568,6 +2560,14 @@ msgstr "签名会成为一个单独的小文件。文件本身不变，两个都
 #: src/notepad_page.cpp
 msgid "The signature becomes a small file of its own. The text does not change, and you have to give away both."
 msgstr "签名会成为一个单独的小文件。文字本身不变，两个都要交给对方。"
+
+#: src/notepad_page.cpp
+msgid "The signature does not match the content"
+msgstr "签名与内容不符"
+
+#: src/notepad_page.cpp
+msgid "The signature matches the content. A name in this vault does not verify the signer’s identity."
+msgstr "签名与内容相符。保险库中的名称不能证明签名者的身份。"
 
 #: src/notepad_page.cpp
 #, c-format

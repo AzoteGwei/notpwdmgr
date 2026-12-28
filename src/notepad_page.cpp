@@ -624,21 +624,21 @@ void NotepadPage::fill_signature(wxSizer *s, const NoteSignature &n) {
     wxString title, more;
     switch (n.verdict) {
     case NoteSignature::Verdict::Good:
-        title = n.own ? wxString::Format(tr("Good signature, made with your own key %s"), who) : wxString::Format(tr("Good signature by %s"), who);
-        more = tr("The content is exactly what was signed.");
+        title = n.own ? wxString::Format(tr("Signature verified with your key %s"), who) : wxString::Format(tr("Signature verified with key %s"), who);
+        more = tr("The signature matches the content. A name in this vault does not verify the signer’s identity.");
         break;
     case NoteSignature::Verdict::KeyNotValid:
-        title = wxString::Format(tr("Not checked: the key of %s was not valid"), who);
-        more = tr("The key has expired, was revoked or is too weak, so nobody has checked whether the signature fits the content. Anybody could have written this. Ask the owner of the key in another way before you rely on it.");
+        title = wxString::Format(tr("Key %s is invalid. The content was not checked."), who);
+        more = tr("The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it.");
         break;
     case NoteSignature::Verdict::UnknownSigner:
-        title = tr("Signed with a key that is not in this vault");
-        more = tr("Anybody can make such a signature, so it proves nothing yet. Get the signer's public key from a source that you trust, store it in the vault and check again.");
+        title = tr("Public key missing from this vault");
+        more = tr("Get the signer’s public key from a trusted source, import it into the vault and verify the signature again.");
         if (!n.fingerprint.empty()) more += "\n" + wxString::Format(tr("The signature names this key: %s"), U(n.fingerprint));
         break;
     case NoteSignature::Verdict::Bad:
-        title = tr("Bad signature: do not trust this content");
-        more = tr("The content or the signature was changed, or they do not belong together.");
+        title = tr("The signature does not match the content");
+        more = tr("Do not trust this content. Get the original content and its signature from the sender and try again.");
         if (!result_->result.has_data && file_.empty()) more += " " + tr("If you pasted the text, try the original file: one missing line end is enough.");
         if (!who.empty()) more += "\n" + wxString::Format(tr("The signature names this key: %s"), who);
         break;
