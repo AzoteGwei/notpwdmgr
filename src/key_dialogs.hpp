@@ -134,11 +134,14 @@ private:
 
 class ExtendDialog : public KeyDialog {
 public:
-    ExtendDialog(wxWindow *parent, const Node &, Secret content);
+    ExtendDialog(wxWindow *parent, const Node &, Secret content, std::string selected = {});
     KeyDraft take() { return std::move(made_); }
 
 private:
     void show_keys(const KeyInfo &);
+    bool confirm(const PgpIdentity &after, const std::vector<std::string> &selected);
+    PgpIdentity before_;
+    const std::string selected_;
     void accept() override;
 
     std::shared_ptr<Secret> content_;    // shared with the job

@@ -493,6 +493,10 @@ msgid "Add recipient"
 msgstr "添加收件人"
 
 #: src/key_dialogs.cpp
+msgid "Affected by the primary key"
+msgstr "受主金鑰影響"
+
+#: src/key_dialogs.cpp
 msgid "An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."
 msgstr "OpenPGP 密鑰需要主人的名字或郵件地址，也可以兩樣都有。請至少填一項。"
 
@@ -594,6 +598,10 @@ msgstr "正在製作熱包…"
 msgid "Name in the tree"
 msgstr "在樹裏的名稱"
 
+#: src/key_dialogs.cpp src/key_words.cpp
+msgid "Never expires"
+msgstr "永不到期"
+
 #: src/key_dialogs.cpp
 msgid "New key"
 msgstr "新密鑰"
@@ -658,6 +666,10 @@ msgstr "替換密鑰"
 #: src/key_dialogs.cpp
 msgid "Replace private key"
 msgstr "取代私鑰"
+
+#: src/key_dialogs.cpp
+msgid "Review expiration dates"
+msgstr "確認到期日"
 
 #: src/key_dialogs.cpp
 msgid "SSH (Ed25519)"
@@ -963,10 +975,6 @@ msgstr "%s 之後到期"
 #, c-format
 msgid "Good until %s"
 msgstr "有效至 %s"
-
-#: src/key_words.cpp
-msgid "Never expires"
-msgstr "永不到期"
 
 #: src/key_words.cpp
 #, c-format

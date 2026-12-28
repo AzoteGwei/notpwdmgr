@@ -493,8 +493,8 @@ void ImportKeyDialog::forget() {
 
 // ---- extend ----
 
-ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content)
-    : KeyDialog(parent, tr("Change expiration date")), content_(std::make_shared<Secret>(std::move(content))) {
+ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content, std::string selected)
+    : KeyDialog(parent, tr("Change expiration date")), selected_(std::move(selected)), content_(std::make_shared<Secret>(std::move(content))) {
     rows()->Add(text(n.expires.empty() ? wxString::Format(tr("“%s” has no expiration reminder."), U(n.name))
                                        : wxString::Format(tr("The expiration reminder for “%s” is %s."), U(n.name), U(n.expires))));
     wxString later = today_plus(2);
@@ -517,11 +517,13 @@ ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content)
 }
 
 void ExtendDialog::show_keys(const KeyInfo &info) {
-    const PgpIdentity &identity = info.identity();
-    for (const PgpKey &k : identity.keys) {
+    before_ = info.identity();
+    some_->SetValue(!selected_.empty());
+    for (const PgpKey &k : before_.keys) {
         if (k.revoked) continue;
         const wxString what = k.primary ? tr("Primary key") : abilities(k);
-        list_->Append(what + U(" · ") + U(short_form(k.fingerprint)) + U(" · ") + state_words(identity, k));
+        list_->Append(what + U(" · ") + U(short_form(k.fingerprint)) + U(" · ") + state_words(before_, k));
+        if (selected_ == k.fingerprint) list_->Check(list_->GetCount() - 1);
         fingerprints_.push_back(k.fingerprint);
     }
     idle();
@@ -529,16 +531,56 @@ void ExtendDialog::show_keys(const KeyInfo &info) {
     day_->SetFocus();
 }
 
+bool ExtendDialog::confirm(const PgpIdentity &after, const std::vector<std::string> &selected) {
+    const auto effective = [](const PgpIdentity &id, const PgpKey &k) {
+        const auto limit = id.primary().expires;
+        return limit && (!k.expires || *limit < *k.expires) ? limit : k.expires;
+    };
+    const auto date = [](std::optional<PgpTime> t) { return t ? U(last_day(*t)) : tr("Never expires"); };
+    wxString preview;
+    for (const PgpKey &old : before_.keys) {
+        const auto next = std::ranges::find(after.keys, old.fingerprint, &PgpKey::fingerprint);
+        if (next == after.keys.end()) throw PgpError(PgpProblem::BadKey);
+        const auto from = effective(before_, old), to = effective(after, *next);
+        const bool chosen = std::ranges::find(selected, old.fingerprint) != selected.end();
+        if (!chosen && (from == to || old.revoked)) continue;
+        if (!preview.empty()) preview += "\n\n";
+        preview += old.primary ? tr("Primary key") : abilities(old);
+        if (!chosen) preview += U(" · ") + tr("Affected by the primary key");
+        preview += "\n" + U(grouped(old.fingerprint)) + "\n" + date(from) + U(" → ") + date(to);
+    }
+    wxDialog d(this, wxID_ANY, tr("Review expiration dates"), wxDefaultPosition, FromDIP(wxSize(580, 390)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    auto *box = new wxBoxSizer(wxVERTICAL);
+    auto *list = new wxTextCtrl(&d, wxID_ANY, preview, wxDefaultPosition, wxDefaultSize, wxTE_READONLY | wxTE_MULTILINE);
+    use_mono(list);
+    box->Add(list, 1, wxEXPAND | wxALL, FromDIP(kGap));
+    auto *bar = new wxBoxSizer(wxHORIZONTAL);
+    auto *cancel = new wxButton(&d, wxID_CANCEL, tr("Cancel"));
+    bar->Add(cancel, 0, wxRIGHT, FromDIP(kGap));
+    bar->Add(new wxButton(&d, wxID_OK, tr("Change expiration date")));
+    box->Add(bar, 0, wxALIGN_RIGHT | wxALL, FromDIP(kGap));
+    d.SetSizer(box);
+    cancel->SetDefault();
+    cancel->SetFocus();
+    return d.ShowModal() == wxID_OK;
+}
+
 void ExtendDialog::accept() {
     std::vector<std::string> only;
-    if (some_->GetValue()) {
-        for (std::size_t i = 0; i < fingerprints_.size(); ++i) if (list_->IsChecked(static_cast<unsigned>(i))) only.push_back(fingerprints_[i]);
-        if (only.empty()) throw Complaint(tr("Select at least one key."));
-    }
+    for (std::size_t i = 0; i < fingerprints_.size(); ++i)
+        if (all_->GetValue() || list_->IsChecked(static_cast<unsigned>(i))) only.push_back(fingerprints_.at(i));
+    if (only.empty()) throw Complaint(tr("Select at least one key."));
     const std::optional<PgpTime> end = day_->value();
     working(tr("Changing the expiration date…"));
     job().run([keys = keys(), content = content_, end, only](const std::stop_token &stop) { return keys.renew(content->view(), end, only, stop); },
-              [this](KeyDraft &&d) { made_ = std::move(d); EndModal(wxID_OK); }, [this](const std::exception &e) { failed(e); });
+              [this, only](KeyDraft &&d) {
+                  idle();
+                  attempt(this, [&] {
+                      if (!confirm(d.info.identity(), only)) return;
+                      made_ = std::move(d);
+                      EndModal(wxID_OK);
+                  });
+              }, [this](const std::exception &e) { failed(e); });
 }
 
 // ---- hot package ----
