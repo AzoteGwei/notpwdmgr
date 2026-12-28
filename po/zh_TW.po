@@ -485,16 +485,12 @@ msgid "Your own picture"
 msgstr "你自己的圖片"
 
 #: src/key_dialogs.cpp
-msgid "A subkey ends with the primary key at the latest. The revocation certificate stays valid."
-msgstr "子密鑰最晚和主密鑰同時到期。撤銷證書仍然有效。"
+msgid "A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."
+msgstr "子金鑰的有效期不能超過主金鑰。變更到期日後，撤銷憑證仍然有效。"
 
 #: src/key_dialogs.cpp
 msgid "Add recipient"
 msgstr "添加收件人"
-
-#: src/key_dialogs.cpp
-msgid "Afterwards, send your new public key to everybody who has the old one. In their copy, the old last day still counts."
-msgstr "延期之後，請把新的公鑰發給每個有舊公鑰的人。在他們那一份裏，仍然算舊的最後一天。"
 
 #: src/key_dialogs.cpp
 msgid "An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."
@@ -510,8 +506,12 @@ msgid "By type"
 msgstr "依種類"
 
 #: src/key_dialogs.cpp
-msgid "Changing the last day…"
-msgstr "正在更改最後一天…"
+msgid "Change expiration date"
+msgstr "變更到期日"
+
+#: src/key_dialogs.cpp
+msgid "Changing the expiration date…"
+msgstr "正在變更到期日…"
 
 #: src/key_dialogs.cpp
 msgid "Choose a key file"
@@ -549,14 +549,6 @@ msgstr "輸入口令以解鎖私鑰。匯入的副本將不再受此口令保護
 #: src/key_dialogs.cpp
 msgid "Everybody who gets the public key can read it"
 msgstr "拿到公鑰的人都看得到"
-
-#: src/key_dialogs.cpp
-msgid "Extend"
-msgstr "延期"
-
-#: src/key_dialogs.cpp
-msgid "Extend key"
-msgstr "延長密鑰"
 
 #: src/key_dialogs.cpp
 msgid "For partners with an older age. One message cannot go to classic and post-quantum keys together."
@@ -611,10 +603,6 @@ msgid "No passphrase"
 msgstr "無口令"
 
 #: src/key_dialogs.cpp
-msgid "No subkey is chosen. Please tick at least one, or choose all of them."
-msgstr "沒有選子密鑰。請至少勾選一把，或者選擇全部。"
-
-#: src/key_dialogs.cpp
 msgid "Only these:"
 msgstr "只有這些："
 
@@ -653,7 +641,7 @@ msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它�
 
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "Primary key"
-msgstr "主密鑰"
+msgstr "主金鑰"
 
 #: src/key_dialogs.cpp
 msgid "Quick choice ▾"
@@ -687,6 +675,14 @@ msgstr "匯入 SSH 私鑰時會保留原有的口令。每次使用受口令保�
 msgid "Save as…"
 msgstr "另存為…"
 
+#: src/key_dialogs.cpp
+msgid "Select at least one key."
+msgstr "請至少選取一把金鑰。"
+
+#: src/key_dialogs.cpp
+msgid "Send the updated public key to everyone who has a copy. Their copies still have the old dates."
+msgstr "請將更新後的公鑰傳給所有持有公鑰的人。他們手上的副本仍沿用原本的到期日。"
+
 #: src/key_dialogs.cpp src/main_frame.cpp src/notepad_store.cpp
 msgid "Store"
 msgstr "存進去"
@@ -698,13 +694,13 @@ msgstr[0] "儲存私鑰"
 
 #: src/key_dialogs.cpp
 #, c-format
-msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
-msgstr "「%s」的熱包給你每天用的電腦或 YubiKey 使用。裏面有子密鑰，用來簽名、解密和登入。主私鑰留在這裏：偷到熱包的人能用它解密和簽名，但是不能更改或延長你的密鑰。"
+msgid "The expiration reminder for “%s” is %s."
+msgstr "「%s」的到期提醒日期為 %s。"
 
 #: src/key_dialogs.cpp
 #, c-format
-msgid "The key in “%s” never expires."
-msgstr "「%s」裏的密鑰永不到期。"
+msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
+msgstr "「%s」的熱包給你每天用的電腦或 YubiKey 使用。裏面有子密鑰，用來簽名、解密和登入。主私鑰留在這裏：偷到熱包的人能用它解密和簽名，但是不能更改或延長你的密鑰。"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -716,17 +712,12 @@ msgid "The last day cannot be read. Please write it like 2030-12-31."
 msgstr "看不懂這個最後一天。請寫成 2030-12-31 這樣。"
 
 #: src/key_dialogs.cpp
-#, c-format
-msgid "The last day of the key in “%s” is %s."
-msgstr "「%s」裏的密鑰，最後一天是 %s。"
-
-#: src/key_dialogs.cpp
 msgid "The name must not contain < or >. Please write the mail address into its own field."
 msgstr "名字裏不能有 < 或 >。請把郵件地址寫在它自己的欄位裏。"
 
 #: src/key_dialogs.cpp
 msgid "The primary key and all subkeys"
-msgstr "主密鑰和所有子密鑰"
+msgstr "主金鑰和所有子金鑰"
 
 #: src/key_dialogs.cpp
 msgid "The primary secret is not in it, so there is no revocation certificate, and its dates cannot be changed here."
@@ -829,6 +820,11 @@ msgstr "age，抗量子（建議）"
 msgid "may be left empty"
 msgstr "可以留空"
 
+#: src/key_dialogs.cpp
+#, c-format
+msgid "“%s” has no expiration reminder."
+msgstr "「%s」未設定到期提醒。"
+
 #: src/key_panel.cpp
 #, c-format
 msgid "%s (not valid)"
@@ -840,16 +836,16 @@ msgid "%s (revoked)"
 msgstr "%s（已撤銷）"
 
 #: src/key_panel.cpp
+msgid "Change expiration date…"
+msgstr "變更到期日…"
+
+#: src/key_panel.cpp
 msgid "Copy private key"
 msgstr "複製私鑰"
 
 #: src/key_panel.cpp src/main_frame_keys.cpp src/node_page.cpp
 msgid "Copy public key"
 msgstr "複製公鑰"
-
-#: src/key_panel.cpp
-msgid "Extend…"
-msgstr "延期…"
 
 #: src/key_panel.cpp
 msgid "Fingerprint"
@@ -881,7 +877,7 @@ msgstr "替換…"
 
 #: src/key_panel.cpp
 msgid "Revocation certificate…"
-msgstr "撤銷證書…"
+msgstr "撤銷憑證…"
 
 #: src/key_panel.cpp
 msgid "Save public key…"
@@ -893,15 +889,15 @@ msgstr "顯示私鑰"
 
 #: src/key_panel.cpp
 msgid "Subkeys"
-msgstr "子密鑰"
-
-#: src/key_panel.cpp
-msgid "The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."
-msgstr "這個節點裏沒有主私鑰。它可以簽名和解密，但是不能在這裏改日期。"
+msgstr "子金鑰"
 
 #: src/key_panel.cpp
 msgid "The private key has a passphrase of its own. You need it for every signature."
 msgstr "這把私鑰有自己的口令，每次簽名都要用到。"
+
+#: src/key_panel.cpp
+msgid "To change expiration dates, use a copy that includes the primary private key."
+msgstr "請使用含主私鑰的副本變更到期日。"
 
 #: src/key_panel.cpp
 msgid "User IDs"
@@ -1207,8 +1203,16 @@ msgid "Close vault\tCtrl+W"
 msgstr "關閉庫\tCtrl+W"
 
 #: src/main_frame.cpp
+msgid "Closing the vault will discard the unsaved text in the Notepad. To keep it, cancel and copy the text to a safe place first."
+msgstr "關閉保險庫會捨棄便箋中未儲存的文字。若要保留，請按「取消」並先將文字複製到安全的地方。"
+
+#: src/main_frame.cpp
 msgid "Collapse all"
 msgstr "全部收起"
+
+#: src/main_frame.cpp
+msgid "Create unencrypted vault"
+msgstr "建立未加密的保險庫"
 
 #: src/main_frame.cpp
 msgid "Delete"
@@ -1233,6 +1237,10 @@ msgstr "刪除「%s」？"
 msgid "Delete…"
 msgstr "刪除…"
 
+#: src/main_frame.cpp src/notepad_page.cpp
+msgid "Discard unsaved text"
+msgstr "捨棄未儲存的文字"
+
 #: src/main_frame.cpp
 msgid "Edit…\tF2"
 msgstr "編輯…\tF2"
@@ -1256,10 +1264,6 @@ msgstr "匯入私鑰…\tCtrl+Shift+I"
 #: src/main_frame.cpp
 msgid "Its history is deleted too. This cannot be undone."
 msgstr "連同歷史一起刪掉，找不回來。"
-
-#: src/main_frame.cpp
-msgid "Just trying it out, continue"
-msgstr "只是試用，繼續"
 
 #: src/main_frame.cpp
 msgid "Keys and recipients\tCtrl+K"
@@ -1327,6 +1331,10 @@ msgid "Open a vault first. Then files can be stored in it."
 msgstr "先打開一個庫，才能把文件存進去。"
 
 #: src/main_frame.cpp
+msgid "Open unencrypted vault"
+msgstr "開啟未加密的保險庫"
+
+#: src/main_frame.cpp
 msgid "Open vault…\tCtrl+O"
 msgstr "打開庫…\tCtrl+O"
 
@@ -1362,16 +1370,12 @@ msgstr ""
 "原文件不會被刪除。"
 
 #: src/main_frame.cpp
-msgid "The Notepad held a text that you wrote and did not store. It is gone."
-msgstr "便箋裏有你寫了而沒有保存的文字，已經沒有了。"
-
-#: src/main_frame.cpp
-msgid "The Notepad still holds a text that you wrote. It is not stored anywhere, and closing the vault throws it away."
-msgstr "便箋裏還有你寫的文字。它沒有存在任何地方，關閉保險庫就會丟掉它。"
-
-#: src/main_frame.cpp
 msgid "The network block of this program does not work"
 msgstr "本程式的斷網限制沒有生效"
+
+#: src/main_frame.cpp
+msgid "The unsaved text in the Notepad was discarded when the vault locked."
+msgstr "保險庫鎖定時，已捨棄便箋中未儲存的文字。"
 
 #: src/main_frame.cpp
 msgid "The vault file is gone. The encrypted volume may have been unmounted. The Notepad still holds a text that you wrote, so the vault stays open. Copy the text to a safe place, then close the vault."
@@ -1406,10 +1410,6 @@ msgid ""
 msgstr ""
 "這台機器有網卡在線：%s\n"
 "裸庫沒有加密，只該在斷網的機器上使用。"
-
-#: src/main_frame.cpp
-msgid "Throw it away"
-msgstr "丟掉它"
 
 #: src/main_frame.cpp
 msgid "V&iew"
@@ -1453,6 +1453,16 @@ msgid "“%s”"
 msgstr "「%s」"
 
 #: src/main_frame_keys.cpp
+msgid ""
+"Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n"
+"\n"
+"Keep a copy in a separate, safe place. Only publish it if you need to revoke the key, for example if the private key is lost or stolen."
+msgstr ""
+"任何持有此憑證的人都可以公開憑證，撤銷整把金鑰，包括所有子金鑰。撤銷後無法復原。\n"
+"\n"
+"請將副本另存於安全的地方。只有在需要撤銷金鑰時才公開憑證，例如私鑰遺失或遭竊時。"
+
+#: src/main_frame_keys.cpp
 msgid "GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."
 msgstr "GnuPG 會問你選的口令。匯入之後請刪除這個文件。"
 
@@ -1461,25 +1471,25 @@ msgid "It has no passphrase, so whoever finds it can use it. Delete the file whe
 msgstr "它沒有口令，誰找到都能用。匯入之後請刪除這個文件。"
 
 #: src/main_frame_keys.cpp
-msgid "Other people do not know that yet. Send your new public key to everybody who has the old one, and to your other devices."
-msgstr "別人還不知道這件事。請把新的公鑰發給每個有舊公鑰的人，也傳到你的其他裝置上。"
-
-#: src/main_frame_keys.cpp
 msgid "Revocation certificate"
-msgstr "撤銷證書"
+msgstr "撤銷憑證"
 
 #: src/main_frame_keys.cpp
-msgid "Show it"
-msgstr "顯示"
+msgid "Send the updated public key to everyone who has a copy and to your other devices."
+msgstr "請將更新後的公鑰傳給所有持有公鑰的人，並更新其他裝置上的副本。"
 
 #: src/main_frame_keys.cpp
-msgid "The key never expires now."
-msgstr "這把密鑰現在永不到期。"
+msgid "Show revocation certificate"
+msgstr "顯示撤銷憑證"
 
 #: src/main_frame_keys.cpp
 #, c-format
-msgid "The last day of the key is now %s."
-msgstr "這把密鑰的最後一天現在是 %s。"
+msgid "The change was saved. The expiration reminder is %s."
+msgstr "變更已儲存，到期提醒日期為 %s。"
+
+#: src/main_frame_keys.cpp
+msgid "The change was saved. There is no expiration reminder."
+msgstr "變更已儲存，目前沒有到期提醒。"
 
 #: src/main_frame_keys.cpp
 msgid "The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”."
@@ -1487,12 +1497,12 @@ msgstr "熱包裏只有子密鑰：主私鑰留在這個保險庫裏。在另一
 
 #: src/main_frame_keys.cpp
 msgid "There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."
-msgstr "這個節點裏沒有撤銷證書。如果你有完整的私鑰，請再匯入一次：會同時製作證書。"
+msgstr "這個節點沒有撤銷憑證。若有完整的私鑰，請重新匯入以產生憑證。"
 
 #: src/main_frame_keys.cpp
 #, c-format
 msgid "This ends the key in “%s” when it is published. Keep it in a safe place."
-msgstr "一旦公布，「%s」裏的密鑰就作廢。請把它放在安全的地方。"
+msgstr "公開此憑證將撤銷「%s」的整把金鑰。請妥善保管憑證。"
 
 #: src/main_frame_keys.cpp
 msgid ""
@@ -1503,16 +1513,6 @@ msgstr ""
 "這是另一把密鑰，不是同一把密鑰的較新版本。如果是別人傳給你的，請先用電話或當面和對方核對指紋。\n"
 "\n"
 "要替換節點裏的密鑰嗎？"
-
-#: src/main_frame_keys.cpp
-msgid ""
-"Whoever has the revocation certificate can end this key for everybody, and nobody can undo that. You need it when the private key is lost or stolen: then you publish it.\n"
-"\n"
-"Keep a copy in another safe place, for example on paper. Never publish it as long as the key is good."
-msgstr ""
-"拿到撤銷證書的人，可以讓所有人不再使用這把密鑰，而且誰都不能恢復。私鑰遺失或被偷時你會需要它：那時就公布它。\n"
-"\n"
-"請在另一個安全的地方留一份，例如寫在紙上。密鑰還好的時候，千萬不要公布它。"
 
 #: src/messages.cpp
 msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."
@@ -2330,6 +2330,10 @@ msgid "Choose the signed file…"
 msgstr "選擇被簽名的文件…"
 
 #: src/notepad_page.cpp
+msgid "Clearing the Notepad will discard your unsaved text."
+msgstr "清空便箋會捨棄尚未儲存的文字。"
+
+#: src/notepad_page.cpp
 msgid "Couldn’t save the file."
 msgstr "無法儲存檔案。"
 
@@ -2426,6 +2430,10 @@ msgstr "已打開"
 #, c-format
 msgid "Opened with your key “%s”"
 msgstr "已用你的密鑰「%s」打開"
+
+#: src/notepad_page.cpp
+msgid "Opening this file will replace your unsaved text."
+msgstr "開啟此檔案會取代尚未儲存的文字。"
 
 #: src/notepad_page.cpp
 msgid "Passphrase of the key:"
@@ -2544,10 +2552,6 @@ msgid "The file is too large: %zu MB is the most. Split it first."
 msgstr "文件太大：最多 %zu MB。請先把它拆開。"
 
 #: src/notepad_page.cpp
-msgid "The file takes the place of the text that you wrote. The text is not stored anywhere."
-msgstr "這個文件會取代你寫的文字。那段文字沒有存在任何地方。"
-
-#: src/notepad_page.cpp
 msgid "The file was not saved. Check that there is enough space and that you may write there, or choose another place."
 msgstr "文件沒有存下來。請確認空間足夠，而且你有權寫到那裏，或者換一個地方。"
 
@@ -2593,10 +2597,6 @@ msgstr "簽名者簽它的用途是：「%s」。請確認這和你預期的一�
 #: src/notepad_page.cpp
 msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
 msgstr "缺少被簽名的文字或文件。請貼上文字，或者選擇文件。"
-
-#: src/notepad_page.cpp
-msgid "The text that you wrote is not stored anywhere."
-msgstr "你寫的文字沒有存在任何地方。"
 
 #: src/notepad_page.cpp
 msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."
@@ -2684,10 +2684,6 @@ msgstr "這不是文件。文件夾要先打包成一個文件。"
 #: src/notepad_page.cpp
 msgid "This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."
 msgstr "這個位置在沒有加密的磁碟上。拿到磁碟的人都能讀這個文件，刪除之後也一樣。"
-
-#: src/notepad_page.cpp
-msgid "Throw the text away"
-msgstr "丟掉文字"
 
 #: src/notepad_page.cpp
 msgid "To check a signature of this file, drop the signature as well or paste it above."

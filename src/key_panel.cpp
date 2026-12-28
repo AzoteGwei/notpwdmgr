@@ -124,8 +124,8 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
         const PgpKey &primary = info.pgp->primary();
         fact(tr("Primary key"), state_words(*info.pgp, primary) + U(" · ") + U(primary.algorithm) + U(" · ") +
                                     wxString::Format(tr("made on %s"), nice_time(primary.created).Left(10)));
-        if (node_.kind == Kind::Pgp && primary.secret == PgpSecret::Elsewhere)
-            body_->Add(text(this, tr("The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."), true), 0, wxTOP, gap);
+        if (node_.kind == Kind::Pgp && (primary.secret == PgpSecret::Elsewhere || primary.secret == PgpSecret::None))
+            body_->Add(text(this, tr("To change expiration dates, use a copy that includes the primary private key."), true), 0, wxTOP, gap);
     } else if (!info.fingerprint.empty()) use_mono(fact(tr("Fingerprint"), U(info.fingerprint)));
     if (node_.kind == Kind::Ssh) {
         wxString protection = info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("No passphrase");
@@ -172,7 +172,7 @@ void KeyPanel::fill_buttons(const Seen &s) {
     const bool writable = !vault_.read_only();
     if (node_.kind == Kind::Pgp) {
         const PgpKey &primary = s.info.identity().primary();
-        add(tr("Extend…"), task(KeyTask::Extend), writable && primary.secret == PgpSecret::Open && !primary.revoked);
+        add(tr("Change expiration date…"), task(KeyTask::Extend), writable && primary.secret == PgpSecret::Open && !primary.revoked);
         // GnuPG knows no other version, and a hot package is made for it.
         if (primary.version == 4) add(tr("Hot package…"), task(KeyTask::HotPackage));
         add(tr("Revocation certificate…"), task(KeyTask::Revocation));

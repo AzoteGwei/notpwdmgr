@@ -493,9 +493,9 @@ void ImportKeyDialog::forget() {
 // ---- extend ----
 
 ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content)
-    : KeyDialog(parent, tr("Extend key")), content_(std::make_shared<Secret>(std::move(content))) {
-    rows()->Add(text(n.expires.empty() ? wxString::Format(tr("The key in “%s” never expires."), U(n.name))
-                                       : wxString::Format(tr("The last day of the key in “%s” is %s."), U(n.name), U(n.expires))));
+    : KeyDialog(parent, tr("Change expiration date")), content_(std::make_shared<Secret>(std::move(content))) {
+    rows()->Add(text(n.expires.empty() ? wxString::Format(tr("“%s” has no expiration reminder."), U(n.name))
+                                       : wxString::Format(tr("The expiration reminder for “%s” is %s."), U(n.name), U(n.expires))));
     wxString later = today_plus(2);
     for (const int years : {3, 5}) if (later <= U(n.expires)) later = today_plus(years);
     rows()->Add(day_ = new DayField(form(), S(later)), 0, wxTOP, FromDIP(kGap));
@@ -506,10 +506,10 @@ ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content)
     list_ = new wxCheckListBox(form(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 120)));
     list_->Disable();
     rows()->Add(list_, 1, wxEXPAND | wxTOP, FromDIP(4));
-    rows()->Add(text(tr("A subkey ends with the primary key at the latest. The revocation certificate stays valid."), true), 0, wxTOP, FromDIP(kGap));
-    rows()->Add(text(tr("Afterwards, send your new public key to everybody who has the old one. In their copy, the old last day still counts.")), 0, wxTOP, FromDIP(kGap));
+    rows()->Add(text(tr("A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."), true), 0, wxTOP, FromDIP(kGap));
+    rows()->Add(text(tr("Send the updated public key to everyone who has a copy. Their copies still have the old dates.")), 0, wxTOP, FromDIP(kGap));
     for (wxRadioButton *r : {all_, some_}) r->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { list_->Enable(some_->GetValue()); });
-    finish(tr("Extend"));
+    finish(tr("Change expiration date"));
     working(tr("Reading the key…"));
     job().run([keys = keys(), content = content_](const std::stop_token &stop) { return keys.describe(Kind::Pgp, content->view(), stop); },
               [this](const KeyInfo &info) { show_keys(info); }, [this](const std::exception &e) { failed(e); });
@@ -532,10 +532,10 @@ void ExtendDialog::accept() {
     std::vector<std::string> only;
     if (some_->GetValue()) {
         for (std::size_t i = 0; i < fingerprints_.size(); ++i) if (list_->IsChecked(static_cast<unsigned>(i))) only.push_back(fingerprints_[i]);
-        if (only.empty()) throw Complaint(tr("No subkey is chosen. Please tick at least one, or choose all of them."));
+        if (only.empty()) throw Complaint(tr("Select at least one key."));
     }
     const std::optional<PgpTime> end = day_->value();
-    working(tr("Changing the last day…"));
+    working(tr("Changing the expiration date…"));
     job().run([keys = keys(), content = content_, end, only](const std::stop_token &stop) { return keys.renew(content->view(), end, only, stop); },
               [this](KeyDraft &&d) { made_ = std::move(d); EndModal(wxID_OK); }, [this](const std::exception &e) { failed(e); });
 }
