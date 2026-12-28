@@ -843,9 +843,13 @@ msgstr "變更到期日…"
 msgid "Copy private key"
 msgstr "複製私鑰"
 
-#: src/key_panel.cpp src/main_frame_keys.cpp src/node_page.cpp
+#: src/key_panel.cpp src/node_page.cpp
 msgid "Copy public key"
 msgstr "複製公鑰"
+
+#: src/key_panel.cpp
+msgid "Couldn’t export the public key. Retry the export from this card."
+msgstr "無法匯出公鑰。請在此卡片上再試一次。"
 
 #: src/key_panel.cpp
 msgid "Fingerprint"
@@ -880,6 +884,10 @@ msgid "Replace…"
 msgstr "替換…"
 
 #: src/key_panel.cpp
+msgid "Retry public key export"
+msgstr "重新匯出公鑰"
+
+#: src/key_panel.cpp
 msgid "Revocation certificate…"
 msgstr "撤銷憑證…"
 
@@ -894,6 +902,10 @@ msgstr "顯示私鑰"
 #: src/key_panel.cpp
 msgid "Subkeys"
 msgstr "子金鑰"
+
+#: src/key_panel.cpp src/notepad_page.cpp
+msgid "The clipboard is in use by another program. Try again in a moment."
+msgstr "剪貼簿正被另一個程式使用。請過一會兒再試。"
 
 #: src/key_panel.cpp
 msgid "The private key has a passphrase of its own. You need it for every signature."
@@ -1516,6 +1528,10 @@ msgstr ""
 "請將副本另存於安全的地方。只有在需要撤銷金鑰時才公開憑證，例如私鑰遺失或遭竊時。"
 
 #: src/main_frame_keys.cpp
+msgid "Copy or save the updated public key from the key card and send it to everyone who has a copy. This app won’t distribute it."
+msgstr "請從金鑰卡片複製或儲存更新後的公鑰，並傳送給所有持有副本的人。程式不會自動散發公鑰。"
+
+#: src/main_frame_keys.cpp
 msgid "GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."
 msgstr "GnuPG 會問你選的口令。匯入之後請刪除這個文件。"
 
@@ -1526,10 +1542,6 @@ msgstr "它沒有口令，誰找到都能用。匯入之後請刪除這個文件
 #: src/main_frame_keys.cpp
 msgid "Revocation certificate"
 msgstr "撤銷憑證"
-
-#: src/main_frame_keys.cpp
-msgid "Send the updated public key to everyone who has a copy and to your other devices."
-msgstr "請將更新後的公鑰傳給所有持有公鑰的人，並更新其他裝置上的副本。"
 
 #: src/main_frame_keys.cpp
 msgid "Show revocation certificate"
@@ -1543,6 +1555,10 @@ msgstr "變更已儲存，到期提醒日期為 %s。"
 #: src/main_frame_keys.cpp
 msgid "The change was saved. There is no expiration reminder."
 msgstr "變更已儲存，目前沒有到期提醒。"
+
+#: src/main_frame_keys.cpp
+msgid "The key changed during this operation. Review the current key and try again."
+msgstr "操作期間金鑰已變更。請檢查目前的金鑰，然後再試一次。"
 
 #: src/main_frame_keys.cpp
 msgid "The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”."
@@ -2618,10 +2634,6 @@ msgstr "文字或訊息"
 #: src/notepad_page.cpp
 msgid "The Notepad works on one file at a time, together with a signature of that file. Drop one file, or pack them into one first."
 msgstr "便箋一次只處理一個文件，可以再加上這個文件的簽名。請只拖一個文件，或者先把它們打包成一個。"
-
-#: src/notepad_page.cpp
-msgid "The clipboard is in use by another program. Try again in a moment."
-msgstr "剪貼簿正被另一個程式使用。請過一會兒再試。"
 
 #: src/notepad_page.cpp
 msgid "The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it."

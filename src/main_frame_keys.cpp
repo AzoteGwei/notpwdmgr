@@ -58,24 +58,29 @@ void MainFrame::key_task(Id id, KeyTask task) {
 }
 
 void MainFrame::extend_key(const Node &n) {
-    KeyDraft longer;
-    {
-        ExtendDialog d(this, n, vault_->content(n.id));
-        d.before_ok([this] { vault_->check_in_place(); });
-        if (d.ShowModal() != wxID_OK || !vault_) return;
-        longer = d.take();
-    }
-    vault_->set_content(n.id, Kind::Pgp, longer.content.view(), longer.info.expires);
-    std::string certificate;
-    {
-        const wxBusyCursor busy;
-        const Secret whole = std::move(longer.content);     // not kept while the question waits
-        certificate = Pgp().public_certificate(split_pgp(whole.view()).key);
-    }
+    if (vault_->read_only()) throw Error(Problem::ReadOnly);
+    Secret original = vault_->content(n.id);
+    ExtendDialog d(this, n, original.clone());
+    d.before_ok([this] { vault_->check_in_place(); });
+    if (d.ShowModal() != wxID_OK || !vault_) return;
+    save_pgp(n, std::move(original), d.take());
+}
+
+void MainFrame::save_pgp(const Node &n, Secret original, KeyDraft change) {
+    // Modal dialogs pin the vault. Comparing the bytes also catches two edits
+    // in the same second, which the node's written time cannot distinguish.
+    vault_->check_in_place();
+    if (vault_->read_only()) throw Error(Problem::ReadOnly);
+    if (vault_->get(n.id).kind != Kind::Pgp || vault_->content(n.id) != original)
+        throw Complaint(tr("The key changed during this operation. Review the current key and try again."));
+    original.clear();
+    vault_->set_content(n.id, Kind::Pgp, change.content.view(), change.info.expires);
+    change.content.clear();
+    // The refreshed card exports in the background. Retrying that step must
+    // never submit the change again or add another history entry.
     refresh_all();
-    const wxString now = longer.info.expires.empty() ? tr("The change was saved. There is no expiration reminder.") : wxString::Format(tr("The change was saved. The expiration reminder is %s."), U(longer.info.expires));
-    if (!ask(this, now + "\n\n" + tr("Send the updated public key to everyone who has a copy and to your other devices."), tr("Copy public key"))) return;
-    copy_secret(Secret(certificate));
+    const wxString now = change.info.expires.empty() ? tr("The change was saved. There is no expiration reminder.") : wxString::Format(tr("The change was saved. The expiration reminder is %s."), U(change.info.expires));
+    say(this, now + "\n\n" + tr("Copy or save the updated public key from the key card and send it to everyone who has a copy. This app won’t distribute it."));
 }
 
 void MainFrame::replace_key(const Node &n) {

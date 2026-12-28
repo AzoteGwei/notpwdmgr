@@ -60,10 +60,13 @@ void KeyPanel::inspect() {
         // Read here, because the vault belongs to this thread.
         job_.run([kind = node_.kind, content = vault_.content(node_.id)](const std::stop_token &stop) {
             const Keys keys;
-            Seen s{keys.describe(kind, content.view(), stop), {}};
+            Seen s{keys.describe(kind, content.view(), stop), {}, {}};
             if (!s.info.public_key.empty()) s.public_text = s.info.public_key;
             else if (kind == Kind::Recipient) s.public_text = content.view();
-            else s.public_text = keys.pgp().public_certificate(split_pgp(content.view()).key, stop);
+            else {
+                try { s.public_text = keys.pgp().public_certificate(split_pgp(content.view()).key, stop); }
+                catch (const PgpError &e) { s.export_error = e; }
+            }
             return s;
         }, [this](const Seen &s) { show(s); },
         [this](const std::exception &e) { show_problem(explain(e)); });
@@ -164,12 +167,20 @@ void KeyPanel::fill_buttons(const Seen &s) {
         row->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
     };
     const auto task = [this](KeyTask t) { return [this, t](wxButton *) { links_.key(node_.id, t); }; };
-    add(tr("Copy public key"), [t = s.public_text](wxButton *b) { if (copy_secret(Secret(t))) b->SetLabel(tr("Copied")); });
-    const wxString ending = s.info.pgp ? U(".asc") : node_.kind == Kind::Ssh ? U(".pub") : U(".txt");
-    // The dialog may outlive this card, when the vault closes under it.
-    add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + ending, top = wxGetTopLevelParent(this)](wxButton *) {
-        wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
-    });
+    if (s.export_error) {
+        body_->Add(text(this, tr("Couldn’t export the public key. Retry the export from this card.") + "\n" + explain(*s.export_error)), 0, wxTOP, FromDIP(8));
+        add(tr("Retry public key export"), [this](wxButton *) { links_.open(node_.id); });
+    } else {
+        add(tr("Copy public key"), [this, t = s.public_text](wxButton *b) {
+            if (copy_secret(Secret(t))) b->SetLabel(tr("Copied"));
+            else say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
+        });
+        const wxString ending = s.info.pgp ? U(".asc") : node_.kind == Kind::Ssh ? U(".pub") : U(".txt");
+        // The dialog may outlive this card, when the vault closes under it.
+        add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + ending, top = wxGetTopLevelParent(this)](wxButton *) {
+            wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
+        });
+    }
     const bool writable = !vault_.read_only();
     if (node_.kind == Kind::Pgp) {
         const PgpKey &primary = s.info.identity().primary();

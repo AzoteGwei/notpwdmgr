@@ -23,6 +23,7 @@ private:
     struct Seen {
         KeyInfo info;
         std::string public_text;         // to give away
+        std::optional<PgpError> export_error;
     };
     void inspect();
     void show(const Seen &);
