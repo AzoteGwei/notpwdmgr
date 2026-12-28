@@ -194,6 +194,32 @@ void test_text(const Keys &keys) {
     CHECK(grouped("ABCDEF") == "ABCD EF" && join_pgp("", "").empty());
 }
 
+void test_rotation(const Keys &keys, const KeyDraft &initial) {
+    const Pgp &pgp = keys.pgp();
+    const PgpText original = split_pgp(initial.content.view());
+    const std::string certificate = pgp.public_certificate(original.key);
+    const Secret old_message = pgp.encrypt("before", {certificate}, original.key, false);
+    KeyDraft rotated;
+    std::string_view content = initial.content.view();
+    std::size_t count = initial.info.identity().keys.size();
+    for (const SubkeyPurpose purpose : {SubkeyPurpose::Sign, SubkeyPurpose::Encrypt, SubkeyPurpose::Authenticate}) {
+        const auto end = purpose == SubkeyPurpose::Authenticate ? std::nullopt : end_of_day(kDay);
+        rotated = keys.add_subkey(content, purpose, end);
+        content = rotated.content.view();
+        ++count;
+        CHECK(rotated.info.fingerprint == initial.info.fingerprint && rotated.info.identity().keys.size() == count);
+        CHECK(split_pgp(content).revocation == original.revocation);
+    }
+    const auto key = split_pgp(content).key;
+    const std::string updated = pgp.public_certificate(key);
+    const Secret message = pgp.encrypt("after", {updated}, key, false);
+    CHECK(pgp.decrypt(old_message.view(), {key}, {updated}).plain == "before");
+    CHECK(pgp.decrypt(message.view(), {key}, {updated}).plain == "after");
+    CHECK(pgp.verify(pgp.sign_message("signed", key, true).view(), {updated}).good());
+    CHECK(problem<KeyError>(KeyProblem::OutlivesPrimary, [&] { keys.add_subkey(content, SubkeyPurpose::Sign, end_of_day("2038-01-01")); }));
+    CHECK(problem<PgpError>(PgpProblem::BadDate, [&] { keys.add_subkey(content, SubkeyPurpose::Sign, pgp_now() - 1); }));
+}
+
 void test_pgp(const Keys &keys) {
     const Pgp &pgp = keys.pgp();
     for (const PgpProfile profile : {PgpProfile::V4, PgpProfile::V6PostQuantum}) {
@@ -222,6 +248,8 @@ void test_pgp(const Keys &keys) {
             return k.expires && last_day(*k.expires) == (k.primary ? kDay : kLater);
         }));
         CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { keys.renew(made.content.view(), end_of_day(kDay), {signer, signer}); }));
+
+        test_rotation(keys, longer);
 
         // What a node holds can be imported again and is the same.
         const auto again = keys.recognise("My key:\n" + std::string(longer.content.view()) + "bye\n", KeyPurpose::Own);
@@ -302,6 +330,25 @@ void test_vault_and_gnupg(const Keys &keys, const Folder &dir) {
         const std::string listed = gpg("--with-colons -k");
         CHECK(day_of(listed) == v->get(id).expires && listed.contains(longer.info.fingerprint));
         std::cout << "tree: " << v->get(id).expires << ", gpg: " << day_of(listed) << "\n";
+        // Force GnuPG to use the new encryption subkey. Its public copy must
+        // also work with sq while the original private subkeys remain usable.
+        const KeyDraft rotated = keys.add_subkey(stored.view(), SubkeyPurpose::Encrypt, end_of_day(kDay));
+        const auto &previous = longer.info.identity().keys;
+        const auto added = std::ranges::find_if(rotated.info.identity().keys, [&](const PgpKey &k) {
+            return std::ranges::find(previous, k.fingerprint, &PgpKey::fingerprint) == previous.end();
+        });
+        CHECK(added != rotated.info.identity().keys.end());
+        if (added != rotated.info.identity().keys.end()) {
+            const PgpText now = split_pgp(rotated.content.view());
+            spit(dir / "rotated", now.key);
+            CHECK(ok(gpg("--import " + (dir / "rotated").string())));
+            const std::string open = gpg("-a --export");
+            spit(dir / "from-sq", keys.pgp().encrypt("from sq", {open}, {}, true).view());
+            CHECK(gpg("-d " + (dir / "from-sq").string() + " 2>/dev/null") == "from sq");
+            spit(dir / "plain", "from gpg");
+            CHECK(ok(gpg("-o " + (dir / "from-gpg").string() + " -e -r " + added->fingerprint + "! " + (dir / "plain").string())));
+            CHECK(keys.pgp().decrypt(slurp(dir / "from-gpg"), {now.key}, {}).plain == "from gpg");
+        }
         // The certificate that was kept still ends the key.
         spit(dir / "rev", parts.revocation);
         CHECK(ok(gpg("--import " + (dir / "rev").string())) && gpg("--with-colons -k").contains("pub:r:"));
