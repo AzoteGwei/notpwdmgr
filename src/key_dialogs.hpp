@@ -94,9 +94,9 @@ private:
 
 class ImportKeyDialog : public KeyDialog {
 public:
-    ImportKeyDialog(wxWindow *parent, Icons &, const wxString &place, KeyPurpose);
+    ImportKeyDialog(wxWindow *parent, Icons &, const wxString &place, KeyPurpose, bool encrypted);
     // Another copy for a node that exists: name and icon stay.
-    ImportKeyDialog(wxWindow *parent, Icons &, const Node &replaced);
+    ImportKeyDialog(wxWindow *parent, Icons &, const Node &replaced, bool encrypted);
     ~ImportKeyDialog() override { job().stop(); forget(); }
     ImportKeyDialog(const ImportKeyDialog &) = delete;
     ImportKeyDialog &operator=(const ImportKeyDialog &) = delete;
@@ -105,12 +105,13 @@ public:
     std::vector<KeyDraft> take() { return std::move(found_); }
 
 private:
-    ImportKeyDialog(wxWindow *parent, Icons &, const wxString &title, KeyPurpose, std::optional<Kind> replaced);
+    ImportKeyDialog(wxWindow *parent, Icons &, const wxString &title, KeyPurpose, std::optional<Kind> replaced, bool encrypted);
     void build(const wxString &intro);
     void choose_file();
     void load(const wxString &path);
     void look();                         // at what is there now, in the background
     void show_found();
+    wxString bare_warning() const;
     void show_problem(const std::exception &);
     void show_icon();
     void pick_icon();
@@ -120,6 +121,7 @@ private:
     Icons &icons_;
     const KeyPurpose purpose_;
     const std::optional<Kind> replaced_;
+    const bool encrypted_;
     wxTextCtrl *paste_ = nullptr, *passphrase_ = nullptr, *name_ = nullptr;
     wxStaticText *file_ = nullptr, *result_ = nullptr, *locked_ = nullptr;
     wxPanel *unlock_ = nullptr, *node_ = nullptr;

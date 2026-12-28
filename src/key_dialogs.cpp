@@ -258,18 +258,18 @@ void NewKeyDialog::accept() {
 
 // ---- import ----
 
-ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString &title, KeyPurpose purpose, std::optional<Kind> replaced)
-    : KeyDialog(parent, title), icons_(icons), purpose_(purpose), replaced_(replaced) {}
+ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString &title, KeyPurpose purpose, std::optional<Kind> replaced, bool encrypted)
+    : KeyDialog(parent, title), icons_(icons), purpose_(purpose), replaced_(replaced), encrypted_(encrypted) {}
 
-ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString &place, KeyPurpose purpose)
-    : ImportKeyDialog(parent, icons, purpose == KeyPurpose::Own ? tr("Import private key") : tr("Add recipient"), purpose, std::nullopt) {
+ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString &place, KeyPurpose purpose, bool encrypted)
+    : ImportKeyDialog(parent, icons, purpose == KeyPurpose::Own ? tr("Import private key") : tr("Add recipient"), purpose, std::nullopt, encrypted) {
     const wxString where = "\n" + wxString::Format(tr("The key will be stored in: %s"), place);
     build((purpose == KeyPurpose::Own ? tr("Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file.")
                                       : tr("Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file.")) + where);
 }
 
-ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const Node &old)
-    : ImportKeyDialog(parent, icons, tr("Replace key"), holds_private_key(old.kind) ? KeyPurpose::Own : KeyPurpose::Recipient, old.kind) {
+ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const Node &old, bool encrypted)
+    : ImportKeyDialog(parent, icons, tr("Replace key"), holds_private_key(old.kind) ? KeyPurpose::Own : KeyPurpose::Recipient, old.kind, encrypted) {
     build(wxString::Format(tr("Paste the newer copy of the key in “%s”, or choose its file. The present one moves to the history of the node."), U(old.name)));
 }
 
@@ -289,7 +289,9 @@ void ImportKeyDialog::build(const wxString &intro) {
     result_ = text("");
     rows()->Add(result_, 0, wxTOP, FromDIP(kEdge));
 
-    locked_ = text(tr("This key is protected by a passphrase. It will be stored without it, because the vault protects it. Please type the passphrase to unlock the key."));
+    wxString prompt = tr("Enter the passphrase to unlock the key. The imported copy won’t keep this passphrase.");
+    if (!encrypted_) prompt += "\n" + tr("This vault is unencrypted. Anyone with the file can read the private key.");
+    locked_ = text(prompt);
     rows()->Add(locked_, 0, wxTOP, FromDIP(kEdge));
     unlock_ = new wxPanel(form());
     auto *u = new wxBoxSizer(wxHORIZONTAL);
@@ -389,6 +391,17 @@ void ImportKeyDialog::show_problem(const std::exception &e) {
     if (locked) { passphrase_->SetFocus(); passphrase_->SelectAll(); }
 }
 
+wxString ImportKeyDialog::bare_warning() const {
+    if (encrypted_ || !holds_private_key(found_.front().kind)) return {};
+    // One file can include SSH keys both with and without passphrases, even beyond the preview.
+    if (std::ranges::all_of(found_, [](const KeyDraft &d) { return d.info.locked; }))
+        return trn("This vault is unencrypted. Anyone with the file can copy the SSH private key. Its passphrase still protects it.",
+                   "This vault is unencrypted. Anyone with the file can copy the SSH private keys. Their passphrases still protect them.", found_.size());
+    if (found_.size() > 1)
+        return tr("This vault is unencrypted. Anyone with the file can read every private key that has no passphrase.");
+    return tr("This vault is unencrypted. Anyone with the file can read the private key.");
+}
+
 void ImportKeyDialog::show_found() {
     if (replaced_ && (found_.size() != 1 || found_.front().kind != *replaced_)) {
         found_.clear();
@@ -401,6 +414,7 @@ void ImportKeyDialog::show_found() {
         const KeyInfo &info = found_[i].info;
         if (i) lines += "\n";
         lines += U("✅ ") + type_name(info) + U(" · ") + U(short_form(info));
+        if (found_[i].kind == Kind::Ssh) lines += U(" · ") + (info.locked ? tr("With passphrase") : tr("No passphrase"));
         if (!info.owner.empty()) lines += U(" · ") + U(info.owner);
         if (info.pgp) lines += U(" · ") + state_words(state_of(info), info.expires);
     }
@@ -408,8 +422,10 @@ void ImportKeyDialog::show_found() {
     if (found_.size() > 1) lines += "\n" + tr("Each key becomes a node of its own.");
     const KeyDraft &one = found_.front();
     if (const wxString warning = key_warning(one.kind, one.info); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
-    if (one.info.locked) lines += "\n" + tr("This key has a passphrase, and it is stored with it. You will need the passphrase for every signature, so keep it as well.");
-    if (one.unlocked) lines += "\n" + tr("The passphrase fits. The key will be stored without it, because the vault protects it.");
+    if (one.unlocked) lines += "\n" + tr("Key unlocked. The imported copy won’t have a passphrase. The original file won’t change.");
+    if (one.kind == Kind::Ssh && std::ranges::any_of(found_, [](const KeyDraft &d) { return d.info.locked; }))
+        lines += "\n" + tr("SSH keys keep their passphrases. You’ll need the passphrase each time you sign with a protected key.");
+    if (const wxString warning = bare_warning(); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
     if (purpose_ == KeyPurpose::Own && one.kind == Kind::Recipient) lines += "\n" + tr("This is a public key, so it will be stored as a recipient.");
     if (one.kind == Kind::Pgp && split_pgp(one.content.view()).revocation.empty())
         lines += "\n" + tr("The primary secret is not in it, so there is no revocation certificate, and its dates cannot be changed here.");
@@ -456,6 +472,10 @@ void ImportKeyDialog::accept() {
     if (found_.size() == 1 && !replaced_) {
         if (trimmed(name_).empty()) throw Error(Problem::NameEmpty);
         found_.front().name = S(trimmed(name_));
+    }
+    if (const wxString warning = bare_warning(); !warning.empty()) {
+        const wxString action = replaced_ ? tr("Replace private key") : trn("Store private key", "Store private keys", found_.size());
+        if (!ask(this, warning, action, true)) return;
     }
     for (std::size_t i = 0; i < found_.size(); ++i)
         if (found_[i].name.empty()) found_[i].name = S(type_name(found_[i].info)) + " " + std::to_string(i + 1);

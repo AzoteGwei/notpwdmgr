@@ -543,6 +543,10 @@ msgid "Ends on"
 msgstr "到期日"
 
 #: src/key_dialogs.cpp
+msgid "Enter the passphrase to unlock the key. The imported copy won’t keep this passphrase."
+msgstr "输入口令以解锁私钥。导入的副本将不再受此口令保护。"
+
+#: src/key_dialogs.cpp
 msgid "Everybody who gets the public key can read it"
 msgstr "拿到公钥的人都看得到"
 
@@ -569,6 +573,10 @@ msgstr "导入私钥"
 #: src/key_dialogs.cpp
 msgid "In 3 years"
 msgstr "3 年后"
+
+#: src/key_dialogs.cpp
+msgid "Key unlocked. The imported copy won’t have a passphrase. The original file won’t change."
+msgstr "私钥已解锁。导入的副本将不再有口令。原文件不会改变。"
 
 #: src/key_dialogs.cpp src/keys_page.cpp
 msgid "Last day"
@@ -597,6 +605,10 @@ msgstr "在树里的名称"
 #: src/key_dialogs.cpp
 msgid "New key"
 msgstr "新密钥"
+
+#: src/key_dialogs.cpp src/key_panel.cpp
+msgid "No passphrase"
+msgstr "无口令"
 
 #: src/key_dialogs.cpp
 msgid "No subkey is chosen. Please tick at least one, or choose all of them."
@@ -656,12 +668,20 @@ msgid "Replace key"
 msgstr "替换密钥"
 
 #: src/key_dialogs.cpp
+msgid "Replace private key"
+msgstr "替换私钥"
+
+#: src/key_dialogs.cpp
 msgid "SSH (Ed25519)"
 msgstr "SSH（Ed25519）"
 
 #: src/key_dialogs.cpp
 msgid "SSH key"
 msgstr "SSH 密钥"
+
+#: src/key_dialogs.cpp
+msgid "SSH keys keep their passphrases. You’ll need the passphrase each time you sign with a protected key."
+msgstr "导入 SSH 私钥时会保留原有的口令。每次用有口令的私钥签名时，都要输入该口令。"
 
 #: src/key_dialogs.cpp src/node_page.cpp src/notepad_page.cpp src/ui_common.cpp
 msgid "Save as…"
@@ -670,6 +690,11 @@ msgstr "另存为…"
 #: src/key_dialogs.cpp src/main_frame.cpp src/notepad_store.cpp
 msgid "Store"
 msgstr "存进去"
+
+#: src/key_dialogs.cpp
+msgid "Store private key"
+msgid_plural "Store private keys"
+msgstr[0] "保存私钥"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -700,10 +725,6 @@ msgid "The name must not contain < or >. Please write the mail address into its 
 msgstr "名字里不能有 < 或 >。请把邮件地址写在它自己的输入框里。"
 
 #: src/key_dialogs.cpp
-msgid "The passphrase fits. The key will be stored without it, because the vault protects it."
-msgstr "口令正确。密钥存进来时会去掉口令，因为有保险库保护它。"
-
-#: src/key_dialogs.cpp
 msgid "The primary key and all subkeys"
 msgstr "主密钥和所有子密钥"
 
@@ -732,12 +753,17 @@ msgid "This is another kind of key, or more than one. Please give exactly one ke
 msgstr "这是另一种密钥，或者不止一把。请只给一把同类的密钥，或者把它导入成新节点。"
 
 #: src/key_dialogs.cpp
-msgid "This key has a passphrase, and it is stored with it. You will need the passphrase for every signature, so keep it as well."
-msgstr "这把密钥有口令，存进来之后口令仍然在。每次签名都要用这个口令，所以请把口令也保存好。"
+msgid "This vault is unencrypted. Anyone with the file can copy the SSH private key. Its passphrase still protects it."
+msgid_plural "This vault is unencrypted. Anyone with the file can copy the SSH private keys. Their passphrases still protect them."
+msgstr[0] "此保险库未加密。拿到文件的人都能复制 SSH 私钥。私钥仍受原有口令保护。"
 
 #: src/key_dialogs.cpp
-msgid "This key is protected by a passphrase. It will be stored without it, because the vault protects it. Please type the passphrase to unlock the key."
-msgstr "这把密钥有口令保护。存进来时会去掉口令，因为有保险库保护它。请输入口令来解锁密钥。"
+msgid "This vault is unencrypted. Anyone with the file can read every private key that has no passphrase."
+msgstr "此保险库未加密。拿到文件的人都能读取所有未设口令的私钥。"
+
+#: src/key_dialogs.cpp src/key_panel.cpp
+msgid "This vault is unencrypted. Anyone with the file can read the private key."
+msgstr "此保险库未加密。拿到文件的人都能读取私钥。"
 
 #: src/key_dialogs.cpp
 msgid "To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet."
@@ -762,6 +788,10 @@ msgstr "解锁"
 #: src/key_dialogs.cpp
 msgid "Whose key is it?"
 msgstr "这是谁的密钥？"
+
+#: src/key_dialogs.cpp
+msgid "With passphrase"
+msgstr "有口令"
 
 #: src/key_dialogs.cpp
 msgid "You can have both kinds of OpenPGP key side by side: keep the version 6 key only here, in the cold store, and take the subkeys of the version 4 key out as a hot package."
@@ -832,10 +862,6 @@ msgstr "隐藏私钥"
 #: src/key_panel.cpp
 msgid "Hot package…"
 msgstr "热包…"
-
-#: src/key_panel.cpp
-msgid "None: the vault protects the private key."
-msgstr "没有：由保险库保护这把私钥。"
 
 #: src/key_panel.cpp
 msgid "Passphrase"

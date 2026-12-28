@@ -127,8 +127,11 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
         if (node_.kind == Kind::Pgp && primary.secret == PgpSecret::Elsewhere)
             body_->Add(text(this, tr("The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."), true), 0, wxTOP, gap);
     } else if (!info.fingerprint.empty()) use_mono(fact(tr("Fingerprint"), U(info.fingerprint)));
-    if (node_.kind == Kind::Ssh)
-        fact(tr("Passphrase"), info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("None: the vault protects the private key."));
+    if (node_.kind == Kind::Ssh) {
+        wxString protection = info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("No passphrase");
+        if (!info.locked && !vault_.encrypted()) protection += "\n" + tr("This vault is unencrypted. Anyone with the file can read the private key.");
+        fact(tr("Passphrase"), protection);
+    }
 }
 
 void KeyPanel::fill_subkeys(const PgpIdentity &id) {
