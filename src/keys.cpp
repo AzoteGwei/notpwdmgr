@@ -388,16 +388,82 @@ std::vector<KeyDraft> Keys::recognise(std::string_view text, KeyPurpose purpose,
     return all;
 }
 
+namespace {
+
+// Inspect does not list duplicate subkeys or ones without a binding signature.
+// Require a one-to-one match with the packets before changing a private key.
+Views key_packets(std::string_view data, const PgpIdentity &id) {
+    Views keys;
+    for (const PgpPacket &p : split_packets(data)) {
+        switch (p.tag) {
+        case 5: case 6: case 7: case 14:
+            keys.push_back(data.substr(p.body, p.to - p.body));
+            break;
+        case 2: case 13: case 17: break;     // signatures, user IDs, user attributes
+        default: throw PgpError(PgpProblem::Unsupported);
+        }
+    }
+    if (keys.size() != id.keys.size()) throw PgpError(PgpProblem::BadKey);
+    return keys;
+}
+
+PgpIdentity original(const Pgp &pgp, std::string_view content, PgpText parts, const std::stop_token &stop) {
+    if (trim(join_pgp(parts.key, parts.revocation).view()) != trim(content)) throw PgpError(PgpProblem::BadKey);
+    PgpIdentity id = pgp.inspect(parts.key, stop);
+    if (id.primary().revoked) throw PgpError(PgpProblem::BadKey);
+    if (!parts.revocation.empty()) {
+        const PgpIdentity cert = pgp.inspect(parts.revocation, stop);
+        if (!cert.primary().revoked || cert.primary().fingerprint != id.primary().fingerprint) throw KeyError(KeyProblem::NotItsRevocation);
+    }
+    return id;
+}
+
+// The order of the subkeys can change. Match them by full fingerprint and
+// independently check that sq kept every secret packet, byte for byte.
+void check_update(const Pgp &pgp, std::string_view key, const PgpIdentity &expected, std::string_view made,
+                  const PgpIdentity &actual, const std::stop_token &stop) {
+    const auto same_user = [](const PgpUserId &a, const PgpUserId &b) { return a.text == b.text && a.revoked == b.revoked; };
+    if (expected.keys.size() != actual.keys.size() || !std::ranges::is_permutation(expected.user_ids, actual.user_ids, same_user))
+        throw PgpError(PgpProblem::Failed, "unexpected key or user ID");
+    for (const PgpKey &old : expected.keys) {
+        const auto k = std::ranges::find(actual.keys, old.fingerprint, &PgpKey::fingerprint);
+        if (k == actual.keys.end() || k->primary != old.primary || k->version != old.version || k->algorithm != old.algorithm ||
+            k->secret != old.secret || k->revoked != old.revoked || k->created != old.created || k->certifies != old.certifies ||
+            k->signs != old.signs || k->encrypts != old.encrypts || k->authenticates != old.authenticates || k->expires != old.expires)
+            throw PgpError(PgpProblem::Failed, "unexpected change to key");
+    }
+    const Secret before = pgp.dearmored(key, stop), after = pgp.dearmored(made, stop);
+    const Views packets = key_packets(after.view(), actual);
+    for (const std::string_view packet : key_packets(before.view(), expected))
+        if (std::ranges::find(packets, packet) == packets.end()) throw PgpError(PgpProblem::Failed, "key material changed");
+}
+
+KeyDraft updated(PgpText parts, const Secret &made, KeyInfo info) {
+    Secret content = join_pgp(made.view(), parts.revocation);
+    if (content.size() > kMaxKeyText) throw PgpError(PgpProblem::TooBig);
+    return draft(Kind::Pgp, std::move(content), std::move(info));
+}
+
+} // namespace
+
 KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, const std::vector<std::string> &only, const std::stop_token &stop) const {
     const PgpText parts = split_pgp(content);
-    if (!only.empty()) {
-        const PgpKey primary = pgp_.inspect(parts.key, stop).primary();
-        if (primary.expires && (!expires || *expires > *primary.expires) && std::ranges::find(only, primary.fingerprint) == only.end())
-            throw KeyError(KeyProblem::OutlivesPrimary);
+    PgpIdentity expected = original(pgp_, content, parts, stop);
+    const PgpKey &primary = expected.primary();
+    if (!only.empty() && primary.expires && std::ranges::find(only, primary.fingerprint) == only.end()) {
+        // sq may round a generated key's end of day down by one second.
+        if (expires && *expires == *primary.expires + 1 && last_day(*expires) == last_day(*primary.expires)) expires = primary.expires;
+        if (!expires || *expires > *primary.expires) throw KeyError(KeyProblem::OutlivesPrimary);
+    }
+    for (PgpKey &k : expected.keys) {
+        if (only.empty() ? k.revoked : std::ranges::find(only, k.fingerprint) == only.end()) continue;
+        if (k.revoked) throw PgpError(PgpProblem::BadKey);
+        k.expires = expires;
     }
     const Secret longer = pgp_.set_expiry(parts.key, expires, only, stop);
     KeyInfo info = describe_pgp(longer.view(), stop);
-    return draft(Kind::Pgp, join_pgp(longer.view(), parts.revocation), std::move(info));
+    check_update(pgp_, parts.key, expected, longer.view(), info.identity(), stop);
+    return updated(parts, longer, std::move(info));
 }
 
 } // namespace npw

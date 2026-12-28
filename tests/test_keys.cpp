@@ -217,6 +217,12 @@ void test_pgp(const Keys &keys) {
         const KeyDraft both = keys.renew(made.content.view(), end_of_day(kLater), {signer, made.info.fingerprint});
         CHECK(both.info.pgp->primary().expires == longer.info.pgp->primary().expires);
 
+        const KeyDraft limited = keys.renew(longer.content.view(), end_of_day(kDay), {made.info.fingerprint});
+        CHECK(limited.info.expires == kDay && std::ranges::all_of(limited.info.identity().keys, [](const PgpKey &k) {
+            return k.expires && last_day(*k.expires) == (k.primary ? kDay : kLater);
+        }));
+        CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { keys.renew(made.content.view(), end_of_day(kDay), {signer, signer}); }));
+
         // What a node holds can be imported again and is the same.
         const auto again = keys.recognise("My key:\n" + std::string(longer.content.view()) + "bye\n", KeyPurpose::Own);
         CHECK(again.size() == 1 && again[0].content == longer.content && again[0].info.expires == kLater);
@@ -242,6 +248,9 @@ void test_pgp(const Keys &keys) {
         // The revocation certificate of somebody else must not be stored with it.
         const KeyDraft bob = keys.new_pgp(PgpProfile::V4, "<bob@example.org>", {});
         CHECK(bob.name == "bob@example.org" && bob.info.expires.empty());
+        CHECK(problem<KeyError>(KeyProblem::NotItsRevocation, [&] {
+            keys.renew(join_pgp(parts.key, split_pgp(bob.content.view()).revocation).view(), end_of_day(kLater));
+        }));
         CHECK(problem<KeyError>(KeyProblem::SeveralKeys, [&] { keys.recognise(join_pgp(parts.key, split_pgp(bob.content.view()).revocation).view(), KeyPurpose::Own); }));
         CHECK(problem<KeyError>(KeyProblem::SeveralKeys, [&] { keys.recognise(join_pgp(parts.key, split_pgp(bob.content.view()).key).view(), KeyPurpose::Own); }));
         CHECK(keys.recognise(certificate + "\n" + pgp.public_certificate(split_pgp(bob.content.view()).key), KeyPurpose::Recipient).size() == 2);
