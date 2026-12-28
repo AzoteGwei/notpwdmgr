@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "icon_picker.hpp"
+#include "key_change_dialog.hpp"
 #include "key_words.hpp"
 #include "messages.hpp"
 #include "otp_editor.hpp"
 #include "ui.hpp"
 
+#include <algorithm>
 #include <array>
 #include <wx/dcclient.h>
 #include <wx/display.h>
@@ -479,8 +481,20 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
     }));
     back->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
         if (content_typed() && !ask(this, tr("You have changed the content on the first page, and that is not saved yet. The old version would take its place."), tr("Throw the change away"), true)) return;
-        vault_.restore(v2);
+        const auto version = std::ranges::find(history_, v2, &Version::id);
+        if (version == history_.end()) throw Error(Problem::NoSuchVersion);
+        const std::string old_date = node_.expires;
+        if (holds_key(version->kind) || holds_key(node_.kind)) {
+            if (!review_key_change(this, vault_, KeyChange(vault_, node_, *version))) return;
+        } else vault_.restore(v2);
         load_content();
+        // OK also saves the fields on the first page. Never put the previous
+        // key's date back when the restored content is no longer a PGP key.
+        if (node_.expires != old_date) {
+            has_expiry_->SetValue(!node_.expires.empty());
+            expires_->ChangeValue(U(node_.expires));
+            expires_->Enable(!node_.expires.empty());
+        }
         load_history();
     }));
     gone->Bind(wxEVT_BUTTON, guarded([this](Id v2) {

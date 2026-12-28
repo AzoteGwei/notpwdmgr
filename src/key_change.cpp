@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "key_change.hpp"
+#include "wiped_memory.hpp"
+
+#include <algorithm>
+#include <utility>
+
+namespace npw {
+namespace {
+
+// Older nodes and the demo vault can leave blank lines between blocks.
+// Reject non-whitespace there, even though split_pgp() tolerates it for display.
+std::string_view skip_space(std::string_view text) {
+    const auto at = text.find_first_not_of(" \t\r\n");
+    return at == text.npos ? std::string_view{} : text.substr(at);
+}
+
+void consume(std::string_view &text, std::string_view block) {
+    text = skip_space(text);
+    if (!text.starts_with(block)) throw PgpError(PgpProblem::BadKey);
+    text.remove_prefix(block.size());
+}
+
+// An old node may have been edited outside the program. inspect() alone
+// cannot rule out an unbound secret subkey in a public certificate.
+void check_public(const Pgp &pgp, std::string_view block, const std::stop_token &stop) {
+    const TraceWipe wipe;
+    block = skip_space(block);
+    constexpr std::string_view end = "-----END PGP PUBLIC KEY BLOCK-----";
+    const auto at = block.find(end);
+    if (pgp_armor(block) != PgpArmor::PublicKey || block.find("-----BEGIN PGP ", 1) != block.npos ||
+        at == block.npos || !skip_space(block.substr(at + end.size())).empty())
+        throw PgpError(PgpProblem::BadKey);
+    const Secret binary = pgp.dearmored(block, stop);
+    constexpr int secret_key = 5, public_key = 6, secret_subkey = 7;
+    const auto packets = split_packets(binary.view());
+    if (std::ranges::any_of(packets, [](const PgpPacket &p) { return p.tag == secret_key || p.tag == secret_subkey; }))
+        throw KeyError(KeyProblem::PrivateNotPublic);
+    if (std::ranges::count(packets, public_key, &PgpPacket::tag) != 1) throw PgpError(PgpProblem::BadKey);
+}
+
+void inspect(const Keys &keys, KeyDraft &d, const std::stop_token &stop) {
+    const TraceWipe wipe;
+    if (!holds_key(d.kind)) return;
+    const std::string_view text = d.content.view();
+    if (d.kind == Kind::Recipient && pgp_armor(text) == PgpArmor::PrivateKey) throw KeyError(KeyProblem::PrivateNotPublic);
+    d.info = keys.describe(d.kind, text, stop);
+    if (!d.info.pgp) return;
+    if (d.kind == Kind::Recipient) return check_public(keys.pgp(), text, stop);
+    const PgpText parts = split_pgp(text);
+    auto rest = text;
+    consume(rest, parts.key);
+    consume(rest, parts.revocation);
+    if (pgp_armor(parts.key) != PgpArmor::PrivateKey || !skip_space(rest).empty())
+        throw PgpError(PgpProblem::BadKey);
+    if (std::ranges::none_of(d.info.identity().keys, [](const PgpKey &k) { return k.secret == PgpSecret::Open || k.secret == PgpSecret::Locked; }))
+        throw PgpError(PgpProblem::BadKey);
+    if (parts.revocation.empty()) return;
+    check_public(keys.pgp(), parts.revocation, stop);
+    const PgpIdentity rev = keys.pgp().inspect(parts.revocation, stop);
+    if (!rev.primary().revoked || rev.primary().fingerprint != d.info.fingerprint) throw KeyError(KeyProblem::NotItsRevocation);
+}
+
+} // namespace
+
+KeyChange::KeyChange(const Vault &v, const Node &node, Secret replacement) : node_(node) {
+    const TraceWipe wipe;
+    if (v.read_only()) throw Error(Problem::ReadOnly);
+    before_.kind = after_.kind = node.kind;
+    before_.content = v.content(node.id);
+    after_.content = std::move(replacement);
+}
+
+KeyChange::KeyChange(const Vault &v, const Node &node, const Version &version)
+    : KeyChange(v, node, v.version_content(version.id)) {
+    version_ = version.id;
+    after_.kind = version.kind;
+}
+
+void KeyChange::check(const Keys &keys, const std::stop_token &stop) {
+    checked_ = false;
+    inspect(keys, before_, stop);
+    inspect(keys, after_, stop);
+    checked_ = !stop.stop_requested();
+}
+
+bool KeyChange::commit(Vault &v) {
+    const TraceWipe wipe;
+    if (!std::exchange(checked_, false)) return false;
+    v.check_in_place();
+    const Node now = v.get(node_.id);
+    // Several edits in the same second can share a timestamp.
+    if (now.uuid != node_.uuid || now.kind != before_.kind || v.content(node_.id) != before_.content) return false;
+    if (restoring()) {
+        const auto versions = v.history(node_.id);
+        const auto found = std::ranges::find(versions, version_, &Version::id);
+        if (found == versions.end() || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
+    }
+    std::optional<std::string> expires;
+    if (before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
+    v.set_content(node_.id, after_.kind, after_.content.view(), expires);
+    return true;
+}
+
+} // namespace npw

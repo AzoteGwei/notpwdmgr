@@ -125,9 +125,9 @@ msgstr "清除之后找不回来。清除这一份旧版本？"
 msgid "Below it"
 msgstr "下面共有"
 
-#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/notepad_page.cpp
-#: src/notepad_store.cpp src/otp_view.cpp src/ui_common.cpp
-#: src/vault_dialogs.cpp
+#: src/edit_dialog.cpp src/gtk.cpp src/key_change_dialog.cpp
+#: src/key_dialogs.cpp src/notepad_page.cpp src/notepad_store.cpp
+#: src/otp_view.cpp src/ui_common.cpp src/vault_dialogs.cpp
 msgid "Cancel"
 msgstr "取消"
 
@@ -276,7 +276,7 @@ msgstr "旧版本"
 msgid "Properties"
 msgstr "属性"
 
-#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp src/main_frame_keys.cpp
+#: src/edit_dialog.cpp src/gtk.cpp src/key_dialogs.cpp
 msgid "Replace"
 msgstr "替换"
 
@@ -284,7 +284,7 @@ msgstr "替换"
 msgid "Replaced"
 msgstr "被替换的时间"
 
-#: src/edit_dialog.cpp
+#: src/edit_dialog.cpp src/key_change_dialog.cpp
 msgid "Restore this version"
 msgstr "恢复这一份"
 
@@ -484,6 +484,100 @@ msgstr "你的图标包"
 msgid "Your own picture"
 msgstr "你自己的图片"
 
+#: src/key_change_dialog.cpp
+msgid "Current content"
+msgstr "当前内容"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Expiration reminder: %s"
+msgstr "到期提醒：%s"
+
+#: src/key_change_dialog.cpp
+msgid "No expiration reminder"
+msgstr "没有到期提醒"
+
+#: src/key_change_dialog.cpp
+msgid "Nothing was restored. To see the old version, select it in History and choose View."
+msgstr "未恢复任何内容。要查看旧版本，请在“历史”中选中它，然后点击“查看”。"
+
+#: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
+#: src/subkey_dialog.cpp
+msgid "Primary key"
+msgstr "主密钥"
+
+#: src/key_change_dialog.cpp
+msgid "Private key held elsewhere"
+msgstr "私钥保存在别处"
+
+#: src/key_change_dialog.cpp src/key_words.cpp src/subkey_dialog.cpp
+msgid "Private key locked"
+msgstr "私钥已锁定"
+
+#: src/key_change_dialog.cpp
+msgid "Private key present"
+msgstr "含私钥"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Private key removed: %s"
+msgstr "将移除私钥：%s"
+
+#: src/key_change_dialog.cpp src/key_words.cpp src/subkey_dialog.cpp
+msgid "Public key only"
+msgstr "仅有公钥"
+
+#: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
+#: src/subkey_dialog.cpp
+msgid "Reading the key…"
+msgstr "正在读取密钥…"
+
+#: src/key_change_dialog.cpp src/key_dialogs.cpp
+msgid "Replace key"
+msgstr "替换密钥"
+
+#: src/key_change_dialog.cpp
+msgid "Replacement"
+msgstr "替换后的内容"
+
+#: src/key_change_dialog.cpp
+msgid "Restoring an older copy cannot undo a published revocation."
+msgstr "恢复旧版本无法撤回已公开的吊销。"
+
+#: src/key_change_dialog.cpp
+msgid "Review key changes"
+msgstr "核对密钥变更"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Revocation record removed: %s"
+msgstr "将移除吊销记录：%s"
+
+#: src/key_change_dialog.cpp
+#, c-format
+msgid "Subkey removed: %s"
+msgstr "将移除子密钥：%s"
+
+#: src/key_change_dialog.cpp
+msgid "The current content will stay in the history."
+msgstr "当前内容将保留在历史记录中。"
+
+#: src/key_change_dialog.cpp
+msgid "The current revocation certificate will remain in the history only."
+msgstr "当前的吊销证书将只保留在历史记录中。"
+
+#: src/key_change_dialog.cpp
+msgid "The node or its history changed. Review the changes again."
+msgstr "节点或其历史记录已更改。请重新核对变更。"
+
+#: src/key_change_dialog.cpp
+msgid "This is a different key. Verify the new fingerprint with its owner through another channel."
+msgstr "这是一把不同的密钥。请通过其他渠道与持有人核对新密钥的指纹。"
+
+#: src/key_change_dialog.cpp
+msgid "Version to restore"
+msgstr "要恢复的版本"
+
 #: src/key_dialogs.cpp
 msgid "A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."
 msgstr "子密钥的有效期不能超过主密钥。更改到期日后，吊销证书仍然有效。"
@@ -647,21 +741,9 @@ msgstr "粘贴你想写信给他的人的公钥：age1…、SSH .pub 文件里�
 msgid "Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file."
 msgstr "粘贴你的私钥：age、OpenPGP 或 OpenSSH 的。也可以选择它的文件。"
 
-#: src/key_dialogs.cpp src/key_panel.cpp src/subkey_dialog.cpp
-msgid "Primary key"
-msgstr "主密钥"
-
 #: src/key_dialogs.cpp
 msgid "Quick choice ▾"
 msgstr "快选 ▾"
-
-#: src/key_dialogs.cpp src/key_panel.cpp src/subkey_dialog.cpp
-msgid "Reading the key…"
-msgstr "正在读取密钥…"
-
-#: src/key_dialogs.cpp
-msgid "Replace key"
-msgstr "替换密钥"
 
 #: src/key_dialogs.cpp
 msgid "Replace private key"
@@ -1011,14 +1093,6 @@ msgstr "主密钥：%s"
 #: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Private key available"
 msgstr "私钥可用"
-
-#: src/key_words.cpp src/subkey_dialog.cpp
-msgid "Private key locked"
-msgstr "私钥已锁定"
-
-#: src/key_words.cpp src/subkey_dialog.cpp
-msgid "Public key only"
-msgstr "仅有公钥"
 
 #: src/key_words.cpp
 msgid "Revoked"
@@ -1584,16 +1658,6 @@ msgstr "这个节点里没有撤销证书。如果你有完整的私钥，请再
 #, c-format
 msgid "This ends the key in “%s” when it is published. Keep it in a safe place."
 msgstr "一旦公布，“%s”里的密钥就作废。请把它放在安全的地方。"
-
-#: src/main_frame_keys.cpp
-msgid ""
-"This is a different key, not a newer copy of the same one. If somebody sent it to you, check its fingerprint with them first, by phone or in person.\n"
-"\n"
-"Replace the key in the node?"
-msgstr ""
-"这是另一把密钥，不是同一把密钥的较新版本。如果是别人传给你的，请先用电话或当面和对方核对指纹。\n"
-"\n"
-"要替换节点里的密钥吗？"
 
 #: src/messages.cpp
 msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."

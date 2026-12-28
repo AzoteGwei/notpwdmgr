@@ -3,6 +3,7 @@
 // filter. GnuPG and ssh-keygen are the other side when they are installed.
 #include "../src/guard.hpp"
 #include "../src/keys.hpp"
+#include "../src/key_change.hpp"
 #include "../src/wiped_memory.hpp"
 #include "scan_memory.hpp"
 
@@ -245,6 +246,62 @@ void test_rotation(const Keys &keys, const KeyDraft &initial) {
     }
 }
 
+// Dates must already be correct when the tree is read after reopening,
+// before any key card could have repaired them.
+void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &later, const KeyDraft &other) {
+    const Folder dir;
+    const std::string path = (dir / "changes.npw").string();
+    for (const Kind kind : {Kind::Pgp, Kind::Recipient}) {
+        const auto content = [&](const KeyDraft &d) {
+            return kind == Kind::Pgp ? d.content.clone() : Secret(keys.pgp().public_certificate(split_pgp(d.content.view()).key));
+        };
+        auto v = Vault::create(path + kind_code(kind));
+        Secret original = content(first);
+        const Secret changed = content(later);
+        if (kind == Kind::Pgp) {
+            const PgpText parts = split_pgp(first.content.view());
+            original = Secret(parts.key);
+            original.append("\n\n");
+            original.append(parts.revocation);
+        }
+        const Id id = v->add(kRoot, {.name = first.name, .descr = {}, .icon = {}, .expires = kDay, .tags = {}}, kind, original.view());
+        KeyChange replace(*v, v->get(id), changed.clone());
+        replace.check(keys);
+        CHECK(replace.commit(*v) && v->history(id).size() == 1 && v->get(id).expires == kLater);
+        const Version version = v->history(id).front();
+        KeyChange restore(*v, v->get(id), version);
+        restore.check(keys);
+        CHECK(restore.commit(*v) && !restore.commit(*v));
+        v.reset();
+        v = Vault::open(path + kind_code(kind));
+        CHECK(v->get(id).expires == kDay && v->content(id) == original && v->history(id).size() == 2);
+        CHECK(v->version_content(version.id) == original && v->version_content(v->history(id).front().id) == changed);
+
+        KeyChange stale(*v, v->get(id), changed.clone());
+        stale.check(keys);
+        v->set_content(id, kind, "damaged");
+        CHECK(!stale.commit(*v) && v->content(id) == "damaged" && v->history(id).size() == 3);
+        KeyChange damaged(*v, v->get(id), version);
+        if (kind == Kind::Pgp) CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { damaged.check(keys); }));
+        else CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { damaged.check(keys); }));
+        CHECK(!damaged.commit(*v) && v->version_content(version.id) == original);
+        v->set_content(id, kind, original.view());
+        KeyChange bad_history(*v, v->get(id), v->history(id).front());
+        if (kind == Kind::Pgp) CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { bad_history.check(keys); }));
+        else CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { bad_history.check(keys); }));
+        CHECK(!bad_history.commit(*v) && v->version_content(v->history(id).front().id) == "damaged");
+
+        if (kind == Kind::Pgp) {
+            KeyChange wrong(*v, v->get(id), join_pgp(split_pgp(original.view()).key, split_pgp(other.content.view()).revocation));
+            CHECK(problem<KeyError>(KeyProblem::NotItsRevocation, [&] { wrong.check(keys); }));
+        } else {
+            KeyChange secret(*v, v->get(id), first.content.clone());
+            CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { secret.check(keys); }));
+        }
+        CHECK(v->get(id).expires == kDay && v->content(id) == original && v->history(id).size() == 4);
+    }
+}
+
 void test_pgp(const Keys &keys) {
     const Pgp &pgp = keys.pgp();
     for (const PgpProfile profile : {PgpProfile::V4, PgpProfile::V6PostQuantum}) {
@@ -300,6 +357,7 @@ void test_pgp(const Keys &keys) {
 
         // The revocation certificate of somebody else must not be stored with it.
         const KeyDraft bob = keys.new_pgp(PgpProfile::V4, "<bob@example.org>", {});
+        test_key_change(keys, made, longer, bob);
         CHECK(bob.name == "bob@example.org" && bob.info.expires.empty());
         CHECK(problem<KeyError>(KeyProblem::NotItsRevocation, [&] {
             keys.renew(join_pgp(parts.key, split_pgp(bob.content.view()).revocation).view(), end_of_day(kLater));

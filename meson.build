@@ -86,7 +86,7 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/sq_output.cpp', 'src/sq_process.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
   include_directories: 'src')
 # What the nodes with keys contain, on top of both.
-keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
+keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', 'src/key_change.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
 
 # The Notepad without its window.
 notepad_dep = declare_dependency(link_with: static_library('npwnotepad', 'src/notepad_keys.cpp', 'src/notepad_work.cpp', dependencies: [core_dep, keys_dep]), dependencies: [core_dep, keys_dep])
@@ -153,7 +153,7 @@ executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/fonts.cpp', 'src/messages.cpp', 'src/language.cpp',
   'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp', 'src/about.cpp', components,
   'src/otp_view.cpp', 'src/otp_editor.cpp', 'src/icon_catalogue.cpp', 'src/icon_picker.cpp',
-  'src/key_words.cpp', 'src/key_panel.cpp', 'src/subkey_dialog.cpp', 'src/key_dialogs.cpp', 'src/keys_page.cpp', 'src/main_frame_keys.cpp',
+  'src/key_words.cpp', 'src/key_panel.cpp', 'src/subkey_dialog.cpp', 'src/key_change_dialog.cpp', 'src/key_dialogs.cpp', 'src/keys_page.cpp', 'src/main_frame_keys.cpp',
   cpp_args: ['-DNPW_VERSION="@0@"'.format(meson.project_version())],
   dependencies: [allocator, core_dep, keys_dep, notepad_dep, age_dep, otp_dep, otp_session_dep, icons_dep, signature_dep, wx, gtk, fontconfig, pangoft2],
   install: true)
