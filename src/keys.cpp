@@ -2,7 +2,6 @@
 #include "keys.hpp"
 
 #include <algorithm>
-#include <chrono>
 #include <utility>
 
 namespace npw {
@@ -142,16 +141,15 @@ KeyInfo ssh_private_info(const SshPrivateKey &k) {
 
 // ---- KeyInfo ----
 
-bool KeyInfo::can_encrypt() const {
+bool KeyInfo::can_encrypt(PgpTime at) const {
     if (type == KeyType::SshEcdsa || type == KeyType::SshHardware) return false;
-    if (!pgp) return true;
-    return state_of(*pgp, pgp->primary()) == KeyState::Good &&
-           std::ranges::any_of(pgp->keys, [&](const PgpKey &k) { return k.encrypts && state_of(*pgp, k) == KeyState::Good; });
+    if (!pgp) return type != KeyType::Pgp;
+    return pgp->status(at).encryption.available();
 }
 
-bool KeyInfo::post_quantum() const {
-    if (pgp) return std::ranges::any_of(pgp->keys, [](const PgpKey &k) { return k.encrypts && k.post_quantum && !k.revoked; });
-    return type == KeyType::AgeHybrid;
+bool KeyInfo::post_quantum(PgpTime at) const {
+    if (!pgp) return type == KeyType::AgeHybrid;
+    return pgp->status(at).encryption.post_quantum;
 }
 
 std::string KeyInfo::id() const {
@@ -160,22 +158,8 @@ std::string KeyInfo::id() const {
     return ssh ? ssh->encoded : public_key;
 }
 
-KeyState state_of(const PgpIdentity &id, const PgpKey &k) {
-    const PgpTime now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    if (k.revoked) return KeyState::Revoked;
-    if (k.expires && *k.expires <= now) return KeyState::Expired;
-    // sq repeats for every subkey what is wrong with the primary key
-    if (!k.primary) if (const KeyState above = state_of(id, id.primary()); above != KeyState::Good) return above;
-    return k.invalid.empty() ? KeyState::Good : KeyState::Unusable;
-}
-
-KeyState state_of(const KeyInfo &info) {
-    if (!info.pgp) return KeyState::Good;
-    const KeyState primary = state_of(*info.pgp, info.pgp->primary());
-    if (primary != KeyState::Good) return primary;
-    const PgpTime now = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    const std::optional<PgpTime> first = info.pgp->expires();
-    return first && *first <= now ? KeyState::Expired : KeyState::Good;
+KeyState state_of(const KeyInfo &info, PgpTime at) {
+    return info.pgp ? state_of(*info.pgp, info.pgp->primary(), at) : KeyState::Good;
 }
 
 std::string grouped(std::string_view fingerprint) {

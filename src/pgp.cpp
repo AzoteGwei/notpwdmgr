@@ -53,8 +53,6 @@ std::string_view hex_at_start(std::string_view s) { return s.substr(0, s.find_fi
 
 std::string file(std::string_view option, std::size_t input) { return std::string(option) + "=" + input_path(input); }
 
-PgpTime now() { return chr::duration_cast<chr::seconds>(chr::system_clock::now().time_since_epoch()).count(); }
-
 std::string iso(PgpTime t, bool with_time) {
     const chr::sys_seconds at{chr::seconds{t}};
     const auto day = chr::floor<chr::days>(at);
@@ -281,8 +279,6 @@ void wait_a_second(const std::stop_token &stop) {
 
 std::string expiration(std::optional<PgpTime> t) { return "--expiration=" + (t ? iso(*t, true) : std::string("never")); }
 
-bool works(const PgpKey &k) { return !k.revoked && k.invalid.empty(); }
-
 void require_primary_secret(const PgpIdentity &id) {
     if (id.primary().secret == PgpSecret::Locked) throw PgpError(PgpProblem::LockedKey);
     if (id.primary().secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
@@ -302,6 +298,8 @@ RunLimits for_data(std::size_t in) {
 }
 
 } // namespace
+
+PgpTime pgp_now() { return chr::duration_cast<chr::seconds>(chr::system_clock::now().time_since_epoch()).count(); }
 
 PgpArmor pgp_armor(std::string_view data) {
     constexpr std::size_t space = 1024;
@@ -327,20 +325,61 @@ std::optional<PgpTime> end_of_day(std::string_view day) {
     return t ? std::optional(*t + seconds - 1) : std::nullopt;
 }
 
-std::optional<PgpTime> PgpIdentity::expires() const {
-    std::optional<PgpTime> first = primary().expires;
-    for (const auto ability : {&PgpKey::signs, &PgpKey::encrypts, &PgpKey::authenticates}) {
+namespace {
+
+KeyState key_state(const PgpKey &k, PgpTime at, KeyState primary = KeyState::Good) {
+    if (k.revoked) return KeyState::Revoked;
+    if (k.expires && *k.expires <= at) return KeyState::Expired;
+    // sq repeats for every subkey what is wrong with the primary key.
+    if (primary != KeyState::Good) return primary;
+    return k.created <= at && k.invalid.empty() ? KeyState::Good : KeyState::Unusable;
+}
+
+} // namespace
+
+KeyState state_of(const PgpIdentity &id, const PgpKey &k, PgpTime at) {
+    return key_state(k, at, key_state(id.primary(), at));
+}
+
+PgpStatus PgpIdentity::status(PgpTime at) const {
+    PgpStatus result;
+    result.primary = key_state(primary(), at);
+    result.reminder = primary().expires;
+    const auto use = [&](bool PgpKey::*ability) {
+        PgpUse u;
         std::optional<PgpTime> last;
         bool forever = false;
         for (const PgpKey &k : keys) {
-            if (k.revoked || !(k.*ability)) continue;
-            if (!k.expires) forever = true;
-            else last = std::max(last.value_or(*k.expires), *k.expires);
+            if (!(k.*ability)) continue;
+            // The reminder tracks the last non-revoked key, even for a public
+            // copy or a key that sq's current policy rejects.
+            if (!k.revoked) {
+                if (!k.expires) forever = true;
+                else if (!last || *last < *k.expires) last = k.expires;
+            }
+            const KeyState state = key_state(k, at, result.primary);
+            if (state == KeyState::Good) {
+                u.state = state;
+                u.open |= k.secret == PgpSecret::Open;
+                u.locked |= k.secret == PgpSecret::Locked;
+                u.post_quantum |= k.post_quantum;
+                u.classic |= !k.post_quantum;
+            } else if (!u.state || *u.state == KeyState::Revoked || (*u.state == KeyState::Expired && state == KeyState::Unusable)) {
+                // Say revoked only when all keys were revoked, expired only
+                // when renewing a date could restore this use.
+                u.state = state;
+            }
         }
-        if (last && !forever) first = first ? std::min(first, last) : last;
-    }
-    return first;
+        if (!forever && last && (!result.reminder || *last < *result.reminder)) result.reminder = last;
+        return u;
+    };
+    result.signing = use(&PgpKey::signs);
+    result.encryption = use(&PgpKey::encrypts);
+    result.authentication = use(&PgpKey::authenticates);
+    return result;
 }
+
+std::optional<PgpTime> PgpIdentity::expires() const { return status().reminder; }
 
 bool PgpVerified::good() const {
     const auto count = [&](PgpVerdict v) { return std::ranges::count(signatures, v, &PgpSignature::verdict); };
@@ -361,7 +400,7 @@ bool Pgp::available() const { return access(sq_.c_str(), X_OK) == 0; }
 PgpNewKey Pgp::generate(PgpProfile profile, std::string_view user_id, std::optional<PgpTime> expires, const std::stop_token &stop) const {
     const auto control = [](char c) { return static_cast<unsigned char>(c) < ' ' || c == '\x7f'; };
     if (user_id.empty() || user_id.size() > kMaxUserId || std::ranges::any_of(user_id, control)) throw PgpError(PgpProblem::BadUserId);
-    if (expires && *expires <= now()) throw PgpError(PgpProblem::BadDate);
+    if (expires && *expires <= pgp_now()) throw PgpError(PgpProblem::BadDate);
     const std::string more = "--userid=" + std::string(user_id) + '\0' + expiration(expires) + '\0';
     RunResult r = run_sq(sq_, {"key", "generate", "--own-key", "--without-password", "--allow-non-canonical-userids", profile_name(profile), suite_name(profile),
                                std::string(kStdout), "--rev-cert=/dev/fd/2", "@" + input_path(0)}, {more}, stop);
@@ -403,7 +442,7 @@ Secret Pgp::set_expiry(std::string_view key, std::optional<PgpTime> expires, con
     std::size_t chosen = 0;
     for (const PgpKey &k : id.keys) {
         if (only.empty() ? k.revoked : std::ranges::find(only, k.fingerprint) == only.end()) continue;
-        if (expires && *expires <= std::max(k.created, now())) throw PgpError(PgpProblem::BadDate);
+        if (expires && *expires <= std::max(k.created, pgp_now())) throw PgpError(PgpProblem::BadDate);
         more += "--key=" + k.fingerprint + '\0';
         ++chosen;
     }
@@ -514,7 +553,7 @@ Secret Pgp::encrypt(std::string_view plain, const Views &recipients, std::string
     for (std::size_t i = 0; i < recipients.size(); ++i) {
         try {
             const PgpIdentity id = inspect(recipients[i], stop);
-            if (!works(id.primary()) || std::ranges::none_of(id.keys, [](const PgpKey &k) { return k.encrypts && works(k); })) throw PgpError(PgpProblem::CannotEncrypt);
+            if (!id.status().encryption.available()) throw PgpError(PgpProblem::CannotEncrypt);
             wanted.insert(id.primary().fingerprint);
         } catch (PgpError &e) {
             if (e.problem == PgpProblem::BadKey || e.problem == PgpProblem::CannotEncrypt) e.which = {i};
@@ -612,11 +651,9 @@ Secret Pgp::sign(std::string_view data, std::string_view key, Args how, const st
     how.insert(how.begin(), {"sign", file("--signer-file", 1)});
     RunResult r = run_sq(sq_, std::move(how), {data, key}, stop, for_data(data.size()));
     if (r.status == 0) return std::move(r.out);
-    const PgpIdentity id = inspect(key, stop);
-    const auto signs = [](const PgpKey &k) { return k.signs && works(k); };
-    if (!works(id.primary()) || std::ranges::none_of(id.keys, signs)) throw PgpError(PgpProblem::CannotSign, detail_of(r.err));
-    for (const PgpKey &k : id.keys) if (signs(k) && k.secret == PgpSecret::Locked) throw PgpError(PgpProblem::LockedKey, detail_of(r.err));
-    for (const PgpKey &k : id.keys) if (signs(k) && k.secret == PgpSecret::Open) throw PgpError(PgpProblem::Failed, detail_of(r.err));
+    const PgpUse signing = inspect(key, stop).status().signing;
+    if (signing.locked) throw PgpError(PgpProblem::LockedKey, detail_of(r.err));
+    if (signing.open) throw PgpError(PgpProblem::Failed, detail_of(r.err));
     throw PgpError(PgpProblem::CannotSign, detail_of(r.err));
 }
 

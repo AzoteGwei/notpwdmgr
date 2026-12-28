@@ -54,15 +54,13 @@ struct KeyInfo {
     std::string expires;                 // as Node::expires
     bool locked = false;                 // an SSH private key with a passphrase, which is stored as it is
 
-    bool can_encrypt() const;            // to it
-    bool post_quantum() const;
+    bool can_encrypt(PgpTime at = pgp_now()) const;            // to it
+    bool post_quantum(PgpTime at = pgp_now()) const;
     std::string id() const;              // equal for two copies of the same key, also when its dates differ
 };
 
-enum class KeyState : std::uint8_t { Good, Expired, Revoked, Unusable };
-KeyState state_of(const PgpIdentity &, const PgpKey &);
-// The worst news about the key as a whole.
-KeyState state_of(const KeyInfo &);
+// The primary key. A reminder about one lost use does not invalidate the others.
+KeyState state_of(const KeyInfo &, PgpTime at = pgp_now());
 
 // "1234 5678 … 9ABC DEF0", or the two ends of a public key. To tell keys apart
 // in a list, not to compare them for safety.
