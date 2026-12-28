@@ -3,6 +3,7 @@
 // is forgotten is the compiler's work; see messages.cpp.
 #include "../src/messages.hpp"
 #include "../src/language.hpp"
+#include "../src/notepad_work.hpp"
 
 #include <bit>
 #include <cstdint>
@@ -30,6 +31,7 @@ template <class Code, class Say> static bool all_worded(Code last_known, Say say
 
 static void every_code() {
     CHECK(all_worded(Problem::NoMemory, [](Problem p) { return explain(Error(p, "名", 7)); }));
+    CHECK(all_worded(NoteProblem::Cancelled, [](NoteProblem p) { return explain(NoteError(p)); }));
     CHECK(all_worded(AgeProblem::Failed, [](AgeProblem p) { return explain(AgeError(p)); }));
     CHECK(all_worded(PgpProblem::Failed, [](PgpProblem p) { return explain(PgpError(p)); }));
     CHECK(all_worded(SshProblem::Failed, [](SshProblem p) { return explain(SshError(p)); }));
@@ -64,6 +66,7 @@ int main(int argc, char **argv) {
     CHECK(caught(Error(Problem::OtherVersion, {}, 9)).find(" 9") != std::string::npos);
     CHECK(caught(Error(Problem::Database, {}, 0, "disk I/O error")).find("disk I/O error") != std::string::npos);
     CHECK(caught(Error(Problem::DamagedContent, "100%s")).find("100%s") != std::string::npos);
+    CHECK(caught(NoteError(NoteProblem::CannotWrite, "no space")).find("no space") != std::string::npos);
     CHECK(caught(AgeError(AgeProblem::NotAge)) == S(explain(AgeError(AgeProblem::NotAge))));
     CHECK(caught(PgpError(PgpProblem::NotPgp)) == S(explain(PgpError(PgpProblem::NotPgp))));
     CHECK(caught(SshError(SshProblem::BadKey)) == S(explain(SshError(SshProblem::BadKey))));

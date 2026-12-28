@@ -19,6 +19,8 @@
 
 namespace npw {
 
+struct NoteError;
+
 // For what the window code finds wrong itself: the sentence is there already.
 struct Complaint : std::exception {
     explicit Complaint(wxString s) : sentence(std::move(s)) {}
@@ -33,6 +35,7 @@ wxString explain(const Error &);
 wxString explain(const AgeError &);
 wxString explain(const PgpError &);
 wxString explain(const SshError &);
+wxString explain(const NoteError &);
 wxString explain(KeyProblem);
 wxString explain(OtpProblem);
 wxString explain(PackProblem);
