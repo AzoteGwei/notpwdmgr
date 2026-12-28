@@ -323,6 +323,8 @@ void ImportKeyDialog::build(const wxString &intro) {
     wait_.SetOwner(this, wxWindow::NewControlId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { look(); }, wait_.GetId());
     paste_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
+        job().stop();       // A previous result must not re-enable Store during the typing delay.
+        show_all({result_, locked_, unlock_, node_}, false);
         from_file_.clear();
         file_name_.clear();
         file_->SetLabelText("");
