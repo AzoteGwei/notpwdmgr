@@ -81,6 +81,9 @@ struct NoteKey {
     // An own SSH key is only for signing. A message to it could not be opened
     // here, so it is not offered as a receiver.
     bool only_signs() const { return kind == Kind::Ssh; }
+    // The method is known before sq checks the key. Require can_sign() for
+    // a new signature, even when this key can still open an old message.
+    bool can_sign(PgpTime at = pgp_now()) const;
     SignMethod signs_with() const {
         if (trouble != KeyTrouble::None && trouble != KeyTrouble::CannotEncrypt) return SignMethod::None;
         return kind == Kind::Pgp ? SignMethod::Pgp : kind == Kind::Ssh ? SignMethod::Ssh : SignMethod::None;
@@ -95,7 +98,7 @@ std::vector<NoteKey> note_keys(const Vault &);
 
 // Only sq knows whether a PGP key can receive, and that takes a moment. So it
 // is told later, with what Keys::describe() says.
-void judge(NoteKey &, KeyInfo);
+void judge(NoteKey &, KeyInfo, PgpTime at = pgp_now());
 
 // A tag stands for everybody who has it. One tag is one group for each family
 // in it, so that choosing a group can never mix two families.

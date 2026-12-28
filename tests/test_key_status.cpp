@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Fixed-time checks of key status, independent of sq.
-#include "../src/keys.hpp"
+#include "../src/notepad_keys.hpp"
 
 #include <iostream>
 
@@ -86,8 +86,33 @@ void last_for_each_use() {
     const PgpStatus status = id.status(kNow);
     CHECK(status.authentication.state == KeyState::Revoked && status.reminder == kNow + 2);
     CHECK(!status.signing.state && !status.encryption.open && status.encryption.available());
-    id.keys[2].invalid = "rejected";
+    id.keys.at(2).invalid = "rejected";
     CHECK(id.status(kNow).encryption.state == KeyState::Unusable && !info.can_encrypt(kNow));
+}
+
+void note_signer() {
+    NoteKey note;
+    note.kind = Kind::Pgp;
+    note.family = KeyFamily::Pgp;
+    CHECK(!note.can_sign(kNow));
+    KeyInfo info = with_classic_encryption();
+    PgpIdentity &id = info.pgp.value();
+    id.keys.front().secret = PgpSecret::Elsewhere;
+    id.keys.back().expires = kNow;
+    PgpKey &signer = id.keys.emplace_back();
+    signer.signs = true;
+    judge(note, info, kNow);
+    CHECK(!note.can_receive() && !note.can_sign(kNow));
+    signer.secret = PgpSecret::Locked;
+    judge(note, info, kNow);
+    CHECK(id.status(kNow).signing.locked && !note.can_sign(kNow));
+    signer.secret = PgpSecret::Open;
+    judge(note, info, kNow);
+    CHECK(!note.can_receive() && note.can_sign(kNow));
+    signer.revoked = true;
+    id.keys.at(1).expires.reset();
+    judge(note, info, kNow);
+    CHECK(note.can_receive() && !note.can_sign(kNow));
 }
 
 } // namespace
@@ -97,5 +122,6 @@ int main() {
     lost_post_quantum();
     primary_limit();
     last_for_each_use();
+    note_signer();
     return g_failed == 0 ? 0 : 1;
 }
