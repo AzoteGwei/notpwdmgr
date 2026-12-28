@@ -8,11 +8,28 @@
 namespace npw {
 namespace {
 
+// Older nodes and the demo vault can leave blank lines between blocks.
+// Reject non-whitespace there, even though split_pgp() tolerates it for display.
+std::string_view skip_space(std::string_view text) {
+    const auto at = text.find_first_not_of(" \t\r\n");
+    return at == text.npos ? std::string_view{} : text.substr(at);
+}
+
+void consume(std::string_view &text, std::string_view block) {
+    text = skip_space(text);
+    if (!text.starts_with(block)) throw PgpError(PgpProblem::BadKey);
+    text.remove_prefix(block.size());
+}
+
 // An old node may have been edited outside the program. inspect() alone
 // cannot rule out an unbound secret subkey in a public certificate.
 void check_public(const Pgp &pgp, std::string_view block, const std::stop_token &stop) {
     const TraceWipe wipe;
-    if (pgp_armor(block) != PgpArmor::PublicKey || block.find("-----BEGIN PGP ", 1) != block.npos)
+    block = skip_space(block);
+    constexpr std::string_view end = "-----END PGP PUBLIC KEY BLOCK-----";
+    const auto at = block.find(end);
+    if (pgp_armor(block) != PgpArmor::PublicKey || block.find("-----BEGIN PGP ", 1) != block.npos ||
+        at == block.npos || !skip_space(block.substr(at + end.size())).empty())
         throw PgpError(PgpProblem::BadKey);
     const Secret binary = pgp.dearmored(block, stop);
     constexpr int secret_key = 5, public_key = 6, secret_subkey = 7;
@@ -31,7 +48,10 @@ void inspect(const Keys &keys, KeyDraft &d, const std::stop_token &stop) {
     if (!d.info.pgp) return;
     if (d.kind == Kind::Recipient) return check_public(keys.pgp(), text, stop);
     const PgpText parts = split_pgp(text);
-    if (pgp_armor(parts.key) != PgpArmor::PrivateKey || join_pgp(parts.key, parts.revocation) != d.content)
+    auto rest = text;
+    consume(rest, parts.key);
+    consume(rest, parts.revocation);
+    if (pgp_armor(parts.key) != PgpArmor::PrivateKey || !skip_space(rest).empty())
         throw PgpError(PgpProblem::BadKey);
     if (std::ranges::none_of(d.info.identity().keys, [](const PgpKey &k) { return k.secret == PgpSecret::Open || k.secret == PgpSecret::Locked; }))
         throw PgpError(PgpProblem::BadKey);

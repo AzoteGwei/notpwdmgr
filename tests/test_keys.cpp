@@ -205,7 +205,14 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
             return kind == Kind::Pgp ? d.content.clone() : Secret(keys.pgp().public_certificate(split_pgp(d.content.view()).key));
         };
         auto v = Vault::create(path + kind_code(kind));
-        const Secret original = content(first), changed = content(later);
+        Secret original = content(first);
+        const Secret changed = content(later);
+        if (kind == Kind::Pgp) {
+            const PgpText parts = split_pgp(first.content.view());
+            original = Secret(parts.key);
+            original.append("\n\n");
+            original.append(parts.revocation);
+        }
         const Id id = v->add(kRoot, {.name = first.name, .descr = {}, .icon = {}, .expires = kDay, .tags = {}}, kind, original.view());
         KeyChange replace(*v, v->get(id), changed.clone());
         replace.check(keys);
