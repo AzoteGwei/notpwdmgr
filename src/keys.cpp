@@ -421,9 +421,9 @@ PgpIdentity original(const Pgp &pgp, std::string_view content, PgpText parts, co
 // The order of the subkeys can change. Match them by full fingerprint and
 // independently check that sq kept every secret packet, byte for byte.
 void check_update(const Pgp &pgp, std::string_view key, const PgpIdentity &expected, std::string_view made,
-                  const PgpIdentity &actual, const std::stop_token &stop) {
+                  const PgpIdentity &actual, const std::stop_token &stop, std::size_t added = 0) {
     const auto same_user = [](const PgpUserId &a, const PgpUserId &b) { return a.text == b.text && a.revoked == b.revoked; };
-    if (expected.keys.size() != actual.keys.size() || !std::ranges::is_permutation(expected.user_ids, actual.user_ids, same_user))
+    if (expected.keys.size() + added != actual.keys.size() || !std::ranges::is_permutation(expected.user_ids, actual.user_ids, same_user))
         throw PgpError(PgpProblem::Failed, "unexpected key or user ID");
     for (const PgpKey &old : expected.keys) {
         const auto k = std::ranges::find(actual.keys, old.fingerprint, &PgpKey::fingerprint);
@@ -464,6 +464,42 @@ KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, c
     KeyInfo info = describe_pgp(longer.view(), stop);
     check_update(pgp_, parts.key, expected, longer.view(), info.identity(), stop);
     return updated(parts, longer, std::move(info));
+}
+
+KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::optional<PgpTime> expires, const std::stop_token &stop) const {
+    const PgpText parts = split_pgp(content);
+    const PgpIdentity before = original(pgp_, content, parts, stop);
+    const PgpKey &primary = before.primary();
+    if (primary.secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
+    if (!primary.certifies || before.status().primary != KeyState::Good) throw PgpError(PgpProblem::BadKey);
+    if (primary.version != 4 && !(primary.version == 6 && primary.algorithm == "ML-DSA-65+Ed25519")) throw PgpError(PgpProblem::Unsupported);
+    if (expires && primary.expires && *expires > *primary.expires) {
+        if (last_day(*expires) != last_day(*primary.expires)) throw KeyError(KeyProblem::OutlivesPrimary);
+        expires = primary.expires;
+    }
+    const PgpTime start = pgp_now();
+    if (expires && *expires <= start) throw PgpError(PgpProblem::BadDate);
+    const bool classic = primary.version == 4;
+    const PgpProfile profile = classic ? PgpProfile::V4 : PgpProfile::V6PostQuantum;
+    const Secret made = pgp_.add_subkey(parts.key, profile, purpose, expires, stop);
+    KeyInfo info = describe_pgp(made.view(), stop);
+    const PgpIdentity &after = info.identity();
+    check_update(pgp_, parts.key, before, made.view(), after, stop, 1);
+    const auto fresh = std::ranges::find_if(after.keys, [&](const PgpKey &k) {
+        return std::ranges::find(before.keys, k.fingerprint, &PgpKey::fingerprint) == before.keys.end();
+    });
+    const bool encrypt = purpose == SubkeyPurpose::Encrypt;
+    const std::string_view algorithm = classic ? (encrypt ? "ECDH Curve25519" : "EdDSA Ed25519") : (encrypt ? "ML-KEM-768+X25519" : "ML-DSA-65+Ed25519");
+    const PgpTime now = pgp_now();
+    if (fresh == after.keys.end() || fresh->primary || fresh->version != primary.version || fresh->secret != PgpSecret::Open ||
+        fresh->algorithm != algorithm || fresh->created < start || state_of(after, *fresh, now) != KeyState::Good || fresh->certifies ||
+        fresh->signs != (purpose == SubkeyPurpose::Sign) || fresh->encrypts != encrypt || fresh->authenticates != (purpose == SubkeyPurpose::Authenticate))
+        throw PgpError(PgpProblem::Failed, "unexpected new subkey");
+    // The pinned sq rounds an absolute expiration down by up to a second.
+    const auto end = expires ? expires : primary.expires;
+    if (fresh->expires != end && !(end && fresh->expires && *fresh->expires == *end - 1))
+        throw PgpError(PgpProblem::Failed, "unexpected subkey expiration");
+    return updated(parts, made, std::move(info));
 }
 
 } // namespace npw
