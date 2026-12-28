@@ -60,10 +60,17 @@ void MainFrame::key_task(Id id, KeyTask task) {
 }
 
 void MainFrame::manage_subkeys(const Node &n) {
-    const SubkeyChoice choice = choose_subkey(this, n, vault_->content(n.id), vault_->read_only());
+    Secret original = vault_->content(n.id);
+    const SubkeyChoice choice = choose_subkey(this, n, original.clone(), vault_->read_only());
     if (!vault_) return;
     switch (choice.action) {
     case SubkeyAction::Close: break;
+    case SubkeyAction::Add:
+    case SubkeyAction::Rotate:
+        if (vault_->read_only()) throw Error(Problem::ReadOnly);
+        if (auto change = add_subkey(this, choice, original.clone()); change && vault_)
+            save_pgp(n, std::move(original), std::move(*change));
+        break;
     case SubkeyAction::Replace: replace_key(n); break;
     case SubkeyAction::Expire: extend_key(n, choice.selected().fingerprint); break;
     }

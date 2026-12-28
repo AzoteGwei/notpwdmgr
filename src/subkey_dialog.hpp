@@ -6,7 +6,7 @@ class wxWindow;
 
 namespace npw {
 
-enum class SubkeyAction : std::uint8_t { Close, Expire, Replace };
+enum class SubkeyAction : std::uint8_t { Close, Expire, Replace, Add, Rotate };
 
 struct SubkeyChoice {
     SubkeyAction action = SubkeyAction::Close;
@@ -15,6 +15,7 @@ struct SubkeyChoice {
     const PgpKey &selected() const { return identity.keys.at(index); }
 };
 
+std::optional<KeyDraft> add_subkey(wxWindow *, const SubkeyChoice &, Secret);
 SubkeyChoice choose_subkey(wxWindow *, const Node &, Secret, bool read_only);
 
 } // namespace npw

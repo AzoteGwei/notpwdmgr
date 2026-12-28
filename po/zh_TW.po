@@ -3061,8 +3061,28 @@ msgid "Others have already built the safe. This is the drawer inside it."
 msgstr "保險箱別人已經造好了，這是裏面那個抽屜。"
 
 #: src/subkey_dialog.cpp
+msgid "Add subkey"
+msgstr "新增子金鑰"
+
+#: src/subkey_dialog.cpp
+msgid "Add subkey…"
+msgstr "新增子金鑰…"
+
+#: src/subkey_dialog.cpp
+msgid "Adding the subkey…"
+msgstr "正在新增子金鑰…"
+
+#: src/subkey_dialog.cpp
+msgid "Authentication"
+msgstr "身分驗證"
+
+#: src/subkey_dialog.cpp
 msgid "Copy fingerprint"
 msgstr "複製指紋"
+
+#: src/subkey_dialog.cpp
+msgid "Encryption"
+msgstr "加密"
 
 #: src/subkey_dialog.cpp
 msgid "Manage subkeys"
@@ -3078,8 +3098,25 @@ msgid "Private key kept elsewhere"
 msgstr "私鑰存放在其他位置"
 
 #: src/subkey_dialog.cpp
+msgid "Rotate subkey…"
+msgstr "輪替子金鑰…"
+
+#: src/subkey_dialog.cpp
+msgid "Signing"
+msgstr "簽章"
+
+#: src/subkey_dialog.cpp
+#, c-format
+msgid "The old subkey %s will be kept. You can change its expiration date or revoke it separately."
+msgstr "將保留舊的子金鑰 %s。你可以另外變更到期日或撤銷這把子金鑰。"
+
+#: src/subkey_dialog.cpp
 msgid "Unknown"
 msgstr "未知"
+
+#: src/subkey_dialog.cpp
+msgid "Without a separate date, the subkey ends with the primary key. Share the updated public key. Senders may still use an older subkey."
+msgstr "未另設日期時，子金鑰會隨主金鑰到期。請分享更新後的公鑰。寄件人可能仍會使用舊的子金鑰。"
 
 #: src/tree_pane.cpp
 msgid "Expires within three months"

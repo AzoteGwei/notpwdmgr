@@ -2,6 +2,7 @@
 #include "subkey_dialog.hpp"
 #include "background.hpp"
 #include "key_words.hpp"
+#include "key_dialogs.hpp"
 #include "messages.hpp"
 
 #include <algorithm>
@@ -20,6 +21,55 @@ wxString private_part(PgpSecret secret) {
     }
     return tr("Unknown");
 }
+
+std::optional<SubkeyPurpose> single_use(const PgpKey &k) {
+    if (k.primary || k.certifies || static_cast<int>(k.signs) + k.encrypts + k.authenticates != 1) return {};
+    if (k.encrypts) return SubkeyPurpose::Encrypt;
+    return k.signs ? SubkeyPurpose::Sign : SubkeyPurpose::Authenticate;
+}
+
+class AddDialog final : public KeyDialog {
+public:
+    AddDialog(wxWindow *parent, const SubkeyChoice &choice, Secret content)
+        : KeyDialog(parent, tr("Add subkey")), content_(std::make_shared<Secret>(std::move(content))) {
+        const PgpKey &primary = choice.identity.primary();
+        rows()->Add(text(U(grouped(primary.fingerprint))));
+        purpose_ = new wxChoice(form(), wxID_ANY);
+        purpose_->Append(tr("Signing"));
+        purpose_->Append(tr("Encryption"));
+        purpose_->Append(tr("Authentication"));
+        purpose_->SetSelection(0);
+        rows()->Add(purpose_, 0, wxEXPAND | wxTOP, FromDIP(10));
+        if (choice.action == SubkeyAction::Rotate) {
+            const PgpKey &old = choice.selected();
+            purpose_->SetSelection(static_cast<int>(single_use(old).value()));
+            purpose_->Disable();
+            rows()->Add(text(wxString::Format(tr("The old subkey %s will be kept. You can change its expiration date or revoke it separately."), U(grouped(old.fingerprint)))), 0, wxTOP, FromDIP(10));
+        }
+        day_ = new DayField(form(), primary.expires ? last_day(*primary.expires) : "");
+        rows()->Add(day_, 0, wxTOP, FromDIP(10));
+        rows()->Add(text(tr("Without a separate date, the subkey ends with the primary key. Share the updated public key. Senders may still use an older subkey.")), 0, wxTOP, FromDIP(10));
+        finish(tr("Add subkey"));
+    }
+
+    KeyDraft take() { return std::move(made_); }
+
+private:
+    void accept() override {
+        const auto purpose = static_cast<SubkeyPurpose>(purpose_->GetSelection());
+        const auto end = day_->value();
+        working(tr("Adding the subkey…"));
+        job().run([keys = keys(), content = content_, purpose, end](const std::stop_token &stop) {
+            return keys.add_subkey(content->view(), purpose, end, stop);
+        }, [this](KeyDraft &&d) { made_ = std::move(d); EndModal(wxID_OK); },
+           [this](const std::exception &e) { failed(e); });
+    }
+
+    std::shared_ptr<Secret> content_;
+    wxChoice *purpose_ = nullptr;
+    DayField *day_ = nullptr;
+    KeyDraft made_;
+};
 
 class SubkeyDialog final : public wxDialog {
 public:
@@ -89,6 +139,10 @@ private:
         actions->Add(copy, 0, wxRIGHT | wxTOP, gap);
         if (node_.kind == Kind::Pgp) {
             expire_ = action(tr("Change expiration date…"), SubkeyAction::Expire);
+            const bool add = !read_only_ && primary.certifies && primary.secret == PgpSecret::Open &&
+                id.status().primary == KeyState::Good && (primary.version == 4 || (primary.version == 6 && primary.algorithm == "ML-DSA-65+Ed25519"));
+            action(tr("Add subkey…"), SubkeyAction::Add)->Enable(add);
+            if (add) rotate_ = action(tr("Rotate subkey…"), SubkeyAction::Rotate);
             if (primary.secret != PgpSecret::Open)
                 box->Add(label(page_, tr("To change expiration dates, use a copy that includes the primary private key.")), 0, wxEXPAND | wxTOP, gap);
         }
@@ -117,6 +171,7 @@ private:
             detail += U(" · ") + tr("Ends with the primary key");
         details_->SetLabelText(detail);
         details_->Wrap(std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(10)));
+        if (rotate_) rotate_->Enable(single_use(key).has_value() && !key.revoked);
         if (expire_) expire_->Enable(!read_only_ && !key.revoked && !primary.revoked && primary.secret == PgpSecret::Open);
         page_->Layout();
         page_->FitInside();
@@ -128,11 +183,17 @@ private:
     wxScrolledWindow *page_ = nullptr;
     wxStaticText *heading_ = nullptr, *details_ = nullptr;
     wxListBox *list_ = nullptr;
-    wxButton *expire_ = nullptr;
+    wxButton *expire_ = nullptr, *rotate_ = nullptr;
     Background job_;
 };
 
 } // namespace
+
+std::optional<KeyDraft> add_subkey(wxWindow *parent, const SubkeyChoice &choice, Secret content) {
+    AddDialog d(parent, choice, std::move(content));
+    if (d.ShowModal() == wxID_OK) return d.take();
+    return {};
+}
 
 SubkeyChoice choose_subkey(wxWindow *parent, const Node &n, Secret content, bool read_only) {
     SubkeyDialog d(parent, n, std::move(content), read_only);
