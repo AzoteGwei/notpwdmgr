@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "notepad_page.hpp"
 #include "guard.hpp"
+#include "key_words.hpp"
 #include "messages.hpp"
 #include "notepad_store.hpp"
 #include "wiped_memory.hpp"
