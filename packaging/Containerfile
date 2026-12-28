@@ -6,7 +6,7 @@
 # old enough for the systems we support, and it has GCC 14.
 #
 # Targets: "build" makes the AppImage, "ci" adds what the other checks need,
-# "diff" compares two AppImages.
+# "integration" adds interoperability and tracing tools, "diff" compares two AppImages.
 #
 # Behind a proxy that re-signs TLS, pass its CA as the optional build secret
 # "extra_ca". It is used for the downloads and leaves nothing in the image.
@@ -31,6 +31,10 @@ ENV CC=gcc-14 CXX=g++-14 LC_ALL=C.UTF-8
 FROM build AS ci
 RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
     clang-tidy git libssl-dev libwxgtk3.2-dev zlib1g-dev
+
+FROM ci AS integration
+RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
+    gpg gpg-agent openssh-client strace
 
 FROM build AS diff
 RUN --mount=type=secret,id=extra_ca,required=false apt-snapshot "$SNAPSHOT" \
