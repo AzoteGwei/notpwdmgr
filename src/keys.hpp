@@ -59,8 +59,6 @@ struct KeyInfo {
     std::string id() const;              // equal for two copies of the same key, also when its dates differ
 };
 
-enum class KeyState : std::uint8_t { Good, Expired, Revoked, Unusable };
-KeyState state_of(const PgpIdentity &, const PgpKey &, PgpTime at = pgp_now());
 // The primary key. A reminder about one lost use does not invalidate the others.
 KeyState state_of(const KeyInfo &, PgpTime at = pgp_now());
 

@@ -30,7 +30,9 @@ void lost_signing() {
     PgpKey &signer = id.keys.emplace_back();
     signer.signs = true;
     signer.expires = kNow;
-    CHECK(id.expires() == kNow);
+    const PgpStatus status = id.status(kNow);
+    CHECK(status.reminder == kNow && id.expires() == kNow);
+    CHECK(status.signing.state == KeyState::Expired && status.encryption.available());
     CHECK(state_of(id, signer, kNow - 1) == KeyState::Good);
     CHECK(state_of(id, signer, kNow) == KeyState::Expired);
     CHECK(state_of(info, kNow) == KeyState::Good && info.can_encrypt(kNow));
@@ -44,8 +46,48 @@ void lost_post_quantum() {
     hybrid.post_quantum = true;
     hybrid.expires = kNow;
     CHECK(!id.expires());
-    CHECK(info.post_quantum(kNow - 1));
+    const PgpUse before = id.status(kNow - 1).encryption;
+    CHECK(before.classic && before.post_quantum && info.post_quantum(kNow - 1));
     CHECK(!info.post_quantum(kNow) && info.can_encrypt(kNow));
+}
+
+void primary_limit() {
+    KeyInfo info = with_classic_encryption();
+    PgpIdentity &id = info.pgp.value();
+    PgpKey &primary = id.keys.front();
+    primary.expires = kNow;
+    primary.secret = PgpSecret::Elsewhere;
+    PgpKey &sub = id.keys.back();
+    sub.signs = true;
+    sub.secret = PgpSecret::Open;
+    sub.expires = kNow + 1;
+    const PgpStatus before = id.status(kNow - 1);
+    CHECK(before.reminder == kNow && before.signing.open && before.encryption.open);
+    const PgpStatus after = id.status(kNow);
+    CHECK(after.primary == KeyState::Expired && after.signing.state == KeyState::Expired);
+    CHECK(!after.signing.open && !info.can_encrypt(kNow));
+    primary.revoked = true;
+    CHECK(id.status(kNow).encryption.state == KeyState::Revoked);
+}
+
+void last_for_each_use() {
+    KeyInfo info = with_classic_encryption();
+    PgpIdentity &id = info.pgp.value();
+    id.keys.back().expires = kNow;
+    PgpKey &next = id.keys.emplace_back();
+    next.encrypts = true;
+    next.expires = kNow + 2;
+    CHECK(id.status(kNow).reminder == kNow + 2 && info.can_encrypt(kNow));
+    PgpKey &login = id.keys.emplace_back();
+    login.authenticates = true;
+    login.expires = kNow + 1;
+    CHECK(id.expires() == kNow + 1);
+    login.revoked = true;
+    const PgpStatus status = id.status(kNow);
+    CHECK(status.authentication.state == KeyState::Revoked && status.reminder == kNow + 2);
+    CHECK(!status.signing.state && !status.encryption.open && status.encryption.available());
+    id.keys[2].invalid = "rejected";
+    CHECK(id.status(kNow).encryption.state == KeyState::Unusable && !info.can_encrypt(kNow));
 }
 
 } // namespace
@@ -53,5 +95,7 @@ void lost_post_quantum() {
 int main() {
     lost_signing();
     lost_post_quantum();
+    primary_limit();
+    last_for_each_use();
     return g_failed == 0 ? 0 : 1;
 }

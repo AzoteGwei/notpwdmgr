@@ -95,14 +95,33 @@ struct PgpUserId {
     bool valid = true;
 };
 
+enum class KeyState : std::uint8_t { Good, Expired, Revoked, Unusable };
+
+struct PgpUse {
+    std::optional<KeyState> state;       // empty when the file has no key for this use
+    bool available() const { return state == KeyState::Good; }
+    // Only keys suitable for new messages. Let sq judge old messages individually.
+    bool open = false, locked = false;
+    bool post_quantum = false, classic = false;
+};
+
+struct PgpStatus {
+    KeyState primary = KeyState::Unusable;
+    PgpUse signing, encryption, authentication;
+    std::optional<PgpTime> reminder;
+};
+
 struct PgpIdentity {
     std::vector<PgpKey> keys;            // the primary key first, then as in the file
     std::vector<PgpUserId> user_ids;
     const PgpKey &primary() const { return keys.front(); }
+    PgpStatus status(PgpTime at = pgp_now()) const;
     // When the first ability is lost: the primary key expires, or the last
     // subkey that can sign, encrypt or authenticate. What the node should show.
     std::optional<PgpTime> expires() const;
 };
+
+KeyState state_of(const PgpIdentity &, const PgpKey &, PgpTime at = pgp_now());
 
 struct PgpNewKey {
     Secret key;                          // armored, not protected by a passphrase: the vault protects it

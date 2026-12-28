@@ -143,27 +143,19 @@ KeyInfo ssh_private_info(const SshPrivateKey &k) {
 
 bool KeyInfo::can_encrypt(PgpTime at) const {
     if (type == KeyType::SshEcdsa || type == KeyType::SshHardware) return false;
-    if (!pgp) return true;
-    return std::ranges::any_of(pgp->keys, [&](const PgpKey &k) { return k.encrypts && state_of(*pgp, k, at) == KeyState::Good; });
+    if (!pgp) return type != KeyType::Pgp;
+    return pgp->status(at).encryption.available();
 }
 
 bool KeyInfo::post_quantum(PgpTime at) const {
     if (!pgp) return type == KeyType::AgeHybrid;
-    return std::ranges::any_of(pgp->keys, [&](const PgpKey &k) { return k.encrypts && k.post_quantum && state_of(*pgp, k, at) == KeyState::Good; });
+    return pgp->status(at).encryption.post_quantum;
 }
 
 std::string KeyInfo::id() const {
     if (type == KeyType::Pgp) return fingerprint;
     const std::optional<SshKey> ssh = parse_ssh_key(public_key);         // the comment does not count
     return ssh ? ssh->encoded : public_key;
-}
-
-KeyState state_of(const PgpIdentity &id, const PgpKey &k, PgpTime at) {
-    if (k.revoked) return KeyState::Revoked;
-    if (k.expires && *k.expires <= at) return KeyState::Expired;
-    // sq repeats for every subkey what is wrong with the primary key
-    if (!k.primary) if (const KeyState above = state_of(id, id.primary(), at); above != KeyState::Good) return above;
-    return k.invalid.empty() ? KeyState::Good : KeyState::Unusable;
 }
 
 KeyState state_of(const KeyInfo &info, PgpTime at) {
