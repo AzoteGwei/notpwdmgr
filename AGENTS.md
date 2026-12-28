@@ -2,7 +2,7 @@
 
 離線的「密碼」管理器：一棵樹、一個 SQLite 文件。裸庫放在加密卷裏，在斷網的機器上打開；加密庫是默認設置的 SQLCipher 4 文件。C++23、wxWidgets（GTK 3）、Meson，發佈成 AppImage。
 
-要做什麼、做到哪裏，看 `GOALS.md`。面向用戶的說明在 `README.md`。
+進度和發佈清單看 [GOALS.md](GOALS.md)。重構、三語文案和 OpenPGP 子密鑰管理的提案與驗收方法看 [REFACTORING.md](REFACTORING.md)。面向用戶的說明在 `README.md`。
 
 ## 命令
 
@@ -71,6 +71,12 @@ packaging/reproduce.sh                        # 發佈用的 AppImage，在容�
 - 幾個界面測試同時跑時，各用自己的 `NPW_DISPLAY`。
 - 在 AppImage 裏進程名是 `AppRun`，不是 `notpwdmgr`。
 - 在聯網的機器上打開庫一定會彈警告，`tools/ui.sh start` 會替你點過去。
+
+## 提交（Google Small CL）
+
+- 一次提交只做一件能獨立審查和驗證的事。修復和相應的回歸測試一起提交。能單獨做的重構、格式整理另交。
+- 先看 `git log -10`。標題用英文祈使句，一行說清改了什麼，不加類型前綴，句末不加句號。
+- 標題已說清的就不用正文。需要交代原因時，空一行再寫原來有什麼問題、為什麼這樣改。
 
 ## 什麼算完成
 
