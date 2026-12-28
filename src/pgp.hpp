@@ -126,6 +126,7 @@ struct PgpIdentity {
 };
 
 KeyState state_of(const PgpIdentity &, const PgpKey &, PgpTime at = pgp_now());
+bool can_export_subkeys(const PgpIdentity &);
 
 struct PgpNewKey {
     Secret key;                          // armored, not protected by a passphrase: the vault protects it
@@ -191,6 +192,11 @@ public:
     // passphrase leaves the subkeys open.
     Secret hot_package(std::string_view key, std::string_view passphrase, const std::stop_token & = {}) const;
 
+    // Only the named subkeys, by full fingerprint. An empty selection is an
+    // error. Limited to complete version 4 Ed25519 / Curve25519 keys.
+    Secret export_subkeys(std::string_view key, std::string_view passphrase, const std::vector<std::string> &only,
+                          const std::stop_token & = {}) const;
+
     // Every recipient is checked before and after: sq would leave out one that
     // it cannot read. signer may be empty. The result is not secret, but it is large, and this
     // way it needs no copy.
@@ -222,5 +228,9 @@ struct PgpPacket {
 std::vector<PgpPacket> split_packets(std::string_view binary);
 // Puts GnuPG's "gnu-dummy" note in place of the primary key's secret.
 Secret without_primary_secret(std::string_view binary_key);
+
+// Like without_primary_secret, with the other subkeys reduced to public packets.
+Secret selected_secrets(std::string_view binary, const PgpIdentity &, const std::vector<std::string> &only);
+void check_selected_secrets(std::string_view binary, const PgpIdentity &, const std::vector<std::string> &only, PgpSecret expected);
 
 } // namespace npw

@@ -171,6 +171,36 @@ Person person(const Pgp &pgp, PgpProfile profile, std::string_view name, std::op
     return p;
 }
 
+void test_selection(const Pgp &pgp, const Person &a, const PgpIdentity &id) {
+    const std::string signer = std::ranges::find_if(id.keys, &PgpKey::signs)->fingerprint;
+    const std::string login = std::ranges::find_if(id.keys, &PgpKey::authenticates)->fingerprint;
+    CHECK(can_export_subkeys(id) == (id.primary().version == 4));
+    if (id.primary().version != 4) {
+        CHECK(problem(PgpProblem::Unsupported, [&] { pgp.export_subkeys(a.key(), {}, {signer}); }));
+        return;
+    }
+    CHECK(problem(PgpProblem::BadKey, [&] { pgp.export_subkeys(a.key(), {}, {}); }));
+    CHECK(problem(PgpProblem::BadKey, [&] { pgp.export_subkeys(a.key(), {}, {a.fingerprint}); }));
+    CHECK(problem(PgpProblem::BadKey, [&] { pgp.export_subkeys(a.key(), {}, {signer, signer}); }));
+    CHECK(problem(PgpProblem::BadKey, [&] { pgp.export_subkeys(a.key(), {}, {signer.substr(0, 16)}); }));
+    const Secret package = pgp.export_subkeys(a.key(), {}, {login, signer});
+    const PgpIdentity left = pgp.inspect(package.view());
+    CHECK(!can_export_subkeys(left) && left.primary().secret == PgpSecret::Elsewhere);
+    CHECK(left.status().signing.open && left.status().authentication.open && !left.status().encryption.open);
+    CHECK(problem(PgpProblem::NoPrimarySecret, [&] { pgp.export_subkeys(package.view(), {}, {signer}); }));
+    const Secret original = pgp.dearmored(a.key());
+    Secret binary = pgp.dearmored(package.view());
+    CHECK(problem(PgpProblem::Failed, [&] { check_selected_secrets(original.view(), id, {signer}, PgpSecret::Open); }));
+    CHECK(problem(PgpProblem::Failed, [&] { check_selected_secrets(binary.view(), left, {signer}, PgpSecret::Open); }));
+    const auto packets = split_packets(original.view());
+    const auto sub = std::ranges::find(packets, 7, &PgpPacket::tag);
+    binary.append(original.view().substr(sub->from, sub->to - sub->from));
+    CHECK(problem(PgpProblem::BadKey, [&] { check_selected_secrets(binary.view(), left, {signer, login}, PgpSecret::Open); }));
+    Secret unknown = original.clone();
+    unknown.append("\xfc\x01x");
+    CHECK(problem(PgpProblem::BadKey, [&] { selected_secrets(unknown.view(), id, {signer}); }));
+}
+
 void test_keys(const Pgp &pgp, const std::string &sq) {
     const PgpTime day = *end_of_day(last_day(now() + 2 * kYear)), later = day + kYear;
     for (const PgpProfile profile : {PgpProfile::V4, PgpProfile::V6PostQuantum}) {
@@ -178,6 +208,7 @@ void test_keys(const Pgp &pgp, const std::string &sq) {
         const Person a = person(pgp, profile, name, day);
         const PgpIdentity id = pgp.inspect(a.key());
         check_identity(id, profile == PgpProfile::V4 ? 4 : 6, day);
+        test_selection(pgp, a, id);
         CHECK(all_secrets(id, PgpSecret::Open) && all_secrets(pgp.inspect(a.certificate), PgpSecret::None));
         CHECK(id.user_ids.size() == 1 && id.user_ids[0].valid && id.user_ids[0].text.contains("lice"));
         CHECK(pgp_armor(a.key()) == PgpArmor::PrivateKey && pgp_armor(a.certificate) == PgpArmor::PublicKey);
@@ -360,6 +391,30 @@ void test_gnupg(const Pgp &pgp, const fs::path &dir) {
     const PgpTime day = *end_of_day(last_day(now() + kYear));
     const Person a = person(pgp, PgpProfile::V4, "Alice <a@example.org>", day);
 
+    // Use separate keyrings so a successful operation cannot be due to a
+    // secret imported by a previous test.
+    const PgpIdentity source = pgp.inspect(a.key());
+    for (const bool signing : {true, false}) {
+        const std::string home = signing ? "sign" : "decrypt";
+        const std::string pass = signing ? "" : "test";
+        const auto k = std::ranges::find_if(source.keys, signing ? &PgpKey::signs : &PgpKey::encrypts);
+        const Secret one = pgp.export_subkeys(a.key(), pass, {k->fingerprint});
+        spit(dir / "one.key", one.view());
+        const std::string phrase = "--passphrase '" + pass + "' ";
+        CHECK(ok(gpg(home, phrase + "--import " + d + "one.key")));
+        CHECK(gpg(home, phrase + "--quick-add-uid " + a.fingerprint + " New").contains("[status"));
+        spit(dir / "plain", "one signer");
+        const std::string signature = gpg(home, phrase + "-u " + a.fingerprint + " -o " + d + home + ".sig -b " + d + "plain");
+        if (signing) {
+            CHECK(ok(signature));
+            CHECK(pgp.verify_detached("one signer", slurp(dir / "sign.sig"), {a.certificate}).good());
+        } else CHECK(signature.contains("[status"));
+        spit(dir / "msg", pgp.encrypt("one receiver", {a.certificate}, {}, true).view());
+        const std::string opened = gpg(home, phrase + "-q -d " + d + "msg 2>/dev/null");
+        CHECK(signing ? opened.contains("[status") : opened == "one receiver");
+        sh("gpgconf --homedir " + d + home + " --kill all");
+    }
+
     for (const std::string pass : {"", "open sesame"}) {
         const std::string home = pass.empty() ? "hot" : "hot-locked", phrase = "--passphrase '" + pass + "' ";
         const Secret hot = pgp.hot_package(a.key(), pass);
@@ -449,6 +504,7 @@ void test_gnupg(const Pgp &pgp, const fs::path &dir) {
         plain.clear();
         pgp.set_expiry(a.key(), now() + kYear);
         pgp.hot_package(a.key(), "x");
+        pgp.export_subkeys(a.key(), "x", {pgp.inspect(a.key()).keys.at(1).fingerprint});
         const PgpOpened o = pgp.decrypt(sealed.view(), {a.key()}, {});
         CHECK(find_in_memory(hidden) >= 20000 && find_in_memory(hidden_key) >= 1);      // the search works
     }
@@ -470,7 +526,10 @@ int round_trip(const Pgp &pgp) {
         if (!pgp.verify_detached(plain.view(), pgp.sign_detached(plain.view(), a.key(), true).view(), {a.certificate}).good()) return 1;
         pgp.revocation_certificate(a.key());
         pgp.unlock(pgp.lock(a.key(), "marker.passphrase").view(), "marker.passphrase");
-        if (profile == PgpProfile::V4) pgp.hot_package(a.key(), "marker.passphrase");
+        if (profile == PgpProfile::V4) {
+            pgp.hot_package(a.key(), "marker.passphrase");
+            pgp.export_subkeys(a.key(), "marker.passphrase", {pgp.inspect(a.key()).keys.at(1).fingerprint});
+        }
     }
     return 0;
 }
