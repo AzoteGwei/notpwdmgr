@@ -21,6 +21,7 @@
 - 里程碑：M0 到 M7 的代碼都寫完了，沒打勾的只剩要在 GitHub 上做的事，和次要的 deb/rpm。
 - 下一步：用戶建好倉庫之後，推上去跑 `ci.yml` 和 `reproduce.yml`，再按下面「要用戶做的」逐條核對，然後發佈 0.2.0。
 - 版本：0.2.0-dev
+- 後續規劃：[重構、三語文案和 OpenPGP 子密鑰管理](REFACTORING.md)。OpenPGP 已選方案 A，沿用隨包 sq 命令行。方案 B 留作按需擴充。尚未實施，發佈清單不變。
 
 **要用戶做的**（沒有做之前都是「未驗證」）：
 
@@ -177,6 +178,14 @@
 ## 記錄
 
 新的寫在最上面：日期、做了什麼、證據、下一步。
+
+### 2026-12-28 — 重構調研
+
+用戶選定方案 A。若個別功能需要方案 B，鎖定上游版本和源碼校驗值，以 Git patch 維護改動。補丁按 LGPL-2.0-or-later 開源，與對應的 sq 源碼一同發佈。詳見[後端決策](REFACTORING.md#後端決策)。
+
+三組交叉審查，結論和驗收方案見 [REFACTORING.md](REFACTORING.md)。只改文檔。用假資料編譯運行現有 C++ 判斷，復現 `expired=true can_encrypt=true` 和 `post_quantum=true active_pq=false can_encrypt=true`。核對 sq 1.5.1、sqz 0.2.0、sequoia-openpgp 2.5.0 源碼包，三個 SHA-256 均匹配。
+
+`tools/po.sh check` 通過，輸出 `777 sentences, languages: zh_CN zh_TW`（含表頭）。`src/key_dialogs.cpp:252` 的示例郵件地址有 gettext 警告。此輪完整構建、界面和補丁版 sq 互操作未驗證。建議先改裸庫和導入私鑰的提示，並把兩個假資料案例加入測試。
 
 ### 2026-12-27 — 空白的數字、英文下卡死、樹的拖動
 
