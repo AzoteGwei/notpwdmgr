@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "pgp.hpp"
 #include "pipe.hpp"
+#include "sq_output.hpp"
 
 #include <algorithm>
 #include <array>
@@ -164,16 +165,15 @@ std::vector<DumpedKey> parse_dump(std::string_view text) {
     return all;
 }
 
-struct Inspected {
-    std::map<std::string, PgpKey> keys;
-    std::string primary;
-    std::vector<PgpUserId> user_ids;
-};
+} // namespace
+
+namespace sq {
+
 // "sq inspect" writes names right-aligned before column 17, and remarks about
 // the thing before them after column 19. It escapes line ends in user IDs.
-Inspected parse_inspect(std::string_view text) {
+Inspection parse_inspect(std::string_view text) {
     constexpr std::size_t colon = 17, value_at = 19;
-    Inspected all;
+    Inspection all;
     PgpKey *key = nullptr;
     PgpUserId *user_id = nullptr;
     const std::string_view kind = next_line(text);
@@ -203,7 +203,6 @@ Inspected parse_inspect(std::string_view text) {
             key = &all.keys[std::string(value)];
             key->fingerprint = value;
             key->primary = name == "Fingerprint";
-            if (key->primary) all.primary = value;
         } else if (name == "UserID") {
             user_id = &all.user_ids.emplace_back();
             user_id->text = value;
@@ -266,6 +265,26 @@ std::vector<PgpSignature> parse_verdicts(std::string_view text) {
     if (!counted || good != std::ranges::count(all, PgpVerdict::Good, &PgpSignature::verdict)) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
     return all;
 }
+
+PgpIdentity read_packets(Inspection found, std::string_view dump) {
+    PgpIdentity id;
+    for (const DumpedKey &d : parse_dump(dump)) {
+        const auto k = found.keys.find(d.fingerprint);
+        if (k == found.keys.end()) continue;                     // the same subkey twice, or one without a signature
+        k->second.version = d.version;
+        k->second.secret = d.secret;
+        id.keys.push_back(std::move(k->second));
+        found.keys.erase(k);
+    }
+    if (id.keys.empty() || !id.keys.front().primary || !found.keys.empty()) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
+    for (PgpKey &k : id.keys) k.revoked |= id.primary().revoked;
+    id.user_ids = std::move(found.user_ids);
+    return id;
+}
+
+} // namespace sq
+
+namespace {
 
 const char *profile_name(PgpProfile p) { return p == PgpProfile::V4 ? "--profile=rfc4880" : "--profile=rfc9580"; }
 const char *suite_name(PgpProfile p) { return p == PgpProfile::V4 ? "--cipher-suite=cv25519" : "--cipher-suite=mldsa65-ed25519"; }
@@ -416,23 +435,11 @@ PgpIdentity Pgp::inspect(std::string_view key, const std::stop_token &stop) cons
     if (key.empty()) throw PgpError(PgpProblem::BadKey);
     const RunResult seen = run_sq(sq_, {"inspect", input_path(0)}, {key}, stop);
     if (seen.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(seen.err));
-    Inspected found = parse_inspect(seen.out.view());
+    sq::Inspection found = sq::parse_inspect(seen.out.view());
     const RunResult dump = run_sq(sq_, {"packet", "dump", std::string(kStdout), input_path(0)}, {key}, stop, {.out = kMaxPgpPlain, .time = kShort});
     if (dump.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(dump.err));
 
-    PgpIdentity id;
-    for (const DumpedKey &d : parse_dump(dump.out.view())) {
-        const auto k = found.keys.find(d.fingerprint);
-        if (k == found.keys.end()) continue;                     // the same subkey twice, or one without a signature
-        k->second.version = d.version;
-        k->second.secret = d.secret;
-        id.keys.push_back(std::move(k->second));
-        found.keys.erase(k);
-    }
-    if (id.keys.empty() || !id.keys.front().primary || !found.keys.empty()) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
-    for (PgpKey &k : id.keys) k.revoked |= id.primary().revoked;
-    id.user_ids = std::move(found.user_ids);
-    return id;
+    return sq::read_packets(std::move(found), dump.out.view());
 }
 
 Secret Pgp::set_expiry(std::string_view key, std::optional<PgpTime> expires, const std::vector<std::string> &only, const std::stop_token &stop) const {
@@ -603,7 +610,7 @@ PgpOpened Pgp::decrypt(std::string_view data, const Views &keys, const Views &si
             const std::string_view err = r.err.view();
             if (r.status == 0) {
                 opened.plain = std::move(r.out);
-                opened.signatures = parse_verdicts(err);
+                opened.signatures = sq::parse_verdicts(err);
                 for (std::string_view rest = err; !rest.empty() && opened.key.empty();)
                     if (const auto by = after(next_line(rest), "Decrypted by ")) opened.key = hex_at_start(*by);
                 std::ranges::sort(opened.unusable);
@@ -689,7 +696,7 @@ PgpVerified Pgp::check(Args how, std::string_view data, std::string_view signatu
         const bool other = err.contains("Expected a ") || err.contains("Malformed OpenPGP message");
         throw PgpError(other ? PgpProblem::NotPgp : problem_of(err), detail_of(r.err));
     }
-    PgpVerified v{parse_verdicts(err), std::move(r.out)};
+    PgpVerified v{sq::parse_verdicts(err), std::move(r.out)};
     if (v.signatures.empty()) throw PgpError(PgpProblem::NotPgp, "there is no signature");
     return v;
 }
