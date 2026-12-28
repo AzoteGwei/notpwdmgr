@@ -294,6 +294,29 @@ Secret Pgp::hot_package(std::string_view key, std::string_view passphrase, const
     return made;
 }
 
+Secret Pgp::export_subkeys(std::string_view key, std::string_view passphrase, const std::vector<std::string> &only, const std::stop_token &stop) const {
+    if (only.empty()) throw PgpError(PgpProblem::BadKey);
+    const PgpIdentity id = inspect(key, stop);
+    require_primary_secret(id);
+    if (!can_export_subkeys(id)) throw PgpError(PgpProblem::Unsupported);
+    const Secret original = dearmored(key, stop);
+    Secret chosen = selected_secrets(original.view(), id, only);
+    // sq needs the primary secret to set a passphrase. It can also change
+    // packet order, so match the locked copy by its own fingerprints.
+    if (!passphrase.empty()) {
+        const Secret locked = lock(key, passphrase, stop);
+        const PgpIdentity copy = inspect(locked.view(), stop);
+        chosen = selected_secrets(dearmored(locked.view(), stop).view(), copy, only);
+    }
+    Secret made = expect_block(run_sq(sq_, {"packet", "armor", "--label=key", std::string(kStdout), input_path(0)}, {chosen.view()}, stop), kPrivateBlock);
+    const PgpIdentity left = inspect(made.view(), stop);
+    const Secret bytes = dearmored(made.view(), stop);
+    if (left.primary().fingerprint != id.primary().fingerprint || left.keys.size() != id.keys.size() || bytes != chosen)
+        throw PgpError(PgpProblem::Failed, "unexpected key in package");
+    check_selected_secrets(bytes.view(), left, only, passphrase.empty() ? PgpSecret::Open : PgpSecret::Locked);
+    return made;
+}
+
 // Armored blocks can follow each other in one file.
 Secret Pgp::join(const Views &certificates, const std::stop_token &stop) const {
     Secret all;
