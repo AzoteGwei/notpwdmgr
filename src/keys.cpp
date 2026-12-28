@@ -502,4 +502,18 @@ KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::
     return updated(parts, made, std::move(info));
 }
 
+KeyDraft Keys::revoke_subkey(std::string_view content, std::string_view fingerprint, SubkeyReason reason, const std::stop_token &stop) const {
+    const PgpText parts = split_pgp(content);
+    PgpIdentity expected = original(pgp_, content, parts, stop);
+    if (expected.primary().secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
+    if (!expected.primary().certifies || expected.status().primary != KeyState::Good) throw PgpError(PgpProblem::BadKey);
+    const auto target = std::ranges::find(expected.keys, fingerprint, &PgpKey::fingerprint);
+    if (target == expected.keys.end() || target->primary || target->revoked) throw PgpError(PgpProblem::BadKey);
+    target->revoked = true;
+    const Secret made = pgp_.revoke_subkey(parts.key, fingerprint, reason, stop);
+    KeyInfo info = describe_pgp(made.view(), stop);
+    check_update(pgp_, parts.key, expected, made.view(), info.identity(), stop);
+    return updated(parts, made, std::move(info));
+}
+
 } // namespace npw

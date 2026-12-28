@@ -218,6 +218,31 @@ void test_rotation(const Keys &keys, const KeyDraft &initial) {
     CHECK(pgp.verify(pgp.sign_message("signed", key, true).view(), {updated}).good());
     CHECK(problem<KeyError>(KeyProblem::OutlivesPrimary, [&] { keys.add_subkey(content, SubkeyPurpose::Sign, end_of_day("2038-01-01")); }));
     CHECK(problem<PgpError>(PgpProblem::BadDate, [&] { keys.add_subkey(content, SubkeyPurpose::Sign, pgp_now() - 1); }));
+
+    const std::string old = std::ranges::find_if(initial.info.identity().keys, &PgpKey::encrypts)->fingerprint;
+    const auto revoke = [&](std::string_view from, std::string_view fingerprint) {
+        return keys.revoke_subkey(from, fingerprint, SubkeyReason::Superseded);
+    };
+    CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { revoke(content, initial.info.fingerprint); }));
+    CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { revoke(content, short_form(old)); }));
+    const KeyDraft changed = revoke(content, old);
+    const PgpText kept = split_pgp(changed.content.view());
+    CHECK(kept.revocation == original.revocation && changed.info.can_encrypt());
+    CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { revoke(changed.content.view(), old); }));
+    CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { keys.renew(changed.content.view(), end_of_day(kDay), {old}); }));
+    const std::string public_key = pgp.public_certificate(kept.key);
+    const auto imported = keys.recognise(public_key, KeyPurpose::Recipient);
+    const auto &subkeys = imported.at(0).info.identity().keys;
+    const auto removed = std::ranges::find(subkeys, old, &PgpKey::fingerprint);
+    CHECK(removed != subkeys.end() && removed->revoked);
+    CHECK(pgp.decrypt(old_message.view(), {kept.key}, {public_key}).plain == "before");
+    const Secret newer = pgp.encrypt("new", {public_key}, {}, false);
+    CHECK(pgp.decrypt(newer.view(), {kept.key}, {}).plain == "new");
+    CHECK(problem<PgpError>(PgpProblem::WrongKey, [&] { pgp.decrypt(newer.view(), {original.key}, {}); }));
+    for (const auto reason : {SubkeyReason::Retired, SubkeyReason::Compromised}) {
+        const KeyDraft last = keys.revoke_subkey(initial.content.view(), old, reason);
+        CHECK(!last.info.can_encrypt() && last.info.identity().status().encryption.state == KeyState::Revoked);
+    }
 }
 
 void test_pgp(const Keys &keys) {
