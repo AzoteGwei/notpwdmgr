@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "subkey_dialog.hpp"
+#include "background.hpp"
+#include "key_words.hpp"
+#include "messages.hpp"
+
+#include <algorithm>
+#include <wx/scrolwin.h>
+#include <wx/wrapsizer.h>
+
+namespace npw {
+namespace {
+
+wxString private_part(PgpSecret secret) {
+    switch (secret) {
+    case PgpSecret::Open: return tr("Private key available");
+    case PgpSecret::Locked: return tr("Private key locked");
+    case PgpSecret::Elsewhere: return tr("Private key kept elsewhere");
+    case PgpSecret::None: return tr("Public key only");
+    }
+    return tr("Unknown");
+}
+
+class SubkeyDialog final : public wxDialog {
+public:
+    SubkeyDialog(wxWindow *parent, const Node &node, Secret content, bool read_only)
+        : wxDialog(parent, wxID_ANY, tr("Manage subkeys"), wxDefaultPosition, parent->FromDIP(wxSize(650, 510)),
+                   wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER), node_(node), read_only_(read_only) {
+        auto *all = new wxBoxSizer(wxVERTICAL);
+        page_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
+        page_->SetScrollRate(0, FromDIP(12));
+        page_->SetSizer(new wxBoxSizer(wxVERTICAL));
+        all->Add(page_, 1, wxEXPAND | wxALL, FromDIP(12));
+        auto *close = new wxButton(this, wxID_CANCEL, tr("Close"));
+        all->Add(close, 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        SetSizer(all);
+        close->SetDefault();
+        heading_ = label(page_, tr("Reading the key…"), 1, true);
+        page_->GetSizer()->Add(heading_, 0, wxEXPAND);
+        CentreOnParent();
+        job_.run([kind = node.kind, data = std::move(content)](const std::stop_token &stop) {
+            return Keys().describe(kind, data.view(), stop);
+        }, [this](KeyInfo info) {
+            attempt(this, [&] {
+                choice_.identity = std::move(info.pgp.value());
+                fill();
+            });
+        }, [this](const std::exception &e) {
+            heading_->SetLabelText(explain(e));
+            heading_->Wrap(page_->GetClientSize().x);
+            page_->FitInside();
+        });
+    }
+
+    SubkeyChoice take() { return std::move(choice_); }
+
+private:
+    void fill() {
+        const auto &id = choice_.identity;
+        const PgpKey &primary = id.primary();
+        const int gap = FromDIP(8);
+        auto *box = page_->GetSizer();
+        heading_->SetLabelText(wxString::Format(tr("Primary key · OpenPGP v%d"), primary.version) + U(" · ") + state_words(id, primary));
+        auto *fingerprint = label(page_, U(grouped(primary.fingerprint)));
+        use_mono(fingerprint);
+        box->Add(fingerprint, 0, wxEXPAND | wxTOP, gap);
+        list_ = new wxListBox(page_, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 145)), 0, nullptr, wxLB_SINGLE | wxLB_HSCROLL);
+        for (const PgpKey &key : id.keys) {
+            const wxString use = key.primary ? tr("Primary key") : abilities(key);
+            list_->Append(use + U(" · ") + state_words(id, key) + U(" · ") + U(short_form(key.fingerprint)));
+        }
+        box->Add(list_, 0, wxEXPAND | wxTOP, gap);
+        details_ = label(page_, "");
+        box->Add(details_, 0, wxEXPAND | wxTOP, gap);
+        auto *actions = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
+        const auto action = [&](const wxString &name, SubkeyAction task) {
+            auto *b = button(page_, name);
+            b->Bind(wxEVT_BUTTON, [this, task](wxCommandEvent &) { choice_.action = task; EndModal(wxID_OK); });
+            actions->Add(b, 0, wxRIGHT | wxTOP, gap);
+            return b;
+        };
+        auto *copy = button(page_, tr("Copy fingerprint"));
+        copy->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+            attempt(this, [&] {
+                if (!copy_secret(Secret(choice_.selected().fingerprint)))
+                    say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
+            });
+        });
+        actions->Add(copy, 0, wxRIGHT | wxTOP, gap);
+        if (node_.kind == Kind::Pgp) {
+            expire_ = action(tr("Change expiration date…"), SubkeyAction::Expire);
+            if (primary.secret != PgpSecret::Open)
+                box->Add(label(page_, tr("To change expiration dates, use a copy that includes the primary private key.")), 0, wxEXPAND | wxTOP, gap);
+        }
+        action(tr("Replace…"), SubkeyAction::Replace)->Enable(!read_only_);
+        box->Add(actions, 0, wxEXPAND | wxTOP, gap);
+        list_->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { select(); });
+        page_->Bind(wxEVT_SIZE, [this, fingerprint](wxSizeEvent &e) {
+            e.Skip();
+            fingerprint->SetLabelText(U(grouped(choice_.identity.primary().fingerprint)));
+            fingerprint->Wrap(std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(10)));
+            select();
+        });
+        list_->SetSelection(id.keys.size() > 1 ? 1 : 0);
+        select();
+        list_->SetFocus();
+    }
+
+    void select() {
+        if (list_->GetSelection() == wxNOT_FOUND) return;
+        choice_.index = static_cast<std::size_t>(list_->GetSelection());
+        const PgpKey &key = choice_.selected();
+        const PgpKey &primary = choice_.identity.primary();
+        wxString detail = U(grouped(key.fingerprint)) + "\n" + U(key.algorithm) + U(" · ") +
+                          wxString::Format(tr("made on %s"), nice_time(key.created)) + "\n" + private_part(key.secret);
+        if (!key.primary && primary.expires && (!key.expires || *key.expires > *primary.expires))
+            detail += U(" · ") + tr("Ends with the primary key");
+        details_->SetLabelText(detail);
+        details_->Wrap(std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(10)));
+        if (expire_) expire_->Enable(!read_only_ && !key.revoked && !primary.revoked && primary.secret == PgpSecret::Open);
+        page_->Layout();
+        page_->FitInside();
+    }
+
+    const Node node_;
+    const bool read_only_;
+    SubkeyChoice choice_;
+    wxScrolledWindow *page_ = nullptr;
+    wxStaticText *heading_ = nullptr, *details_ = nullptr;
+    wxListBox *list_ = nullptr;
+    wxButton *expire_ = nullptr;
+    Background job_;
+};
+
+} // namespace
+
+SubkeyChoice choose_subkey(wxWindow *parent, const Node &n, Secret content, bool read_only) {
+    SubkeyDialog d(parent, n, std::move(content), read_only);
+    return d.ShowModal() == wxID_OK ? d.take() : SubkeyChoice{};
+}
+
+} // namespace npw

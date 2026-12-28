@@ -20,7 +20,7 @@
 namespace npw {
 
 // What can be done with a node that holds a key; the window runs the dialogs.
-enum class KeyTask : std::uint8_t { Extend, Replace, Revocation, HotPackage };
+enum class KeyTask : std::uint8_t { Extend, Replace, Revocation, HotPackage, Manage };
 
 // What a page asks the window to do. Safe to call from any event handler:
 // nothing of it runs before that handler has returned, except add_menu and next_code. And

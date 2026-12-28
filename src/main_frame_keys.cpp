@@ -4,6 +4,7 @@
 #include "key_dialogs.hpp"
 #include "main_frame.hpp"
 #include "messages.hpp"
+#include "subkey_dialog.hpp"
 
 namespace npw {
 
@@ -50,6 +51,7 @@ void MainFrame::key_task(Id id, KeyTask task) {
     if (!vault_ || !vault_->exists(id)) return;
     const Node n = vault_->get(id);
     switch (task) {
+    case KeyTask::Manage: manage_subkeys(n); break;
     case KeyTask::Extend: extend_key(n); break;
     case KeyTask::Replace: replace_key(n); break;
     case KeyTask::Revocation: show_revocation(n); break;
@@ -57,10 +59,20 @@ void MainFrame::key_task(Id id, KeyTask task) {
     }
 }
 
-void MainFrame::extend_key(const Node &n) {
+void MainFrame::manage_subkeys(const Node &n) {
+    const SubkeyChoice choice = choose_subkey(this, n, vault_->content(n.id), vault_->read_only());
+    if (!vault_) return;
+    switch (choice.action) {
+    case SubkeyAction::Close: break;
+    case SubkeyAction::Replace: replace_key(n); break;
+    case SubkeyAction::Expire: extend_key(n, choice.selected().fingerprint); break;
+    }
+}
+
+void MainFrame::extend_key(const Node &n, const std::string &selected) {
     if (vault_->read_only()) throw Error(Problem::ReadOnly);
     Secret original = vault_->content(n.id);
-    ExtendDialog d(this, n, original.clone());
+    ExtendDialog d(this, n, original.clone(), selected);
     d.before_ok([this] { vault_->check_in_place(); });
     if (d.ShowModal() != wxID_OK || !vault_) return;
     save_pgp(n, std::move(original), d.take());
@@ -71,7 +83,8 @@ void MainFrame::save_pgp(const Node &n, Secret original, KeyDraft change) {
     // in the same second, which the node's written time cannot distinguish.
     vault_->check_in_place();
     if (vault_->read_only()) throw Error(Problem::ReadOnly);
-    if (vault_->get(n.id).kind != Kind::Pgp || vault_->content(n.id) != original)
+    const Node current = vault_->get(n.id);
+    if (current.uuid != n.uuid || current.kind != Kind::Pgp || vault_->content(n.id) != original)
         throw Complaint(tr("The key changed during this operation. Review the current key and try again."));
     original.clear();
     vault_->set_content(n.id, Kind::Pgp, change.content.view(), change.info.expires);

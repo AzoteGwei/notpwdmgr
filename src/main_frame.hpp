@@ -67,7 +67,8 @@ private:
     void import_key(Id parent, KeyPurpose);
     void store_keys(const std::vector<KeyDraft> &, Id parent);
     void key_task(Id, KeyTask);
-    void extend_key(const Node &);
+    void manage_subkeys(const Node &);
+    void extend_key(const Node &, const std::string &selected = {});
     void save_pgp(const Node &, Secret original, KeyDraft change);
     void replace_key(const Node &);
     void show_revocation(const Node &);

@@ -17,7 +17,7 @@ msgstr "一個從不聯網的「密碼」管理器。"
 msgid "About notpwdmgr"
 msgstr "關於 notpwdmgr"
 
-#: src/about.cpp src/key_dialogs.cpp src/ui_common.cpp
+#: src/about.cpp src/key_dialogs.cpp src/subkey_dialog.cpp src/ui_common.cpp
 msgid "Close"
 msgstr "關閉"
 
@@ -647,7 +647,7 @@ msgstr "貼上你想寫信給他的人的公鑰：age1…、SSH .pub 文件裏�
 msgid "Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file."
 msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它的文件。"
 
-#: src/key_dialogs.cpp src/key_panel.cpp
+#: src/key_dialogs.cpp src/key_panel.cpp src/subkey_dialog.cpp
 msgid "Primary key"
 msgstr "主金鑰"
 
@@ -655,7 +655,7 @@ msgstr "主金鑰"
 msgid "Quick choice ▾"
 msgstr "快選 ▾"
 
-#: src/key_dialogs.cpp src/key_panel.cpp
+#: src/key_dialogs.cpp src/key_panel.cpp src/subkey_dialog.cpp
 msgid "Reading the key…"
 msgstr "正在讀取密鑰…"
 
@@ -847,7 +847,7 @@ msgstr "%s（無效）"
 msgid "%s (revoked)"
 msgstr "%s（已撤銷）"
 
-#: src/key_panel.cpp
+#: src/key_panel.cpp src/subkey_dialog.cpp
 msgid "Change expiration date…"
 msgstr "變更到期日…"
 
@@ -880,6 +880,10 @@ msgid "Key uses"
 msgstr "金鑰用途"
 
 #: src/key_panel.cpp
+msgid "Manage subkeys…"
+msgstr "管理子金鑰…"
+
+#: src/key_panel.cpp
 msgid "Passphrase"
 msgstr "口令"
 
@@ -891,7 +895,7 @@ msgstr "私鑰"
 msgid "Public key"
 msgstr "公鑰"
 
-#: src/key_panel.cpp
+#: src/key_panel.cpp src/subkey_dialog.cpp
 msgid "Replace…"
 msgstr "替換…"
 
@@ -915,7 +919,7 @@ msgstr "顯示私鑰"
 msgid "Subkeys"
 msgstr "子金鑰"
 
-#: src/key_panel.cpp src/notepad_page.cpp
+#: src/key_panel.cpp src/notepad_page.cpp src/subkey_dialog.cpp
 msgid "The clipboard is in use by another program. Try again in a moment."
 msgstr "剪貼簿正被另一個程式使用。請過一會兒再試。"
 
@@ -923,7 +927,7 @@ msgstr "剪貼簿正被另一個程式使用。請過一會兒再試。"
 msgid "The private key has a passphrase of its own. You need it for every signature."
 msgstr "這把私鑰有自己的口令，每次簽名都要用到。"
 
-#: src/key_panel.cpp
+#: src/key_panel.cpp src/subkey_dialog.cpp
 msgid "To change expiration dates, use a copy that includes the primary private key."
 msgstr "請使用含主私鑰的副本變更到期日。"
 
@@ -931,7 +935,7 @@ msgstr "請使用含主私鑰的副本變更到期日。"
 msgid "User IDs"
 msgstr "使用者 ID"
 
-#: src/key_panel.cpp
+#: src/key_panel.cpp src/subkey_dialog.cpp
 #, c-format
 msgid "made on %s"
 msgstr "製作於 %s"
@@ -958,7 +962,7 @@ msgstr "不能使用"
 msgid "Encryption: %s"
 msgstr "加密：%s"
 
-#: src/key_words.cpp
+#: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Ends with the primary key"
 msgstr "和主密鑰同時到期"
 
@@ -1004,15 +1008,15 @@ msgstr "OpenPGP v%d，後量子加密"
 msgid "Primary key: %s"
 msgstr "主金鑰：%s"
 
-#: src/key_words.cpp
+#: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Private key available"
 msgstr "私鑰可用"
 
-#: src/key_words.cpp
+#: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Private key locked"
 msgstr "私鑰已鎖定"
 
-#: src/key_words.cpp
+#: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Public key only"
 msgstr "僅有公鑰"
 
@@ -3055,6 +3059,27 @@ msgstr "也可以把 .npw 文件拖進來"
 #: src/page.cpp
 msgid "Others have already built the safe. This is the drawer inside it."
 msgstr "保險箱別人已經造好了，這是裏面那個抽屜。"
+
+#: src/subkey_dialog.cpp
+msgid "Copy fingerprint"
+msgstr "複製指紋"
+
+#: src/subkey_dialog.cpp
+msgid "Manage subkeys"
+msgstr "管理子金鑰"
+
+#: src/subkey_dialog.cpp
+#, c-format
+msgid "Primary key · OpenPGP v%d"
+msgstr "主金鑰 · OpenPGP v%d"
+
+#: src/subkey_dialog.cpp
+msgid "Private key kept elsewhere"
+msgstr "私鑰存放在其他位置"
+
+#: src/subkey_dialog.cpp
+msgid "Unknown"
+msgstr "未知"
 
 #: src/tree_pane.cpp
 msgid "Expires within three months"

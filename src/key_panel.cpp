@@ -182,6 +182,7 @@ void KeyPanel::fill_buttons(const Seen &s) {
         });
     }
     const bool writable = !vault_.read_only();
+    if (s.info.pgp) add(tr("Manage subkeys…"), task(KeyTask::Manage));
     if (node_.kind == Kind::Pgp) {
         const PgpKey &primary = s.info.identity().primary();
         add(tr("Change expiration date…"), task(KeyTask::Extend), writable && primary.secret == PgpSecret::Open && !primary.revoked);
