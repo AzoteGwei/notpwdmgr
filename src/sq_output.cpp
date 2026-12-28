@@ -42,6 +42,7 @@ std::optional<int> number(std::string_view s) {
 struct DumpedKey {
     std::string fingerprint;
     int version = 0;
+    bool secret_packet = false;
     PgpSecret secret = PgpSecret::None;
 };
 std::vector<DumpedKey> parse_dump(std::string_view text) {
@@ -52,7 +53,7 @@ std::vector<DumpedKey> parse_dump(std::string_view text) {
         if (!line.empty() && line.front() != ' ') {
             in_key = line.starts_with("Secret-Key Packet") || line.starts_with("Secret-Subkey Packet") || line.starts_with("Public-Key Packet") ||
                      line.starts_with("Public-Subkey Packet");
-            if (in_key) all.emplace_back();
+            if (in_key) all.emplace_back().secret_packet = line.starts_with("Secret-");
         } else if (in_key) {
             DumpedKey &k = all.back();
             if (const auto v = after(line, "    Version: ")) k.version = number(trim(*v)).value_or(0);
@@ -76,9 +77,9 @@ std::optional<PgpTime> parse_time(std::string_view s) {
     if (!day.ok()) return std::nullopt;
     PgpTime t = chr::sys_seconds(chr::sys_days(day)).time_since_epoch().count();
     if (s.size() == 10) return t;
-    if (s.size() < 19 || s.at(13) != ':' || s.at(16) != ':') return std::nullopt;
+    if (s.size() < 19 || s.at(10) != ' ' || s.at(13) != ':' || s.at(16) != ':') return std::nullopt;
     const auto hour = number(s.substr(11, 2)), minute = number(s.substr(14, 2)), second = number(s.substr(17, 2));
-    if (!hour || !minute || !second) return std::nullopt;
+    if (!hour || !minute || !second || *hour < 0 || *hour > 23 || *minute < 0 || *minute > 59 || *second < 0 || *second > 59) return std::nullopt;
     t += *hour * 3600 + *minute * 60 + *second;
     return t;
 }
@@ -102,6 +103,10 @@ Inspection parse_inspect(std::string_view text) {
     constexpr std::size_t colon = 17, value_at = 19;
     Inspection all;
     PgpKey *key = nullptr;
+    bool created = false;
+    const auto check_key = [&] {
+        if (key && (!created || key->algorithm.empty())) throw PgpError(PgpProblem::Failed, "incomplete key in sq inspect");
+    };
     PgpUserId *user_id = nullptr;
     const std::string_view kind = next_line(text);
     // A revocation certificate is a certificate too, as long as it says for which key.
@@ -127,7 +132,13 @@ Inspection parse_inspect(std::string_view text) {
         if (line.at(colon) != ':') continue;
         const std::string_view name = trim(line.substr(0, colon));
         if (name == "Fingerprint" || name == "Subkey") {
-            key = &all.keys[std::string(value)];
+            check_key();
+            if ((name == "Fingerprint") != all.keys.empty() || user_id || hex_at_start(value) != value)
+                throw PgpError(PgpProblem::Failed, "unexpected fingerprint in sq inspect");
+            const auto [it, added] = all.keys.try_emplace(std::string(value));
+            if (!added) throw PgpError(PgpProblem::Failed, "duplicate fingerprint in sq inspect");
+            key = &it->second;
+            created = false;
             key->fingerprint = value;
             key->primary = name == "Fingerprint";
         } else if (name == "UserID") {
@@ -143,10 +154,13 @@ Inspection parse_inspect(std::string_view text) {
         } else if (name == "Public-key size" && key->algorithm.starts_with("RSA")) {
             key->algorithm += ", " + std::string(value);
         } else if (name == "Creation time") {
-            key->created = parse_time(value).value_or(0);
+            const auto time = parse_time(value);
+            if (!time || value.size() < 19 || created) throw PgpError(PgpProblem::Failed, "unexpected creation time in sq inspect");
+            key->created = *time;
+            created = true;
         } else if (name == "Expiration time") {
             key->expires = parse_time(value);
-            if (!key->expires) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
+            if (value.size() < 19 || !key->expires) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
         } else if (name == "Key flags") {
             key->certifies = value.contains("certification");
             key->signs = value.contains("signing");
@@ -154,6 +168,7 @@ Inspection parse_inspect(std::string_view text) {
             key->authenticates = value.contains("authentication");
         }
     }
+    check_key();
     return all;
 }
 
@@ -196,7 +211,12 @@ std::vector<PgpSignature> parse_verdicts(std::string_view text) {
 PgpIdentity read_packets(Inspection found, std::string_view dump) {
     PgpIdentity id;
     for (const DumpedKey &d : parse_dump(dump)) {
+        if ((d.version != 4 && d.version != 6) || d.fingerprint.size() != (d.version == 4 ? 40u : 64u))
+            throw PgpError(PgpProblem::Failed, "unexpected key version or fingerprint in sq packet dump");
+        if (d.secret_packet != (d.secret != PgpSecret::None))
+            throw PgpError(PgpProblem::Failed, "unexpected secret material in sq packet dump");
         const auto k = found.keys.find(d.fingerprint);
+        if (d.secret_packet && k == found.keys.end()) throw PgpError(PgpProblem::Failed, "unmatched secret key packet");
         if (k == found.keys.end()) continue;                     // the same subkey twice, or one without a signature
         k->second.version = d.version;
         k->second.secret = d.secret;

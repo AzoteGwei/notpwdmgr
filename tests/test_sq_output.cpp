@@ -74,6 +74,12 @@ void certificate() {
     CHECK(id.keys.at(1).authenticates && id.keys.at(2).signs && id.keys.back().encrypts);
     CHECK(id.user_ids.at(0).text == "Alice Example");
     CHECK(rejects([] { sq::read_packets(sq::parse_inspect(kInspect), kDump.substr(0, kDump.rfind("Public-Subkey"))); }));
+    std::string old(kDump);
+    old.erase(old.find("    Version: "), std::string_view("    Version: 4").size());
+    CHECK(rejects([&] { sq::read_packets(sq::parse_inspect(kInspect), old); }));
+    std::string missing(kInspect);
+    missing.replace(missing.find("Creation time"), 13, "Unknown field");
+    CHECK(rejects([&] { sq::parse_inspect(missing); }));
     CHECK(rejects([] { sq::parse_inspect(std::string(kInspect) + "Note: There is another block.\n"); }));
 }
 
@@ -106,6 +112,8 @@ Secret-Subkey Packet, new CTB, 1323 bytes
         Unencrypted
 )";
     const PgpIdentity id = sq::read_packets(sq::parse_inspect(inspect), dump);
+    CHECK(rejects([&] { sq::read_packets(sq::parse_inspect(inspect), dump.substr(0, dump.rfind("        Unencrypted"))); }));
+    CHECK(rejects([&] { sq::read_packets(sq::parse_inspect(inspect), std::string(dump) + std::string(dump.substr(dump.find("Secret-Subkey")))); }));
     CHECK(id.primary().version == 6 && id.primary().secret == PgpSecret::Open);
     const PgpUse encryption = id.status(id.primary().created).encryption;
     CHECK(encryption.open && encryption.post_quantum && !encryption.classic);
