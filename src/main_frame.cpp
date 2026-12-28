@@ -305,11 +305,15 @@ void MainFrame::bind_menu() {
 void MainFrame::choose_language(const std::string &code) {
     without_vault_ = code;
     if (vault_ && !vault_->read_only()) vault_->set_setting("language", code);
-    if (switch_language(code)) refresh_all();
+    if (!switch_language(code)) return;
+    // The Notepad may touch a multiline secret. The frame must have thawed.
+    page_->language_changed();
+    tree_->fill_tags(vault_.get());
+    watch();
 }
 
-// The text of a control stays as it was made, so everything is made again. The
-// caller refreshes what the vault shows.
+// Opening a different vault will fill its page from scratch. Only a language
+// choice in the menu needs to update the page already on screen.
 bool MainFrame::switch_language(const std::string &code) {
     if (code == language() || !use_language(code)) return false;
     const wxWindowUpdateLocker still(this);
@@ -324,8 +328,6 @@ bool MainFrame::switch_language(const std::string &code) {
     build_tools();
     search_box_->ChangeValue(sought);
     use_icons(icons_.style());
-    for (wxWindow *w : split_->GetChildren())
-        if (auto *page = dynamic_cast<Page *>(w)) page->language_changed();
     // No SendSizeEvent() here: GTK would lay out nothing more until the user
     // changes the size of the window, and every page would stay empty.
     return true;

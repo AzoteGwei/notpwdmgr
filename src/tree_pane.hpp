@@ -40,6 +40,7 @@ public:
     // Shows the vault, or nothing. Branches that were open stay open. When the
     // vault cannot be read it throws, and the tree stays as it was.
     void fill(const Vault *);
+    void fill_tags(const Vault *);
     bool contains(Id id) const { return items_.contains(id); }
     std::size_t size() const { return items_.size(); }
     void select(Id);                    // kRoot: none. Sends no event
@@ -49,7 +50,6 @@ public:
 
 private:
     void bind();
-    void fill_tags(const Vault *);
     struct Drop { Id parent = kRoot, before = kRoot; wxTreeItemId onto; int line = -1; };      // onto: the item that takes it, or a line at that height
     std::optional<Drop> drop_at(wxPoint) const;
     void show_drop(const std::optional<Drop> &);

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "keys_page.hpp"
-#include "messages.hpp"
 
 #include <algorithm>
-#include <array>
 #include <memory>
 #include <wx/imaglist.h>
 #include <wx/listctrl.h>
@@ -41,38 +39,35 @@ void KeysPage::leave() {
 
 void KeysPage::fill(wxSizer *s) {
     const int m = FromDIP(18);
-    s->Add(label(this, tr("Keys and recipients"), 7, true), 0, wxLEFT | wxRIGHT | wxTOP, m);
+    title_ = label(this, "", 7, true);
+    s->Add(title_, 0, wxLEFT | wxRIGHT | wxTOP, m);
     auto *bar = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    const auto action = [&](const wxString &name, std::function<void()> f) {
-        auto *b = button(this, name);
+    const auto action = [&](std::function<void()> f) {
+        auto *b = button(this, "");
         b->Enable(!vault_->read_only());
         b->Bind(wxEVT_BUTTON, [f = std::move(f)](wxCommandEvent &) { f(); });
         bar->Add(b, 0, wxRIGHT | wxTOP, FromDIP(8));
+        return b;
     };
-    action(tr("New key…"), [this] { links().new_key(); });
-    action(tr("Import private key…"), [this] { links().import_key(KeyPurpose::Own); });
-    action(tr("Add recipient…"), [this] { links().import_key(KeyPurpose::Recipient); });
+    actions_ = {action([this] { links().new_key(); }),
+                action([this] { links().import_key(KeyPurpose::Own); }),
+                action([this] { links().import_key(KeyPurpose::Recipient); })};
     s->Add(bar, 0, wxEXPAND | wxLEFT | wxRIGHT, m);
 
     auto *h = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    auto *find = new wxSearchCtrl(this, wxID_ANY, text_, wxDefaultPosition, FromDIP(wxSize(240, -1)));
-    find->SetDescriptiveText(tr("Filter the table"));
-    find->ShowCancelButton(true);
-    find->Bind(wxEVT_TEXT, [this, find](wxCommandEvent &) { text_ = find->GetValue(); arrange(); });
-    find->Bind(wxEVT_SEARCH_CANCEL, [find](wxCommandEvent &) { find->Clear(); });
-    auto *which = new wxChoice(this, wxID_ANY);
-    for (const wxString &t : {tr("All"), tr("Private keys"), tr("Recipients"), tr("Expired, revoked or soon to end")}) which->Append(t);
-    which->SetSelection(filter_);
-    which->Bind(wxEVT_CHOICE, [this, which](wxCommandEvent &) { filter_ = static_cast<Filter>(which->GetSelection()); arrange(); });
+    find_ = new wxSearchCtrl(this, wxID_ANY, text_, wxDefaultPosition, FromDIP(wxSize(240, -1)));
+    find_->ShowCancelButton(true);
+    find_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { text_ = find_->GetValue(); arrange(); });
+    find_->Bind(wxEVT_SEARCH_CANCEL, [this](wxCommandEvent &) { find_->Clear(); });
+    which_ = new wxChoice(this, wxID_ANY);
+    which_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { filter_ = static_cast<Filter>(which_->GetSelection()); arrange(); });
     count_ = label(this, "", 0, false, true);
-    for (wxWindow *w : {static_cast<wxWindow *>(find), static_cast<wxWindow *>(which), static_cast<wxWindow *>(count_)})
+    for (wxWindow *w : {static_cast<wxWindow *>(find_), static_cast<wxWindow *>(which_), static_cast<wxWindow *>(count_)})
         h->Add(w, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP, FromDIP(8));
     s->Add(h, 0, wxEXPAND | wxLEFT | wxRIGHT, m);
 
     list_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 200)), wxLC_REPORT | wxLC_SINGLE_SEL);
-    struct Head { wxString name; int width; };
-    const std::array heads{Head{tr("Name"), 170}, Head{tr("Type"), 215}, Head{tr("Fingerprint or public key"), 215}, Head{tr("Last day"), 105}, Head{tr("Place in the tree"), 200}};
-    for (const Head &c : heads) list_->AppendColumn(c.name, wxLIST_FORMAT_LEFT, FromDIP(c.width));
+    for (const int width : {170, 215, 215, 105, 200}) list_->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(width));
     s->Add(list_, 1, wxEXPAND | wxALL, m);
     list_->Bind(wxEVT_LIST_COL_CLICK, [this](wxListEvent &e) {
         if (e.GetColumn() < 0) return;
@@ -96,6 +91,26 @@ void KeysPage::fill(wxSizer *s) {
     auto *pictures = new wxImageList(FromDIP(20), FromDIP(20), true, static_cast<int>(rows_.size()) + 1);
     for (const Row &r : rows_) pictures->Add(icons_.get(this, r.node, FromDIP(20)));
     list_->AssignImageList(pictures, wxIMAGE_LIST_SMALL);
+    language_changed();
+}
+
+void KeysPage::language_changed() {
+    if (!list_) return;
+    const wxWindowUpdateLocker quiet(this);
+    title_->SetLabelText(tr("Keys and recipients"));
+    relabel(actions_[0], tr("New key…"));
+    relabel(actions_[1], tr("Import private key…"));
+    relabel(actions_[2], tr("Add recipient…"));
+    find_->SetDescriptiveText(tr("Filter the table"));
+    which_->Clear();
+    for (const wxString &t : {tr("All"), tr("Private keys"), tr("Recipients"), tr("Expired, revoked or soon to end")}) which_->Append(t);
+    which_->SetSelection(filter_);
+    int column = 0;
+    for (const wxString &name : {tr("Name"), tr("Type"), tr("Fingerprint or public key"), tr("Last day"), tr("Place in the tree")}) {
+        wxListItem item;
+        item.SetText(name);
+        list_->SetColumn(column++, item);
+    }
     arrange();
 }
 
@@ -108,7 +123,7 @@ wxString KeysPage::cell(const Row &r, Column c) {
     switch (c) {
     case Name: return U(r.node.name);
     case Type: return r.info ? type_name(*r.info) : kind_name(r.node.kind);
-    case Key: return r.info ? U(short_form(*r.info)) : r.problem.empty() ? tr("reading…") : tr("cannot be read");
+    case Key: return r.info ? U(short_form(*r.info)) : r.unreadable ? tr("cannot be read") : tr("reading…");
     case Expires: {
         const KeyState state = r.info ? state_of(*r.info) : KeyState::Good;
         if (state == KeyState::Revoked || state == KeyState::Unusable) return state_words(state, {});
@@ -126,7 +141,7 @@ bool KeysPage::wanted(const Row &r) const {
         constexpr int months = 3;
         const wxString day = U(r.info && r.info->pgp ? r.info->expires : r.node.expires);
         const bool soon = !day.empty() && day <= today_plus(0, months);
-        if (!soon && r.problem.empty() && (!r.info || state_of(*r.info) == KeyState::Good)) return false;
+        if (!soon && !r.unreadable && (!r.info || state_of(*r.info) == KeyState::Good)) return false;
     }
     if (text_.empty()) return true;
     wxString all;
@@ -172,7 +187,7 @@ void KeysPage::arrange() {
 
 void KeysPage::show_row(long at, const Row &r) {
     for (const Column c : {Type, Key, Expires, Where}) list_->SetItem(at, c, cell(r, c));
-    if (!r.problem.empty() || (r.info && state_of(*r.info) != KeyState::Good) || expired(r.node.expires)) list_->SetItemTextColour(at, wxColour(200, 40, 40));
+    if (r.unreadable || (r.info && state_of(*r.info) != KeyState::Good) || expired(r.node.expires)) list_->SetItemTextColour(at, wxColour(200, 40, 40));
 }
 
 void KeysPage::inspect_all() {
@@ -183,25 +198,22 @@ void KeysPage::inspect_all() {
         try {
             if (static_cast<std::size_t>(n.size) > kMaxKeyText) throw KeyError(KeyProblem::TooBig);
             work.push_back({i, n.kind, vault_->content(n.id)});
-        } catch (const std::exception &e) { rows_[i].problem = explain(e); --waiting_; }
+        } catch (const std::exception &) { rows_[i].unreadable = true; --waiting_; }
     }
     if (work.empty()) { arrange(); return; }
     job_.start([this, work = std::move(work)](const std::stop_token &stop, const Background::Post &post) mutable {
         const Keys keys;
         for (Work &w : work) {
             if (stop.stop_requested()) return;
-            struct Found { std::optional<KeyInfo> info; std::exception_ptr error; };
-            auto found = std::make_shared<Found>();
-            try { found->info = keys.describe(w.kind, w.content.view(), stop); }
-            catch (const std::exception &) { found->error = std::current_exception(); }
+            auto found = std::make_shared<std::optional<KeyInfo>>();
+            try { *found = keys.describe(w.kind, w.content.view(), stop); }
+            catch (const std::exception &) { /* The table only distinguishes unreadable rows. */ }
             w.content.clear();
             post([this, row = w.row, found] {
                 Row &r = rows_[row];
                 --waiting_;
-                if (found->error) {
-                    try { std::rethrow_exception(found->error); }
-                    catch (const std::exception &e) { r.problem = explain(e).BeforeFirst('\n'); }
-                } else r.info = std::move(found->info);
+                r.unreadable = !found->has_value();
+                r.info = std::move(*found);
                 // One row when that is enough: sorting a long table again for
                 // each of its rows would block the window after all.
                 const auto at = std::ranges::find(shown_, row);

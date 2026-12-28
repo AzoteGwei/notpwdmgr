@@ -233,8 +233,9 @@ void NotepadPage::language_changed() {
         remark_.clear();
     }
     show_files();
-    // The lower part follows in show(), when the window is not frozen any more:
-    // see set_secret().
+    Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();
+    show_lower();
+    if (passphrase_) set_secret(passphrase_, passphrase);
 }
 
 void NotepadPage::set_mode(Mode m) {

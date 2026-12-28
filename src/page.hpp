@@ -46,8 +46,8 @@ public:
     // Another page takes this one's place, or the vault closes. This one is
     // about to be hidden, and hidden controls must not hold content.
     virtual void leave() { clear(); }
-    // tr() answers in another language now. Called for hidden pages too, and
-    // after leave(). A page that keeps something the user has typed must not
+    // tr() answers in another language now. Called on the visible page.
+    // A page that keeps something the user has typed must not
     // build itself again here, but give its controls new texts.
     virtual void language_changed() { if (built_) build(); }
 
