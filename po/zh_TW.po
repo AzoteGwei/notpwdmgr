@@ -2304,6 +2304,10 @@ msgid "Choose the signed file…"
 msgstr "選擇被簽名的文件…"
 
 #: src/notepad_page.cpp
+msgid "Couldn’t save the file."
+msgstr "無法儲存檔案。"
+
+#: src/notepad_page.cpp
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
 
@@ -2353,10 +2357,6 @@ msgstr "簽名有效，是你自己的密鑰%s簽的"
 #: src/notepad_page.cpp
 msgid "If you pasted the text, try the original file: one missing line end is enough."
 msgstr "如果文字是貼上來的，請改用原來的文件試試：少一個換行就足以造成這個結果。"
-
-#: src/notepad_page.cpp
-msgid "It did not work."
-msgstr "沒有成功。"
 
 #: src/notepad_page.cpp
 msgid "Looking for the key and opening the message…"

@@ -40,6 +40,13 @@ wxString words(const NoteError &e) {
     return {};
 }
 
+std::function<wxString()> current_problem() {
+    return [error = std::current_exception()] {
+        try { std::rethrow_exception(error); }
+        catch (const std::exception &e) { return explain_note(e); }
+    };
+}
+
 const char *picture_of(NoteSignature::Verdict v) {
     switch (v) {
     case NoteSignature::Verdict::Good: return "✅";
@@ -117,8 +124,8 @@ void NotepadPage::leave() {
     }
     empty_lower();
     result_.reset();
-    trouble_.clear();
-    remark_.clear();
+    trouble_ = {};
+    remark_ = {};
     text_ = nullptr;
     input_ = files_ = lower_ = nullptr;
     modes_ = {};
@@ -153,8 +160,8 @@ void NotepadPage::start_over() {
     forget();
     filter_ = keep;
     result_.reset();
-    trouble_.clear();
-    remark_.clear();
+    trouble_ = {};
+    remark_ = {};
     show_files();
     show_lower();
     text_->SetFocus();
@@ -202,7 +209,7 @@ void NotepadPage::fill_input(wxSizer *s) {
         modes_.at(i)->Bind(wxEVT_RADIOBUTTON, [this, i](wxCommandEvent &) {
             soon([this, i] {
                 result_.reset();
-                trouble_.clear();
+                trouble_ = {};
                 set_mode(static_cast<Mode>(i));
                 show_lower();
             });
@@ -223,15 +230,9 @@ void NotepadPage::label_input() {
     for (std::size_t i = 0; i < names.size(); ++i) modes_.at(i)->SetLabel(names.at(i));
 }
 
-// The text, the files and the result stay. What a finished step has said is
-// left out, because it was said in the other language.
 void NotepadPage::language_changed() {
-    if (!text_ || !vault_) return;       // hidden: everything is made anew by show()
+    if (!text_ || !vault_) return;
     label_input();
-    if (!busy_) {
-        trouble_.clear();
-        remark_.clear();
-    }
     show_files();
     Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();
     show_lower();
@@ -327,8 +328,8 @@ void NotepadPage::take_files(const wxArrayString &paths) {
 // Something else is in the input now: the old result does not belong to it.
 void NotepadPage::input_changed(bool may_start) {
     result_.reset();
-    trouble_.clear();
-    remark_.clear();
+    trouble_ = {};
+    remark_ = {};
     look_at_text(may_start);
     show_files();
 }
@@ -358,10 +359,10 @@ void NotepadPage::look_at_text(bool may_start) {
         if (hash != std::exchange(opened_by_itself_, hash) || result_ == nullptr) { open(); return; }
     }
     // Typing in a plain text changes nothing below, so the marked row and the focus stay.
-    if (result_ || !trouble_.empty() || !had || subject() != before || had_signature != has_signature() || text_empty_) {
+    if (result_ || trouble_ || !had || subject() != before || had_signature != has_signature() || text_empty_) {
         result_.reset();
-        trouble_.clear();
-        remark_.clear();
+        trouble_ = {};
+        remark_ = {};
         show_lower();
     }
 }
@@ -398,8 +399,11 @@ void NotepadPage::show_lower() {
     auto *s = new wxBoxSizer(wxVERTICAL);
     if (busy_) fill_busy(s);
     else {
-        if (!trouble_.empty()) picture_line(s, "❗", tr("It did not work."), trouble_);
-        if (!result_ && !remark_.empty()) line(s, remark_);
+        if (trouble_) {
+            if (result_) picture_line(s, "❗", tr("Couldn’t save the file."), trouble_());
+            else picture_line(s, "❗", trouble_(), {});
+        }
+        if (!result_ && remark_) line(s, remark_());
         if (result_) fill_result(s);
         else switch (mode_) {
             case Mode::Encrypt: fill_encrypt(s); break;
@@ -629,7 +633,15 @@ void NotepadPage::fill_open(wxSizer *s) {
 }
 
 void NotepadPage::fill_busy(wxSizer *s) {
-    auto *l = label(lower_, busy_with_, 1, true);
+    wxString what;
+    switch (operation_) {
+    case Operation::Encrypt: what = tr("Encrypting…"); break;
+    case Operation::Sign: what = tr("Signing…"); break;
+    case Operation::Open: what = tr("Looking for the key and opening the message…"); break;
+    case Operation::Check: what = tr("Checking the signature…"); break;
+    case Operation::Save: what = tr("Saving…"); break;
+    }
+    auto *l = label(lower_, what, 1, true);
     s->Add(l, 0, wxTOP, FromDIP(8));
     gauge_ = new wxGauge(lower_, wxID_ANY, 100, wxDefaultPosition, FromDIP(wxSize(-1, 10)), wxGA_HORIZONTAL | wxGA_SMOOTH);
     gauge_->Pulse();
@@ -680,7 +692,7 @@ void NotepadPage::fill_result(wxSizer *s) {
         line(s, r.signatures.empty() ? tr("There was other text around the message. It is not a part of it.")
                                      : tr("There was other text around the signed part. It is not signed, and it is not shown below."));
     if (!r.skipped.empty()) line(s, wxString::Format(tr("These keys could not be read and were not tried: %s."), list_of(r.skipped)));
-    if (!remark_.empty()) line(s, remark_);
+    if (remark_) line(s, remark_());
 
     auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
     wxButton *first = nullptr;
@@ -708,7 +720,7 @@ void NotepadPage::fill_result(wxSizer *s) {
         action(tr("Back"), [this](wxButton *) {
             soon([this] {
                 result_.reset();
-                remark_.clear();
+                remark_ = {};
                 show_lower();
             });
         });
@@ -754,7 +766,7 @@ void NotepadPage::encrypt() {
     struct All { NoteInput in; std::vector<KeyText> to; std::optional<KeyText> signer; };
     auto all = std::make_shared<All>(All{input(), collect_receivers(*vault_, keys_, receivers_), {}});
     if (receivers_.family() == KeyFamily::Pgp && signer()) all->signer = signer_text();
-    start(tr("Encrypting…"), NoteResultType::Encrypted, [this, all, family = receivers_.family(), armored = file_.empty()](const std::stop_token &stop) {
+    start(Operation::Encrypt, NoteResultType::Encrypted, [this, all, family = receivers_.family(), armored = file_.empty()](const std::stop_token &stop) {
         return work_.encrypt(std::move(all->in), family, all->to, all->signer ? &*all->signer : nullptr, armored, stop);
     });
 }
@@ -767,36 +779,40 @@ void NotepadPage::sign(Secret passphrase) {
             passphrase_->SetFocus();
             throw Complaint(explain(SshError(SshProblem::LockedKey)));
         }
-        start(tr("Signing…"), NoteResultType::Signature,
+        start(Operation::Sign, NoteResultType::Signature,
               [this, all, purpose = name_space_](const std::stop_token &stop) { return work_.sign_ssh(std::move(all->in), all->signer, purpose, all->passphrase, stop); });
         return;
     }
     const bool cleartext = file_.empty() && !only_signature_;
-    start(tr("Signing…"), cleartext ? NoteResultType::Cleartext : NoteResultType::Signature,
+    start(Operation::Sign, cleartext ? NoteResultType::Cleartext : NoteResultType::Signature,
           [this, all, cleartext](const std::stop_token &stop) { return work_.sign(std::move(all->in), all->signer, cleartext, stop); });
 }
 
 void NotepadPage::open() {
     struct All { NoteInput in, signature; KeyBunch keys; };
+    if (has_signature() && !has_subject()) {
+        trouble_ = [] { return tr("The text or the file that was signed is missing. Paste the text, or choose the file."); };
+        lower_later();
+        return;
+    }
     try {
         auto all = std::make_shared<All>(All{input(), {}, collect_keys(*vault_, keys_)});
         if (has_signature()) {
-            if (!has_subject()) throw Complaint(tr("The text or the file that was signed is missing. Paste the text, or choose the file."));
             all->signature = signature_ ? signature_->clone() : NoteInput{get_secret(text_), {}};
-            start(tr("Checking the signature…"), NoteResultType::Opened, [this, all](const std::stop_token &stop) {
+            start(Operation::Check, NoteResultType::Opened, [this, all](const std::stop_token &stop) {
                 return work_.check(std::move(all->in), std::move(all->signature), all->keys, stop);
             });
             return;
         }
-        start(tr("Looking for the key and opening the message…"), NoteResultType::Opened,
+        start(Operation::Open, NoteResultType::Opened,
               [this, all](const std::stop_token &stop) { return work_.open(std::move(all->in), all->keys, stop); });
-    } catch (const std::exception &e) {
-        trouble_ = explain_note(e);
+    } catch (const std::exception &) {
+        trouble_ = current_problem();
         lower_later();
     }
 }
 
-template <class Job> void NotepadPage::start(const wxString &what, NoteResultType type, Job job) {
+template <class Job> void NotepadPage::start(Operation what, NoteResultType type, Job job) {
     result_.reset();
     result_type_ = type;
     begin(what, [job = std::move(job)](const std::stop_token &stop, Outcome &out) {
@@ -810,11 +826,11 @@ template <class Job> void NotepadPage::start(const wxString &what, NoteResultTyp
 
 // Runs the work on another thread. After it, done is called here, unless the
 // page was left or something else was begun in the meantime.
-template <class Work, class Done> void NotepadPage::begin(const wxString &what, Work work, Done done) {
+template <class Work, class Done> void NotepadPage::begin(Operation what, Work work, Done done) {
     stop_work();
-    trouble_.clear();
-    remark_.clear();
-    busy_with_ = what;
+    trouble_ = {};
+    remark_ = {};
+    operation_ = what;
     busy_ = true;
     cancelled_ = false;
     enable_input(false);
@@ -828,8 +844,9 @@ template <class Work, class Done> void NotepadPage::begin(const wxString &what, 
     }, [this, done = std::move(done)](Outcome out) {
         done(std::move(out));
         finished();
-    }, [this](const std::exception &e) {
-        (cancelled_ ? remark_ : trouble_) = cancelled_ ? words(NoteError(NoteProblem::Cancelled)) : explain_note(e);
+    }, [this](const std::exception &) {
+        if (cancelled_) remark_ = [] { return explain_note(NoteError(NoteProblem::Cancelled)); };
+        else trouble_ = current_problem();
         finished();
     });
 }
@@ -917,8 +934,8 @@ void NotepadPage::save_result() {
         return;
     if (!result_) return;
     // The result stays where it is; the worker only reads it.
-    begin(tr("Saving…"), [kept = result_, path](const std::stop_token &stop, Outcome &) { write_whole(path, kept->result.data.view(), stop); },
-          [this, name = d.GetFilename()](const Outcome &) { remark_ = wxString::Format(tr("Saved as “%s”."), name); });
+    begin(Operation::Save, [kept = result_, path](const std::stop_token &stop, Outcome &) { write_whole(path, kept->result.data.view(), stop); },
+          [this, name = d.GetFilename()](const Outcome &) { remark_ = [name] { return wxString::Format(tr("Saved as “%s”."), name); }; });
 }
 
 void NotepadPage::store_result() {
@@ -930,7 +947,7 @@ void NotepadPage::store_result() {
     const bool stored = d.ShowModal() == wxID_OK;
     storing_ = nullptr;
     if (!stored || !vault_) return;
-    remark_ = wxString::Format(tr("Stored in the vault as “%s”."), U(d.name()));
+    remark_ = [name = d.name()] { return wxString::Format(tr("Stored in the vault as “%s”."), U(name)); };
     links().changed();
 }
 

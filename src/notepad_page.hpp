@@ -45,6 +45,7 @@ public:
 
 private:
     enum class Mode : std::uint8_t { Encrypt, Sign, Open };
+    enum class Operation : std::uint8_t { Encrypt, Sign, Check, Open, Save };
     struct Outcome {
         NoteResult result;
         bool readable = false;           // a text that is short enough for a field
@@ -93,8 +94,8 @@ private:
     KeyText signer_text() const;
     void fill_ssh(wxSizer *);
     // job(stop_token) gives a NoteResult; work(stop_token, Outcome &) fills an Outcome, and done(Outcome) gets it.
-    template <class Job> void start(const wxString &what, NoteResultType, Job job);
-    template <class Work, class Done> void begin(const wxString &what, Work work, Done done);
+    template <class Job> void start(Operation, NoteResultType, Job job);
+    template <class Work, class Done> void begin(Operation, Work work, Done done);
     void finished();
     void cancel();
     void stop_work();
@@ -127,9 +128,10 @@ private:
     bool asking_ = false;                // something from soon() is running, perhaps in a dialog
     NoteStoreDialog *storing_ = nullptr; // while it is open
     NoteResultType result_type_ = NoteResultType::Encrypted;
-    wxString trouble_, remark_;          // the last error, and what became of the result
+    // Render on demand so switching languages never needs to repeat an operation.
+    std::function<wxString()> trouble_, remark_;
 
-    wxString busy_with_;
+    Operation operation_ = Operation::Encrypt;
     bool busy_ = false, cancelled_ = false;
     wxTimer look_, pulse_;
 
