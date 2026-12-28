@@ -61,6 +61,8 @@ enum class PgpProfile : std::uint8_t {
 
 using PgpTime = std::int64_t;            // seconds since 1970, UTC
 
+PgpTime pgp_now();
+
 // The date that a node shows, YYYY-MM-DD: the last day on which the key works.
 std::string last_day(PgpTime expires);
 // The other way: the last second of that day. Empty for a text that is no date.

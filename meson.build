@@ -197,6 +197,7 @@ benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600
 test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep, pgp_dep])
 test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
+test('key-status', executable('test_key_status', 'tests/test_key_status.cpp', dependencies: keys_dep))
 test('keys', executable('test_keys', 'tests/test_keys.cpp', dependencies: [allocator, keys_dep]), depends: [bundled, bundled_sq], env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 60)
 test_notepad = executable('test_notepad', 'tests/test_notepad.cpp', dependencies: notepad_dep)

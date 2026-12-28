@@ -53,8 +53,6 @@ std::string_view hex_at_start(std::string_view s) { return s.substr(0, s.find_fi
 
 std::string file(std::string_view option, std::size_t input) { return std::string(option) + "=" + input_path(input); }
 
-PgpTime now() { return chr::duration_cast<chr::seconds>(chr::system_clock::now().time_since_epoch()).count(); }
-
 std::string iso(PgpTime t, bool with_time) {
     const chr::sys_seconds at{chr::seconds{t}};
     const auto day = chr::floor<chr::days>(at);
@@ -303,6 +301,8 @@ RunLimits for_data(std::size_t in) {
 
 } // namespace
 
+PgpTime pgp_now() { return chr::duration_cast<chr::seconds>(chr::system_clock::now().time_since_epoch()).count(); }
+
 PgpArmor pgp_armor(std::string_view data) {
     constexpr std::size_t space = 1024;
     const std::size_t from = data.substr(0, space).find_first_not_of(kSpace);
@@ -361,7 +361,7 @@ bool Pgp::available() const { return access(sq_.c_str(), X_OK) == 0; }
 PgpNewKey Pgp::generate(PgpProfile profile, std::string_view user_id, std::optional<PgpTime> expires, const std::stop_token &stop) const {
     const auto control = [](char c) { return static_cast<unsigned char>(c) < ' ' || c == '\x7f'; };
     if (user_id.empty() || user_id.size() > kMaxUserId || std::ranges::any_of(user_id, control)) throw PgpError(PgpProblem::BadUserId);
-    if (expires && *expires <= now()) throw PgpError(PgpProblem::BadDate);
+    if (expires && *expires <= pgp_now()) throw PgpError(PgpProblem::BadDate);
     const std::string more = "--userid=" + std::string(user_id) + '\0' + expiration(expires) + '\0';
     RunResult r = run_sq(sq_, {"key", "generate", "--own-key", "--without-password", "--allow-non-canonical-userids", profile_name(profile), suite_name(profile),
                                std::string(kStdout), "--rev-cert=/dev/fd/2", "@" + input_path(0)}, {more}, stop);
@@ -403,7 +403,7 @@ Secret Pgp::set_expiry(std::string_view key, std::optional<PgpTime> expires, con
     std::size_t chosen = 0;
     for (const PgpKey &k : id.keys) {
         if (only.empty() ? k.revoked : std::ranges::find(only, k.fingerprint) == only.end()) continue;
-        if (expires && *expires <= std::max(k.created, now())) throw PgpError(PgpProblem::BadDate);
+        if (expires && *expires <= std::max(k.created, pgp_now())) throw PgpError(PgpProblem::BadDate);
         more += "--key=" + k.fingerprint + '\0';
         ++chosen;
     }
