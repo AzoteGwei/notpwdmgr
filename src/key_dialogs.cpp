@@ -411,10 +411,11 @@ void ImportKeyDialog::show_found() {
     constexpr std::size_t most = 5;
     wxString lines;
     for (std::size_t i = 0; i < std::min(found_.size(), most); ++i) {
-        const KeyInfo &info = found_[i].info;
+        const KeyDraft &draft = found_.at(i);
+        const KeyInfo &info = draft.info;
         if (i) lines += "\n";
         lines += U("✅ ") + type_name(info) + U(" · ") + U(short_form(info));
-        if (found_[i].kind == Kind::Ssh) lines += U(" · ") + (info.locked ? tr("With passphrase") : tr("No passphrase"));
+        if (draft.kind == Kind::Ssh) lines += U(" · ") + (info.locked ? tr("With passphrase") : tr("No passphrase"));
         if (!info.owner.empty()) lines += U(" · ") + U(info.owner);
         if (info.pgp) lines += U(" · ") + usage_status(info.pgp->status(), found_.at(i).kind == Kind::Pgp);
     }
