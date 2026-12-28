@@ -25,7 +25,7 @@ void MainFrame::new_key(Id parent) {
 
 void MainFrame::import_key(Id parent, KeyPurpose purpose) {
     if (!vault_) return;
-    ImportKeyDialog d(this, icons_, place_of(parent), purpose);
+    ImportKeyDialog d(this, icons_, place_of(parent), purpose, vault_->encrypted());
     d.before_ok([this] { vault_->check_in_place(); });
     if (d.ShowModal() != wxID_OK || !vault_) return;
     store_keys(d.take(), parent);
@@ -81,7 +81,7 @@ void MainFrame::extend_key(const Node &n) {
 void MainFrame::replace_key(const Node &n) {
     std::vector<KeyDraft> found;
     {
-        ImportKeyDialog d(this, icons_, n);
+        ImportKeyDialog d(this, icons_, n, vault_->encrypted());
         d.before_ok([this] { vault_->check_in_place(); });
         if (d.ShowModal() != wxID_OK || !vault_) return;
         found = d.take();
