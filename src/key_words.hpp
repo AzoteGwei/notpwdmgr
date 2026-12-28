@@ -6,9 +6,6 @@
 
 namespace npw {
 
-constexpr bool holds_private_key(Kind k) { return k == Kind::Age || k == Kind::Pgp || k == Kind::Ssh; }
-constexpr bool holds_key(Kind k) { return holds_private_key(k) || k == Kind::Recipient; }
-
 wxString type_name(const KeyInfo &);
 wxString abilities(const PgpKey &);                          // "sign, log in"
 wxString state_words(KeyState, const std::string &day);      // "Good until 2031-05-06"

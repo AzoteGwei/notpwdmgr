@@ -86,7 +86,7 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
   include_directories: 'src')
 # What the nodes with keys contain, on top of both.
-keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
+keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', 'src/key_change.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
 
 # The Notepad without its window.
 notepad_dep = declare_dependency(link_with: static_library('npwnotepad', 'src/notepad_keys.cpp', 'src/notepad_work.cpp', dependencies: [core_dep, keys_dep]), dependencies: [core_dep, keys_dep])

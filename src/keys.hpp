@@ -19,6 +19,9 @@ namespace npw {
 
 constexpr std::size_t kMaxKeyText = 4u << 20;        // more is no key; a certificate with very many signatures is smaller
 
+constexpr bool holds_private_key(Kind k) { return k == Kind::Age || k == Kind::Pgp || k == Kind::Ssh; }
+constexpr bool holds_key(Kind k) { return holds_private_key(k) || k == Kind::Recipient; }
+
 enum class KeyProblem : std::uint8_t {
     Nothing,            // empty
     Unknown,            // no key of any type that we know
