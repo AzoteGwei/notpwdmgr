@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "messages.hpp"
+#include "notepad_work.hpp"
 
 #include <new>
 #include <wx/datetime.h>
@@ -107,6 +108,23 @@ wxString sentence(const SshError &e) {
     return {};
 }
 
+wxString sentence(const NoteError &e) {
+    switch (e.problem) {
+    case NoteProblem::NothingToOpen: return tr("There is no encrypted message and no signature in this. Copy it again, with its first and its last line.");
+    case NoteProblem::Incomplete: return tr("The end of this message is missing. Copy it again, down to the line that begins with -----END.");
+    case NoteProblem::NoAgeKey: return tr("This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first.");
+    case NoteProblem::NoPgpKey: return tr("This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first.");
+    case NoteProblem::KeyGone: return tr("One of the chosen keys cannot be used any more. Choose the keys again.");
+    case NoteProblem::CannotRead: return tr("The file cannot be read. Check that it is still there and that you may read it.");
+    case NoteProblem::OpenVault: return tr("This file is a vault that is open. Choose another name.");
+    case NoteProblem::CannotWrite: return tr("The file was not saved. Check that there is enough space and that you may write there, or choose another place.");
+    case NoteProblem::NotFile: return tr("This is not a file. Folders have to be packed into one file first.");
+    case NoteProblem::TooBig: return wxString::Format(tr("The file is too large: %zu MB is the most. Split it first."), kMaxContent >> 20);
+    case NoteProblem::Cancelled: return tr("Cancelled. Nothing was made.");
+    }
+    return {};
+}
+
 wxString sentence(const AgeError &e) {
     switch (e.problem) {
     case AgeProblem::WrongKey: return tr("None of your private keys can decrypt this. It was encrypted for somebody else, or its beginning is damaged. Ask the sender which of your public keys they used.");
@@ -188,6 +206,7 @@ wxString explain(OtpProblem p) {
 }
 
 wxString explain(const Error &e) { return with_detail(sentence(e), e.detail); }
+wxString explain(const NoteError &e) { return with_detail(sentence(e), e.detail); }
 wxString explain(const AgeError &e) { return with_detail(sentence(e), e.detail); }
 wxString explain(const PgpError &e) { return with_detail(sentence(e), e.detail); }
 wxString explain(const SshError &e) { return with_detail(sentence(e), e.detail); }
@@ -264,6 +283,7 @@ wxString describe(const Location &l) {
 wxString explain(const std::exception &e) {
     if (const auto *known = dynamic_cast<const Complaint *>(&e)) return known->sentence;
     if (const auto *known = dynamic_cast<const Error *>(&e)) return explain(*known);
+    if (const auto *known = dynamic_cast<const NoteError *>(&e)) return explain(*known);
     if (const auto *known = dynamic_cast<const AgeError *>(&e)) return explain(*known);
     if (const auto *known = dynamic_cast<const PgpError *>(&e)) return explain(*known);
     if (const auto *known = dynamic_cast<const SshError *>(&e)) return explain(*known);

@@ -1601,6 +1601,10 @@ msgid "Cancelled."
 msgstr "已取消。"
 
 #: src/messages.cpp
+msgid "Cancelled. Nothing was made."
+msgstr "已取消，什么都没有产生。"
+
+#: src/messages.cpp
 msgid "Encrypting for this key is not possible. It has expired, was revoked, or has no subkey for encryption. Ask its owner for a new public key."
 msgstr "不能加密给这把密钥：它过期了、被撤销了，或者没有加密用的子密钥。请向对方要一份新的公钥。"
 
@@ -1624,6 +1628,10 @@ msgstr "手上的私钥都解不开它：它是加密给别人的，或者开头
 #: src/messages.cpp
 msgid "Nothing was saved: the vault file is no longer in its place. It was moved, deleted or replaced, or its volume was unmounted. If this window has something that you typed, copy it to a safe place before you close the window. If you put the same file back, you can save again."
 msgstr "什么都没有保存：库文件已经不在原处。它被移动、删除或替换了，或者它所在的卷被卸载了。如果这个窗口里有你输入的内容，关闭窗口之前先把它复制到安全的地方。把同一个文件放回原处，就可以再次保存。"
+
+#: src/messages.cpp
+msgid "One of the chosen keys cannot be used any more. Choose the keys again."
+msgstr "选中的密钥里有一把已经不能用了。请重新选择密钥。"
 
 #: src/messages.cpp
 msgid "Post-quantum recipients cannot be mixed with ordinary ones, because one ordinary key would weaken the whole message. Encrypt twice instead."
@@ -1720,12 +1728,20 @@ msgid "The encrypted text was changed or is incomplete, so nothing of it is show
 msgstr "密文被改动过，或者不完整，所以没有给出任何内容。请重新取一份。"
 
 #: src/messages.cpp
+msgid "The end of this message is missing. Copy it again, down to the line that begins with -----END."
+msgstr "这条消息少了结尾。请再复制一次，一直复制到以 -----END 开头的那一行。"
+
+#: src/messages.cpp
 msgid "The entry in the public log is about another file."
 msgstr "公开日志里的记录说的不是这个文件。"
 
 #: src/messages.cpp
 msgid "The expected PGP content is not in here. Check that you copied all of it, from the first line to the last."
 msgstr "这里面没有要找的 PGP 内容。请确认复制时从头到尾都选上了。"
+
+#: src/messages.cpp
+msgid "The file cannot be read. Check that it is still there and that you may read it."
+msgstr "读不了这个文件。请确认它还在那里，而且你有权读取。"
 
 #: src/messages.cpp
 msgid "The file could not be created. Check that the folder is writable, or choose another place."
@@ -1747,12 +1763,21 @@ msgstr ""
 "签名时间：%s"
 
 #: src/messages.cpp
+#, c-format
+msgid "The file is too large: %zu MB is the most. Split it first."
+msgstr "文件太大：最多 %zu MB。请先把它拆开。"
+
+#: src/messages.cpp
 msgid "The file of the program cannot be read to its end. The disk may be broken."
 msgstr "程序的文件读不完整，介质可能坏了。"
 
 #: src/messages.cpp
 msgid "The file of the program is not the one that was signed. Most likely it was damaged while downloading or burning."
 msgstr "程序的文件和签名时的不一样，多半是下载或刻录时损坏了。"
+
+#: src/messages.cpp
+msgid "The file was not saved. Check that there is enough space and that you may write there, or choose another place."
+msgstr "文件没有保存下来。请确认空间足够，而且你有权写到那里，或者换一个地方。"
 
 #: src/messages.cpp
 msgid "The format of the signature file is newer than this program, which does not know it."
@@ -1939,6 +1964,10 @@ msgid "There is no .sigstore.json signature file beside the program. Put it into
 msgstr "在程序旁边找不到 .sigstore.json 签名文件。请把它和 AppImage 放在同一个文件夹。"
 
 #: src/messages.cpp
+msgid "There is no encrypted message and no signature in this. Copy it again, with its first and its last line."
+msgstr "这里面没有加密的消息，也没有签名。请连同第一行和最后一行再复制一次。"
+
+#: src/messages.cpp
 msgid "There is no key yet. Please paste one, or choose a file."
 msgstr "还没有密钥。请粘贴一把，或者选择文件。"
 
@@ -2018,6 +2047,10 @@ msgstr "这个到期日不可用：它已经过去，或者早于密钥的创建
 msgid "This expiry date is not clear. Please write it like 2027-03-01."
 msgstr "看不懂这个到期日。请写成 2027-03-01 这样。"
 
+#: src/messages.cpp src/ui_common.cpp
+msgid "This file is a vault that is open. Choose another name."
+msgstr "这个文件是正在打开的库。请换一个名称。"
+
 #: src/messages.cpp
 msgid "This file is not a plain vault. If it is an encrypted vault, enter its passphrase."
 msgstr "这个文件不是裸库。如果它是加密库，请输入口令。"
@@ -2029,6 +2062,10 @@ msgstr "这个文件不是 SVG 图片。请选别的文件。"
 #: src/messages.cpp
 msgid "This icon cannot be used: its SVG is incomplete or unsafe. Choose another icon."
 msgstr "这个图标不可用：它的 SVG 不完整或不安全。请选别的图标。"
+
+#: src/messages.cpp
+msgid "This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first."
+msgstr "这是 PGP 消息，但这个保险库里没有能打开它的 PGP 私钥。请先把私钥存进保险库。"
 
 #: src/messages.cpp
 msgid "This is a private key, and nothing was stored. A recipient needs the public key only. If somebody sent you this, tell them that their private key is no longer secret and must be replaced. If it is your own, use “Import private key…” instead."
@@ -2043,8 +2080,16 @@ msgid "This is an SQLite file, but not a notpwdmgr vault. Choose another file."
 msgstr "这是 SQLite 文件，但不是 notpwdmgr 的库。请选别的文件。"
 
 #: src/messages.cpp
+msgid "This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first."
+msgstr "这是 age 消息，但这个保险库里没有能打开它的 age 密钥。请先把私钥存进保险库。"
+
+#: src/messages.cpp
 msgid "This is not a complete zip file. Download the icon pack again and choose the zip itself, without unpacking it."
 msgstr "这不是完整的 zip 文件。请重新下载图标包，不要解压，直接选 zip。"
+
+#: src/messages.cpp
+msgid "This is not a file. Folders have to be packed into one file first."
+msgstr "这不是文件。文件夹要先打包成一个文件。"
 
 #: src/messages.cpp
 msgid "This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH keys. Please copy the whole key, with its first and last line."
@@ -2339,24 +2384,12 @@ msgid "A signature does not hide anything: everybody can read what you sign."
 msgstr "签名不会隐藏任何东西：每个人都能读到你签的内容。"
 
 #: src/notepad_page.cpp
-msgid "Anybody can make such a signature, so it proves nothing yet. Get the signer's public key from a source that you trust, store it in the vault and check again."
-msgstr "谁都可以做出这样的签名，所以它还不能证明什么。请从你信任的来源取得签名者的公钥，存进保险库，再检查一次。"
-
-#: src/notepad_page.cpp
 msgid "Back"
 msgstr "返回"
 
 #: src/notepad_page.cpp
-msgid "Bad signature: do not trust this content"
-msgstr "签名无效：不要相信这份内容"
-
-#: src/notepad_page.cpp
 msgid "Can be read by:"
 msgstr "能读它的有："
-
-#: src/notepad_page.cpp
-msgid "Cancelled. Nothing was made."
-msgstr "已取消，什么都没有产生。"
 
 #: src/notepad_page.cpp
 msgid "Check the signature"
@@ -2399,13 +2432,12 @@ msgid "Decrypt or check"
 msgstr "解密或检查"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "Details: %s"
-msgstr "技术细节：%s"
-
-#: src/notepad_page.cpp
 msgid "Do not sign"
 msgstr "不签名"
+
+#: src/notepad_page.cpp
+msgid "Do not trust this content. Get the original content and its signature from the sender and try again."
+msgstr "请勿信任此内容。请向发送者索取原始内容和对应的签名后重试。"
 
 #: src/notepad_page.cpp
 msgid "Encrypt"
@@ -2428,18 +2460,17 @@ msgid "Filter by name, place or tag"
 msgstr "按名称、位置或标签筛选"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "Good signature by %s"
-msgstr "签名有效，签名者是%s"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "Good signature, made with your own key %s"
-msgstr "签名有效，是你自己的密钥%s签的"
+msgid "Get the signer’s public key from a trusted source, import it into the vault and verify the signature again."
+msgstr "请从可信来源获取签名者的公钥，导入保险库后重新验证签名。"
 
 #: src/notepad_page.cpp
 msgid "If you pasted the text, try the original file: one missing line end is enough."
 msgstr "如果文字是粘贴来的，请改用原来的文件试试：少一个换行就足以造成这个结果。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Key %s is invalid. The content was not checked."
+msgstr "密钥 %s 无效，未检查内容。"
 
 #: src/notepad_page.cpp
 msgid "Looking for the key and opening the message…"
@@ -2449,11 +2480,6 @@ msgstr "正在找密钥并打开消息…"
 #, c-format
 msgid "Message of %s"
 msgstr "%s 的消息"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "Not checked: the key of %s was not valid"
-msgstr "没有检查：%s 的密钥无效"
 
 #: src/notepad_page.cpp
 msgid "Notepad"
@@ -2466,10 +2492,6 @@ msgstr "一条消息只能用 age 或者只能用 PGP，抗量子密钥也不能
 #: src/notepad_page.cpp
 msgid "One message is either for age or for PGP, so the age keys are greyed out. Make a second message for them."
 msgstr "一条消息只能用 age 或者只能用 PGP，所以 age 密钥变灰了。请为他们另做一条消息。"
-
-#: src/notepad_page.cpp
-msgid "One of the chosen keys cannot be used any more. Choose the keys again."
-msgstr "选中的密钥里有一把已经不能用了。请重新选择密钥。"
 
 #: src/notepad_page.cpp
 msgid "Only the signature, without the text"
@@ -2499,6 +2521,10 @@ msgstr "在上面粘贴消息，或者拖入文件。程序会自己认出它是
 #: src/notepad_page.cpp
 msgid "Paste the signed text next"
 msgstr "接着粘贴被签名的文字"
+
+#: src/notepad_page.cpp
+msgid "Public key missing from this vault"
+msgstr "保险库中缺少公钥"
 
 #: src/notepad_page.cpp
 msgid "Purpose:"
@@ -2543,16 +2569,22 @@ msgstr "用这把密钥签名："
 
 #: src/notepad_page.cpp
 #, c-format
+msgid "Signature verified with key %s"
+msgstr "已用密钥 %s 验证签名"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Signature verified with your key %s"
+msgstr "已用你的密钥 %s 验证签名"
+
+#: src/notepad_page.cpp
+#, c-format
 msgid "Signature: %s"
 msgstr "签名：%s"
 
 #: src/notepad_page.cpp
 msgid "Signed"
 msgstr "已签名"
-
-#: src/notepad_page.cpp
-msgid "Signed with a key that is not in this vault"
-msgstr "签名用的密钥不在这个保险库里"
 
 #: src/notepad_page.cpp
 msgid "Signing…"
@@ -2584,33 +2616,8 @@ msgid "The clipboard is in use by another program. Try again in a moment."
 msgstr "剪贴板正被另一个程序使用。请过一会儿再试。"
 
 #: src/notepad_page.cpp
-msgid "The content is exactly what was signed."
-msgstr "内容和签名时完全一样。"
-
-#: src/notepad_page.cpp
-msgid "The content or the signature was changed, or they do not belong together."
-msgstr "内容或签名被改动过，或者它们本来就不是一对。"
-
-#: src/notepad_page.cpp
-msgid "The end of this message is missing. Copy it again, down to the line that begins with -----END."
-msgstr "这条消息少了结尾。请再复制一次，一直复制到以 -----END 开头的那一行。"
-
-#: src/notepad_page.cpp
-msgid "The file cannot be read. Check that it is still there and that you may read it."
-msgstr "读不了这个文件。请确认它还在那里，而且你有权读取。"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "The file is too large: %zu MB is the most. Split it first."
-msgstr "文件太大：最多 %zu MB。请先把它拆开。"
-
-#: src/notepad_page.cpp
-msgid "The file was not saved. Check that there is enough space and that you may write there, or choose another place."
-msgstr "文件没有保存下来。请确认空间足够，而且你有权写到那里，或者换一个地方。"
-
-#: src/notepad_page.cpp
-msgid "The key has expired, was revoked or is too weak, so nobody has checked whether the signature fits the content. Anybody could have written this. Ask the owner of the key in another way before you rely on it."
-msgstr "那把密钥已经过期、被撤销，或者强度太弱，所以没有检查签名和内容是否相符。这段内容可能是任何人写的。依靠它之前，请用别的方式问问密钥的主人。"
+msgid "The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it."
+msgstr "密钥已过期、已吊销或强度不足。请先通过其他渠道向发送者核实内容。"
 
 #: src/notepad_page.cpp
 msgid "The message is not signed: it could have been written by anybody who has your public key."
@@ -2632,6 +2639,14 @@ msgstr "签名会成为一个单独的小文件。文件本身不变，两个都
 #: src/notepad_page.cpp
 msgid "The signature becomes a small file of its own. The text does not change, and you have to give away both."
 msgstr "签名会成为一个单独的小文件。文字本身不变，两个都要交给对方。"
+
+#: src/notepad_page.cpp
+msgid "The signature does not match the content"
+msgstr "签名与内容不符"
+
+#: src/notepad_page.cpp
+msgid "The signature matches the content. A name in this vault does not verify the signer’s identity."
+msgstr "签名与内容相符。保险库中的名称不能证明签名者的身份。"
 
 #: src/notepad_page.cpp
 #, c-format
@@ -2664,10 +2679,6 @@ msgid "There is a signature together with what it should belong to."
 msgstr "这里有一个签名，也有它应该对应的内容。"
 
 #: src/notepad_page.cpp
-msgid "There is no encrypted message and no signature in this. Copy it again, with its first and its last line."
-msgstr "这里面没有加密的消息，也没有签名。请连同第一行和最后一行再复制一次。"
-
-#: src/notepad_page.cpp
 msgid "There is no private PGP or SSH key in this vault that can sign. Make a key or store one first."
 msgstr "这个保险库里没有能签名的 PGP 或 SSH 私钥。请先制作或存入一把密钥。"
 
@@ -2693,14 +2704,6 @@ msgstr "这些 SSH 密钥不能在这里签名：%s。它们损坏了、类型�
 msgid "These keys could not be read and were not tried: %s."
 msgstr "这些密钥读不出来，所以没有试：%s。"
 
-#: src/notepad_page.cpp src/ui_common.cpp
-msgid "This file is a vault that is open. Choose another name."
-msgstr "这个文件是正在打开的库。请换一个名称。"
-
-#: src/notepad_page.cpp
-msgid "This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first."
-msgstr "这是 PGP 消息，但这个保险库里没有能打开它的 PGP 私钥。请先把私钥存进保险库。"
-
 #: src/notepad_page.cpp
 msgid "This is a PGP message."
 msgstr "这是 PGP 消息。"
@@ -2723,16 +2726,8 @@ msgid "This is about: %s."
 msgstr "这说的是：%s。"
 
 #: src/notepad_page.cpp
-msgid "This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first."
-msgstr "这是 age 消息，但这个保险库里没有能打开它的 age 密钥。请先把私钥存进保险库。"
-
-#: src/notepad_page.cpp
 msgid "This is an age message."
 msgstr "这是 age 消息。"
-
-#: src/notepad_page.cpp
-msgid "This is not a file. Folders have to be packed into one file first."
-msgstr "这不是文件。文件夹要先打包成一个文件。"
 
 #: src/notepad_page.cpp
 msgid "This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."

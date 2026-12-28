@@ -23,22 +23,6 @@ constexpr std::size_t kMostShown = 1u << 20;         // a field gets slow with m
 constexpr std::size_t kMostChips = 24;
 constexpr int kTypingPause = 250;                    // milliseconds, before a text is looked at
 
-wxString words(const NoteError &e) {
-    switch (e.problem) {
-    case NoteProblem::NothingToOpen: return tr("There is no encrypted message and no signature in this. Copy it again, with its first and its last line.");
-    case NoteProblem::Incomplete: return tr("The end of this message is missing. Copy it again, down to the line that begins with -----END.");
-    case NoteProblem::NoAgeKey: return tr("This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first.");
-    case NoteProblem::NoPgpKey: return tr("This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first.");
-    case NoteProblem::KeyGone: return tr("One of the chosen keys cannot be used any more. Choose the keys again.");
-    case NoteProblem::CannotRead: return tr("The file cannot be read. Check that it is still there and that you may read it.");
-    case NoteProblem::OpenVault: return tr("This file is a vault that is open. Choose another name.");
-    case NoteProblem::CannotWrite: return tr("The file was not saved. Check that there is enough space and that you may write there, or choose another place.");
-    case NoteProblem::NotFile: return tr("This is not a file. Folders have to be packed into one file first.");
-    case NoteProblem::TooBig: return wxString::Format(tr("The file is too large: %zu MB is the most. Split it first."), kMaxContent >> 20);
-    case NoteProblem::Cancelled: return tr("Cancelled. Nothing was made.");
-    }
-    return {};
-}
 
 std::function<wxString()> current_problem() {
     return [error = std::current_exception()] {
@@ -66,10 +50,6 @@ wxString list_of(const std::vector<std::string> &names) {
 } // namespace
 
 wxString explain_note(const std::exception &e) {
-    if (const auto *n = dynamic_cast<const NoteError *>(&e)) {
-        const wxString text = words(*n);
-        return n->detail.empty() ? text : text + "\n" + wxString::Format(tr("Details: %s"), U(n->detail));
-    }
     const auto *f = dynamic_cast<const NoteFailure *>(&e);
     if (!f) return explain(e);
     wxString text;
@@ -658,21 +638,21 @@ void NotepadPage::fill_signature(wxSizer *s, const NoteSignature &n) {
     wxString title, more;
     switch (n.verdict) {
     case NoteSignature::Verdict::Good:
-        title = n.own ? wxString::Format(tr("Good signature, made with your own key %s"), who) : wxString::Format(tr("Good signature by %s"), who);
-        more = tr("The content is exactly what was signed.");
+        title = n.own ? wxString::Format(tr("Signature verified with your key %s"), who) : wxString::Format(tr("Signature verified with key %s"), who);
+        more = tr("The signature matches the content. A name in this vault does not verify the signer’s identity.");
         break;
     case NoteSignature::Verdict::KeyNotValid:
-        title = wxString::Format(tr("Not checked: the key of %s was not valid"), who);
-        more = tr("The key has expired, was revoked or is too weak, so nobody has checked whether the signature fits the content. Anybody could have written this. Ask the owner of the key in another way before you rely on it.");
+        title = wxString::Format(tr("Key %s is invalid. The content was not checked."), who);
+        more = tr("The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it.");
         break;
     case NoteSignature::Verdict::UnknownSigner:
-        title = tr("Signed with a key that is not in this vault");
-        more = tr("Anybody can make such a signature, so it proves nothing yet. Get the signer's public key from a source that you trust, store it in the vault and check again.");
+        title = tr("Public key missing from this vault");
+        more = tr("Get the signer’s public key from a trusted source, import it into the vault and verify the signature again.");
         if (!n.fingerprint.empty()) more += "\n" + wxString::Format(tr("The signature names this key: %s"), U(n.fingerprint));
         break;
     case NoteSignature::Verdict::Bad:
-        title = tr("Bad signature: do not trust this content");
-        more = tr("The content or the signature was changed, or they do not belong together.");
+        title = tr("The signature does not match the content");
+        more = tr("Do not trust this content. Get the original content and its signature from the sender and try again.");
         if (!result_->result.has_data && file_.empty()) more += " " + tr("If you pasted the text, try the original file: one missing line end is enough.");
         if (!who.empty()) more += "\n" + wxString::Format(tr("The signature names this key: %s"), who);
         break;
