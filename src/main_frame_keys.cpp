@@ -73,8 +73,8 @@ void MainFrame::extend_key(const Node &n) {
         certificate = Pgp().public_certificate(split_pgp(whole.view()).key);
     }
     refresh_all();
-    const wxString now = longer.info.expires.empty() ? tr("The key never expires now.") : wxString::Format(tr("The last day of the key is now %s."), U(longer.info.expires));
-    if (!ask(this, now + "\n\n" + tr("Other people do not know that yet. Send your new public key to everybody who has the old one, and to your other devices."), tr("Copy public key"))) return;
+    const wxString now = longer.info.expires.empty() ? tr("The change was saved. There is no expiration reminder.") : wxString::Format(tr("The change was saved. The expiration reminder is %s."), U(longer.info.expires));
+    if (!ask(this, now + "\n\n" + tr("Send the updated public key to everyone who has a copy and to your other devices."), tr("Copy public key"))) return;
     copy_secret(Secret(certificate));
 }
 
@@ -104,7 +104,7 @@ void MainFrame::show_revocation(const Node &n) {
     // The private key is not kept while the question waits: the vault may close meanwhile.
     if (split_pgp(vault_->content(n.id).view()).revocation.empty())
         throw Complaint(tr("There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."));
-    if (!ask(this, tr("Whoever has the revocation certificate can end this key for everybody, and nobody can undo that. You need it when the private key is lost or stolen: then you publish it.\n\nKeep a copy in another safe place, for example on paper. Never publish it as long as the key is good."), tr("Show it"), true))
+    if (!ask(this, tr("Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n\nKeep a copy in a separate, safe place. Only publish it if you need to revoke the key, for example if the private key is lost or stolen."), tr("Show revocation certificate"), true))
         return;
     if (!vault_) return;
     Secret certificate = join_pgp(split_pgp(vault_->content(n.id).view()).revocation, {});

@@ -485,16 +485,12 @@ msgid "Your own picture"
 msgstr "你自己的图片"
 
 #: src/key_dialogs.cpp
-msgid "A subkey ends with the primary key at the latest. The revocation certificate stays valid."
-msgstr "子密钥最晚和主密钥同时到期。撤销证书仍然有效。"
+msgid "A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."
+msgstr "子密钥的有效期不能超过主密钥。更改到期日后，吊销证书仍然有效。"
 
 #: src/key_dialogs.cpp
 msgid "Add recipient"
 msgstr "添加收件人"
-
-#: src/key_dialogs.cpp
-msgid "Afterwards, send your new public key to everybody who has the old one. In their copy, the old last day still counts."
-msgstr "延期之后，请把新的公钥发给每个有旧公钥的人。在他们那一份里，仍然算旧的最后一天。"
 
 #: src/key_dialogs.cpp
 msgid "An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."
@@ -510,8 +506,12 @@ msgid "By type"
 msgstr "依种类"
 
 #: src/key_dialogs.cpp
-msgid "Changing the last day…"
-msgstr "正在更改最后一天…"
+msgid "Change expiration date"
+msgstr "更改到期日"
+
+#: src/key_dialogs.cpp
+msgid "Changing the expiration date…"
+msgstr "正在更改到期日…"
 
 #: src/key_dialogs.cpp
 msgid "Choose a key file"
@@ -545,14 +545,6 @@ msgstr "到期日"
 #: src/key_dialogs.cpp
 msgid "Everybody who gets the public key can read it"
 msgstr "拿到公钥的人都看得到"
-
-#: src/key_dialogs.cpp
-msgid "Extend"
-msgstr "延期"
-
-#: src/key_dialogs.cpp
-msgid "Extend key"
-msgstr "延长密钥"
 
 #: src/key_dialogs.cpp
 msgid "For partners with an older age. One message cannot go to classic and post-quantum keys together."
@@ -597,10 +589,6 @@ msgstr "在树里的名称"
 #: src/key_dialogs.cpp
 msgid "New key"
 msgstr "新密钥"
-
-#: src/key_dialogs.cpp
-msgid "No subkey is chosen. Please tick at least one, or choose all of them."
-msgstr "没有选子密钥。请至少勾选一把，或者选择全部。"
 
 #: src/key_dialogs.cpp
 msgid "Only these:"
@@ -667,19 +655,27 @@ msgstr "SSH 密钥"
 msgid "Save as…"
 msgstr "另存为…"
 
+#: src/key_dialogs.cpp
+msgid "Select at least one key."
+msgstr "请至少选择一把密钥。"
+
+#: src/key_dialogs.cpp
+msgid "Send the updated public key to everyone who has a copy. Their copies still have the old dates."
+msgstr "请把更新后的公钥发给所有持有公钥的人。他们手中的副本仍使用原来的到期日。"
+
 #: src/key_dialogs.cpp src/main_frame.cpp src/notepad_store.cpp
 msgid "Store"
 msgstr "存进去"
 
 #: src/key_dialogs.cpp
 #, c-format
-msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
-msgstr "“%s”的热包给你每天用的电脑或 YubiKey 使用。里面有子密钥，用来签名、解密和登录。主私钥留在这里：偷到热包的人能用它解密和签名，但是不能更改或延长你的密钥。"
+msgid "The expiration reminder for “%s” is %s."
+msgstr "“%s”的到期提醒日期为 %s。"
 
 #: src/key_dialogs.cpp
 #, c-format
-msgid "The key in “%s” never expires."
-msgstr "“%s”里的密钥永不到期。"
+msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
+msgstr "“%s”的热包给你每天用的电脑或 YubiKey 使用。里面有子密钥，用来签名、解密和登录。主私钥留在这里：偷到热包的人能用它解密和签名，但是不能更改或延长你的密钥。"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -689,11 +685,6 @@ msgstr "密钥会存到：%s"
 #: src/key_dialogs.cpp
 msgid "The last day cannot be read. Please write it like 2030-12-31."
 msgstr "看不懂这个最后一天。请写成 2030-12-31 这样。"
-
-#: src/key_dialogs.cpp
-#, c-format
-msgid "The last day of the key in “%s” is %s."
-msgstr "“%s”里的密钥，最后一天是 %s。"
 
 #: src/key_dialogs.cpp
 msgid "The name must not contain < or >. Please write the mail address into its own field."
@@ -799,6 +790,11 @@ msgstr "age，抗量子（推荐）"
 msgid "may be left empty"
 msgstr "可以留空"
 
+#: src/key_dialogs.cpp
+#, c-format
+msgid "“%s” has no expiration reminder."
+msgstr "“%s”没有到期提醒。"
+
 #: src/key_panel.cpp
 #, c-format
 msgid "%s (not valid)"
@@ -810,16 +806,16 @@ msgid "%s (revoked)"
 msgstr "%s（已撤销）"
 
 #: src/key_panel.cpp
+msgid "Change expiration date…"
+msgstr "更改到期日…"
+
+#: src/key_panel.cpp
 msgid "Copy private key"
 msgstr "复制私钥"
 
 #: src/key_panel.cpp src/main_frame_keys.cpp src/node_page.cpp
 msgid "Copy public key"
 msgstr "复制公钥"
-
-#: src/key_panel.cpp
-msgid "Extend…"
-msgstr "延期…"
 
 #: src/key_panel.cpp
 msgid "Fingerprint"
@@ -870,12 +866,12 @@ msgid "Subkeys"
 msgstr "子密钥"
 
 #: src/key_panel.cpp
-msgid "The primary secret is not in this node. It can sign and decrypt, but its dates cannot be changed here."
-msgstr "这个节点里没有主私钥。它可以签名和解密，但是不能在这里改日期。"
-
-#: src/key_panel.cpp
 msgid "The private key has a passphrase of its own. You need it for every signature."
 msgstr "这把私钥有自己的口令，每次签名都要用到。"
+
+#: src/key_panel.cpp
+msgid "To change expiration dates, use a copy that includes the primary private key."
+msgstr "请使用含主私钥的副本更改到期日。"
 
 #: src/key_panel.cpp
 msgid "User IDs"
@@ -1431,6 +1427,16 @@ msgid "“%s”"
 msgstr "“%s”"
 
 #: src/main_frame_keys.cpp
+msgid ""
+"Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n"
+"\n"
+"Keep a copy in a separate, safe place. Only publish it if you need to revoke the key, for example if the private key is lost or stolen."
+msgstr ""
+"任何持有此证书的人都可以将其公开，吊销整把密钥，包括所有子密钥。吊销后无法撤回。\n"
+"\n"
+"请在另一处安全的地方保存副本。只有需要吊销密钥时才公开证书，例如私钥丢失或被盗时。"
+
+#: src/main_frame_keys.cpp
 msgid "GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."
 msgstr "GnuPG 会问你选的口令。导入之后请删除这个文件。"
 
@@ -1439,25 +1445,25 @@ msgid "It has no passphrase, so whoever finds it can use it. Delete the file whe
 msgstr "它没有口令，谁找到都能用。导入之后请删除这个文件。"
 
 #: src/main_frame_keys.cpp
-msgid "Other people do not know that yet. Send your new public key to everybody who has the old one, and to your other devices."
-msgstr "别人还不知道这件事。请把新的公钥发给每个有旧公钥的人，也传到你的其他设备上。"
-
-#: src/main_frame_keys.cpp
 msgid "Revocation certificate"
 msgstr "撤销证书"
 
 #: src/main_frame_keys.cpp
-msgid "Show it"
-msgstr "显示"
+msgid "Send the updated public key to everyone who has a copy and to your other devices."
+msgstr "请把更新后的公钥发给所有持有公钥的人，也要更新其他设备上的副本。"
 
 #: src/main_frame_keys.cpp
-msgid "The key never expires now."
-msgstr "这把密钥现在永不到期。"
+msgid "Show revocation certificate"
+msgstr "显示吊销证书"
 
 #: src/main_frame_keys.cpp
 #, c-format
-msgid "The last day of the key is now %s."
-msgstr "这把密钥的最后一天现在是 %s。"
+msgid "The change was saved. The expiration reminder is %s."
+msgstr "更改已保存，到期提醒日期为 %s。"
+
+#: src/main_frame_keys.cpp
+msgid "The change was saved. There is no expiration reminder."
+msgstr "更改已保存，目前没有到期提醒。"
 
 #: src/main_frame_keys.cpp
 msgid "The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”."
@@ -1481,16 +1487,6 @@ msgstr ""
 "这是另一把密钥，不是同一把密钥的较新版本。如果是别人传给你的，请先用电话或当面和对方核对指纹。\n"
 "\n"
 "要替换节点里的密钥吗？"
-
-#: src/main_frame_keys.cpp
-msgid ""
-"Whoever has the revocation certificate can end this key for everybody, and nobody can undo that. You need it when the private key is lost or stolen: then you publish it.\n"
-"\n"
-"Keep a copy in another safe place, for example on paper. Never publish it as long as the key is good."
-msgstr ""
-"拿到撤销证书的人，可以让所有人不再使用这把密钥，而且谁都不能恢复。私钥丢失或被偷时你会需要它：那时就公布它。\n"
-"\n"
-"请在另一个安全的地方留一份，例如写在纸上。密钥还好的时候，千万不要公布它。"
 
 #: src/messages.cpp
 msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."
