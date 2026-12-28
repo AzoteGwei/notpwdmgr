@@ -9,7 +9,9 @@ wxString type_name(const KeyInfo &info) {
     case KeyType::AgeX25519: return tr("age key, classic");
     case KeyType::Pgp: {
         const int version = info.pgp ? info.pgp->primary().version : 0;
-        return wxString::Format(info.post_quantum() ? tr("OpenPGP key v%d, post-quantum") : tr("OpenPGP key v%d"), version);
+        const PgpUse encryption = info.pgp ? info.pgp->status().encryption : PgpUse{};
+        if (encryption.post_quantum && encryption.classic) return wxString::Format(tr("OpenPGP v%d, mixed encryption"), version);
+        return wxString::Format(encryption.post_quantum ? tr("OpenPGP v%d, post-quantum encryption") : tr("OpenPGP key v%d"), version);
     }
     case KeyType::SshEd25519: return tr("SSH key, Ed25519");
     case KeyType::SshRsa: return tr("SSH key, RSA");
@@ -41,8 +43,34 @@ wxString state_words(KeyState state, const std::string &day) {
 
 wxString state_words(const PgpIdentity &id, const PgpKey &k) {
     const KeyState state = state_of(id, k);
-    if (state == KeyState::Good && !k.expires && id.primary().expires) return tr("Ends with the primary key");
+    const auto limit = id.primary().expires;
+    if (!k.primary && limit && (!k.expires || *limit < *k.expires)) {
+        if (state == KeyState::Good) return tr("Ends with the primary key");
+        if (state == KeyState::Expired) return state_words(state, last_day(*limit));
+    }
     return state_words(state, k.expires ? last_day(*k.expires) : "");
+}
+
+bool needs_attention(const PgpStatus &status) {
+    const auto lost = [](const PgpUse &use) { return use.state && !use.available(); };
+    return status.primary != KeyState::Good || lost(status.signing) || lost(status.encryption) || lost(status.authentication);
+}
+
+wxString usage_status(const PgpStatus &status, bool own) {
+    if (status.primary != KeyState::Good)
+        return wxString::Format(tr("Primary key: %s"), state_words(status.primary, {}));
+    const auto describe = [own](const PgpUse &use) {
+        if (!use.available()) return state_words(*use.state, {});
+        if (!own) return tr("Available");
+        if (use.open) return tr("Private key available");
+        if (use.locked) return tr("Private key locked");
+        return tr("Public key only");
+    };
+    wxArrayString parts;
+    if (status.encryption.state) parts.Add(wxString::Format(tr("Encryption: %s"), describe(status.encryption)));
+    if (status.signing.state) parts.Add(wxString::Format(tr("Signing: %s"), describe(status.signing)));
+    if (status.authentication.state) parts.Add(wxString::Format(tr("Authentication: %s"), describe(status.authentication)));
+    return parts.empty() ? tr("no use") : wxJoin(parts, wxUniChar(0x00b7), 0);
 }
 
 wxString key_warning(Kind kind, const KeyInfo &info) {
@@ -51,13 +79,17 @@ wxString key_warning(Kind kind, const KeyInfo &info) {
         return tr("The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key.");
     if (info.type == KeyType::SshEcdsa)
         return tr("age cannot encrypt to an ECDSA key. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key.");
-    switch (state_of(info)) {
+    if (!info.pgp) return {};
+    const PgpStatus status = info.pgp->status();
+    switch (status.primary) {
     case KeyState::Revoked: return tr("This key was revoked: its owner says that nobody should use it any more. Please ask for the new one.");
-    case KeyState::Expired: return tr("This key, or an important part of it, has expired. Other people cannot use it until it is extended.");
+    case KeyState::Expired: return tr("The primary key has expired. Renew it or ask its owner for an updated public key.");
     case KeyState::Unusable: return tr("This key cannot be used: the programs of today reject its signatures or its algorithm. Please replace it.");
     case KeyState::Good: break;
     }
-    return info.can_encrypt() ? wxString() : tr("Nobody can encrypt to this key: it has no part for that which works today.");
+    if (!status.encryption.available()) return tr("This key cannot receive new encrypted messages. Choose another encryption key.");
+    if (status.signing.state == KeyState::Expired) return tr("The signing key has expired. Encryption is still available.");
+    return {};
 }
 
 KeyGlance glance_words(Kind kind, const Secret &content) {

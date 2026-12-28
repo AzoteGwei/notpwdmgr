@@ -24,7 +24,7 @@ public:
     void language_changed() override;
 
 private:
-    enum Column : std::uint8_t { Name, Type, Key, Expires, Where };
+    enum Column : std::uint8_t { Name, Type, Key, Expires, Uses, Where };
     enum Filter : std::uint8_t { All, Own, Recipients, Attention };
     struct Row {
         Node node;

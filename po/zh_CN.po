@@ -570,7 +570,7 @@ msgstr "3 年后"
 msgid "Key unlocked. The imported copy won’t have a passphrase. The original file won’t change."
 msgstr "私钥已解锁。导入的副本将不再有口令。原文件不会改变。"
 
-#: src/key_dialogs.cpp src/keys_page.cpp
+#: src/key_dialogs.cpp
 msgid "Last day"
 msgstr "最后一天"
 
@@ -859,6 +859,10 @@ msgstr "隐藏私钥"
 msgid "Hot package…"
 msgstr "热包…"
 
+#: src/key_panel.cpp src/keys_page.cpp
+msgid "Key uses"
+msgstr "密钥用途"
+
 #: src/key_panel.cpp
 msgid "Passphrase"
 msgstr "口令"
@@ -912,9 +916,23 @@ msgstr "制作于 %s"
 msgid "none"
 msgstr "无"
 
+#: src/key_words.cpp
+#, c-format
+msgid "Authentication: %s"
+msgstr "身份验证：%s"
+
+#: src/key_words.cpp
+msgid "Available"
+msgstr "可用"
+
 #: src/key_words.cpp src/notepad_people.cpp
 msgid "Cannot be used"
 msgstr "不能使用"
+
+#: src/key_words.cpp
+#, c-format
+msgid "Encryption: %s"
+msgstr "加密：%s"
 
 #: src/key_words.cpp
 msgid "Ends with the primary key"
@@ -939,18 +957,9 @@ msgid "Never expires"
 msgstr "永不到期"
 
 #: src/key_words.cpp
-msgid "Nobody can encrypt to this key: it has no part for that which works today."
-msgstr "没有人能加密给这把密钥：里面没有现在还能用来加密的部分。"
-
-#: src/key_words.cpp
 #, c-format
 msgid "OpenPGP key v%d"
 msgstr "OpenPGP 密钥 v%d"
-
-#: src/key_words.cpp
-#, c-format
-msgid "OpenPGP key v%d, post-quantum"
-msgstr "OpenPGP 密钥 v%d，抗量子"
 
 #: src/key_words.cpp
 msgid "OpenPGP private key. Open it to see its fingerprint and its dates."
@@ -959,6 +968,33 @@ msgstr "OpenPGP 私钥。打开它可以看到指纹和日期。"
 #: src/key_words.cpp
 msgid "OpenPGP public key"
 msgstr "OpenPGP 公钥"
+
+#: src/key_words.cpp
+#, c-format
+msgid "OpenPGP v%d, mixed encryption"
+msgstr "OpenPGP v%d，混合加密算法"
+
+#: src/key_words.cpp
+#, c-format
+msgid "OpenPGP v%d, post-quantum encryption"
+msgstr "OpenPGP v%d，后量子加密"
+
+#: src/key_words.cpp
+#, c-format
+msgid "Primary key: %s"
+msgstr "主密钥：%s"
+
+#: src/key_words.cpp
+msgid "Private key available"
+msgstr "私钥可用"
+
+#: src/key_words.cpp
+msgid "Private key locked"
+msgstr "私钥已锁定"
+
+#: src/key_words.cpp
+msgid "Public key only"
+msgstr "仅有公钥"
 
 #: src/key_words.cpp
 msgid "Revoked"
@@ -981,8 +1017,21 @@ msgid "SSH key, RSA"
 msgstr "SSH 密钥，RSA"
 
 #: src/key_words.cpp
+#, c-format
+msgid "Signing: %s"
+msgstr "签名：%s"
+
+#: src/key_words.cpp
+msgid "The primary key has expired. Renew it or ask its owner for an updated public key."
+msgstr "主密钥已过期。请续期，或向持有人索取更新后的公钥。"
+
+#: src/key_words.cpp
 msgid "The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
 msgstr "这把密钥的私钥从不离开硬件安全密钥，而它只能签名。所以 age 不能加密给它。你可以用这把密钥检查 SSH 签名。要把机密的东西交给它的主人，请向对方要一把 age 密钥。"
+
+#: src/key_words.cpp
+msgid "The signing key has expired. Encryption is still available."
+msgstr "签名密钥已过期。仍可加密。"
 
 #: src/key_words.cpp
 msgid "This is not a key that the program can read. Open it to see why."
@@ -993,12 +1042,12 @@ msgid "This key cannot be used: the programs of today reject its signatures or i
 msgstr "这把密钥不能使用：现在的程序不接受它的签名或算法。请换一把。"
 
 #: src/key_words.cpp
-msgid "This key was revoked: its owner says that nobody should use it any more. Please ask for the new one."
-msgstr "这把密钥已经撤销：主人说谁都不该再用它。请向对方要新的密钥。"
+msgid "This key cannot receive new encrypted messages. Choose another encryption key."
+msgstr "此密钥无法接收新的加密消息。请选择其他加密密钥。"
 
 #: src/key_words.cpp
-msgid "This key, or an important part of it, has expired. Other people cannot use it until it is extended."
-msgstr "这把密钥，或者它的重要部分，已经到期。延期之前，别人不能使用它。"
+msgid "This key was revoked: its owner says that nobody should use it any more. Please ask for the new one."
+msgstr "这把密钥已经撤销：主人说谁都不该再用它。请向对方要新的密钥。"
 
 #: src/key_words.cpp
 msgid "age cannot encrypt to an ECDSA key. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
@@ -1045,6 +1094,10 @@ msgstr "添加收件人…"
 #: src/keys_page.cpp
 msgid "All"
 msgstr "全部"
+
+#: src/keys_page.cpp
+msgid "Expiration reminder"
+msgstr "到期提醒"
 
 #: src/keys_page.cpp
 msgid "Expired, revoked or soon to end"
@@ -2701,6 +2754,10 @@ msgstr "写一段文字、粘贴一条消息，或者把文件拖到这里。你
 #, c-format
 msgid "and %zu more"
 msgstr "还有 %zu 个"
+
+#: src/notepad_people.cpp
+msgid "Cannot encrypt"
+msgstr "无法加密"
 
 #: src/notepad_people.cpp
 #, c-format

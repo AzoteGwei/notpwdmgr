@@ -32,7 +32,11 @@ wxString explain(const NoteKey &k) {
 wxString key_words(const NoteKey &k) {
     if (k.only_signs()) return k.locked ? tr("My SSH key, with a passphrase") : tr("My SSH key");
     if (k.trouble == KeyTrouble::HardwareKey) return tr("Security key: can only sign");
-    if (k.info && state_of(*k.info) != KeyState::Good) return state_words(state_of(*k.info), k.info->expires);
+    if (k.info && k.info->pgp) {
+        const PgpStatus status = k.info->pgp->status();
+        if (status.primary != KeyState::Good) return state_words(status.primary, {});
+        if (!status.encryption.available()) return tr("Cannot encrypt");
+    }
     if (!k.can_receive()) return tr("Cannot be used");
     switch (k.family) {
     case KeyFamily::Pgp: return k.own() ? tr("My PGP key") : tr("PGP key");
@@ -166,7 +170,8 @@ void PeopleList::explain_row() {
     if (row < rows_.size()) {
         const Row &r = rows_[row];
         if (r.key && !r.key->can_receive()) text = explain(*r.key);
-        else if (r.key && expired(r.key->expires)) text = wxString::Format(tr("The node of this key says that it expired on %s. Ask for a new key before you use it."), U(r.key->expires));
+        else if (r.key && r.key->info && r.key->info->pgp) text = usage_status(r.key->info->pgp->status(), r.key->own());
+        else if (r.key && r.key->family != KeyFamily::Pgp && expired(r.key->expires)) text = wxString::Format(tr("The node of this key says that it expired on %s. Ask for a new key before you use it."), U(r.key->expires));
         else if (r.group && r.group->elsewhere + r.group->unusable > 0)
             text = wxString::Format(tr("This tag has more members. They need a message of their own, because their keys are of another type: %zu. They cannot receive anything: %zu."), r.group->elsewhere, r.group->unusable);
     }

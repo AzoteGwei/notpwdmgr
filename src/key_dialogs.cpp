@@ -416,7 +416,7 @@ void ImportKeyDialog::show_found() {
         lines += U("✅ ") + type_name(info) + U(" · ") + U(short_form(info));
         if (found_[i].kind == Kind::Ssh) lines += U(" · ") + (info.locked ? tr("With passphrase") : tr("No passphrase"));
         if (!info.owner.empty()) lines += U(" · ") + U(info.owner);
-        if (info.pgp) lines += U(" · ") + state_words(state_of(info), info.expires);
+        if (info.pgp) lines += U(" · ") + usage_status(info.pgp->status(), found_.at(i).kind == Kind::Pgp);
     }
     if (found_.size() > most) lines += "\n" + wxString::Format(tr("And %zu more."), found_.size() - most);
     if (found_.size() > 1) lines += "\n" + tr("Each key becomes a node of its own.");

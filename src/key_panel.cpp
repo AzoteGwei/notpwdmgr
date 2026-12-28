@@ -121,6 +121,7 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
             names += u.revoked ? wxString::Format(tr("%s (revoked)"), U(u.text)) : u.valid ? U(u.text) : wxString::Format(tr("%s (not valid)"), U(u.text));
         }
         fact(tr("User IDs"), names.empty() ? tr("none") : names);
+        fact(tr("Key uses"), usage_status(info.pgp->status(), node_.kind == Kind::Pgp));
         const PgpKey &primary = info.pgp->primary();
         fact(tr("Primary key"), state_words(*info.pgp, primary) + U(" · ") + U(primary.algorithm) + U(" · ") +
                                     wxString::Format(tr("made on %s"), nice_time(primary.created).Left(10)));

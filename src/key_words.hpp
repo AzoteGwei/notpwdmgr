@@ -10,6 +10,8 @@ constexpr bool holds_private_key(Kind k) { return k == Kind::Age || k == Kind::P
 constexpr bool holds_key(Kind k) { return holds_private_key(k) || k == Kind::Recipient; }
 
 wxString type_name(const KeyInfo &);
+wxString usage_status(const PgpStatus &, bool own);
+bool needs_attention(const PgpStatus &);
 wxString abilities(const PgpKey &);                          // "sign, log in"
 wxString state_words(KeyState, const std::string &day);      // "Good until 2031-05-06"
 wxString state_words(const PgpIdentity &, const PgpKey &);

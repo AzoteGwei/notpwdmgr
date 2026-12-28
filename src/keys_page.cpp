@@ -67,7 +67,7 @@ void KeysPage::fill(wxSizer *s) {
     s->Add(h, 0, wxEXPAND | wxLEFT | wxRIGHT, m);
 
     list_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 200)), wxLC_REPORT | wxLC_SINGLE_SEL);
-    for (const int width : {170, 215, 215, 105, 200}) list_->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(width));
+    for (const int width : {170, 215, 215, 140, 330, 200}) list_->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(width));
     s->Add(list_, 1, wxEXPAND | wxALL, m);
     list_->Bind(wxEVT_LIST_COL_CLICK, [this](wxListEvent &e) {
         if (e.GetColumn() < 0) return;
@@ -106,7 +106,7 @@ void KeysPage::language_changed() {
     for (const wxString &t : {tr("All"), tr("Private keys"), tr("Recipients"), tr("Expired, revoked or soon to end")}) which_->Append(t);
     which_->SetSelection(filter_);
     int column = 0;
-    for (const wxString &name : {tr("Name"), tr("Type"), tr("Fingerprint or public key"), tr("Last day"), tr("Place in the tree")}) {
+    for (const wxString &name : {tr("Name"), tr("Type"), tr("Fingerprint or public key"), tr("Expiration reminder"), tr("Key uses"), tr("Place in the tree")}) {
         wxListItem item;
         item.SetText(name);
         list_->SetColumn(column++, item);
@@ -124,11 +124,8 @@ wxString KeysPage::cell(const Row &r, Column c) {
     case Name: return U(r.node.name);
     case Type: return r.info ? type_name(*r.info) : kind_name(r.node.kind);
     case Key: return r.info ? U(short_form(*r.info)) : r.unreadable ? tr("cannot be read") : tr("reading…");
-    case Expires: {
-        const KeyState state = r.info ? state_of(*r.info) : KeyState::Good;
-        if (state == KeyState::Revoked || state == KeyState::Unusable) return state_words(state, {});
-        return U(r.info && r.info->pgp ? r.info->expires : r.node.expires);
-    }
+    case Expires: return U(r.info && r.info->pgp ? r.info->expires : r.node.expires);
+    case Uses: return r.info && r.info->pgp ? usage_status(r.info->pgp->status(), r.node.kind == Kind::Pgp) : wxString();
     case Where: return r.place.empty() ? tr("top level") : U(r.place);
     }
     return {};
@@ -141,11 +138,11 @@ bool KeysPage::wanted(const Row &r) const {
         constexpr int months = 3;
         const wxString day = U(r.info && r.info->pgp ? r.info->expires : r.node.expires);
         const bool soon = !day.empty() && day <= today_plus(0, months);
-        if (!soon && !r.unreadable && (!r.info || state_of(*r.info) == KeyState::Good)) return false;
+        if (!soon && !r.unreadable && (!r.info || !r.info->pgp || !needs_attention(r.info->pgp->status()))) return false;
     }
     if (text_.empty()) return true;
     wxString all;
-    for (const Column c : {Name, Type, Key, Expires, Where}) all += cell(r, c) + "\n";
+    for (const Column c : {Name, Type, Key, Expires, Uses, Where}) all += cell(r, c) + "\n";
     // Somebody may type a part of the fingerprint that the short form leaves out.
     if (r.info) {
         all += U(r.info->fingerprint) + "\n" + U(grouped(r.info->fingerprint)) + "\n" + U(r.info->public_key);
@@ -186,8 +183,8 @@ void KeysPage::arrange() {
 }
 
 void KeysPage::show_row(long at, const Row &r) {
-    for (const Column c : {Type, Key, Expires, Where}) list_->SetItem(at, c, cell(r, c));
-    if (r.unreadable || (r.info && state_of(*r.info) != KeyState::Good) || expired(r.node.expires)) list_->SetItemTextColour(at, wxColour(200, 40, 40));
+    for (const Column c : {Type, Key, Expires, Uses, Where}) list_->SetItem(at, c, cell(r, c));
+    if (r.unreadable || (r.info && r.info->pgp ? needs_attention(r.info->pgp->status()) : expired(r.node.expires))) list_->SetItemTextColour(at, wxColour(200, 40, 40));
 }
 
 void KeysPage::inspect_all() {
