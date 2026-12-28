@@ -61,6 +61,8 @@ enum class PgpProfile : std::uint8_t {
 
 enum class SubkeyPurpose : std::uint8_t { Sign, Encrypt, Authenticate };
 
+enum class SubkeyReason : std::uint8_t { Compromised, Superseded, Retired };
+
 using PgpTime = std::int64_t;            // seconds since 1970, UTC
 
 PgpTime pgp_now();
@@ -172,6 +174,7 @@ public:
     // at the latest. Returns the whole new key.
     Secret set_expiry(std::string_view key, std::optional<PgpTime> expires, const std::vector<std::string> &only = {}, const std::stop_token & = {}) const;
     Secret add_subkey(std::string_view key, PgpProfile, SubkeyPurpose, std::optional<PgpTime> expires, const std::stop_token &) const;
+    Secret revoke_subkey(std::string_view key, std::string_view fingerprint, SubkeyReason, const std::stop_token &) const;
     // The same key or certificate as text.
     Secret armored(std::string_view key, const std::stop_token & = {}) const;
     // And as packets, for split_packets().

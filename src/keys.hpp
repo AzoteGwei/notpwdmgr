@@ -120,6 +120,8 @@ public:
     // Rotation starts with the same operation. No existing key is retired or deleted.
     KeyDraft add_subkey(std::string_view content, SubkeyPurpose, std::optional<PgpTime> expires, const std::stop_token & = {}) const;
 
+    KeyDraft revoke_subkey(std::string_view content, std::string_view fingerprint, SubkeyReason, const std::stop_token & = {}) const;
+
 private:
     KeyInfo describe_pgp(std::string_view key, const std::stop_token &) const;
     KeyDraft own_pgp(std::string_view key, std::string_view passphrase, const std::vector<std::string_view> &below, const std::stop_token &) const;

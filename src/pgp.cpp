@@ -242,6 +242,23 @@ Secret Pgp::add_subkey(std::string_view key, PgpProfile profile, SubkeyPurpose p
     return expect_block(run_sq(sq_, std::move(args), {key, more}, stop), kPrivateBlock);
 }
 
+Secret Pgp::revoke_subkey(std::string_view key, std::string_view fingerprint, SubkeyReason reason, const std::stop_token &stop) const {
+    if ((fingerprint.size() != 40 && fingerprint.size() != 64) || fingerprint.find_first_not_of("0123456789ABCDEF") != fingerprint.npos)
+        throw PgpError(PgpProblem::BadKey);
+    std::string more = "--key=" + std::string(fingerprint) + '\0';
+    switch (reason) {
+    case SubkeyReason::Compromised: more += "--reason=compromised"; break;
+    case SubkeyReason::Superseded: more += "--reason=superseded"; break;
+    case SubkeyReason::Retired: more += "--reason=retired"; break;
+    }
+    more += '\0';
+    // sq emits only the revocation certificate. Merging it with the original
+    // keeps the private parts needed for messages encrypted before revocation.
+    const Secret cert = expect_block(run_sq(sq_, {"key", "subkey", "revoke", file("--cert-file", 0), "--message=", std::string(kStdout), "@" + input_path(1)},
+                                           {key, more}, stop), kPublicBlock);
+    return expect_block(run_sq(sq_, {"keyring", "merge", std::string(kStdout), input_path(0), input_path(1)}, {key, cert.view()}, stop), kPrivateBlock);
+}
+
 Secret Pgp::armored(std::string_view key, const std::stop_token &stop) const {
     if (pgp_armor(key) != PgpArmor::None) return Secret(key);
     RunResult r = run_sq(sq_, {"packet", "armor", std::string(kStdout), input_path(0)}, {key}, stop);
