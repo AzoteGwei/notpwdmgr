@@ -83,7 +83,7 @@ age_dep = declare_dependency(link_with: age_lib, include_directories: 'src')
 
 # sq runs as a separate program too, see tools/build-sq.sh; so does the
 # ssh-keygen of the system.
-pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
+pgp_dep = declare_dependency(link_with: static_library('npwpgp', 'src/pgp.cpp', 'src/sq_output.cpp', 'src/sq_process.cpp', 'src/pgp_packet.cpp', 'src/ssh_key.cpp', 'src/ssh_sig.cpp', link_with: [age_lib, core]),
   include_directories: 'src')
 # What the nodes with keys contain, on top of both.
 keys_dep = declare_dependency(link_with: static_library('npwkeys', 'src/keys.cpp', dependencies: [core_dep, pgp_dep]), dependencies: [core_dep, age_dep, pgp_dep])
@@ -197,6 +197,7 @@ benchmark('age-500MB', test_age, args: '--large', depends: bundled, timeout: 600
 test_pgp = executable('test_pgp', 'tests/test_pgp.cpp', dependencies: [core_dep, pgp_dep])
 test('pgp', test_pgp, depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 benchmark('pgp-500MB', test_pgp, args: '--large', depends: bundled_sq, timeout: 600)
+test('sq-output', executable('test_sq_output', 'tests/test_sq_output.cpp', dependencies: pgp_dep))
 test('key-status', executable('test_key_status', 'tests/test_key_status.cpp', dependencies: notepad_dep))
 test('keys', executable('test_keys', 'tests/test_keys.cpp', dependencies: [allocator, keys_dep]), depends: [bundled, bundled_sq], env: {'MALLOC_PERTURB_': '0'}, timeout: 180)
 test('ssh-sig', executable('test_ssh_sig', 'tests/test_ssh_sig.cpp', dependencies: [core_dep, pgp_dep]), depends: bundled_sq, env: {'MALLOC_PERTURB_': '0'}, timeout: 60)

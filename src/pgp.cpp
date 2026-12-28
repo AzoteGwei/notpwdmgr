@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "pgp.hpp"
-#include "pipe.hpp"
+#include "sq_process.hpp"
+#include "sq_output.hpp"
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
-#include <filesystem>
 #include <limits>
-#include <map>
 #include <mutex>
 #include <set>
-#include <system_error>
-#include <unistd.h>
 
 namespace npw {
 namespace {
@@ -23,33 +19,12 @@ namespace {
 namespace chr = std::chrono;
 using Views = std::vector<std::string_view>;
 using Args = std::vector<std::string>;
+using sq::detail_of;
 
 constexpr std::string_view kSpace = " \t\r\n";
-constexpr std::size_t kSmallOutput = 4u << 20;       // for keys, also with many signatures
 constexpr std::size_t kMaxUserId = 1024;
 constexpr std::size_t kKeysAtOnce = 32;              // each needs a pipe of its own
-constexpr chr::seconds kShort{120};
 constexpr std::string_view kStdout = "--output=-";
-
-std::string_view trim(std::string_view s) {
-    const std::size_t from = s.find_first_not_of(kSpace);
-    return from == s.npos ? std::string_view() : s.substr(from, s.find_last_not_of(kSpace) - from + 1);
-}
-
-std::string_view next_line(std::string_view &rest) {
-    const std::size_t end = rest.find('\n');
-    const std::string_view line = rest.substr(0, end);
-    rest.remove_prefix(end == rest.npos ? rest.size() : end + 1);
-    return line;
-}
-
-// The rest of the text when it begins like that.
-std::optional<std::string_view> after(std::string_view s, std::string_view start) {
-    if (!s.starts_with(start)) return std::nullopt;
-    return s.substr(start.size());
-}
-
-std::string_view hex_at_start(std::string_view s) { return s.substr(0, s.find_first_not_of("0123456789ABCDEF")); }
 
 std::string file(std::string_view option, std::size_t input) { return std::string(option) + "=" + input_path(input); }
 
@@ -67,66 +42,6 @@ std::string iso(PgpTime t, bool with_time) {
     return {b.data(), static_cast<std::size_t>(n)};
 }
 
-std::optional<int> number(std::string_view s) {
-    int n = 0;
-    const auto [end, error] = std::from_chars(s.data(), s.data() + s.size(), n);
-    if (s.empty() || error != std::errc() || end != s.data() + s.size()) return std::nullopt;
-    return n;
-}
-
-// YYYY-MM-DD, and " HH:MM:SS" when there is more.
-std::optional<PgpTime> parse_time(std::string_view s) {
-    if (s.size() < 10 || s[4] != '-' || s[7] != '-') return std::nullopt;
-    const auto y = number(s.substr(0, 4)), m = number(s.substr(5, 2)), d = number(s.substr(8, 2));
-    if (!y || !m || !d || *m < 1 || *d < 1) return std::nullopt;
-    const chr::year_month_day day{chr::year{*y}, chr::month{static_cast<unsigned>(*m)}, chr::day{static_cast<unsigned>(*d)}};
-    if (!day.ok()) return std::nullopt;
-    PgpTime t = chr::sys_seconds(chr::sys_days(day)).time_since_epoch().count();
-    if (s.size() == 10) return t;
-    if (s.size() < 19 || s[13] != ':' || s[16] != ':') return std::nullopt;
-    const auto hour = number(s.substr(11, 2)), minute = number(s.substr(14, 2)), second = number(s.substr(17, 2));
-    if (!hour || !minute || !second) return std::nullopt;
-    t += *hour * 3600 + *minute * 60 + *second;
-    return t;
-}
-
-std::string detail_of(const Secret &err) { return std::string(trim(err.view())); }
-
-RunResult run_sq(const std::string &program, Args args, const Views &inputs, const std::stop_token &stop,
-                 RunLimits limits = {.out = kSmallOutput, .time = kShort}) {
-    // Others can read the command line: nothing of the user may be in it, which
-    // is what "@" is for, an option of tools/sq.patch.
-    // No store for keys and certificates, no settings, and never a question.
-    args.insert(args.begin(), {"--home=none", "--key-store=none", "--cert-store=none", "--batch"});
-    RunResult r;
-    try {
-        r = run(program, args, inputs, limits, stop);
-    } catch (const std::system_error &e) {
-        const bool missing = e.code() == std::errc::no_such_file_or_directory || e.code() == std::errc::permission_denied ||
-                             e.code() == std::errc::not_a_directory || e.code() == std::errc::executable_format_error;
-        throw PgpError(missing ? PgpProblem::ProgramMissing : PgpProblem::Failed, program + ": " + e.what());
-    }
-    switch (r.end) {
-    case RunEnd::Exited: return r;
-    case RunEnd::Signalled: throw PgpError(PgpProblem::Killed, "signal " + std::to_string(r.status) + "\n" + detail_of(r.err));
-    case RunEnd::TooMuchOutput: throw PgpError(PgpProblem::TooBig);
-    case RunEnd::TimedOut: throw PgpError(PgpProblem::TimedOut);
-    case RunEnd::Cancelled: throw PgpError(PgpProblem::Cancelled);
-    }
-    std::unreachable();
-}
-
-// sq has one exit status for everything, so its words have to be read. The
-// shipped version is pinned, and test_pgp checks these cases.
-PgpProblem problem_of(std::string_view err) {
-    const auto says = [&](std::string_view s) { return err.contains(s); };
-    if (says("Password prompt")) return PgpProblem::PassphraseNeeded;
-    if (says("Missing secret key material")) return PgpProblem::WrongKey;
-    for (const std::string_view s : {"EOF", "failed to fill whole buffer", "Malformed", "manipulated", "unexpected", "Unexpected", "nvalid", "corrupt", "Decryption failed"})
-        if (says(s)) return PgpProblem::Damaged;
-    return PgpProblem::Failed;
-}
-
 // The first armored block in a text.
 std::string_view block(std::string_view text) {
     constexpr std::string_view begin = "-----BEGIN PGP ", end = "\n-----END PGP ", dashes = "-----";
@@ -135,136 +50,6 @@ std::string_view block(std::string_view text) {
     std::size_t to = text.find(end, from);
     if (to != text.npos) to = text.find(dashes, to + end.size());
     return to == text.npos ? std::string_view() : text.substr(from, to + dashes.size() - from);
-}
-
-// What "sq packet dump" says about the key packets, in their order.
-struct DumpedKey {
-    std::string fingerprint;
-    int version = 0;
-    PgpSecret secret = PgpSecret::None;
-};
-std::vector<DumpedKey> parse_dump(std::string_view text) {
-    std::vector<DumpedKey> all;
-    bool in_key = false;
-    while (!text.empty()) {
-        const std::string_view line = next_line(text);
-        if (!line.empty() && line.front() != ' ') {
-            in_key = line.starts_with("Secret-Key Packet") || line.starts_with("Secret-Subkey Packet") || line.starts_with("Public-Key Packet") ||
-                     line.starts_with("Public-Subkey Packet");
-            if (in_key) all.emplace_back();
-        } else if (in_key) {
-            DumpedKey &k = all.back();
-            if (const auto v = after(line, "    Version: ")) k.version = number(trim(*v)).value_or(0);
-            else if (const auto f = after(line, "    Fingerprint: ")) k.fingerprint = trim(*f);
-            else if (line == "        Unencrypted") k.secret = PgpSecret::Open;
-            else if (line == "        Encrypted") k.secret = PgpSecret::Locked;
-            else if (line.starts_with("        S2K: Private")) k.secret = PgpSecret::Elsewhere;
-        }
-    }
-    return all;
-}
-
-struct Inspected {
-    std::map<std::string, PgpKey> keys;
-    std::string primary;
-    std::vector<PgpUserId> user_ids;
-};
-// "sq inspect" writes names right-aligned before column 17, and remarks about
-// the thing before them after column 19. It escapes line ends in user IDs.
-Inspected parse_inspect(std::string_view text) {
-    constexpr std::size_t colon = 17, value_at = 19;
-    Inspected all;
-    PgpKey *key = nullptr;
-    PgpUserId *user_id = nullptr;
-    const std::string_view kind = next_line(text);
-    // A revocation certificate is a certificate too, as long as it says for which key.
-    const bool revocation = kind.ends_with(": Revocation Certificate.") && text.contains("Fingerprint: ");
-    if (!revocation && !kind.ends_with(": Transferable Secret Key.") && !kind.ends_with(": OpenPGP Certificate.")) throw PgpError(PgpProblem::BadKey, std::string(kind));
-    while (!text.empty()) {
-        const std::string_view line = next_line(text);
-        if (line.starts_with("Note: There is another block")) throw PgpError(PgpProblem::BadKey, std::string(line));
-        if (line.size() <= value_at) continue;
-        const std::string_view value = line.substr(value_at);
-        if (trim(line.substr(0, value_at)).empty()) {
-            const auto invalid = after(value, "Invalid: ");
-            const bool revoked = value == "Revoked:";
-            if (user_id) {
-                user_id->revoked |= revoked;
-                user_id->valid &= !invalid && !revoked;
-            } else if (key) {
-                key->revoked |= revoked;
-                if (invalid && key->invalid.empty()) key->invalid = *invalid;
-            }
-            continue;
-        }
-        if (line[colon] != ':') continue;
-        const std::string_view name = trim(line.substr(0, colon));
-        if (name == "Fingerprint" || name == "Subkey") {
-            key = &all.keys[std::string(value)];
-            key->fingerprint = value;
-            key->primary = name == "Fingerprint";
-            if (key->primary) all.primary = value;
-        } else if (name == "UserID") {
-            user_id = &all.user_ids.emplace_back();
-            user_id->text = value;
-        } else if (!key || user_id) {
-            continue;
-        } else if (name == "Public-key algo") {
-            key->algorithm = value;
-            key->post_quantum = value.starts_with("ML-") || value.starts_with("SLH-DSA");
-        } else if (name == "Curve") {
-            key->algorithm += " " + std::string(value);
-        } else if (name == "Public-key size" && key->algorithm.starts_with("RSA")) {
-            key->algorithm += ", " + std::string(value);
-        } else if (name == "Creation time") {
-            key->created = parse_time(value).value_or(0);
-        } else if (name == "Expiration time") {
-            key->expires = parse_time(value);
-            if (!key->expires) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
-        } else if (name == "Key flags") {
-            key->certifies = value.contains("certification");
-            key->signs = value.contains("signing");
-            key->encrypts = value.contains("encryption");
-            key->authenticates = value.contains("authentication");
-        }
-    }
-    return all;
-}
-
-// What sq says about the signatures in a message. The names after a
-// fingerprint are chosen by strangers, but cannot begin a new line.
-std::vector<PgpSignature> parse_verdicts(std::string_view text) {
-    std::vector<PgpSignature> all;
-    std::ptrdiff_t good = 0;
-    bool counted = false;
-    const auto add = [&](PgpVerdict v, std::string_view who) { all.push_back({v, std::string(hex_at_start(who))}); };
-    while (!text.empty()) {
-        const std::string_view line = next_line(text);
-        if (const auto a = after(line, "Authenticated signature made by ")) add(PgpVerdict::Good, *a);
-        else if (const auto n = after(line, "Authenticated level ")) {
-            constexpr std::string_view by = " made by ";
-            const std::size_t at = n->find(by);
-            if (at != n->npos) add(PgpVerdict::Good, n->substr(at + by.size()));
-        } else if (line.starts_with("Can't authenticate ")) {
-            constexpr std::string_view by = " made by ";
-            const std::size_t at = line.find(by);
-            add(PgpVerdict::UnknownSigner, at == line.npos ? std::string_view() : line.substr(at + by.size()));
-        } else if (const auto k = after(line, "Signing key on ")) add(PgpVerdict::KeyNotValid, *k);
-        else if (const auto e = after(line, "Error verifying ")) {
-            constexpr std::string_view by = " made by ";
-            const std::size_t at = e->find(by);
-            add(PgpVerdict::Bad, at == e->npos ? std::string_view() : e->substr(at + by.size()));
-        } else if (line.starts_with("Malformed signature") || line.starts_with("Error parsing signature") || line.starts_with("Unknown error parsing signature"))
-            add(PgpVerdict::Bad, {});
-        else if (const std::size_t at = line.find("\u00a0authenticated signature"); const auto n = number(line.substr(0, at))) {      // a space that does not break
-            if (at == line.npos) continue;
-            good = *n;
-            counted = true;
-        }
-    }
-    // sq counts them too. Without its number, the words above mean nothing.
-    if (!counted || good != std::ranges::count(all, PgpVerdict::Good, &PgpSignature::verdict)) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
-    return all;
 }
 
 const char *profile_name(PgpProfile p) { return p == PgpProfile::V4 ? "--profile=rfc4880" : "--profile=rfc9580"; }
@@ -293,8 +78,8 @@ Secret expect_block(RunResult r, std::string_view type) {
 constexpr std::string_view kPrivateBlock = "-----BEGIN PGP PRIVATE KEY BLOCK-----", kPublicBlock = "-----BEGIN PGP PUBLIC KEY BLOCK-----";
 
 RunLimits for_data(std::size_t in) {
-    const std::size_t most = in + in / 2 + kSmallOutput;       // padding and armor
-    return {.out = most, .expected_out = in + in / 3 + kSmallOutput / 4};
+    const std::size_t most = in + in / 2 + kSqSmallOutput;       // padding and armor
+    return {.out = most, .expected_out = in + in / 3 + kSqSmallOutput / 4};
 }
 
 } // namespace
@@ -305,13 +90,14 @@ PgpArmor pgp_armor(std::string_view data) {
     constexpr std::size_t space = 1024;
     const std::size_t from = data.substr(0, space).find_first_not_of(kSpace);
     if (from == data.npos) return PgpArmor::None;
-    const auto what = after(data.substr(from), "-----BEGIN PGP ");
-    if (!what) return PgpArmor::None;
-    if (what->starts_with("MESSAGE-----")) return PgpArmor::Message;
-    if (what->starts_with("PUBLIC KEY BLOCK-----")) return PgpArmor::PublicKey;
-    if (what->starts_with("PRIVATE KEY BLOCK-----")) return PgpArmor::PrivateKey;
-    if (what->starts_with("SIGNATURE-----")) return PgpArmor::Signature;
-    if (what->starts_with("SIGNED MESSAGE-----")) return PgpArmor::Cleartext;
+    constexpr std::string_view begin = "-----BEGIN PGP ";
+    if (!data.substr(from).starts_with(begin)) return PgpArmor::None;
+    const std::string_view what = data.substr(from + begin.size());
+    if (what.starts_with("MESSAGE-----")) return PgpArmor::Message;
+    if (what.starts_with("PUBLIC KEY BLOCK-----")) return PgpArmor::PublicKey;
+    if (what.starts_with("PRIVATE KEY BLOCK-----")) return PgpArmor::PrivateKey;
+    if (what.starts_with("SIGNATURE-----")) return PgpArmor::Signature;
+    if (what.starts_with("SIGNED MESSAGE-----")) return PgpArmor::Cleartext;
     return PgpArmor::Other;
 }
 
@@ -321,7 +107,7 @@ std::string last_day(PgpTime expires) { return iso(expires - 1, false); }
 std::optional<PgpTime> end_of_day(std::string_view day) {
     constexpr PgpTime seconds = PgpTime{24} * 60 * 60;
     if (day.size() != 10) return std::nullopt;
-    const std::optional<PgpTime> t = parse_time(day);
+    const std::optional<PgpTime> t = sq::parse_time(day);
     return t ? std::optional(*t + seconds - 1) : std::nullopt;
 }
 
@@ -386,17 +172,6 @@ bool PgpVerified::good() const {
     return count(PgpVerdict::Good) > 0 && count(PgpVerdict::Bad) == 0;
 }
 
-Pgp::Pgp() {
-    namespace fs = std::filesystem;
-    // Beside this program, also inside an AppImage. Never through PATH.
-    std::error_code none;
-    const fs::path here = fs::read_symlink("/proc/self/exe", none).parent_path();
-    const fs::path installed = (here / "../libexec/notpwdmgr/sq").lexically_normal();
-    sq_ = fs::exists(installed, none) ? installed : here / "bundled-sq";
-}
-
-bool Pgp::available() const { return access(sq_.c_str(), X_OK) == 0; }
-
 PgpNewKey Pgp::generate(PgpProfile profile, std::string_view user_id, std::optional<PgpTime> expires, const std::stop_token &stop) const {
     const auto control = [](char c) { return static_cast<unsigned char>(c) < ' ' || c == '\x7f'; };
     if (user_id.empty() || user_id.size() > kMaxUserId || std::ranges::any_of(user_id, control)) throw PgpError(PgpProblem::BadUserId);
@@ -416,23 +191,11 @@ PgpIdentity Pgp::inspect(std::string_view key, const std::stop_token &stop) cons
     if (key.empty()) throw PgpError(PgpProblem::BadKey);
     const RunResult seen = run_sq(sq_, {"inspect", input_path(0)}, {key}, stop);
     if (seen.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(seen.err));
-    Inspected found = parse_inspect(seen.out.view());
-    const RunResult dump = run_sq(sq_, {"packet", "dump", std::string(kStdout), input_path(0)}, {key}, stop, {.out = kMaxPgpPlain, .time = kShort});
+    sq::Inspection found = sq::parse_inspect(seen.out.view());
+    const RunResult dump = run_sq(sq_, {"packet", "dump", std::string(kStdout), input_path(0)}, {key}, stop, {.out = kMaxPgpPlain, .time = kSqTimeout});
     if (dump.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(dump.err));
 
-    PgpIdentity id;
-    for (const DumpedKey &d : parse_dump(dump.out.view())) {
-        const auto k = found.keys.find(d.fingerprint);
-        if (k == found.keys.end()) continue;                     // the same subkey twice, or one without a signature
-        k->second.version = d.version;
-        k->second.secret = d.secret;
-        id.keys.push_back(std::move(k->second));
-        found.keys.erase(k);
-    }
-    if (id.keys.empty() || !id.keys.front().primary || !found.keys.empty()) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
-    for (PgpKey &k : id.keys) k.revoked |= id.primary().revoked;
-    id.user_ids = std::move(found.user_ids);
-    return id;
+    return sq::read_packets(std::move(found), dump.out.view());
 }
 
 Secret Pgp::set_expiry(std::string_view key, std::optional<PgpTime> expires, const std::vector<std::string> &only, const std::stop_token &stop) const {
@@ -499,7 +262,7 @@ Secret Pgp::revocation_certificate(std::string_view key, const std::stop_token &
 Secret Pgp::unlock(std::string_view key, std::string_view passphrase, const std::stop_token &stop) const {
     RunResult r = run_sq(sq_, {file("--password-file", 1), "key", "password", file("--cert-file", 0), "--clear-password", std::string(kStdout)}, {key, passphrase}, stop);
     if (r.status != 0) {
-        const PgpProblem p = problem_of(r.err.view());
+        const PgpProblem p = sq::problem_of(r.err.view());
         throw PgpError(p == PgpProblem::PassphraseNeeded ? PgpProblem::WrongPassphrase : r.err.view().contains("protection mechanism") ? PgpProblem::Unsupported : PgpProblem::BadKey,
                        detail_of(r.err));
     }
@@ -571,13 +334,7 @@ Secret Pgp::encrypt(std::string_view plain, const Views &recipients, std::string
         if (!signer.empty() && !r.err.view().contains("Cannot encrypt")) sign({}, signer, {"--signature-file=-"}, stop);      // says why
         throw PgpError(r.err.view().contains("Cannot encrypt") ? PgpProblem::CannotEncrypt : PgpProblem::Failed, detail_of(r.err));
     }
-    // Someone who was chosen must be able to read the result.
-    std::string_view said = r.err.view();
-    while (!said.empty()) {
-        if (!next_line(said).starts_with(" - encrypted for ")) continue;
-        if (const auto who = after(next_line(said), "   - using ")) if (const auto w = wanted.find(trim(*who)); w != wanted.end()) wanted.erase(w);
-    }
-    if (!wanted.empty()) throw PgpError(PgpProblem::Failed, "a recipient was left out: " + *wanted.begin());
+    sq::check_recipients(r.err.view(), std::move(wanted));
     return std::move(r.out);
 }
 
@@ -603,9 +360,8 @@ PgpOpened Pgp::decrypt(std::string_view data, const Views &keys, const Views &si
             const std::string_view err = r.err.view();
             if (r.status == 0) {
                 opened.plain = std::move(r.out);
-                opened.signatures = parse_verdicts(err);
-                for (std::string_view rest = err; !rest.empty() && opened.key.empty();)
-                    if (const auto by = after(next_line(rest), "Decrypted by ")) opened.key = hex_at_start(*by);
+                opened.signatures = sq::parse_verdicts(err);
+                opened.key = sq::decrypted_by(err);
                 std::ranges::sort(opened.unusable);
                 return opened;
             }
@@ -621,7 +377,7 @@ PgpOpened Pgp::decrypt(std::string_view data, const Views &keys, const Views &si
                 continue;
             }
             if (err.contains("--signer-file")) throw PgpError(PgpProblem::BadKey, detail_of(r.err));
-            const PgpProblem p = problem_of(err);
+            const PgpProblem p = sq::problem_of(err);
             if (p != PgpProblem::WrongKey) throw PgpError(p, detail_of(r.err), std::move(opened.unusable));
             last_words = detail_of(r.err);
             break;
@@ -687,9 +443,9 @@ PgpVerified Pgp::check(Args how, std::string_view data, std::string_view signatu
     if (r.status != 0) {
         if (err.contains("Failed to resolve --signer-file")) throw PgpError(PgpProblem::BadKey, detail_of(r.err));
         const bool other = err.contains("Expected a ") || err.contains("Malformed OpenPGP message");
-        throw PgpError(other ? PgpProblem::NotPgp : problem_of(err), detail_of(r.err));
+        throw PgpError(other ? PgpProblem::NotPgp : sq::problem_of(err), detail_of(r.err));
     }
-    PgpVerified v{parse_verdicts(err), std::move(r.out)};
+    PgpVerified v{sq::parse_verdicts(err), std::move(r.out)};
     if (v.signatures.empty()) throw PgpError(PgpProblem::NotPgp, "there is no signature");
     return v;
 }
