@@ -152,10 +152,17 @@ Recognised recognise(std::string_view data) {
     return all;
 }
 
-void judge(NoteKey &k, KeyInfo info) {
-    if (k.family == KeyFamily::Pgp && !info.can_encrypt()) {
-        k.family = KeyFamily::None;
-        k.trouble = KeyTrouble::CannotEncrypt;
+bool NoteKey::can_sign(PgpTime at) const {
+    const SignMethod method = signs_with();
+    if (method != SignMethod::Pgp) return method == SignMethod::Ssh;
+    return info && info->pgp && info->pgp->status(at).signing.open;
+}
+
+void judge(NoteKey &k, KeyInfo info, PgpTime at) {
+    if (k.family == KeyFamily::Pgp || k.trouble == KeyTrouble::CannotEncrypt) {
+        const bool usable = info.can_encrypt(at);
+        k.family = usable ? KeyFamily::Pgp : KeyFamily::None;
+        k.trouble = usable ? KeyTrouble::None : KeyTrouble::CannotEncrypt;
     }
     k.info = std::move(info);
 }
