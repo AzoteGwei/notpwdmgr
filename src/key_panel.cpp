@@ -106,7 +106,7 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
     const auto fact = [&](const wxString &name, const wxString &value) {
         body_->Add(label(this, name, -1, false, true), 0, wxTOP, gap);
         auto *l = text(this, value);
-        body_->Add(l, 0, wxTOP, FromDIP(1));
+        body_->Add(l, 0, wxEXPAND | wxTOP, FromDIP(1));
         return l;
     };
     if (const wxString warning = key_warning(node_.kind, info); !warning.empty()) body_->Add(text(this, U("⚠️ ") + warning), 0, wxTOP, gap);

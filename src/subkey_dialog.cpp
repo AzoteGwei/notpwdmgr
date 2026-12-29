@@ -43,7 +43,9 @@ public:
         rows()->Add(purpose_, 0, wxEXPAND | wxTOP, FromDIP(10));
         if (choice.action == SubkeyAction::Rotate) {
             const PgpKey &old = choice.selected();
-            purpose_->SetSelection(static_cast<int>(single_use(old).value()));
+            const auto purpose = single_use(old);
+            if (!purpose) throw PgpError(PgpProblem::Unsupported);
+            purpose_->SetSelection(static_cast<int>(*purpose));
             purpose_->Disable();
             rows()->Add(text(wxString::Format(tr("The old subkey %s will be kept. You can change its expiration date or revoke it separately."), U(grouped(old.fingerprint)))), 0, wxTOP, FromDIP(10));
         }
@@ -185,9 +187,9 @@ private:
         const int gap = FromDIP(8);
         auto *box = page_->GetSizer();
         heading_->SetLabelText(wxString::Format(tr("Primary key · OpenPGP v%d"), primary.version) + U(" · ") + state_words(id, primary));
-        auto *fingerprint = label(page_, U(grouped(primary.fingerprint)));
-        use_mono(fingerprint);
-        box->Add(fingerprint, 0, wxEXPAND | wxTOP, gap);
+        fingerprint_ = label(page_, U(grouped(primary.fingerprint)));
+        use_mono(fingerprint_);
+        box->Add(fingerprint_, 0, wxEXPAND | wxTOP, gap);
         list_ = new wxListBox(page_, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 145)), 0, nullptr, wxLB_SINGLE | wxLB_HSCROLL);
         for (const PgpKey &key : id.keys) {
             const wxString use = key.primary ? tr("Primary key") : abilities(key);
@@ -226,10 +228,8 @@ private:
         action(tr("Replace…"), SubkeyAction::Replace)->Enable(!read_only_);
         box->Add(actions, 0, wxEXPAND | wxTOP, gap);
         list_->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { select(); });
-        page_->Bind(wxEVT_SIZE, [this, fingerprint](wxSizeEvent &e) {
+        page_->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
             e.Skip();
-            fingerprint->SetLabelText(U(grouped(choice_.identity.primary().fingerprint)));
-            fingerprint->Wrap(std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(10)));
             select();
         });
         list_->SetSelection(id.keys.size() > 1 ? 1 : 0);
@@ -247,7 +247,8 @@ private:
         if (!key.primary && primary.expires && (!key.expires || *key.expires > *primary.expires))
             detail += U(" · ") + tr("Ends with the primary key");
         details_->SetLabelText(detail);
-        details_->Wrap(std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(10)));
+        const int width = std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(16));
+        for (auto *line : {heading_, fingerprint_, details_}) wrap_secret(line, width);
         if (rotate_) rotate_->Enable(single_use(key).has_value() && !key.revoked);
         if (revoke_) revoke_->Enable(!key.primary && !key.revoked);
         if (expire_) expire_->Enable(!read_only_ && !key.revoked && !primary.revoked && primary.secret == PgpSecret::Open);
@@ -259,7 +260,7 @@ private:
     const bool read_only_;
     SubkeyChoice choice_;
     wxScrolledWindow *page_ = nullptr;
-    wxStaticText *heading_ = nullptr, *details_ = nullptr;
+    wxStaticText *heading_ = nullptr, *fingerprint_ = nullptr, *details_ = nullptr;
     wxListBox *list_ = nullptr;
     wxButton *expire_ = nullptr, *rotate_ = nullptr, *revoke_ = nullptr;
     Background job_;

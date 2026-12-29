@@ -70,7 +70,12 @@ wxString usage_status(const PgpStatus &status, bool own) {
     if (status.encryption.state) parts.Add(wxString::Format(tr("Encryption: %s"), describe(status.encryption)));
     if (status.signing.state) parts.Add(wxString::Format(tr("Signing: %s"), describe(status.signing)));
     if (status.authentication.state) parts.Add(wxString::Format(tr("Authentication: %s"), describe(status.authentication)));
-    return parts.empty() ? tr("no use") : wxJoin(parts, wxUniChar(0x00b7), 0);
+    wxString result;
+    for (const auto &part : parts) {
+        if (!result.empty()) result += U(" · ");
+        result += part;
+    }
+    return result.empty() ? tr("no use") : result;
 }
 
 wxString key_warning(Kind kind, const KeyInfo &info) {
