@@ -96,6 +96,12 @@ packaging/reproduce.sh
 
 它在固定的容器裏構建最後一次提交，輸出到 `dist/` 並印出 SHA-256。同一個提交，結果應該和發佈的逐字節相同。下載的東西都對照寫死的 SHA-256。
 
+### 可重現構建與 Ubuntu 快照
+
+GitHub Actions 的 `reproduce` 先在 Ubuntu 26.04 上構建，只把 AppImage 的 SHA-256 傳給 Ubuntu 24.04。第二台在不同目錄獨立構建，核對成功後直接提供一個 `.AppImage`。兩個雜湊值都在執行摘要裏。如果不同，工作流會失敗，並嘗試在第二台重建第一台的結果。重建出相同的參考雜湊值時，才用 diffoscope 產生差異報告。
+
+兩台機器都使用 [Containerfile](packaging/Containerfile) 固定的 Ubuntu 24.04 容器。要更新套件快照，手動修改 `ARG SNAPSHOT`，格式為 UTC 的 `YYYYMMDDThhmmssZ`。在新快照的 `Packages` 索引核對 `ca-certificates` 的 `Filename` 和 `SHA256`，同步更新容器開頭的下載路徑和校驗值。提交後再跑 CI 和兩台機器的重現測試。基礎映像由 `FROM` 的摘要另行固定，`SOURCE_DATE_EPOCH` 控制輸出檔案的時間戳。
+
 ## 許可證
 
 BSD-3-Clause，見 `LICENSE`。其他部分的許可證全文在 `licenses/`，也可以在「關於」裏看。

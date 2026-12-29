@@ -19,7 +19,7 @@
 ## 現在
 
 - 里程碑：M0 到 M7 的代碼都寫完了，沒打勾的只剩要在 GitHub 上做的事，和次要的 deb/rpm。
-- 下一步：用戶建好倉庫之後，推上去跑 `ci.yml` 和 `reproduce.yml`，再按下面「要用戶做的」逐條核對，然後發佈 0.2.0。
+- 下一步：下次獲准推送後，核對 `ci.yml` 的 tidy 任務和 `reproduce.yml` 的單一 AppImage 下載，再按下面「要用戶做的」逐條核對，然後發佈 0.2.0。
 - 版本：0.2.0-dev
 - [重構、三語文案和 OpenPGP 子密鑰管理](REFACTORING.md)五批的核心改動已在本地合併。沿用隨包 sq 命令行，發佈清單不變。其餘驗收項見下方 2026-12-29 記錄。
 
@@ -69,8 +69,8 @@
 - [x] `git init`，首次提交。用戶決定：版權人寫「notpwdmgr contributors」，倉庫地址先空着。
 - [ ] 鎖住剩下的依賴。SQLite 和 zlib 現在用發行版的 `.a`，改成 Meson wrap（`meson wrap install sqlite3 zlib`），帶 `source_hash`。`appimagetool` 和 `runtime-x86_64` 的上游只有會變的 `continuous` 版本，把現在這兩個文件放到本倉庫的 release 裏，並改 `tools/build-deps.sh` 的地址。**只差上傳**：wrap 都做了（SQLite 換成了 SQLCipher）；有了倉庫之後，把 `wx.tar.bz2`、`appimagetool`、`runtime-x86_64` 按原名放進一個 release，並設倉庫變量 `NPW_MIRROR`。
 - [x] 構建容器：`packaging/Containerfile`，基於 Ubuntu 24.04，用摘要（`@sha256:`）固定，apt 指向 `snapshot.ubuntu.com` 的某一天。選 24.04 是因為 glibc 2.39 夠舊，GCC 14 也有。
-- [ ] `ci.yml`：每次提交跑測試、sanitizer、clang-tidy。**寫好了，沒在 GitHub 上跑過。**
-- [ ] `reproduce.yml`：兩個獨立的 job，在不同的 runner 鏡像上、用同一個容器、在不同的目錄裏構建，比較 SHA-256，不同就失敗，並用 diffoscope 輸出差異。**寫好了，沒在 GitHub 上跑過。**
+- [ ] `ci.yml` 已在 GitHub 跑過。最近一次測試、sanitizer、整合測試通過，兩處 clang-tidy 修正待遠端複驗。
+- [ ] `reproduce.yml` 在不同的 runner 和路徑用同一容器獨立構建。舊流程已在 GitHub 比對成功。新流程核對 SHA-256 後只提供一個 AppImage，待遠端複驗。
 - [x] 所有 action 用完整的提交 SHA 固定；`permissions` 默認是空的。
 
 驗收：兩個 job 的 SHA-256 相同，並且等於用戶在自己電腦上用同一個容器構建的結果。
@@ -178,6 +178,14 @@
 ## 記錄
 
 新的寫在最上面：日期、做了什麼、證據、下一步。
+
+### 2026-12-29 — CI 檢查和單一 AppImage 下載
+
+[CI 52470487140](https://github.com/AzoteGwei/notpwdmgr/actions/runs/52470487140) 的 clang-tidy 18.1.3 報兩個錯誤。`NotepadPage` 保留的口令改為常量，`KeysPage` 讀不到資料時明確返回空值，仍顯示該行無法讀取。本機 `meson compile -C build`、`build/notpwdmgr --network-test` 和 `meson test -C build -j 3 --print-errorlogs` 通過，24 組成功，0 失敗。修改的兩個檔案通過本機 LLVM 19 和鎖定容器 LLVM 18 的 `tools/tidy.sh`。用 Podman 構建 `packaging/Containerfile` 的 `ci` 目標，確認 GCC 14.2、clang-tidy 18.1.3，在離線容器執行完整 `JOBS=4 packaging/ci.sh tidy`，退出碼 0。
+
+[reproduce 52470487200](https://github.com/AzoteGwei/notpwdmgr/actions/runs/52470487200) 的兩個 AppImage 逐位元組相同。先前每份 ZIP 約 160.49 MiB，其中 AppImage 43.46 MiB，sq 源碼 117.52 MiB。一般流程改為兩台依序構建，第一台只傳 SHA-256，第二台核對通過才直接上傳單一 AppImage。若不符則失敗，僅在第二台能重建出第一台的雜湊值時提供 diffoscope 報告。標籤發佈用 `release_bundle` 保留 sq 源碼和校驗檔。本機打包預設不變。Ubuntu 套件快照仍固定在 `20261220T000000Z`，更新方法見 [README.md](README.md#可重現構建與-ubuntu-快照)。
+
+`actionlint` 和 `shellcheck packaging/container-build.sh` 通過。用假產物驗證普通執行、標籤發佈、本機打包的輸出，另測缺檔、空檔、重複檔、雜湊值不符、缺少參考值、源碼包損壞和差異診斷條件。新流程的 GitHub 雙機構建、下載及正式發佈未驗證。
 
 ### 2026-12-29 — 三語提示、密鑰狀態和子金鑰管理
 
