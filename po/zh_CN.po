@@ -2481,7 +2481,7 @@ msgstr "修改于 %s"
 #: src/notepad_page.cpp
 #, c-format
 msgid "Affected keys: %s"
-msgstr "这说的是：%s。"
+msgstr "相关密钥：%s"
 
 #: src/notepad_page.cpp
 msgid "Back"
@@ -2490,7 +2490,7 @@ msgstr "返回"
 #: src/notepad_page.cpp
 #, c-format
 msgid "Can’t sign with these SSH keys: %s. They may be damaged, use an unsupported format or require a hardware security key."
-msgstr "这些 SSH 密钥不能在这里签名：%s。它们损坏了、类型太旧，或者在硬件安全密钥里面。"
+msgstr "以下 SSH 密钥无法用于签名：%s。密钥可能已损坏、格式不受支持或需要硬件安全密钥。"
 
 #: src/notepad_page.cpp
 msgid "Checking the keys…"
@@ -2510,16 +2510,16 @@ msgstr "选择签名密钥"
 
 #: src/notepad_page.cpp
 msgid "Choose one file and, if needed, its signature. To process several files together, put them in an archive first."
-msgstr "便笺一次只处理一个文件，可以再加上这个文件的签名。请只拖一个文件，或者先把它们打包成一个。"
+msgstr "便笺一次只能处理一个文件及其签名。如需同时处理多个文件，请先将它们打包。"
 
 #: src/notepad_page.cpp
 msgid "Choose the signed file…"
-msgstr "选择被签名的文件…"
+msgstr "选择签名对应的原文件…"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Couldn’t read these keys, so they were skipped: %s."
-msgstr "这些密钥读不出来，所以没有试：%s。"
+msgstr "已跳过无法读取的密钥：%s。"
 
 #: src/notepad_page.cpp
 msgid "Couldn’t save the file."
@@ -2528,11 +2528,11 @@ msgstr "无法保存文件。"
 #: src/notepad_page.cpp
 #, c-format
 msgid "Couldn’t verify the content. Key %s is invalid."
-msgstr "密钥 %s 无效，未检查内容。"
+msgstr "密钥 %s 无效，无法验证内容。"
 
 #: src/notepad_page.cpp
 msgid "Create a detached signature (exclude the text)"
-msgstr "只要签名，不含文字"
+msgstr "创建分离式签名（不含原文）"
 
 #: src/notepad_page.cpp
 msgid "Ctrl+Enter"
@@ -2540,16 +2540,16 @@ msgstr "Ctrl+Enter"
 
 #: src/notepad_page.cpp
 msgid "Decrypt or verify"
-msgstr "解密或检查"
+msgstr "解密或验证签名"
 
 #: src/notepad_page.cpp
 msgid "Decrypted"
-msgstr "已打开"
+msgstr "已解密"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Decrypted with your key “%s”"
-msgstr "已用你的密钥“%s”打开"
+msgstr "已使用你的密钥“%s”解密"
 
 #: src/notepad_page.cpp
 msgid "Do not sign"
@@ -2557,7 +2557,7 @@ msgstr "不签名"
 
 #: src/notepad_page.cpp
 msgid "Do not trust this content. Get the original content and its signature from the sender and try again."
-msgstr "请勿信任此内容。请向发送者索取原始内容和对应的签名后重试。"
+msgstr "请勿信任此内容。请向发件人索取原始内容和对应的签名，然后重试。"
 
 #: src/notepad_page.cpp
 msgid "Encrypt"
@@ -2573,11 +2573,11 @@ msgstr "正在加密…"
 
 #: src/notepad_page.cpp
 msgid "Enter signed text"
-msgstr "接着粘贴被签名的文字"
+msgstr "输入签名对应的原文"
 
 #: src/notepad_page.cpp
 msgid "Enter text or choose a file."
-msgstr "这里还什么都没有。请在上面写一段文字，或者选择文件。"
+msgstr "请输入文本或选择文件。"
 
 #: src/notepad_page.cpp
 msgid "Esc"
@@ -2593,33 +2593,33 @@ msgstr "请从可信来源获取签名者的公钥，导入保险库后重新验
 
 #: src/notepad_page.cpp
 msgid "If you pasted text, try the original file. Even a missing line break can change the result."
-msgstr "如果文字是粘贴来的，请改用原来的文件试试：少一个换行就足以造成这个结果。"
+msgstr "如果粘贴的是文本，请尝试使用原文件。即使只少一个换行符，也可能影响验证结果。"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Key listed in the signature: %s"
-msgstr "签名说它用的是这把密钥：%s"
+msgstr "签名中列出的密钥：%s"
 
 #: src/notepad_page.cpp
 msgid "Key passphrase:"
-msgstr "密钥的口令："
+msgstr "密钥密码："
 
 #: src/notepad_page.cpp
 msgid "Looking for a matching key…"
-msgstr "正在找密钥并打开消息…"
+msgstr "正在查找匹配的密钥…"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Message of %s"
-msgstr "%s 的消息"
+msgstr "消息 %s"
 
 #: src/notepad_page.cpp
 msgid "No keys in this vault yet. Add a recipient’s public key or generate your own key to start encrypting."
-msgstr "这个保险库里还没有密钥。请把别人的公钥加成节点，或者制作一把自己的密钥，然后就可以在这里加密给它。"
+msgstr "此保险库中还没有密钥。请先添加收件人的公钥或生成自己的密钥，再进行加密。"
 
 #: src/notepad_page.cpp
 msgid "No signing key is available. Generate or import an OpenPGP or SSH private key."
-msgstr "这个保险库里没有能签名的 PGP 或 SSH 私钥。请先制作或存入一把密钥。"
+msgstr "没有可用于签名的密钥。请生成或导入 OpenPGP 或 SSH 私钥。"
 
 #: src/notepad_page.cpp
 msgid "Notepad"
@@ -2627,32 +2627,32 @@ msgstr "便笺"
 
 #: src/notepad_page.cpp
 msgid "OpenPGP message detected."
-msgstr "这是 PGP 消息。"
+msgstr "检测到 OpenPGP 消息。"
 
 #: src/notepad_page.cpp
 msgid "Opening this file will replace your unsaved text."
-msgstr "打开此文件会替换未保存的文字。"
+msgstr "打开此文件将替换未保存的文本。"
 
 #: src/notepad_page.cpp
 msgid "Paste a message above or drop a file here. Notepad will look for a matching key in this vault."
-msgstr "在上面粘贴消息，或者拖入文件。程序会自己认出它是什么，并找出合适的密钥。"
+msgstr "请在上方粘贴消息或将文件拖到此处。便笺会在当前保险库中查找匹配的密钥。"
 
 #: src/notepad_page.cpp
 msgid "Paste the original signed text or choose the signed file."
-msgstr "缺少被签名的文字或文件。请粘贴文字，或者选择文件。"
+msgstr "请粘贴签名对应的原文，或选择原文件。"
 
 #: src/notepad_page.cpp
 msgid "Pasted signature"
-msgstr "你粘贴的签名"
+msgstr "已粘贴的签名"
 
 #: src/notepad_page.cpp
 msgid "Post-quantum protection requires a post-quantum key for every recipient. Encrypt separately for recipients with other keys."
-msgstr "只有一条消息的所有密钥都抗量子，抗量子密钥才保护得了它，所以其他密钥变灰了。请为他们另做一条消息。"
+msgstr "使用后量子加密时，所有收件人都需要有后量子密钥。请为使用其他密钥的收件人另行加密。"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Preview unavailable. Result size: %s"
-msgstr "结果是一个 %s 的文件，不在这里显示。"
+msgstr "无法预览。结果大小：%s"
 
 #: src/notepad_page.cpp
 msgid "Public key missing from this vault"
@@ -2681,7 +2681,7 @@ msgstr "仍然保存"
 
 #: src/notepad_page.cpp
 msgid "Save result as"
-msgstr "把结果另存为"
+msgstr "将结果另存为"
 
 #: src/notepad_page.cpp
 #, c-format
@@ -2694,15 +2694,15 @@ msgstr "正在保存…"
 
 #: src/notepad_page.cpp
 msgid "Select at least one recipient or tag to encrypt the message."
-msgstr "请先在列表里至少选一个人或一个标签。只有他们能读这条消息。"
+msgstr "请至少选择一个收件人或标签，再加密消息。"
 
 #: src/notepad_page.cpp
 msgid "Select recipients from the list."
-msgstr "谁应该能读它？请从列表里选择。"
+msgstr "请从列表中选择收件人。"
 
 #: src/notepad_page.cpp
 msgid "Send the original file with this signature. The signature alone can’t be verified."
-msgstr "请将原文件与签名一起发送。仅凭签名无法验签。"
+msgstr "请将原文件与签名一起发送。仅凭签名无法验证文件。"
 
 #: src/notepad_page.cpp
 msgid "Sign"
@@ -2710,17 +2710,17 @@ msgstr "签名"
 
 #: src/notepad_page.cpp
 msgid "Sign with:"
-msgstr "用这把密钥签名："
+msgstr "签名密钥："
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Signature verified with key %s"
-msgstr "已用密钥 %s 验证签名"
+msgstr "已使用密钥 %s 验证签名"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Signature verified with your key %s"
-msgstr "已用你的密钥 %s 验证签名"
+msgstr "已使用你的密钥 %s 验证签名"
 
 #: src/notepad_page.cpp
 #, c-format
@@ -2733,7 +2733,7 @@ msgstr "已签名"
 
 #: src/notepad_page.cpp
 msgid "Signing doesn’t encrypt your content. Anyone with a copy can read it."
-msgstr "签名不会隐藏任何东西：每个人都能读到你签的内容。"
+msgstr "签名不会加密内容。任何拿到副本的人都能读取原文。"
 
 #: src/notepad_page.cpp
 msgid "Signing…"
@@ -2745,40 +2745,40 @@ msgstr "重新开始"
 
 #: src/notepad_page.cpp
 msgid "Starting over will discard your unsaved text."
-msgstr "清空便笺会丢失未保存的文字。"
+msgstr "重新开始将丢弃便笺中未保存的文本。"
 
 #: src/notepad_page.cpp
 msgid "Store in the vault…"
-msgstr "存进保险库…"
+msgstr "存入保险库…"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "Stored in the vault as “%s”."
-msgstr "已存进保险库，名称是“%s”。"
+msgstr "已存入保险库，名称为“%s”。"
 
 #: src/notepad_page.cpp
 msgid "Text or message"
-msgstr "文字或消息"
+msgstr "文本或消息"
 
 #: src/notepad_page.cpp
 msgid "Text outside the message was excluded."
-msgstr "消息前后还有其他文字。它们不是消息的一部分。"
+msgstr "已忽略消息以外的文本。"
 
 #: src/notepad_page.cpp
 msgid "Text outside the signed content is unsigned and has been omitted."
-msgstr "签名部分的前后还有其他文字。它们没有被签名，也不在下面显示。"
+msgstr "签名范围以外的文本未经签名，已省略。"
 
 #: src/notepad_page.cpp
 msgid "The key has expired, was revoked or is too weak. Check the content with the sender through another channel before relying on it."
-msgstr "密钥已过期、已吊销或强度不足。请先通过其他渠道向发送者核实内容。"
+msgstr "密钥已过期、已撤销或强度不足。请先通过其他渠道向发件人核实内容。"
 
 #: src/notepad_page.cpp
 msgid "The purpose is visible to anyone with the signature. Keep “file” unless the recipient specifies a different purpose, such as “git”."
-msgstr "用途是签名的一部分，每个人都能读到。除非对方要求别的用途，例如“git”，否则请保留“file”。"
+msgstr "任何拿到签名的人都能看到用途。除非对方指定了其他用途（如“git”），否则请保留“file”。"
 
 #: src/notepad_page.cpp
 msgid "The signature and original content are ready to verify."
-msgstr "这里有一个签名，也有它应该对应的内容。"
+msgstr "已找到签名和原始内容，可以验证签名。"
 
 #: src/notepad_page.cpp
 msgid "The signature does not match the content"
@@ -2786,7 +2786,7 @@ msgstr "签名与内容不符"
 
 #: src/notepad_page.cpp
 msgid "The signature is separate from the original file. Send both files so the recipient can verify the signature."
-msgstr "签名会成为一个单独的小文件。文件本身不变，两个都要交给对方。"
+msgstr "签名与原文件分开生成。请将两者一起发送，以便收件人验证签名。"
 
 #: src/notepad_page.cpp
 msgid "The signature matches the content. A name in this vault does not verify the signer’s identity."
@@ -2794,35 +2794,35 @@ msgstr "签名与内容相符。保险库中的名称不能证明签名者的身
 
 #: src/notepad_page.cpp
 msgid "The signature won’t include your text. Keep the original and send it with the signature."
-msgstr "签名会成为一个单独的小文件。文字本身不变，两个都要交给对方。"
+msgstr "签名不含原文。请保留原文，并将原文和签名一起发送。"
 
 #: src/notepad_page.cpp
 msgid "This detached signature needs the original text or file for verification."
-msgstr "这只是一个签名。要有被签名的文字或文件才能检查。"
+msgstr "验证此分离式签名需要原文或原文件。"
 
 #: src/notepad_page.cpp
 msgid "This disk is unencrypted. Anyone with access to it may be able to read the file, even after you delete it."
-msgstr "这个位置在没有加密的磁盘上。拿到磁盘的人都能读这个文件，删除之后也一样。"
+msgstr "此磁盘未加密。即使删除文件，有权访问磁盘的人仍有可能读取文件内容。"
 
 #: src/notepad_page.cpp
 msgid "This is a private key. Store it in the vault. Encrypt it here only if you intend to share the private key itself."
-msgstr "这是私钥。请把它放在保险库的节点里。只有真的要把这把私钥交给别人时，才加密它。"
+msgstr "这是私钥。请将其存入保险库。只有在确实要把私钥交给他人时，才在此处加密私钥。"
 
 #: src/notepad_page.cpp
 msgid "This is a public key. To send an encrypted message to its owner, add the key as a recipient. You can also encrypt the key itself as text."
-msgstr "这是公钥，不是消息。要写信给它的主人，请把它作为公钥节点加到树里。你仍然可以像加密其他文字一样加密它。"
+msgstr "这是公钥。要向密钥持有人发送加密消息，请将此公钥添加为收件人。也可以将公钥本身作为文本加密。"
 
 #: src/notepad_page.cpp
 msgid "This message is unsigned. Anyone with your public key could have sent it."
-msgstr "这条消息没有签名：任何有你公钥的人都可能写出它。"
+msgstr "此消息未经签名。任何持有你公钥的人都可能是发件人。"
 
 #: src/notepad_page.cpp
 msgid "This message uses OpenPGP. Encrypt a separate message for age recipients."
-msgstr "一条消息只能用 age 或者只能用 PGP，所以 age 密钥变灰了。请为他们另做一条消息。"
+msgstr "此消息使用 OpenPGP 加密。请为使用 age 的收件人另行加密。"
 
 #: src/notepad_page.cpp
 msgid "This message uses classic age encryption. Send separate messages to recipients with OpenPGP or post-quantum age keys."
-msgstr "一条消息只能用 age 或者只能用 PGP，抗量子密钥也不能和其他密钥混用。这些密钥变灰了。请为他们另做一条消息。"
+msgstr "此消息使用传统 age 加密。请分别为使用 OpenPGP 密钥或 age 后量子密钥的收件人加密消息。"
 
 #: src/notepad_page.cpp
 msgid "This signature doesn’t include your text. Save the original text separately before leaving Notepad."
@@ -2830,32 +2830,32 @@ msgstr "此签名不含原文。离开便笺前请单独保存原文。"
 
 #: src/notepad_page.cpp
 msgid "To verify this file, drop its signature here or paste it above."
-msgstr "要检查这个文件的签名，请把签名也拖进来，或者粘贴在上面。"
+msgstr "要验证此文件的签名，请将签名文件拖到此处，或在上方粘贴签名。"
 
 #: src/notepad_page.cpp
 msgid "Type or paste a message, or drop a file here. Notepad won’t save it automatically."
-msgstr "写一段文字、粘贴一条消息，或者把文件拖到这里。你不说要存，就什么都不会存。"
+msgstr "输入或粘贴消息，或将文件拖到此处。便笺不会自动保存。"
 
 #: src/notepad_page.cpp
 msgid "Use either text or a file. Remove the file or clear the text field."
-msgstr "现在既有文件又有文字，但只能用其中一个。请移除文件，或者清空文字。"
+msgstr "文本和文件只能选择一种。请移除文件或清空文本框。"
 
 #: src/notepad_page.cpp
 msgid "Verify signature"
-msgstr "检查签名"
+msgstr "验证签名"
 
 #: src/notepad_page.cpp
 msgid "Verifying signature…"
-msgstr "正在检查签名…"
+msgstr "正在验证签名…"
 
 #: src/notepad_page.cpp
 msgid "age message detected."
-msgstr "这是 age 消息。"
+msgstr "检测到 age 消息。"
 
 #: src/notepad_page.cpp
 #, c-format
 msgid "and %zu more"
-msgstr "还有 %zu 个"
+msgstr "另有 %zu 个"
 
 #: src/notepad_people.cpp
 msgid "Cannot encrypt"
@@ -2863,11 +2863,11 @@ msgstr "无法加密"
 
 #: src/notepad_people.cpp
 msgid "Couldn’t recognize a key in this node. Copy the complete key and save it again."
-msgstr "这个节点里没有程序认得的密钥。请把整把密钥再复制一次，存到那里。"
+msgstr "无法识别此节点中的密钥。请重新复制完整的密钥并保存。"
 
 #: src/notepad_people.cpp
 msgid "My OpenPGP key"
-msgstr "我的 PGP 密钥"
+msgstr "我的 OpenPGP 密钥"
 
 #: src/notepad_people.cpp
 msgid "My SSH key"
@@ -2875,7 +2875,7 @@ msgstr "我的 SSH 密钥"
 
 #: src/notepad_people.cpp
 msgid "My SSH key (passphrase protected)"
-msgstr "我的 SSH 密钥，有口令"
+msgstr "我的 SSH 密钥（有密码保护）"
 
 #: src/notepad_people.cpp
 msgid "My age key"
@@ -2883,52 +2883,52 @@ msgstr "我的 age 密钥"
 
 #: src/notepad_people.cpp
 msgid "My post-quantum age key"
-msgstr "我的 age 密钥，抗量子"
+msgstr "我的 age 后量子密钥"
 
 #: src/notepad_people.cpp
 #, c-format
 msgid "OpenPGP keys: %zu"
-msgstr "PGP 密钥：%zu"
+msgstr "OpenPGP 密钥：%zu"
 
 #: src/notepad_people.cpp
 #, c-format
 msgid "Post-quantum age keys: %zu"
-msgstr "age 密钥，抗量子：%zu"
+msgstr "age 后量子密钥：%zu"
 
 #: src/notepad_people.cpp
 #, c-format
 msgid "Recipients tagged “%s”"
-msgstr "所有带标签“%s”的人"
+msgstr "带有“%s”标签的收件人"
 
 #: src/notepad_people.cpp
 msgid "SSH key for age"
-msgstr "SSH 密钥，供 age 使用"
+msgstr "用于 age 的 SSH 密钥"
 
 #: src/notepad_people.cpp
 msgid "Security key (signing only)"
-msgstr "硬件安全密钥：只能签名"
+msgstr "硬件安全密钥（仅签名）"
 
 #: src/notepad_people.cpp
 #, c-format
 msgid "Some recipients with this tag are excluded. Different key type (send separately): %zu. No usable encryption key: %zu."
-msgstr "这个标签还有其他成员。密钥是另一种，需要另做一条消息的：%zu 个。什么都收不了的：%zu 个。"
+msgstr "此标签下有 %zu 个收件人的密钥类型不同，需要另行加密。另有 %zu 个收件人没有可用的加密密钥。这些收件人均未包含在内。"
 
 #: src/notepad_people.cpp
 msgid "These keys can’t be used in the same message. Store each key in a separate node."
-msgstr "这个节点里的几把密钥不能用在同一条消息里。请给每一把一个自己的节点。"
+msgstr "这些密钥不能用于同一条消息。请为每个密钥单独创建节点。"
 
 #: src/notepad_people.cpp
 msgid "This node is damaged. Restore the key from a backup."
-msgstr "这个节点的内容损坏了，读不出里面的密钥。请从备份里取回它。"
+msgstr "此节点已损坏。请从备份中恢复密钥。"
 
 #: src/notepad_people.cpp
 #, c-format
 msgid "This node lists %s as the expiration date. Ask the owner for an updated key before using it."
-msgstr "这把密钥的节点写着它在 %s 到期。使用之前请向对方要一把新的。"
+msgstr "此节点记录的到期日为 %s。请先向密钥持有人索取更新后的密钥。"
 
 #: src/notepad_people.cpp
 msgid "This recipient’s node contains a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately."
-msgstr "这个节点应该放公钥，里面却是一把私钥。什么都不会加密给它。如果是别人发给你的，请告诉他们需要换一把新密钥。"
+msgstr "此收件人的节点包含私钥，无法为该收件人加密消息。如果私钥来自他人，请立即通知对方更换密钥。"
 
 #: src/notepad_people.cpp
 #, c-format
@@ -2938,7 +2938,7 @@ msgstr "age 密钥：%zu"
 #: src/notepad_store.cpp
 #, c-format
 msgid "%s · %s"
-msgstr "类型：%s。大小：%s。"
+msgstr "%s · %s"
 
 #: src/notepad_store.cpp
 msgid "Name:"
@@ -2946,15 +2946,15 @@ msgstr "名称："
 
 #: src/notepad_store.cpp
 msgid "Parent node:"
-msgstr "放在它下面："
+msgstr "父节点："
 
 #: src/notepad_store.cpp
 msgid "Store in the vault"
-msgstr "存进保险库"
+msgstr "存入保险库"
 
 #: src/notepad_store.cpp
 msgid "Top level of the vault"
-msgstr "保险库的最上层"
+msgstr "保险库顶层"
 
 #: src/otp_editor.cpp
 msgid "Account"
@@ -2966,11 +2966,11 @@ msgstr "算法"
 
 #: src/otp_editor.cpp
 msgid "Counter-based (HOTP)"
-msgstr "按计数（HOTP）"
+msgstr "基于计数器（HOTP）"
 
 #: src/otp_editor.cpp
 msgid "Current code"
-msgstr "现在的代码"
+msgstr "当前验证码"
 
 #: src/otp_editor.cpp
 msgid "Digits"
@@ -2978,23 +2978,23 @@ msgstr "位数"
 
 #: src/otp_editor.cpp
 msgid "Interval (seconds)"
-msgstr "每个代码的秒数"
+msgstr "有效期（秒）"
 
 #: src/otp_editor.cpp
 msgid "Method"
-msgstr "方式"
+msgstr "生成方式"
 
 #: src/otp_editor.cpp
 msgid "Next counter value"
-msgstr "下一个代码的序号"
+msgstr "下一次计数值"
 
 #: src/otp_editor.cpp
 msgid "Paste the secret key or an otpauth:// or steam:// link"
-msgstr "粘贴密钥，或 otpauth://、steam:// 网址"
+msgstr "粘贴密钥或 otpauth://、steam:// 链接"
 
 #: src/otp_editor.cpp
 msgid "Paste the secret key or setup link from the website."
-msgstr "还没有密钥。请粘贴网站显示的网址或密钥。"
+msgstr "请粘贴网站提供的密钥或设置链接。"
 
 #: src/otp_editor.cpp
 msgid "Secret key"
@@ -3006,7 +3006,7 @@ msgstr "Steam"
 
 #: src/otp_editor.cpp
 msgid "Time-based (TOTP)"
-msgstr "按时间（TOTP）"
+msgstr "基于时间（TOTP）"
 
 #: src/otp_editor.cpp
 msgid "Website"
@@ -3019,23 +3019,23 @@ msgstr "%d 秒"
 
 #: src/otp_view.cpp
 msgid "Adjust time for codes"
-msgstr "校正代码用的时间"
+msgstr "校准验证码时间"
 
 #: src/otp_view.cpp
 msgid "Adjust time…"
-msgstr "校正…"
+msgstr "校准时间…"
 
 #: src/otp_view.cpp
 msgid "Adjusted time for codes:"
-msgstr "代码用的校正后时间："
+msgstr "校准后的验证码时间："
 
 #: src/otp_view.cpp
 msgid "Apply offset"
-msgstr "使用这个校正"
+msgstr "应用偏移量"
 
 #: src/otp_view.cpp
 msgid "Calculate offset"
-msgstr "现在就是这个时间"
+msgstr "计算偏移量"
 
 #: src/otp_view.cpp
 msgid "Change…"
@@ -3043,77 +3043,77 @@ msgstr "更改…"
 
 #: src/otp_view.cpp
 msgid "Check the clock"
-msgstr "没有代码：时间不对。"
+msgstr "请检查时间"
 
 #: src/otp_view.cpp
 msgid "Correct local time"
-msgstr "正确的时间（同一时区）"
+msgstr "正确的本地时间"
 
 #: src/otp_view.cpp
 #, c-format
 msgid "Counter: %s"
-msgstr "第 %s 个代码"
+msgstr "计数值：%s"
 
 #: src/otp_view.cpp
 msgid "Enter a local time a few seconds ahead of your phone. When your phone reaches that time, select “Calculate offset”. You can also enter the offset directly."
-msgstr "把手机显示的时间稍微提前一点填进来，到那一刻按“现在就是这个时间”。也可以直接填校正的秒数。"
+msgstr "请输入比手机当前时间晚几秒的本地时间。等手机显示该时间时，点击“计算偏移量”。也可以直接输入偏移量。"
 
 #: src/otp_view.cpp
 msgid "Enter a time such as 16:05:00, or a date and time such as 2026-12-26 16:05:00."
-msgstr "这不是时间。请写成 16:05:00，或加上日期，像 2026-12-26 16:05:00。"
+msgstr "请输入时间（如 16:05:00），或同时输入日期和时间（如 2026-12-26 16:05:00）。"
 
 #: src/otp_view.cpp
 msgid "Enter a whole number, such as 30 or -30."
-msgstr "请填整数，例如 30 或 -30。"
+msgstr "请输入整数，例如 30 或 -30。"
 
 #: src/otp_view.cpp
 msgid "Enter the offset in whole seconds, such as 30 or -30."
-msgstr "校正值不是整数。请填秒数，例如 30 或 -30。"
+msgstr "请输入以秒为单位的整数偏移量，例如 30 或 -30。"
 
 #: src/otp_view.cpp
 msgid "If codes are rejected, compare your computer’s time with your phone’s. Even a 30-second difference can matter."
-msgstr "代码由时间算出。这个时钟只要差半分钟，代码就会被拒绝。请和手机对照。"
+msgstr "如果验证码未通过验证，请对照手机检查电脑时间。即使只相差 30 秒，也可能影响验证结果。"
 
 #: src/otp_view.cpp
 msgid "If your computer’s clock is off by even 30 seconds, a website may reject your codes."
-msgstr "没有网络时，这台机器只有主板上的时钟。它差了半分钟，代码就不对，网站会拒绝。"
+msgstr "电脑时间即使只相差 30 秒，也可能导致网站拒绝验证码。"
 
 #: src/otp_view.cpp
 msgid "No code to copy. In a writable vault, select “Next code” first."
-msgstr "没有可复制的代码。请在可写入的保险库中先点“下一个代码”。"
+msgstr "没有可复制的验证码。请先在可写的保险库中点击“下一个验证码”。"
 
 #: src/otp_view.cpp
 msgid "Offset (seconds)"
-msgstr "校正的秒数"
+msgstr "偏移量（秒）"
 
 #: src/otp_view.cpp
 msgid "System time"
-msgstr "这台机器的时间"
+msgstr "系统时间"
 
 #: src/otp_view.cpp
 msgid "System time:"
-msgstr "这台机器的时间："
+msgstr "系统时间："
 
 #: src/otp_view.cpp
 msgid "The clock appears to be incorrect. Adjust the time before using these codes."
-msgstr "这个时钟一定不对，代码也就不对。请先校正时间。"
+msgstr "当前时间可能不准确。使用验证码前请先校准时间。"
 
 #: src/otp_view.cpp
 msgid "This offset applies to all time-based codes until you quit notpwdmgr. Your system clock won’t change."
-msgstr "校正对所有代码有效。它不会改动这台机器的时钟，也不会存下来，程序关闭就失效。"
+msgstr "此偏移量适用于所有基于时间的验证码，不会更改系统时间。退出 notpwdmgr 后，偏移量将重置。"
 
 #: src/otp_view.cpp
 msgid "Time for codes"
-msgstr "代码会用"
+msgstr "生成验证码所用的时间"
 
 #: src/otp_view.cpp
 #, c-format
 msgid "Time-based codes use an offset of %s until you quit notpwdmgr."
-msgstr "所有基于时间的代码都会使用 %s 的偏移量，直到退出 notpwdmgr。"
+msgstr "基于时间的验证码已应用 %s 的偏移量，退出 notpwdmgr 后将重置。"
 
 #: src/otp_view.cpp
 msgid "Turn off"
-msgstr "关掉"
+msgstr "关闭校准"
 
 #: src/page.cpp
 msgid "Manage passwords, keys and files offline."
