@@ -49,6 +49,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/reproduce.yml
     with:
+      release_bundle: true
       # "env" does not exist here. Must be the same text as IDENTITY above.
       signing_identity: https://github.com/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}
       signing_issuer: https://token.actions.githubusercontent.com

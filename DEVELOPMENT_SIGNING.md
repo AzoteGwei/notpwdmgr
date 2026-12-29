@@ -99,7 +99,7 @@ git tag v<版本> && git push origin v<版本>
 工作流依次做這些，任何一步失敗就停：
 
 1. 標籤和 `meson.build` 的版本相同；
-2. 兩台不同的機器各構建一次，結果逐字節相同（`reproduce.yml`）；
+2. 兩台不同的機器各構建一次，`reproduce.yml` 核對兩份 AppImage 的 SHA-256。標籤發佈傳入 `release_bundle: true`，把已核對的 AppImage、sq 源碼和兩份校驗檔交給後續任務。
 3. 用 cosign 簽這些字節，再驗證一次；
 4. 在沒有網絡的容器裏跑 `--check-signature`，確認用戶打開時不會看到警告；
 5. 建草稿，傳完所有文件，最後才發佈。

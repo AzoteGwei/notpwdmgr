@@ -20,7 +20,9 @@ build)
     tools/build-openssl.sh > deps/openssl.log 2>&1 || { tail -n 50 deps/openssl.log; exit 1; }
     DEPS="$DEPS/sq" tools/build-sq.sh > deps/sq.log 2>&1 || { tail -n 50 deps/sq.log; exit 1; }
     packaging/build-appimage.sh
-    # Belongs beside every AppImage that is given to others.
+    # The reference build and ordinary CI runs only need the binary.
+    # Local reproduction and tagged releases also package the source.
+    if [ "${NPW_APPIMAGE_ONLY:-0}" = 1 ]; then exit 0; fi
     OUT=dist DEPS="$DEPS/sq" tools/build-sq.sh source
     (cd dist && for f in sq-*-source.tar.xz; do sha256sum "$f" > "$f.sha256"; done)
     ;;

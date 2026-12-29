@@ -1,13 +1,8 @@
 name: reproduce
 
-# Two machines with different systems each make the container and the AppImage
-# from nothing. Only when both get the same bytes is there an artifact.
-#
-# For release.yml: call this with
-#   jobs.<id>.uses: ./.github/workflows/reproduce.yml
-#   jobs.<id>.permissions: {contents: read}
-# then take the artifact "appimage" (the AppImage, the source archive of sq, and
-# a .sha256 file for each) and compare it with needs.<id>.outputs.sha256.
+# Only the reference digest crosses between runners. A normal run publishes
+# one unarchived AppImage after verification. release.yml needs the source
+# of sq and both checksum files as well, in its existing "appimage" bundle.
 on:
   push:
     branches: [main]
@@ -15,6 +10,10 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      release_bundle:
+        description: Include the source of sq and checksums for release.yml
+        type: boolean
+        default: false
       signing_identity:
         description: Whose signature the program checks; empty for no check
         type: string
@@ -29,45 +28,43 @@ on:
 
 permissions: {}
 
+env:
+  NPW_MIRROR: ${{ vars.NPW_MIRROR }}
+  NPW_SIGNING_IDENTITY: ${{ inputs.signing_identity }}
+  NPW_SIGNING_ISSUER: ${{ inputs.signing_issuer }}
+  REFERENCE_DIR: /srv/another/place
+
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-24.04
-            workdir: /work/notpwdmgr
-          - runner: ubuntu-26.04
-            workdir: /srv/another/place
-    name: build on ${{ matrix.runner }}
-    runs-on: ${{ matrix.runner }}
+  reference:
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     permissions:
       contents: read
+    outputs:
+      sha256: ${{ steps.reference.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No cache on purpose: it would carry bytes from one machine to the other.
-      - name: Build
-        env:
-          NPW_WORKDIR: ${{ matrix.workdir }}
-          # Repository variable, see tools/build-deps.sh. Empty is fine.
-          NPW_MIRROR: ${{ vars.NPW_MIRROR }}
-          NPW_SIGNING_IDENTITY: ${{ inputs.signing_identity }}
-          NPW_SIGNING_ISSUER: ${{ inputs.signing_issuer }}
-        run: packaging/reproduce.sh "$RUNNER_TEMP/out"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: build-${{ matrix.runner }}
-          path: ${{ runner.temp }}/out/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Build the reference image
+        id: reference
+        run: |
+          NPW_WORKDIR="$REFERENCE_DIR" NPW_RUN_ARGS="-e NPW_APPIMAGE_ONLY=1" \
+            packaging/reproduce.sh "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out"
+          shopt -s nullglob
+          files=(*.AppImage)
+          if [[ ${#files[@]} != 1 || ! -s "${files[0]}" ]]; then
+            echo "::error::expected one nonempty reference AppImage"
+            exit 1
+          fi
+          digest=$(sha256sum < "${files[0]}" | cut -d' ' -f1)
+          echo "sha256=$digest" >> "$GITHUB_OUTPUT"
 
   compare:
-    needs: build
+    needs: reference
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     permissions:
       contents: read
     outputs:
@@ -76,39 +73,76 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: build-*
-          path: built
-      - name: Compare
+      - name: Build independently in a different directory
+        env:
+          NPW_WORKDIR: /work/notpwdmgr
+          NPW_RUN_ARGS: ${{ inputs.release_bundle && '-e NPW_APPIMAGE_ONLY=0' || '-e NPW_APPIMAGE_ONLY=1' }}
+        run: packaging/reproduce.sh "$RUNNER_TEMP/out"
+      - name: Compare AppImage digests
         id: compare
+        env:
+          EXPECTED: ${{ needs.reference.outputs.sha256 }}
         run: |
+          cd "$RUNNER_TEMP/out"
           shopt -s nullglob
-          files=(built/build-*/*.AppImage)
-          sha256sum "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "${#files[@]}" -ne 2 ]; then
-            echo "::error::expected 2 AppImages, found ${#files[@]}"; exit 1
+          files=(*.AppImage)
+          if [[ ${#files[@]} != 1 || ! -s "${files[0]}" ]]; then
+            echo "::error::expected one nonempty AppImage"
+            exit 1
           fi
-          if ! cmp "${files[0]}" "${files[1]}"; then
-            echo "::error::the two machines built different files; see the artifact diffoscope"; exit 1
+          if [[ ! "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::missing or invalid reference SHA-256"
+            exit 1
           fi
-          mkdir appimage && cp "$(dirname "${files[0]}")"/* appimage/
-          (cd appimage && sha256sum -c ./*.sha256)
-          echo "sha256=$(sha256sum "${files[0]}" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Say what differs
-        if: failure() && steps.compare.outcome == 'failure'
+          actual=$(sha256sum < "${files[0]}" | cut -d' ' -f1)
+          printf '    %s  ubuntu-26.04\n    %s  ubuntu-24.04\n' "$EXPECTED" "$actual" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ "$actual" != "$EXPECTED" ]]; then
+            echo "mismatch=true" >> "$GITHUB_OUTPUT"
+            echo "::error::the two machines built different AppImages"
+            exit 1
+          fi
+          echo "sha256=$actual" >> "$GITHUB_OUTPUT"
+      # The first runner is gone. A rebuild can still expose differences due to
+      # the build path. Only report a diff if it reproduces the reference hash.
+      - name: Diagnose a mismatch with diffoscope
+        if: failure() && steps.compare.outputs.mismatch == 'true'
+        env:
+          EXPECTED: ${{ needs.reference.outputs.sha256 }}
+          NPW_RUN_ARGS: -e NPW_APPIMAGE_ONLY=1
         run: |
-          files=(built/build-*/*.AppImage)
+          NPW_WORKDIR="$REFERENCE_DIR" packaging/reproduce.sh "$RUNNER_TEMP/reference"
+          shopt -s nullglob
+          rebuilt=("$RUNNER_TEMP"/reference/*.AppImage)
+          if [[ ${#rebuilt[@]} != 1 ]] || ! echo "$EXPECTED  ${rebuilt[0]}" | sha256sum -c -; then
+            echo "::error::the reference digest could not be reproduced on ubuntu-24.04"
+            exit 1
+          fi
           docker build --target diff -t npw-diff -f packaging/Containerfile packaging
-          docker run --rm --network none -v "$PWD:/src" -w /src npw-diff \
-            packaging/diff-appimages.sh "${files[0]}" "${files[1]}" diffoscope
+          docker run --rm --network none -v "$PWD/packaging:/scripts:ro" \
+            -v "$RUNNER_TEMP/reference:/a:ro" -v "$RUNNER_TEMP/out:/b:ro" \
+            -v "$PWD/diffoscope:/diff" npw-diff bash -c '/scripts/diff-appimages.sh /a/*.AppImage /b/*.AppImage /diff'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure() && steps.compare.outcome == 'failure'
+        if: failure() && steps.compare.outputs.mismatch == 'true'
         with:
           name: diffoscope
           path: diffoscope/
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          if-no-files-found: ignore
+      - name: Upload the verified AppImage
+        if: success() && !inputs.release_bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/out/*.AppImage
+          archive: false
+          if-no-files-found: error
+      - name: Check release files
+        if: inputs.release_bundle
+        run: |
+          cd "$RUNNER_TEMP/out"
+          sha256sum -c ./*.AppImage.sha256 ./sq-*-source.tar.xz.sha256
+      - name: Pass the verified files to release.yml
+        if: inputs.release_bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: appimage
-          path: appimage/
+          path: ${{ runner.temp }}/out/
           if-no-files-found: error
