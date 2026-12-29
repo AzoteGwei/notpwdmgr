@@ -461,10 +461,11 @@ KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, c
     const PgpText parts = checked_pgp(content);
     PgpIdentity expected = original(pgp_, parts, stop);
     const PgpKey &primary = expected.primary();
-    if (!only.empty() && primary.expires && std::ranges::find(only, primary.fingerprint) == only.end()) {
+    if (!only.empty() && std::ranges::find(only, primary.fingerprint) == only.end() && primary.expires) {
+        const PgpTime limit = *primary.expires;
         // sq may round a generated key's end of day down by one second.
-        if (expires && *expires == *primary.expires + 1 && last_day(*expires) == last_day(*primary.expires)) expires = primary.expires;
-        if (!expires || *expires > *primary.expires) throw KeyError(KeyProblem::OutlivesPrimary);
+        if (expires && *expires == limit + 1 && last_day(*expires) == last_day(limit)) expires = limit;
+        if (!expires || *expires > limit) throw KeyError(KeyProblem::OutlivesPrimary);
     }
     for (PgpKey &k : expected.keys) {
         if (only.empty() ? k.revoked : std::ranges::find(only, k.fingerprint) == only.end()) continue;
