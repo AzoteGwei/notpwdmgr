@@ -214,7 +214,7 @@ void NotepadPage::language_changed() {
     if (!text_ || !vault_) return;
     label_input();
     show_files();
-    Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();
+    const Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();
     show_lower();
     if (passphrase_) set_secret(passphrase_, passphrase);
 }

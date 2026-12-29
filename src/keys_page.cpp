@@ -200,11 +200,13 @@ void KeysPage::inspect_all() {
     if (work.empty()) { arrange(); return; }
     job_.start([this, work = std::move(work)](const std::stop_token &stop, const Background::Post &post) mutable {
         const Keys keys;
+        const auto describe = [&](const Work &w) -> std::optional<KeyInfo> {
+            try { return keys.describe(w.kind, w.content.view(), stop); }
+            catch (const std::exception &) { return std::nullopt; }
+        };
         for (Work &w : work) {
             if (stop.stop_requested()) return;
-            auto found = std::make_shared<std::optional<KeyInfo>>();
-            try { *found = keys.describe(w.kind, w.content.view(), stop); }
-            catch (const std::exception &) { /* The table only distinguishes unreadable rows. */ }
+            auto found = std::make_shared<std::optional<KeyInfo>>(describe(w));
             w.content.clear();
             post([this, row = w.row, found] {
                 Row &r = rows_[row];
