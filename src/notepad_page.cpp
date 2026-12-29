@@ -56,7 +56,7 @@ wxString explain_note(const std::exception &e) {
     wxString text;
     try { std::rethrow_exception(f->cause); }
     catch (const std::exception &cause) { text = explain(cause); }
-    return f->about.empty() ? text : wxString::Format(tr("This is about: %s."), list_of(f->about)) + "\n" + text;
+    return f->about.empty() ? text : wxString::Format(tr("Affected keys: %s"), list_of(f->about)) + "\n" + text;
 }
 
 NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons) : Page(parent, links), icons_(icons) {
@@ -133,7 +133,7 @@ void NotepadPage::forget() {
 }
 
 void NotepadPage::start_over() {
-    if (unsaved_ && !ask(this, tr("Clearing the Notepad will discard your unsaved text."), tr("Discard unsaved text"), true)) return;
+    if (unsaved_ && !ask(this, tr("Starting over will discard your unsaved text."), tr("Discard unsaved text"), true)) return;
     if (!text_) return;                  // the vault was closed meanwhile
     clear_secret(text_);
     const std::string keep = filter_;
@@ -202,11 +202,11 @@ void NotepadPage::fill_input(wxSizer *s) {
 
 void NotepadPage::label_input() {
     title_->SetLabelText(tr("Notepad"));
-    wrap(hint_, tr("Write a text, paste a message, or drop a file here. Nothing is stored until you say so."), FromDIP(40));
+    wrap(hint_, tr("Type or paste a message, or drop a file here. Notepad won’t save it automatically."), FromDIP(40));
     text_->SetName(tr("Text or message"));
     relabel(choose_, tr("Choose a file…"));
     relabel(clean_, tr("Start over"));
-    const std::array names{tr("Encrypt"), tr("Sign"), tr("Decrypt or check")};
+    const std::array names{tr("Encrypt"), tr("Sign"), tr("Decrypt or verify")};
     for (std::size_t i = 0; i < names.size(); ++i) modes_.at(i)->SetLabel(names.at(i));
 }
 
@@ -245,11 +245,11 @@ void NotepadPage::show_files() {
     };
     if (!file_.empty()) row("📄", U(source_name()) + U(" · ") + nice_size(file_size_), [this] { file_.clear(); file_kind_ = NoteKind::Plain; });
     if (signature_) {
-        const wxString name = signature_->path.empty() ? tr("The signature that you pasted") : wxString::Format(tr("Signature: %s"), wxFileName(U(signature_->path)).GetFullName());
+        const wxString name = signature_->path.empty() ? tr("Pasted signature") : wxString::Format(tr("Signature: %s"), wxFileName(U(signature_->path)).GetFullName());
         row("🖋️", name, [this] { signature_.reset(); });
     }
     if (!file_.empty() && !signature_ && file_kind_ == NoteKind::Plain) {
-        auto *l = label(files_, tr("To check a signature of this file, drop the signature as well or paste it above."), 0, false, true);
+        auto *l = label(files_, tr("To verify this file, drop its signature here or paste it above."), 0, false, true);
         wrap(l, l->GetLabelText(), FromDIP(40));
         s->Add(l, 0, wxTOP, FromDIP(4));
     }
@@ -265,7 +265,7 @@ NoteInput NotepadPage::input() const { return file_.empty() ? NoteInput{get_secr
 std::string NotepadPage::source_name() const { return S(wxFileName(U(file_)).GetFullName()); }
 
 void NotepadPage::choose_file() {
-    FileDialog d(this, tr("Choose a file for the Notepad"), "", "", "*", wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
+    FileDialog d(this, tr("Choose a file for Notepad"), "", "", "*", wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
     if (d.ShowModal() != wxID_OK) return;
     wxArrayString paths;
     d.GetPaths(paths);
@@ -287,7 +287,7 @@ void NotepadPage::take_files(const wxArrayString &paths) {
         return;
     }
     if (data.size() > 1 || signatures.size() > 1) {
-        say(this, tr("The Notepad works on one file at a time, together with a signature of that file. Drop one file, or pack them into one first."));
+        say(this, tr("Choose one file and, if needed, its signature. To process several files together, put them in an archive first."));
         return;
     }
     if (!data.empty()) {
@@ -424,17 +424,17 @@ void NotepadPage::picture_line(wxSizer *s, const char *emoji, const wxString &ti
 void NotepadPage::fill_encrypt(wxSizer *s) {
     const int gap = FromDIP(8);
     if (subject() == NoteKind::PublicKey)
-        line(s, tr("This is a public key, not a message. To write to its owner, add it to the tree as a node for a public key. You can still encrypt it like any other text."));
+        line(s, tr("This is a public key. To send an encrypted message to its owner, add the key as a recipient. You can also encrypt the key itself as text."));
     if (subject() == NoteKind::PrivateKey)
-        line(s, tr("This is a private key. Keep it in a node of the vault. Encrypt it only if you mean to give the key itself to somebody."));
+        line(s, tr("This is a private key. Store it in the vault. Encrypt it here only if you intend to share the private key itself."));
     if (std::ranges::all_of(keys_, &NoteKey::only_signs)) {
-        line(s, tr("There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."));
+        line(s, tr("No keys in this vault yet. Add a recipient’s public key or generate your own key to start encrypting."));
         return;
     }
     chosen_ = new wxPanel(lower_);
     s->Add(chosen_, 0, wxEXPAND | wxTOP, gap);
     auto *filter = new wxTextCtrl(lower_, wxID_ANY, U(filter_));
-    filter->SetHint(tr("Filter by name, place or tag"));
+    filter->SetHint(tr("Filter by name, location or tag"));
     filter->Bind(wxEVT_TEXT, [this, filter](wxCommandEvent &) {
         filter_ = S(filter->GetValue());
         if (people_) people_->set_filter(filter_);
@@ -459,7 +459,7 @@ void NotepadPage::fill_receivers() {
     clear(signing_);
     auto *s = new wxBoxSizer(wxVERTICAL);
     auto *chips = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    const wxString title = receivers_.empty() ? tr("Who should be able to read it? Choose from the list.") : tr("Can be read by:");
+    const wxString title = receivers_.empty() ? tr("Select recipients from the list.") : tr("Recipients");
     chips->Add(label(chosen_, title, 0, true), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
     std::size_t shown = 0;
     bool others = false;
@@ -478,9 +478,9 @@ void NotepadPage::fill_receivers() {
     if (others) {
         wxString why;
         switch (receivers_.family()) {
-        case KeyFamily::Pgp: why = tr("One message is either for age or for PGP, so the age keys are greyed out. Make a second message for them."); break;
-        case KeyFamily::Age: why = tr("One message is either for age or for PGP, and post-quantum keys cannot be mixed with others. Those keys are greyed out. Make a second message for them."); break;
-        case KeyFamily::AgePostQuantum: why = tr("A post-quantum key only protects a message when all of its keys are post-quantum, so the others are greyed out. Make a second message for them."); break;
+        case KeyFamily::Pgp: why = tr("This message uses OpenPGP. Encrypt a separate message for age recipients."); break;
+        case KeyFamily::Age: why = tr("This message uses classic age encryption. Send separate messages to recipients with OpenPGP or post-quantum age keys."); break;
+        case KeyFamily::AgePostQuantum: why = tr("Post-quantum protection requires a post-quantum key for every recipient. Encrypt separately for recipients with other keys."); break;
         case KeyFamily::None: break;
         }
         auto *l = label(chosen_, why, 0, false, true);
@@ -490,7 +490,7 @@ void NotepadPage::fill_receivers() {
     chosen_->SetSizer(s);
 
     auto *below = new wxBoxSizer(wxVERTICAL);
-    if (receivers_.family() == KeyFamily::Pgp) add_signers(below, tr("Sign it with:"), true);
+    if (receivers_.family() == KeyFamily::Pgp) add_signers(below, tr("Sign with:"), true);
     signing_->SetSizer(below);
     renew_tab_order(signing_);
     wrap_all();
@@ -530,7 +530,7 @@ void NotepadPage::add_signers(wxSizer *s, const wxString &title, bool or_nobody)
 
 void NotepadPage::fill_sign(wxSizer *s) {
     if (std::ranges::none_of(keys_, [](const NoteKey &k) { return k.can_sign(); })) {
-        line(s, tr("There is no private PGP or SSH key in this vault that can sign. Make a key or store one first."));
+        line(s, tr("No signing key is available. Generate or import an OpenPGP or SSH private key."));
         return;
     }
     signing_ = new wxPanel(lower_);
@@ -540,14 +540,14 @@ void NotepadPage::fill_sign(wxSizer *s) {
     s->Add(signing_, 0, wxEXPAND);
     std::vector<std::string> useless;
     for (const NoteKey &k : keys_) if (k.only_signs() && k.signs_with() == SignMethod::None) useless.push_back(k.name);
-    if (!useless.empty()) line(s, wxString::Format(tr("These SSH keys cannot sign here: %s. They are damaged, of an old type, or inside a security key."), list_of(useless)), true);
+    if (!useless.empty()) line(s, wxString::Format(tr("Can’t sign with these SSH keys: %s. They may be damaged, use an unsupported format or require a hardware security key."), list_of(useless)), true);
     // What each method can make. A new one gets its own fields here.
     switch (signer() ? signer()->signs_with() : SignMethod::None) {
     case SignMethod::Pgp:
         if (!file_.empty()) {
-            line(s, tr("The signature becomes a small file of its own. The file itself does not change, and you have to give away both."), true);
+            line(s, tr("The signature is separate from the original file. Send both files so the recipient can verify the signature."), true);
         } else {
-            auto *only = new wxCheckBox(lower_, wxID_ANY, tr("Only the signature, without the text"));
+            auto *only = new wxCheckBox(lower_, wxID_ANY, tr("Create a detached signature (exclude the text)"));
             only->SetValue(only_signature_);
             only->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { only_signature_ = e.IsChecked(); });
             s->Add(only, 0, wxTOP, FromDIP(10));
@@ -556,7 +556,7 @@ void NotepadPage::fill_sign(wxSizer *s) {
     case SignMethod::Ssh: fill_ssh(s); break;
     case SignMethod::None: return;
     }
-    line(s, tr("A signature does not hide anything: everybody can read what you sign."), true);
+    line(s, tr("Signing doesn’t encrypt your content. Anyone with a copy can read it."), true);
     auto *go = button(lower_, tr("Sign"));
     go->SetToolTip(tr("Ctrl+Enter"));
     go->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { soon([this] { run_main(); }); });
@@ -564,8 +564,8 @@ void NotepadPage::fill_sign(wxSizer *s) {
 }
 
 void NotepadPage::fill_ssh(wxSizer *s) {
-    line(s, file_.empty() ? tr("The signature becomes a small file of its own. The text does not change, and you have to give away both.")
-                          : tr("The signature becomes a small file of its own. The file itself does not change, and you have to give away both."), true);
+    line(s, file_.empty() ? tr("The signature won’t include your text. Keep the original and send it with the signature.")
+                          : tr("The signature is separate from the original file. Send both files so the recipient can verify the signature."), true);
     auto *grid = new wxFlexGridSizer(2, FromDIP(8), FromDIP(8));
     grid->AddGrowableCol(1);
     const auto field = [&](const wxString &name, long style) {
@@ -579,9 +579,9 @@ void NotepadPage::fill_ssh(wxSizer *s) {
     auto *purpose = field(tr("Purpose:"), 0);
     purpose->ChangeValue(U(name_space_));
     purpose->Bind(wxEVT_TEXT, [this, purpose](wxCommandEvent &) { name_space_ = S(purpose->GetValue()); });
-    if (signer()->locked) passphrase_ = field(tr("Passphrase of the key:"), wxTE_PASSWORD);
+    if (signer()->locked) passphrase_ = field(tr("Key passphrase:"), wxTE_PASSWORD);
     s->Add(grid, 0, wxEXPAND | wxTOP, FromDIP(10));
-    line(s, tr("The purpose is a part of the signature, and everybody can read it. Leave “file” unless the other side asks for something else, such as “git”."), true);
+    line(s, tr("The purpose is visible to anyone with the signature. Keep “file” unless the recipient specifies a different purpose, such as “git”."), true);
 }
 
 void NotepadPage::fill_open(wxSizer *s) {
@@ -591,22 +591,22 @@ void NotepadPage::fill_open(wxSizer *s) {
         s->Add(b, 0, wxTOP, FromDIP(12));
     };
     if (has_signature() && has_subject()) {
-        line(s, tr("There is a signature together with what it should belong to."));
-        action(tr("Check the signature"), [this] { run_main(); });
+        line(s, tr("The signature and original content are ready to verify."));
+        action(tr("Verify signature"), [this] { run_main(); });
     } else if (has_signature() || is_signature(subject())) {
-        line(s, tr("This is a signature alone. It can only be checked together with the text or the file that was signed."));
+        line(s, tr("This detached signature needs the original text or file for verification."));
         action(tr("Choose the signed file…"), [this] { choose_file(); });
-        if (!signature_) action(tr("Paste the signed text next"), [this] {
+        if (!signature_) action(tr("Enter signed text"), [this] {
             signature_ = NoteInput{get_secret(text_), {}};
             clear_secret(text_);
             input_changed(false);
             text_->SetFocus();
         });
     } else if (opens(subject())) {
-        line(s, subject() == NoteKind::AgeMessage ? tr("This is an age message.") : tr("This is a PGP message."));
-        action(tr("Decrypt or check"), [this] { run_main(); });
+        line(s, subject() == NoteKind::AgeMessage ? tr("age message detected.") : tr("OpenPGP message detected."));
+        action(tr("Decrypt or verify"), [this] { run_main(); });
     } else {
-        line(s, tr("Paste a message above, or drop a file. The program finds out what it is and looks for the right key by itself."));
+        line(s, tr("Paste a message above or drop a file here. Notepad will look for a matching key in this vault."));
     }
 }
 
@@ -615,8 +615,8 @@ void NotepadPage::fill_busy(wxSizer *s) {
     switch (operation_) {
     case Operation::Encrypt: what = tr("Encrypting…"); break;
     case Operation::Sign: what = tr("Signing…"); break;
-    case Operation::Open: what = tr("Looking for the key and opening the message…"); break;
-    case Operation::Check: what = tr("Checking the signature…"); break;
+    case Operation::Open: what = tr("Looking for a matching key…"); break;
+    case Operation::Check: what = tr("Verifying signature…"); break;
     case Operation::Save: what = tr("Saving…"); break;
     }
     auto *l = label(lower_, what, 1, true);
@@ -640,36 +640,40 @@ void NotepadPage::fill_signature(wxSizer *s, const NoteSignature &n) {
         more = tr("The signature matches the content. A name in this vault does not verify the signer’s identity.");
         break;
     case NoteSignature::Verdict::KeyNotValid:
-        title = wxString::Format(tr("Key %s is invalid. The content was not checked."), who);
-        more = tr("The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it.");
+        title = wxString::Format(tr("Couldn’t verify the content. Key %s is invalid."), who);
+        more = tr("The key has expired, was revoked or is too weak. Check the content with the sender through another channel before relying on it.");
         break;
     case NoteSignature::Verdict::UnknownSigner:
         title = tr("Public key missing from this vault");
         more = tr("Get the signer’s public key from a trusted source, import it into the vault and verify the signature again.");
-        if (!n.fingerprint.empty()) more += "\n" + wxString::Format(tr("The signature names this key: %s"), U(n.fingerprint));
+        if (!n.fingerprint.empty()) more += "\n" + wxString::Format(tr("Key listed in the signature: %s"), U(n.fingerprint));
         break;
     case NoteSignature::Verdict::Bad:
         title = tr("The signature does not match the content");
         more = tr("Do not trust this content. Get the original content and its signature from the sender and try again.");
-        if (!result_->result.has_data && file_.empty()) more += " " + tr("If you pasted the text, try the original file: one missing line end is enough.");
-        if (!who.empty()) more += "\n" + wxString::Format(tr("The signature names this key: %s"), who);
+        if (!result_->result.has_data && file_.empty()) more += " " + tr("If you pasted text, try the original file. Even a missing line break can change the result.");
+        if (!who.empty()) more += "\n" + wxString::Format(tr("Key listed in the signature: %s"), who);
         break;
     }
-    if (!n.name_space.empty()) more += "\n" + wxString::Format(tr("The signer made it for this purpose: “%s”. Check that this is what you expect."), U(n.name_space));
+    if (n.verdict == NoteSignature::Verdict::Good && !n.name_space.empty())
+        more += "\n" + wxString::Format(tr("Purpose listed in the signature: “%s”. Check that it matches what you expected."), U(n.name_space));
     picture_line(s, picture_of(n.verdict), title, more);
 }
 
 void NotepadPage::fill_result(wxSizer *s) {
     const NoteResult &r = result_->result;
-    if (r.opened && r.key) picture_line(s, "🔓", wxString::Format(tr("Opened with your key “%s”"), U(r.key_name)), {});
-    if (r.opened && !r.key && r.signatures.empty()) picture_line(s, "🔓", tr("Opened"), {});
+    if (r.opened && r.key) picture_line(s, "🔓", wxString::Format(tr("Decrypted with your key “%s”"), U(r.key_name)), {});
+    if (r.opened && !r.key && r.signatures.empty()) picture_line(s, "🔓", tr("Decrypted"), {});
     if (!r.opened && r.has_data) picture_line(s, "✅", result_type_ == NoteResultType::Encrypted ? tr("Encrypted") : tr("Signed"), {});
+    if (result_type_ == NoteResultType::Signature)
+        line(s, file_.empty() ? tr("This signature doesn’t include your text. Save the original text separately before leaving Notepad.")
+                              : tr("Send the original file with this signature. The signature alone can’t be verified."));
     for (const NoteSignature &n : r.signatures) fill_signature(s, n);
-    if (r.opened && r.signatures.empty()) line(s, tr("The message is not signed: it could have been written by anybody who has your public key."), true);
+    if (r.opened && r.signatures.empty()) line(s, tr("This message is unsigned. Anyone with your public key could have sent it."), true);
     if (r.more_around)
-        line(s, r.signatures.empty() ? tr("There was other text around the message. It is not a part of it.")
-                                     : tr("There was other text around the signed part. It is not signed, and it is not shown below."));
-    if (!r.skipped.empty()) line(s, wxString::Format(tr("These keys could not be read and were not tried: %s."), list_of(r.skipped)));
+        line(s, r.signatures.empty() ? tr("Text outside the message was excluded.")
+                                     : tr("Text outside the signed content is unsigned and has been omitted."));
+    if (!r.skipped.empty()) line(s, wxString::Format(tr("Couldn’t read these keys, so they were skipped: %s."), list_of(r.skipped)));
     if (remark_) line(s, remark_());
 
     auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
@@ -689,7 +693,7 @@ void NotepadPage::fill_result(wxSizer *s) {
             s->Add(shown_, 0, wxEXPAND | wxTOP, FromDIP(10));
             action(tr("Copy"), [this](wxButton *b) { copy_result(b); });
         } else {
-            line(s, wxString::Format(tr("The result is a file of %s. It is not shown here."), nice_size(static_cast<std::int64_t>(r.data.size()))));
+            line(s, wxString::Format(tr("Preview unavailable. Result size: %s"), nice_size(static_cast<std::int64_t>(r.data.size()))));
         }
         action(tr("Save as…"), [this](wxButton *) { soon([this] { save_result(); }); });
         action(tr("Store in the vault…"), [this](wxButton *) { soon([this] { store_result(); }); })->Enable(!vault_->read_only());
@@ -725,11 +729,11 @@ void NotepadPage::run_main() {
     const TraceWipe after;
     try {
         if (checking_ && mode_ != Mode::Open) return;
-        if (mode_ != Mode::Open && !has_subject()) throw Complaint(tr("There is nothing here yet. Write a text above, or choose a file."));
+        if (mode_ != Mode::Open && !has_subject()) throw Complaint(tr("Enter text or choose a file."));
         Secret passphrase = passphrase_ ? get_secret(passphrase_) : Secret();         // now: the next line may make the fields anew
         look_at_text(false);             // the user may be faster than the pause
         if (!file_.empty() && !text_empty_ && !is_signature(text_kind_))
-            throw Complaint(tr("There is a file and a text, and only one of them can be used. Remove the file or empty the text field."));
+            throw Complaint(tr("Use either text or a file. Remove the file or clear the text field."));
         switch (mode_) {
         case Mode::Encrypt: encrypt(); break;
         case Mode::Sign: sign(std::move(passphrase)); break;
@@ -741,7 +745,7 @@ void NotepadPage::run_main() {
 }
 
 void NotepadPage::encrypt() {
-    if (receivers_.empty()) throw Complaint(tr("Choose at least one person or tag in the list first. Only they will be able to read the message."));
+    if (receivers_.empty()) throw Complaint(tr("Select at least one recipient or tag to encrypt the message."));
     struct All { NoteInput in; std::vector<KeyText> to; std::optional<KeyText> signer; };
     auto all = std::make_shared<All>(All{input(), collect_receivers(*vault_, keys_, receivers_), {}});
     if (receivers_.family() == KeyFamily::Pgp && signer_ != 0) all->signer = signer_text();
@@ -770,7 +774,7 @@ void NotepadPage::sign(Secret passphrase) {
 void NotepadPage::open() {
     struct All { NoteInput in, signature; KeyBunch keys; };
     if (has_signature() && !has_subject()) {
-        trouble_ = [] { return tr("The text or the file that was signed is missing. Paste the text, or choose the file."); };
+        trouble_ = [] { return tr("Paste the original signed text or choose the signed file."); };
         lower_later();
         return;
     }
@@ -931,11 +935,11 @@ void NotepadPage::save_result() {
     if (!result_ || busy_) return;
     wxString name = result_file();
     name.Replace("/", U("／"));
-    FileDialog d(this, tr("Save the result as"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+    FileDialog d(this, tr("Save result as"), "", name, "*", wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
     if (d.ShowModal() != wxID_OK || !result_) return;
     const std::string path = S(d.GetPath());
     if (result_->result.opened && locate(S(wxFileName(d.GetPath()).GetPath())).place() == Place::Plain &&
-        !ask(this, tr("This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."), tr("Save it there"), true))
+        !ask(this, tr("This disk is unencrypted. Anyone with access to it may be able to read the file, even after you delete it."), tr("Save anyway"), true))
         return;
     if (!result_) return;
     // The result stays where it is; the worker only reads it.

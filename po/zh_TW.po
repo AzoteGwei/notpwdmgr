@@ -1249,7 +1249,7 @@ msgstr "還沒有密鑰。請製作一把，或者匯入一把。"
 msgid "Private keys"
 msgstr "私鑰"
 
-#: src/keys_page.cpp
+#: src/keys_page.cpp src/notepad_page.cpp
 msgid "Recipients"
 msgstr "收件人"
 
@@ -2488,35 +2488,25 @@ msgid "modified on %s"
 msgstr "改於 %s"
 
 #: src/notepad_page.cpp
-msgid "A post-quantum key only protects a message when all of its keys are post-quantum, so the others are greyed out. Make a second message for them."
-msgstr "只有一則訊息的所有密鑰都抗量子，抗量子密鑰才保護得了它，所以其他密鑰變灰了。請為他們另做一則訊息。"
-
-#: src/notepad_page.cpp
-msgid "A signature does not hide anything: everybody can read what you sign."
-msgstr "簽名不會隱藏任何東西：每個人都能讀到你簽的內容。"
+#, c-format
+msgid "Affected keys: %s"
+msgstr "這說的是：%s。"
 
 #: src/notepad_page.cpp
 msgid "Back"
 msgstr "返回"
 
 #: src/notepad_page.cpp
-msgid "Can be read by:"
-msgstr "能讀它的有："
-
-#: src/notepad_page.cpp
-msgid "Check the signature"
-msgstr "檢查簽名"
+#, c-format
+msgid "Can’t sign with these SSH keys: %s. They may be damaged, use an unsupported format or require a hardware security key."
+msgstr "這些 SSH 密鑰不能在這裏簽名：%s。它們損壞了、類型太舊，或者在硬體安全金鑰裏面。"
 
 #: src/notepad_page.cpp
 msgid "Checking the keys…"
 msgstr "正在檢查金鑰…"
 
 #: src/notepad_page.cpp
-msgid "Checking the signature…"
-msgstr "正在檢查簽名…"
-
-#: src/notepad_page.cpp
-msgid "Choose a file for the Notepad"
+msgid "Choose a file for Notepad"
 msgstr "為便箋選擇文件"
 
 #: src/notepad_page.cpp
@@ -2528,28 +2518,47 @@ msgid "Choose a signing key"
 msgstr "選擇簽章金鑰"
 
 #: src/notepad_page.cpp
-msgid "Choose at least one person or tag in the list first. Only they will be able to read the message."
-msgstr "請先在清單裏至少選一個人或一個標籤。只有他們能讀這則訊息。"
+msgid "Choose one file and, if needed, its signature. To process several files together, put them in an archive first."
+msgstr "便箋一次只處理一個文件，可以再加上這個文件的簽名。請只拖一個文件，或者先把它們打包成一個。"
 
 #: src/notepad_page.cpp
 msgid "Choose the signed file…"
 msgstr "選擇被簽名的文件…"
 
 #: src/notepad_page.cpp
-msgid "Clearing the Notepad will discard your unsaved text."
-msgstr "清空便箋會捨棄尚未儲存的文字。"
+#, c-format
+msgid "Couldn’t read these keys, so they were skipped: %s."
+msgstr "這些密鑰讀不出來，所以沒有試：%s。"
 
 #: src/notepad_page.cpp
 msgid "Couldn’t save the file."
 msgstr "無法儲存檔案。"
 
 #: src/notepad_page.cpp
+#, c-format
+msgid "Couldn’t verify the content. Key %s is invalid."
+msgstr "金鑰 %s 無效，未檢查內容。"
+
+#: src/notepad_page.cpp
+msgid "Create a detached signature (exclude the text)"
+msgstr "只要簽名，不含文字"
+
+#: src/notepad_page.cpp
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Enter"
 
 #: src/notepad_page.cpp
-msgid "Decrypt or check"
+msgid "Decrypt or verify"
 msgstr "解密或檢查"
+
+#: src/notepad_page.cpp
+msgid "Decrypted"
+msgstr "已打開"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Decrypted with your key “%s”"
+msgstr "已用你的密鑰「%s」打開"
 
 #: src/notepad_page.cpp
 msgid "Do not sign"
@@ -2572,11 +2581,19 @@ msgid "Encrypting…"
 msgstr "正在加密…"
 
 #: src/notepad_page.cpp
+msgid "Enter signed text"
+msgstr "接著貼上被簽名的文字"
+
+#: src/notepad_page.cpp
+msgid "Enter text or choose a file."
+msgstr "這裏還什麼都沒有。請在上面寫一段文字，或者選擇文件。"
+
+#: src/notepad_page.cpp
 msgid "Esc"
 msgstr "Esc"
 
 #: src/notepad_page.cpp
-msgid "Filter by name, place or tag"
+msgid "Filter by name, location or tag"
 msgstr "按名稱、位置或標籤篩選"
 
 #: src/notepad_page.cpp
@@ -2584,16 +2601,20 @@ msgid "Get the signer’s public key from a trusted source, import it into the v
 msgstr "請從可信的來源取得簽署者的公鑰，匯入保險庫後再次驗證簽章。"
 
 #: src/notepad_page.cpp
-msgid "If you pasted the text, try the original file: one missing line end is enough."
+msgid "If you pasted text, try the original file. Even a missing line break can change the result."
 msgstr "如果文字是貼上來的，請改用原來的文件試試：少一個換行就足以造成這個結果。"
 
 #: src/notepad_page.cpp
 #, c-format
-msgid "Key %s is invalid. The content was not checked."
-msgstr "金鑰 %s 無效，未檢查內容。"
+msgid "Key listed in the signature: %s"
+msgstr "簽名說它用的是這把密鑰：%s"
 
 #: src/notepad_page.cpp
-msgid "Looking for the key and opening the message…"
+msgid "Key passphrase:"
+msgstr "密鑰的口令："
+
+#: src/notepad_page.cpp
+msgid "Looking for a matching key…"
 msgstr "正在找密鑰並打開訊息…"
 
 #: src/notepad_page.cpp
@@ -2602,49 +2623,54 @@ msgid "Message of %s"
 msgstr "%s 的訊息"
 
 #: src/notepad_page.cpp
+msgid "No keys in this vault yet. Add a recipient’s public key or generate your own key to start encrypting."
+msgstr "這個保險庫裏還沒有密鑰。請把別人的公鑰加成節點，或者製作一把自己的密鑰，然後就可以在這裏加密給它。"
+
+#: src/notepad_page.cpp
+msgid "No signing key is available. Generate or import an OpenPGP or SSH private key."
+msgstr "這個保險庫裏沒有能簽名的 PGP 或 SSH 私鑰。請先製作或存入一把密鑰。"
+
+#: src/notepad_page.cpp
 msgid "Notepad"
 msgstr "便箋"
 
 #: src/notepad_page.cpp
-msgid "One message is either for age or for PGP, and post-quantum keys cannot be mixed with others. Those keys are greyed out. Make a second message for them."
-msgstr "一則訊息只能用 age 或者只能用 PGP，抗量子密鑰也不能和其他密鑰混用。這些密鑰變灰了。請為他們另做一則訊息。"
-
-#: src/notepad_page.cpp
-msgid "One message is either for age or for PGP, so the age keys are greyed out. Make a second message for them."
-msgstr "一則訊息只能用 age 或者只能用 PGP，所以 age 密鑰變灰了。請為他們另做一則訊息。"
-
-#: src/notepad_page.cpp
-msgid "Only the signature, without the text"
-msgstr "只要簽名，不含文字"
-
-#: src/notepad_page.cpp
-msgid "Opened"
-msgstr "已打開"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "Opened with your key “%s”"
-msgstr "已用你的密鑰「%s」打開"
+msgid "OpenPGP message detected."
+msgstr "這是 PGP 訊息。"
 
 #: src/notepad_page.cpp
 msgid "Opening this file will replace your unsaved text."
 msgstr "開啟此檔案會取代尚未儲存的文字。"
 
 #: src/notepad_page.cpp
-msgid "Passphrase of the key:"
-msgstr "密鑰的口令："
-
-#: src/notepad_page.cpp
-msgid "Paste a message above, or drop a file. The program finds out what it is and looks for the right key by itself."
+msgid "Paste a message above or drop a file here. Notepad will look for a matching key in this vault."
 msgstr "在上面貼上訊息，或者拖入文件。程式會自己認出它是什麼，並找出合適的密鑰。"
 
 #: src/notepad_page.cpp
-msgid "Paste the signed text next"
-msgstr "接著貼上被簽名的文字"
+msgid "Paste the original signed text or choose the signed file."
+msgstr "缺少被簽名的文字或文件。請貼上文字，或者選擇文件。"
+
+#: src/notepad_page.cpp
+msgid "Pasted signature"
+msgstr "你貼上的簽名"
+
+#: src/notepad_page.cpp
+msgid "Post-quantum protection requires a post-quantum key for every recipient. Encrypt separately for recipients with other keys."
+msgstr "只有一則訊息的所有密鑰都抗量子，抗量子密鑰才保護得了它，所以其他密鑰變灰了。請為他們另做一則訊息。"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Preview unavailable. Result size: %s"
+msgstr "結果是一個 %s 的文件，不在這裏顯示。"
 
 #: src/notepad_page.cpp
 msgid "Public key missing from this vault"
 msgstr "保險庫中缺少公鑰"
+
+#: src/notepad_page.cpp
+#, c-format
+msgid "Purpose listed in the signature: “%s”. Check that it matches what you expected."
+msgstr "簽章中列出的用途為「%s」。請核對是否符合預期。"
 
 #: src/notepad_page.cpp
 msgid "Purpose:"
@@ -2658,12 +2684,12 @@ msgstr "移除"
 msgid "Result"
 msgstr "結果"
 
-#: src/notepad_page.cpp
-msgid "Save it there"
-msgstr "就存在那裏"
+#: src/notepad_page.cpp src/vault_dialogs.cpp
+msgid "Save anyway"
+msgstr "仍然保存"
 
 #: src/notepad_page.cpp
-msgid "Save the result as"
+msgid "Save result as"
 msgstr "把結果另存為"
 
 #: src/notepad_page.cpp
@@ -2676,12 +2702,20 @@ msgid "Saving…"
 msgstr "正在保存…"
 
 #: src/notepad_page.cpp
-msgid "Sign"
-msgstr "簽名"
+msgid "Select at least one recipient or tag to encrypt the message."
+msgstr "請先在清單裏至少選一個人或一個標籤。只有他們能讀這則訊息。"
 
 #: src/notepad_page.cpp
-msgid "Sign it with:"
-msgstr "同時簽名："
+msgid "Select recipients from the list."
+msgstr "誰應該能讀它？請從清單裏選擇。"
+
+#: src/notepad_page.cpp
+msgid "Send the original file with this signature. The signature alone can’t be verified."
+msgstr "請將原始檔案與簽章一起傳送。只有簽章無法完成驗證。"
+
+#: src/notepad_page.cpp
+msgid "Sign"
+msgstr "簽名"
 
 #: src/notepad_page.cpp
 msgid "Sign with:"
@@ -2707,12 +2741,20 @@ msgid "Signed"
 msgstr "已簽名"
 
 #: src/notepad_page.cpp
+msgid "Signing doesn’t encrypt your content. Anyone with a copy can read it."
+msgstr "簽名不會隱藏任何東西：每個人都能讀到你簽的內容。"
+
+#: src/notepad_page.cpp
 msgid "Signing…"
 msgstr "正在簽名…"
 
 #: src/notepad_page.cpp
 msgid "Start over"
 msgstr "重新開始"
+
+#: src/notepad_page.cpp
+msgid "Starting over will discard your unsaved text."
+msgstr "清空便箋會捨棄尚未儲存的文字。"
 
 #: src/notepad_page.cpp
 msgid "Store in the vault…"
@@ -2728,138 +2770,96 @@ msgid "Text or message"
 msgstr "文字或訊息"
 
 #: src/notepad_page.cpp
-msgid "The Notepad works on one file at a time, together with a signature of that file. Drop one file, or pack them into one first."
-msgstr "便箋一次只處理一個文件，可以再加上這個文件的簽名。請只拖一個文件，或者先把它們打包成一個。"
+msgid "Text outside the message was excluded."
+msgstr "訊息前後還有其他文字。它們不是訊息的一部分。"
 
 #: src/notepad_page.cpp
-msgid "The key has expired, was revoked or is too weak. Confirm the content with the sender through another channel before you rely on it."
+msgid "Text outside the signed content is unsigned and has been omitted."
+msgstr "簽名部分的前後還有其他文字。它們沒有被簽名，也不在下面顯示。"
+
+#: src/notepad_page.cpp
+msgid "The key has expired, was revoked or is too weak. Check the content with the sender through another channel before relying on it."
 msgstr "金鑰已過期、已撤銷或強度不足。請先透過其他管道向傳送者確認內容。"
 
 #: src/notepad_page.cpp
-msgid "The message is not signed: it could have been written by anybody who has your public key."
-msgstr "這則訊息沒有簽名：任何有你公鑰的人都可能寫出它。"
-
-#: src/notepad_page.cpp
-msgid "The purpose is a part of the signature, and everybody can read it. Leave “file” unless the other side asks for something else, such as “git”."
+msgid "The purpose is visible to anyone with the signature. Keep “file” unless the recipient specifies a different purpose, such as “git”."
 msgstr "用途是簽名的一部分，每個人都能讀到。除非對方要求別的用途，例如「git」，否則請保留「file」。"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "The result is a file of %s. It is not shown here."
-msgstr "結果是一個 %s 的文件，不在這裏顯示。"
-
-#: src/notepad_page.cpp
-msgid "The signature becomes a small file of its own. The file itself does not change, and you have to give away both."
-msgstr "簽名會成為一個單獨的小文件。文件本身不變，兩個都要交給對方。"
-
-#: src/notepad_page.cpp
-msgid "The signature becomes a small file of its own. The text does not change, and you have to give away both."
-msgstr "簽名會成為一個單獨的小文件。文字本身不變，兩個都要交給對方。"
+msgid "The signature and original content are ready to verify."
+msgstr "這裏有一個簽名，也有它應該對應的內容。"
 
 #: src/notepad_page.cpp
 msgid "The signature does not match the content"
 msgstr "簽章與內容不符"
 
 #: src/notepad_page.cpp
+msgid "The signature is separate from the original file. Send both files so the recipient can verify the signature."
+msgstr "簽名會成為一個單獨的小文件。文件本身不變，兩個都要交給對方。"
+
+#: src/notepad_page.cpp
 msgid "The signature matches the content. A name in this vault does not verify the signer’s identity."
 msgstr "簽章與內容相符。保險庫中的名稱無法證明簽署者的身分。"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "The signature names this key: %s"
-msgstr "簽名說它用的是這把密鑰：%s"
+msgid "The signature won’t include your text. Keep the original and send it with the signature."
+msgstr "簽名會成為一個單獨的小文件。文字本身不變，兩個都要交給對方。"
 
 #: src/notepad_page.cpp
-msgid "The signature that you pasted"
-msgstr "你貼上的簽名"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "The signer made it for this purpose: “%s”. Check that this is what you expect."
-msgstr "簽名者簽它的用途是：「%s」。請確認這和你預期的一樣。"
-
-#: src/notepad_page.cpp
-msgid "The text or the file that was signed is missing. Paste the text, or choose the file."
-msgstr "缺少被簽名的文字或文件。請貼上文字，或者選擇文件。"
-
-#: src/notepad_page.cpp
-msgid "There are no keys in this vault yet. Add somebody's public key as a node, or make a key of your own. Then you can encrypt to it here."
-msgstr "這個保險庫裏還沒有密鑰。請把別人的公鑰加成節點，或者製作一把自己的密鑰，然後就可以在這裏加密給它。"
-
-#: src/notepad_page.cpp
-msgid "There is a file and a text, and only one of them can be used. Remove the file or empty the text field."
-msgstr "現在既有文件又有文字，但只能用其中一個。請移除文件，或者清空文字。"
-
-#: src/notepad_page.cpp
-msgid "There is a signature together with what it should belong to."
-msgstr "這裏有一個簽名，也有它應該對應的內容。"
-
-#: src/notepad_page.cpp
-msgid "There is no private PGP or SSH key in this vault that can sign. Make a key or store one first."
-msgstr "這個保險庫裏沒有能簽名的 PGP 或 SSH 私鑰。請先製作或存入一把密鑰。"
-
-#: src/notepad_page.cpp
-msgid "There is nothing here yet. Write a text above, or choose a file."
-msgstr "這裏還什麼都沒有。請在上面寫一段文字，或者選擇文件。"
-
-#: src/notepad_page.cpp
-msgid "There was other text around the message. It is not a part of it."
-msgstr "訊息前後還有其他文字。它們不是訊息的一部分。"
-
-#: src/notepad_page.cpp
-msgid "There was other text around the signed part. It is not signed, and it is not shown below."
-msgstr "簽名部分的前後還有其他文字。它們沒有被簽名，也不在下面顯示。"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "These SSH keys cannot sign here: %s. They are damaged, of an old type, or inside a security key."
-msgstr "這些 SSH 密鑰不能在這裏簽名：%s。它們損壞了、類型太舊，或者在硬體安全金鑰裏面。"
-
-#: src/notepad_page.cpp
-#, c-format
-msgid "These keys could not be read and were not tried: %s."
-msgstr "這些密鑰讀不出來，所以沒有試：%s。"
-
-#: src/notepad_page.cpp
-msgid "This is a PGP message."
-msgstr "這是 PGP 訊息。"
-
-#: src/notepad_page.cpp
-msgid "This is a private key. Keep it in a node of the vault. Encrypt it only if you mean to give the key itself to somebody."
-msgstr "這是私鑰。請把它放在保險庫的節點裏。只有真的要把這把私鑰交給別人時，才加密它。"
-
-#: src/notepad_page.cpp
-msgid "This is a public key, not a message. To write to its owner, add it to the tree as a node for a public key. You can still encrypt it like any other text."
-msgstr "這是公鑰，不是訊息。要寫信給它的主人，請把它作為公鑰節點加到樹裏。你仍然可以像加密其他文字一樣加密它。"
-
-#: src/notepad_page.cpp
-msgid "This is a signature alone. It can only be checked together with the text or the file that was signed."
+msgid "This detached signature needs the original text or file for verification."
 msgstr "這只是一個簽名。要有被簽名的文字或文件才能檢查。"
 
 #: src/notepad_page.cpp
-#, c-format
-msgid "This is about: %s."
-msgstr "這說的是：%s。"
-
-#: src/notepad_page.cpp
-msgid "This is an age message."
-msgstr "這是 age 訊息。"
-
-#: src/notepad_page.cpp
-msgid "This place is on a disk without encryption. Whoever gets the disk can read the file, even after it was deleted."
+msgid "This disk is unencrypted. Anyone with access to it may be able to read the file, even after you delete it."
 msgstr "這個位置在沒有加密的磁碟上。拿到磁碟的人都能讀這個文件，刪除之後也一樣。"
 
 #: src/notepad_page.cpp
-msgid "To check a signature of this file, drop the signature as well or paste it above."
+msgid "This is a private key. Store it in the vault. Encrypt it here only if you intend to share the private key itself."
+msgstr "這是私鑰。請把它放在保險庫的節點裏。只有真的要把這把私鑰交給別人時，才加密它。"
+
+#: src/notepad_page.cpp
+msgid "This is a public key. To send an encrypted message to its owner, add the key as a recipient. You can also encrypt the key itself as text."
+msgstr "這是公鑰，不是訊息。要寫信給它的主人，請把它作為公鑰節點加到樹裏。你仍然可以像加密其他文字一樣加密它。"
+
+#: src/notepad_page.cpp
+msgid "This message is unsigned. Anyone with your public key could have sent it."
+msgstr "這則訊息沒有簽名：任何有你公鑰的人都可能寫出它。"
+
+#: src/notepad_page.cpp
+msgid "This message uses OpenPGP. Encrypt a separate message for age recipients."
+msgstr "一則訊息只能用 age 或者只能用 PGP，所以 age 密鑰變灰了。請為他們另做一則訊息。"
+
+#: src/notepad_page.cpp
+msgid "This message uses classic age encryption. Send separate messages to recipients with OpenPGP or post-quantum age keys."
+msgstr "一則訊息只能用 age 或者只能用 PGP，抗量子密鑰也不能和其他密鑰混用。這些密鑰變灰了。請為他們另做一則訊息。"
+
+#: src/notepad_page.cpp
+msgid "This signature doesn’t include your text. Save the original text separately before leaving Notepad."
+msgstr "此簽章不含原文。離開便箋前請另行儲存原文。"
+
+#: src/notepad_page.cpp
+msgid "To verify this file, drop its signature here or paste it above."
 msgstr "要檢查這個文件的簽名，請把簽名也拖進來，或者貼在上面。"
 
 #: src/notepad_page.cpp
-msgid "Who should be able to read it? Choose from the list."
-msgstr "誰應該能讀它？請從清單裏選擇。"
+msgid "Type or paste a message, or drop a file here. Notepad won’t save it automatically."
+msgstr "寫一段文字、貼上一則訊息，或者把文件拖到這裏。你不說要存，就什麼都不會存。"
 
 #: src/notepad_page.cpp
-msgid "Write a text, paste a message, or drop a file here. Nothing is stored until you say so."
-msgstr "寫一段文字、貼上一則訊息，或者把文件拖到這裏。你不說要存，就什麼都不會存。"
+msgid "Use either text or a file. Remove the file or clear the text field."
+msgstr "現在既有文件又有文字，但只能用其中一個。請移除文件，或者清空文字。"
+
+#: src/notepad_page.cpp
+msgid "Verify signature"
+msgstr "檢查簽名"
+
+#: src/notepad_page.cpp
+msgid "Verifying signature…"
+msgstr "正在檢查簽名…"
+
+#: src/notepad_page.cpp
+msgid "age message detected."
+msgstr "這是 age 訊息。"
 
 #: src/notepad_page.cpp
 #, c-format
@@ -2871,9 +2871,8 @@ msgid "Cannot encrypt"
 msgstr "無法加密"
 
 #: src/notepad_people.cpp
-#, c-format
-msgid "Everybody with the tag “%s”"
-msgstr "所有帶標籤「%s」的人"
+msgid "Couldn’t recognize a key in this node. Copy the complete key and save it again."
+msgstr "這個節點裏沒有程式認得的密鑰。請把整把密鑰再複製一次，存到那裏。"
 
 #: src/notepad_people.cpp
 msgid "My PGP key"
@@ -2884,7 +2883,7 @@ msgid "My SSH key"
 msgstr "我的 SSH 密鑰"
 
 #: src/notepad_people.cpp
-msgid "My SSH key, with a passphrase"
+msgid "My SSH key (passphrase protected)"
 msgstr "我的 SSH 密鑰，有口令"
 
 #: src/notepad_people.cpp
@@ -2892,7 +2891,7 @@ msgid "My age key"
 msgstr "我的 age 密鑰"
 
 #: src/notepad_people.cpp
-msgid "My age key, post-quantum"
+msgid "My post-quantum age key"
 msgstr "我的 age 密鑰，抗量子"
 
 #: src/notepad_people.cpp
@@ -2905,43 +2904,44 @@ msgid "PGP keys: %zu"
 msgstr "PGP 密鑰：%zu"
 
 #: src/notepad_people.cpp
-msgid "SSH key, for age"
+#, c-format
+msgid "Post-quantum age keys: %zu"
+msgstr "age 密鑰，抗量子：%zu"
+
+#: src/notepad_people.cpp
+#, c-format
+msgid "Recipients tagged “%s”"
+msgstr "所有帶標籤「%s」的人"
+
+#: src/notepad_people.cpp
+msgid "SSH key for age"
 msgstr "SSH 密鑰，供 age 使用"
 
 #: src/notepad_people.cpp
-msgid "Security key: can only sign"
+msgid "Security key (signing only)"
 msgstr "硬體安全金鑰：只能簽名"
 
 #: src/notepad_people.cpp
-msgid "The content of this node is damaged, so its key cannot be read. Take it from a backup."
+#, c-format
+msgid "Some recipients with this tag are excluded. Different key type (send separately): %zu. No usable encryption key: %zu."
+msgstr "這個標籤還有其他成員。密鑰是另一種，需要另做一則訊息的：%zu 個。什麼都收不了的：%zu 個。"
+
+#: src/notepad_people.cpp
+msgid "These keys can’t be used in the same message. Store each key in a separate node."
+msgstr "這個節點裏的幾把密鑰不能用在同一則訊息裏。請給每一把一個自己的節點。"
+
+#: src/notepad_people.cpp
+msgid "This node is damaged. Restore the key from a backup."
 msgstr "這個節點的內容損壞了，讀不出裏面的密鑰。請從備份裏取回它。"
 
 #: src/notepad_people.cpp
 #, c-format
-msgid "The node of this key says that it expired on %s. Ask for a new key before you use it."
+msgid "This node lists %s as the expiration date. Ask the owner for an updated key before using it."
 msgstr "這把密鑰的節點寫著它在 %s 到期。使用之前請向對方要一把新的。"
 
 #: src/notepad_people.cpp
-msgid "There is no key in this node that the program knows. Copy the whole key again and store it there."
-msgstr "這個節點裏沒有程式認得的密鑰。請把整把密鑰再複製一次，存到那裏。"
-
-#: src/notepad_people.cpp
-msgid "This node holds keys that cannot be used together in one message. Give each of them a node of its own."
-msgstr "這個節點裏的幾把密鑰不能用在同一則訊息裏。請給每一把一個自己的節點。"
-
-#: src/notepad_people.cpp
-msgid "This node should hold a public key, but there is a private key in it. Nothing is encrypted to it. If somebody sent it to you, tell them that they need a new key."
+msgid "This recipient’s node contains a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately."
 msgstr "這個節點應該放公鑰，裏面卻是一把私鑰。什麼都不會加密給它。如果是別人寄給你的，請告訴他們需要換一把新密鑰。"
-
-#: src/notepad_people.cpp
-#, c-format
-msgid "This tag has more members. They need a message of their own, because their keys are of another type: %zu. They cannot receive anything: %zu."
-msgstr "這個標籤還有其他成員。密鑰是另一種，需要另做一則訊息的：%zu 個。什麼都收不了的：%zu 個。"
-
-#: src/notepad_people.cpp
-#, c-format
-msgid "age keys, post-quantum: %zu"
-msgstr "age 密鑰，抗量子：%zu"
 
 #: src/notepad_people.cpp
 #, c-format
@@ -2949,11 +2949,16 @@ msgid "age keys: %zu"
 msgstr "age 密鑰：%zu"
 
 #: src/notepad_store.cpp
+#, c-format
+msgid "%s · %s"
+msgstr "類型：%s。大小：%s。"
+
+#: src/notepad_store.cpp
 msgid "Name:"
 msgstr "名稱："
 
 #: src/notepad_store.cpp
-msgid "Put it below:"
+msgid "Parent node:"
 msgstr "放在它下面："
 
 #: src/notepad_store.cpp
@@ -2963,11 +2968,6 @@ msgstr "存進保險庫"
 #: src/notepad_store.cpp
 msgid "Top level of the vault"
 msgstr "保險庫的最上層"
-
-#: src/notepad_store.cpp
-#, c-format
-msgid "Type: %s. Size: %s."
-msgstr "類型：%s。大小：%s。"
 
 #: src/otp_editor.cpp
 msgid "Account"
@@ -3479,10 +3479,6 @@ msgstr "文件用口令鎖住，所以可以放在每天使用的機器上。"
 #: src/vault_dialogs.cpp
 msgid "Re-encrypting the vault…"
 msgstr "正在重新加密…"
-
-#: src/vault_dialogs.cpp
-msgid "Save anyway"
-msgstr "仍然保存"
 
 #: src/vault_dialogs.cpp
 msgid "Save copy"
