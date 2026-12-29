@@ -200,12 +200,12 @@ std::string Icons::shrink_png(const wxString &path) {
         return v;
     };
     // Check the claimed size first, so a small file cannot unpack into gigabytes.
-    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Complaint(tr("Only PNG pictures are supported. Convert it to PNG first."));
-    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("The picture is too big. Each side can have 4096 pixels. Make it smaller first."));
+    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Complaint(tr("Convert this image to PNG before using it as an icon."));
+    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("Resize the image to at most 4096 pixels wide and 4096 pixels high."));
     wxMemoryInputStream in(raw.data(), raw.size());
     wxImage img;
     const wxLogNull quiet;
-    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("This PNG cannot be opened. It may be damaged. Choose another picture."));
+    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("Couldn’t open this PNG image. The file may be damaged. Choose another image."));
     if (!img.HasAlpha()) img.InitAlpha();
     const double k = 128.0 / std::max(img.GetWidth(), img.GetHeight());
     img.Rescale(std::max(1, wxRound(img.GetWidth() * k)), std::max(1, wxRound(img.GetHeight() * k)), wxIMAGE_QUALITY_HIGH);
@@ -214,7 +214,7 @@ std::string Icons::shrink_png(const wxString &path) {
     std::memset(square.GetAlpha(), 0, std::size_t{128} * 128);
     square.Paste(img, (128 - img.GetWidth()) / 2, (128 - img.GetHeight()) / 2);
     wxMemoryOutputStream out;
-    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("The picture could not be converted. Choose another one."));
+    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("Couldn’t convert this image. Choose another one."));
     std::string png(out.GetSize(), '\0');
     out.CopyTo(png.data(), png.size());
     return png;

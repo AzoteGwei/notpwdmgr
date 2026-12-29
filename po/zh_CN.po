@@ -388,70 +388,74 @@ msgstr "文件“%s”已经存在，要替换它吗？"
 
 #: src/icon_picker.cpp
 #, c-format
-msgid "%zu icon. Click it, or use the arrow keys and the space bar."
-msgid_plural "%zu icons. Click one, or use the arrow keys and the space bar."
+msgid "%zu icon. Click to select or use the arrow keys and Space."
+msgid_plural "%zu icons. Click to select or use the arrow keys and Space."
 msgstr[0] "%zu 个图标。点一下选择，或用方向键和空格键。"
-
-#: src/icon_picker.cpp
-msgid "A picture from the vault"
-msgstr "库里的图片"
 
 #: src/icon_picker.cpp
 msgid "All icons"
 msgstr "全部图标"
 
 #: src/icon_picker.cpp
-msgid "An emoji"
-msgstr "一个 emoji"
-
-#: src/icon_picker.cpp
-msgid "Automatic, by kind of content"
+msgid "Automatic (by content type)"
 msgstr "自动，按内容类型"
 
 #: src/icon_picker.cpp
-msgid "Brand logos are trademarks of their owners, who have nothing to do with this program."
+msgid "Brand logos are trademarks of their respective owners. The owners are not affiliated with this app."
 msgstr "品牌标志是各自所有者的商标，他们和本程序无关。"
 
 #: src/icon_picker.cpp
-msgid "Choose a PNG picture"
+msgid "Choose a PNG image"
 msgstr "选择 PNG 图片"
 
 #: src/icon_picker.cpp
-msgid "Choose a PNG picture…"
+msgid "Choose a PNG image…"
 msgstr "选择 PNG 图片…"
 
 #: src/icon_picker.cpp
-msgid "Choose the zip file of an Aegis icon pack"
+msgid "Choose an Aegis icon pack ZIP file"
 msgstr "选择 Aegis 图标包的 zip 文件"
 
 #: src/icon_picker.cpp
-msgid "Do not use it"
-msgstr "不用它"
+msgid "Custom icon pack"
+msgstr "你的图标包"
+
+#: src/icon_picker.cpp
+msgid "Custom image"
+msgstr "你自己的图片"
+
+#: src/icon_picker.cpp
+msgid "Emoji"
+msgstr "一个 emoji"
+
+#: src/icon_picker.cpp
+msgid "Icon pack loaded for this session. Only selected icons are stored in the vault."
+msgstr "已加载。图标包留在内存里，直到程序关闭；只有你选的图标会存进库。"
+
+#: src/icon_picker.cpp
+#, c-format
+msgid "Icon pack loaded for this session. Skipped %zu unusable icon."
+msgid_plural "Icon pack loaded for this session. Skipped %zu unusable icons."
+msgstr[0] "已加载，但图标包里有 %zu 个图标不能用。图标包留在内存里，直到程序关闭。"
 
 #: src/icon_picker.cpp
 msgid "Icon packs (*.zip)|*.zip;*.ZIP|All files|*"
 msgstr "图标包 (*.zip)|*.zip;*.ZIP|所有文件|*"
 
 #: src/icon_picker.cpp
-msgid "Load an Aegis icon pack…"
+msgid "Image from vault"
+msgstr "库里的图片"
+
+#: src/icon_picker.cpp
+msgid "Load Aegis icon pack…"
 msgstr "加载 Aegis 图标包…"
 
 #: src/icon_picker.cpp
-#, c-format
-msgid "Loaded, but %zu icon of the pack cannot be used. The pack stays in memory until the program closes."
-msgid_plural "Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes."
-msgstr[0] "已加载，但图标包里有 %zu 个图标不能用。图标包留在内存里，直到程序关闭。"
+msgid "No icons found. Try another search or load an Aegis icon pack for more options."
+msgstr "没有找到图标。请换个关键词搜索，或加载 Aegis 图标包以获取更多图标。"
 
 #: src/icon_picker.cpp
-msgid "Loaded. The pack stays in memory until the program closes; the vault gets only the icons that you choose."
-msgstr "已加载。图标包留在内存里，直到程序关闭；只有你选的图标会存进库。"
-
-#: src/icon_picker.cpp
-msgid "Nothing found. Some brands are missing here, such as Microsoft and Amazon; an Aegis icon pack may have them."
-msgstr "没有找到。这里缺少一些品牌，例如 Microsoft 和 Amazon；Aegis 图标包里可能有。"
-
-#: src/icon_picker.cpp
-msgid "PNG pictures|*.png;*.PNG"
+msgid "PNG images|*.png;*.PNG"
 msgstr "PNG 图片|*.png;*.PNG"
 
 #: src/icon_picker.cpp
@@ -460,29 +464,21 @@ msgstr "搜索全部图标"
 
 #: src/icon_picker.cpp
 #, c-format
+msgid "Selected icon: %s"
+msgstr "图标会是：%s"
+
+#: src/icon_picker.cpp
+#, c-format
 msgid "Suggested icon: %s"
 msgstr "建议的图标：%s"
 
 #: src/icon_picker.cpp
-#, c-format
-msgid "The icon will be: %s"
-msgstr "图标会是：%s"
-
-#: src/icon_picker.cpp
-msgid "Use the automatic icon"
+msgid "Use automatic icon"
 msgstr "用自动图标"
 
 #: src/icon_picker.cpp
 msgid "Use this icon"
 msgstr "用这个图标"
-
-#: src/icon_picker.cpp
-msgid "Your icon pack"
-msgstr "你的图标包"
-
-#: src/icon_picker.cpp
-msgid "Your own picture"
-msgstr "你自己的图片"
 
 #: src/key_change_dialog.cpp
 msgid "Couldn’t restore this version. In History, select it and choose “View or save…”."
@@ -1729,6 +1725,10 @@ msgid "Choose a file. To use a folder, put it in an archive first."
 msgstr "这不是文件。文件夹要先打包成一个文件。"
 
 #: src/messages.cpp
+msgid "Choose an SVG image."
+msgstr "这个文件不是 SVG 图片。请选别的文件。"
+
+#: src/messages.cpp
 msgid "Couldn’t create the file. Check your write permissions or choose another folder."
 msgstr "无法创建这个文件。请确认文件夹可以写入，或者换一个位置。"
 
@@ -1743,6 +1743,10 @@ msgstr "打不开：口令不对，或者这个文件不是加密库，或者它
 #: src/messages.cpp
 msgid "Couldn’t read from or write to the disk. Check the disk and make sure the volume is mounted before trying again."
 msgstr "无法读写磁盘。请检查磁盘并确认卷已挂载后重试。"
+
+#: src/messages.cpp
+msgid "Couldn’t read pack.json. Download the icon pack again or choose another one."
+msgstr "图标包的 pack.json 无法识别。请重新下载，或者选别的图标包。"
 
 #: src/messages.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you can read it."
@@ -1811,8 +1815,20 @@ msgid "Enter the code interval in seconds. Most services use 30 seconds."
 msgstr "更新周期不对。请填秒数，一般是 30。"
 
 #: src/messages.cpp
-msgid "Files in the icon pack overlap. It may be malicious, so it was not loaded. Download it again from the original project."
+msgid "Expected a text-based SVG. If you selected a .svgz file, decompress it first."
+msgstr "这不是文本格式的 SVG。如果是 .svgz，请先解压。"
+
+#: src/messages.cpp
+msgid "Files overlap in this icon pack. It may be unsafe, so it wasn’t loaded. Download it again from the original source."
 msgstr "图标包里的文件互相重叠，可能是恶意文件，所以没有加载。请从原来的项目重新下载。"
+
+#: src/messages.cpp
+msgid "For security, SVGs with DOCTYPE or entity declarations can’t be loaded. Export the image as plain SVG."
+msgstr "这个 SVG 带有 DOCTYPE 或实体定义，为了安全没有加载。请在绘图程序里另存为纯 SVG。"
+
+#: src/messages.cpp
+msgid "For security, SVGs with scripts or animations can’t be loaded. Export the image as plain SVG."
+msgstr "这个 SVG 里有脚本或动画，为了安全没有加载。请在绘图程序里另存为纯 SVG。"
 
 #: src/messages.cpp
 msgid "HOTP uses a counter. Select “Next code” once for each new code."
@@ -1857,6 +1873,10 @@ msgstr "这不是可用的 age 私钥。私钥是 AGE-SECRET-KEY- 开头的一�
 #: src/messages.cpp
 msgid "Invalid or incomplete OpenPGP key. Export it again or copy the entire key."
 msgstr "这不是可用的 PGP 密钥，可能不完整。请重新导出或重新复制一份。"
+
+#: src/messages.cpp
+msgid "Invalid or incomplete ZIP file. Download the icon pack again and select the ZIP file without extracting it."
+msgstr "这不是完整的 zip 文件。请重新下载图标包，不要解压，直接选 zip。"
 
 #: src/messages.cpp
 msgid "Invalid public key. For an age key, copy the entire line starting with age1."
@@ -1904,6 +1924,10 @@ msgid "Out of memory. Close other apps and try again."
 msgstr "内存不足。请关闭其他程序后重试。"
 
 #: src/messages.cpp
+msgid "Password-protected ZIP files aren’t supported. Create a new ZIP file without a password."
+msgstr "这个 zip 有密码。请解压后重新压缩成没有密码的 zip。"
+
+#: src/messages.cpp
 msgid "Paste a key or choose a key file."
 msgstr "还没有密钥。请粘贴一把，或者选择文件。"
 
@@ -1929,8 +1953,12 @@ msgid "The OpenPGP content may have changed or be incomplete. Nothing was displa
 msgstr "PGP 内容被改动过，或者不完整，所以没有给出任何内容。请重新取一份。"
 
 #: src/messages.cpp
+msgid "The SVG coordinates are outside the supported range. Choose another icon."
+msgstr "SVG 坐标超出支持范围。请选择其他图标。"
+
+#: src/messages.cpp
 #, c-format
-msgid "The SVG is too big. The limit is %zu KB. Choose a simpler icon."
+msgid "The SVG exceeds the %zu KiB limit. Choose a smaller icon."
 msgstr "SVG 太大：最多 %zu KB。请选简单一点的图标。"
 
 #: src/messages.cpp
@@ -1966,10 +1994,6 @@ msgstr "内容太大：最多 %zu MB。请先分成几份。"
 #, c-format
 msgid "The content of %s is damaged and can’t be read. Restore it from a backup."
 msgstr "%s的内容已损坏，读不出来。请从备份取回这一份。"
-
-#: src/messages.cpp
-msgid "The coordinates in this SVG are absurdly large, so it cannot be drawn. Choose another icon."
-msgstr "这个 SVG 里的坐标大得离谱，没法画。请选别的图标。"
 
 #: src/messages.cpp
 msgid "The counter is invalid or has reached its limit. Request a new secret key from the website."
@@ -2032,24 +2056,8 @@ msgid "The icon pack has too many files. Choose another one."
 msgstr "图标包里的文件太多。请选别的图标包。"
 
 #: src/messages.cpp
-msgid "The icon pack has two files with the same name, and it is not clear which one counts. Download it again from the original project."
-msgstr "图标包里有两个同名的文件，不知道该用哪一个。请从原来的项目重新下载。"
-
-#: src/messages.cpp
-msgid "The icon pack has unsafe file names. Somebody may have tampered with it, so it was not loaded. Download it again from the original project."
-msgstr "图标包里有不安全的文件名，可能是有人动过手脚，所以没有加载。请从原来的项目重新下载。"
-
-#: src/messages.cpp
 msgid "The icon pack is damaged. Download it again."
 msgstr "图标包已损坏。请重新下载。"
-
-#: src/messages.cpp
-msgid "The icon pack is too big. Choose another one."
-msgstr "图标包太大。请选别的图标包。"
-
-#: src/messages.cpp
-msgid "The icon pack would unpack to an absurd size. It may be malicious, so it was not loaded. Download it again from the original project."
-msgstr "图标包解压后会大得离谱，可能是恶意文件，所以没有加载。请从原来的项目重新下载。"
 
 #: src/messages.cpp
 msgid "The identity of the signer is vouched for by another organisation than the expected one."
@@ -2063,10 +2071,6 @@ msgstr "这个文件太大，不会是密钥：最多 %zu MB。请选择别的�
 #: src/messages.cpp
 msgid "The message is incomplete. Copy it again, including the final line that starts with -----END."
 msgstr "这条消息少了结尾。请再复制一次，一直复制到以 -----END 开头的那一行。"
-
-#: src/messages.cpp
-msgid "The pack.json of the icon pack cannot be understood. Download it again, or choose another icon pack."
-msgstr "图标包的 pack.json 无法识别。请重新下载，或者选别的图标包。"
 
 #: src/messages.cpp
 msgid "The program was not checked for damage."
@@ -2162,20 +2166,12 @@ msgid "This SVG can be used."
 msgstr "这个 SVG 可以用。"
 
 #: src/messages.cpp
-msgid "This SVG does not state a usable size. Choose another icon."
-msgstr "这个 SVG 没有写明可用的尺寸。请选别的图标。"
-
-#: src/messages.cpp
-msgid "This SVG has a DOCTYPE or defines entities. To be safe, it was not loaded. Save it as plain SVG in a drawing program."
-msgstr "这个 SVG 带有 DOCTYPE 或实体定义，为了安全没有加载。请在绘图程序里另存为纯 SVG。"
-
-#: src/messages.cpp
-msgid "This SVG has a script or an animation. To be safe, it was not loaded. Save it as plain SVG in a drawing program."
-msgstr "这个 SVG 里有脚本或动画，为了安全没有加载。请在绘图程序里另存为纯 SVG。"
-
-#: src/messages.cpp
-msgid "This SVG has another picture inside and cannot be used. Choose an icon made only of lines and areas."
+msgid "This SVG contains an embedded image. Choose a vector-only icon."
 msgstr "这个 SVG 里嵌了另一张图片，不能用。请选纯线条和色块的图标。"
+
+#: src/messages.cpp
+msgid "This SVG has missing or invalid dimensions. Choose another icon."
+msgstr "这个 SVG 没有写明可用的尺寸。请选别的图标。"
 
 #: src/messages.cpp
 msgid "This SVG is malformed. Download it again, or choose another icon."
@@ -2186,8 +2182,12 @@ msgid "This SVG is too complex. Choose a simpler icon."
 msgstr "这个 SVG 太复杂。请选简单一点的图标。"
 
 #: src/messages.cpp
-msgid "This SVG refers to other files. To be safe, it was not loaded. Choose another icon."
+msgid "This SVG references external files and was blocked for safety. Choose another icon."
 msgstr "这个 SVG 要引用外部文件，为了安全没有加载。请选别的图标。"
+
+#: src/messages.cpp
+msgid "This ZIP file is missing pack.json. Choose an Aegis icon pack."
+msgstr "这个 zip 里没有 pack.json，不是 Aegis 图标包。请选别的文件。"
 
 #: src/messages.cpp
 msgid "This age key file is encrypted. Decrypt it with “age --decrypt” before importing it."
@@ -2206,28 +2206,28 @@ msgid "This file is an open vault. Choose another file name."
 msgstr "这个文件是正在打开的库。请换一个名称。"
 
 #: src/messages.cpp
-msgid "This file is not an SVG picture. Choose another file."
-msgstr "这个文件不是 SVG 图片。请选别的文件。"
-
-#: src/messages.cpp
 msgid "This hardware-backed SSH key only supports signing. Ask its owner for an age public key."
 msgstr "这是硬件安全密钥里的 SSH 密钥，它只能签名，无法解密。请对方给你一把 age 公钥。"
 
 #: src/messages.cpp
-msgid "This icon cannot be used: its SVG is incomplete or unsafe. Choose another icon."
+msgid "This icon pack contains duplicate file names. Download it again from the original source."
+msgstr "图标包里有两个同名的文件，不知道该用哪一个。请从原来的项目重新下载。"
+
+#: src/messages.cpp
+msgid "This icon pack is too large. Choose a smaller one."
+msgstr "图标包太大。请选别的图标包。"
+
+#: src/messages.cpp
+msgid "This icon pack would expand to an unusually large size. It may be unsafe, so it wasn’t loaded. Download it again from the original source."
+msgstr "此图标包解压后过大，可能不安全，因此未加载。请从原项目重新下载。"
+
+#: src/messages.cpp
+msgid "This icon’s SVG is incomplete or unsafe. Choose another icon."
 msgstr "这个图标不可用：它的 SVG 不完整或不安全。请选别的图标。"
 
 #: src/messages.cpp
 msgid "This is a private key. Nothing was stored. Add the recipient’s public key instead. If someone sent you their private key, tell them it’s exposed and must be replaced. For your own key, choose “Import private key…”."
 msgstr "这是私钥，什么都没有存下来。收件人只需要公钥。如果是别人传给你的，请告诉对方这把私钥已经泄露，必须换掉。如果是你自己的，请改用“导入私钥…”。"
-
-#: src/messages.cpp
-msgid "This is not a complete zip file. Download the icon pack again and choose the zip itself, without unpacking it."
-msgstr "这不是完整的 zip 文件。请重新下载图标包，不要解压，直接选 zip。"
-
-#: src/messages.cpp
-msgid "This is not an SVG in text form. If it is a .svgz file, unpack it first."
-msgstr "这不是文本格式的 SVG。如果是 .svgz，请先解压。"
 
 #: src/messages.cpp
 msgid "This key’s version or algorithm doesn’t support this operation. Choose a different key."
@@ -2278,22 +2278,6 @@ msgid "This version is no longer available. It may have been deleted."
 msgstr "这个旧版本已经不存在，可能刚被清除。"
 
 #: src/messages.cpp
-msgid "This zip has a password. Unpack it and pack it again without a password."
-msgstr "这个 zip 有密码。请解压后重新压缩成没有密码的 zip。"
-
-#: src/messages.cpp
-msgid "This zip has no pack.json, so it is not an Aegis icon pack. Choose another file."
-msgstr "这个 zip 里没有 pack.json，不是 Aegis 图标包。请选别的文件。"
-
-#: src/messages.cpp
-msgid "This zip uses a compression method that is not supported. Pack it again with ordinary deflate."
-msgstr "这个 zip 用了不支持的压缩方法。请用普通的 deflate 重新压缩。"
-
-#: src/messages.cpp
-msgid "This zip uses the Zip64 format for huge files, which an icon pack does not need. Pack it again in the ordinary format."
-msgstr "这个 zip 用了给超大文件的 Zip64 格式，图标包不需要它。请用普通格式重新压缩。"
-
-#: src/messages.cpp
 msgid "Unlock this private key with its passphrase first."
 msgstr "这把私钥有口令保护。请先用口令解锁它。"
 
@@ -2307,8 +2291,16 @@ msgid "Unrecognized key. Copy the entire age, OpenPGP or SSH key, including the 
 msgstr "程序不认得这种密钥。它能读 age 密钥、OpenPGP 密钥和 SSH 密钥。请复制整把密钥，包括第一行和最后一行。"
 
 #: src/messages.cpp
+msgid "Unsafe file names prevented this icon pack from loading. It may have been tampered with. Download it again from the original source."
+msgstr "图标包里有不安全的文件名，可能是有人动过手脚，所以没有加载。请从原来的项目重新下载。"
+
+#: src/messages.cpp
 msgid "Unsupported SSH private key type or format. Generate an Ed25519 key or use “ssh-keygen -p” to convert a copy of this key."
 msgstr "不支持这种类型或格式的 SSH 私钥。请新建一把 Ed25519 密钥，或者用 ssh-keygen -p 转换这一把的副本。"
+
+#: src/messages.cpp
+msgid "Unsupported ZIP compression method. Recreate the archive using Deflate."
+msgstr "这个 zip 用了不支持的压缩方法。请用普通的 deflate 重新压缩。"
 
 #: src/messages.cpp
 msgid "Unsupported algorithm. Choose SHA-1, SHA-256 or SHA-512."
@@ -2331,6 +2323,10 @@ msgstr "库的格式版本是 %lld，这个程序不认识。请用新版的 not
 #, c-format
 msgid "Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."
 msgstr "名称太长：最多 %zu 字节，约 %zu 个汉字。长的说明可以写在描述里。"
+
+#: src/messages.cpp
+msgid "Zip64 isn’t supported for icon packs. Use a standard ZIP archive."
+msgstr "这个 zip 用了给超大文件的 Zip64 格式，图标包不需要它。请用普通格式重新压缩。"
 
 #: src/messages.cpp
 msgid "age failed. Check the technical details for more information."
@@ -3298,12 +3294,24 @@ msgid "Choose a file up to 500 MB."
 msgstr "文件太大，一份最多 500 MB。"
 
 #: src/ui_common.cpp
+msgid "Convert this image to PNG before using it as an icon."
+msgstr "只支持 PNG 图片。请先把它转成 PNG。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t convert this image. Choose another one."
+msgstr "图标转换失败。请选别的图片。"
+
+#: src/ui_common.cpp
 msgid "Couldn’t finish reading the file. Try again."
 msgstr "读到一半出错。请再试一次。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t open the file. Check your read permissions."
 msgstr "打不开。请确认你有权限读取它。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t open this PNG image. The file may be damaged. Choose another image."
+msgstr "这张 PNG 打不开，可能已损坏。请选别的图片。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you have permission to read it."
@@ -3327,10 +3335,6 @@ msgid "One-time password"
 msgstr "一次性密码"
 
 #: src/ui_common.cpp
-msgid "Only PNG pictures are supported. Convert it to PNG first."
-msgstr "只支持 PNG 图片。请先把它转成 PNG。"
-
-#: src/ui_common.cpp
 msgid "PGP private key"
 msgstr "PGP 私钥"
 
@@ -3343,24 +3347,16 @@ msgid "Recipient’s public key"
 msgstr "收件人的公钥"
 
 #: src/ui_common.cpp
+msgid "Resize the image to at most 4096 pixels wide and 4096 pixels high."
+msgstr "图片太大：边长最多 4096 像素。请先缩小它。"
+
+#: src/ui_common.cpp
 msgid "SSH private key"
 msgstr "SSH 私钥"
 
 #: src/ui_common.cpp
 msgid "Save as"
 msgstr "另存为"
-
-#: src/ui_common.cpp
-msgid "The picture could not be converted. Choose another one."
-msgstr "图标转换失败。请选别的图片。"
-
-#: src/ui_common.cpp
-msgid "The picture is too big. Each side can have 4096 pixels. Make it smaller first."
-msgstr "图片太大：边长最多 4096 像素。请先缩小它。"
-
-#: src/ui_common.cpp
-msgid "This PNG cannot be opened. It may be damaged. Choose another picture."
-msgstr "这张 PNG 打不开，可能已损坏。请选别的图片。"
 
 #: src/ui_common.cpp
 msgid "This content can’t be displayed or copied as text. Save it as a file?"

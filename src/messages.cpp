@@ -213,21 +213,21 @@ wxString explain(const SshError &e) { return with_detail(sentence(e), e.detail);
 
 wxString explain(PackProblem p) {
     switch (p) {
-    case PackProblem::TooLarge: return tr("The icon pack is too big. Choose another one.");
+    case PackProblem::TooLarge: return tr("This icon pack is too large. Choose a smaller one.");
     case PackProblem::TooManyEntries: return tr("The icon pack has too many files. Choose another one.");
-    case PackProblem::NotZip: return tr("This is not a complete zip file. Download the icon pack again and choose the zip itself, without unpacking it.");
-    case PackProblem::Zip64: return tr("This zip uses the Zip64 format for huge files, which an icon pack does not need. Pack it again in the ordinary format.");
-    case PackProblem::Encrypted: return tr("This zip has a password. Unpack it and pack it again without a password.");
-    case PackProblem::Unsupported: return tr("This zip uses a compression method that is not supported. Pack it again with ordinary deflate.");
-    case PackProblem::BadName: return tr("The icon pack has unsafe file names. Somebody may have tampered with it, so it was not loaded. Download it again from the original project.");
-    case PackProblem::DuplicateName: return tr("The icon pack has two files with the same name, and it is not clear which one counts. Download it again from the original project.");
-    case PackProblem::Overlap: return tr("Files in the icon pack overlap. It may be malicious, so it was not loaded. Download it again from the original project.");
+    case PackProblem::NotZip: return tr("Invalid or incomplete ZIP file. Download the icon pack again and select the ZIP file without extracting it.");
+    case PackProblem::Zip64: return tr("Zip64 isn’t supported for icon packs. Use a standard ZIP archive.");
+    case PackProblem::Encrypted: return tr("Password-protected ZIP files aren’t supported. Create a new ZIP file without a password.");
+    case PackProblem::Unsupported: return tr("Unsupported ZIP compression method. Recreate the archive using Deflate.");
+    case PackProblem::BadName: return tr("Unsafe file names prevented this icon pack from loading. It may have been tampered with. Download it again from the original source.");
+    case PackProblem::DuplicateName: return tr("This icon pack contains duplicate file names. Download it again from the original source.");
+    case PackProblem::Overlap: return tr("Files overlap in this icon pack. It may be unsafe, so it wasn’t loaded. Download it again from the original source.");
     case PackProblem::Damaged: return tr("The icon pack is damaged. Download it again.");
-    case PackProblem::SuspiciousRatio: return tr("The icon pack would unpack to an absurd size. It may be malicious, so it was not loaded. Download it again from the original project.");
-    case PackProblem::NoPackJson: return tr("This zip has no pack.json, so it is not an Aegis icon pack. Choose another file.");
-    case PackProblem::BadPackJson: return tr("The pack.json of the icon pack cannot be understood. Download it again, or choose another icon pack.");
+    case PackProblem::SuspiciousRatio: return tr("This icon pack would expand to an unusually large size. It may be unsafe, so it wasn’t loaded. Download it again from the original source.");
+    case PackProblem::NoPackJson: return tr("This ZIP file is missing pack.json. Choose an Aegis icon pack.");
+    case PackProblem::BadPackJson: return tr("Couldn’t read pack.json. Download the icon pack again or choose another one.");
     case PackProblem::NoIcons: return tr("The icon pack has no usable icons. Choose another one.");
-    case PackProblem::BadSvg: return tr("This icon cannot be used: its SVG is incomplete or unsafe. Choose another icon.");
+    case PackProblem::BadSvg: return tr("This icon’s SVG is incomplete or unsafe. Choose another icon.");
     }
     return {};
 }
@@ -235,17 +235,17 @@ wxString explain(PackProblem p) {
 wxString explain(SvgProblem p) {
     switch (p) {
     case SvgProblem::None: return tr("This SVG can be used.");
-    case SvgProblem::TooLarge: return wxString::Format(tr("The SVG is too big. The limit is %zu KB. Choose a simpler icon."), kMaxSvg >> 10);
-    case SvgProblem::NotText: return tr("This is not an SVG in text form. If it is a .svgz file, unpack it first.");
-    case SvgProblem::NotSvg: return tr("This file is not an SVG picture. Choose another file.");
+    case SvgProblem::TooLarge: return wxString::Format(tr("The SVG exceeds the %zu KiB limit. Choose a smaller icon."), kMaxSvg >> 10);
+    case SvgProblem::NotText: return tr("Expected a text-based SVG. If you selected a .svgz file, decompress it first.");
+    case SvgProblem::NotSvg: return tr("Choose an SVG image.");
     case SvgProblem::Malformed: return tr("This SVG is malformed. Download it again, or choose another icon.");
-    case SvgProblem::Doctype: return tr("This SVG has a DOCTYPE or defines entities. To be safe, it was not loaded. Save it as plain SVG in a drawing program.");
-    case SvgProblem::Script: return tr("This SVG has a script or an animation. To be safe, it was not loaded. Save it as plain SVG in a drawing program.");
-    case SvgProblem::Image: return tr("This SVG has another picture inside and cannot be used. Choose an icon made only of lines and areas.");
-    case SvgProblem::ExternalReference: return tr("This SVG refers to other files. To be safe, it was not loaded. Choose another icon.");
+    case SvgProblem::Doctype: return tr("For security, SVGs with DOCTYPE or entity declarations can’t be loaded. Export the image as plain SVG.");
+    case SvgProblem::Script: return tr("For security, SVGs with scripts or animations can’t be loaded. Export the image as plain SVG.");
+    case SvgProblem::Image: return tr("This SVG contains an embedded image. Choose a vector-only icon.");
+    case SvgProblem::ExternalReference: return tr("This SVG references external files and was blocked for safety. Choose another icon.");
     case SvgProblem::TooComplex: return tr("This SVG is too complex. Choose a simpler icon.");
-    case SvgProblem::BadSize: return tr("This SVG does not state a usable size. Choose another icon.");
-    case SvgProblem::WildNumber: return tr("The coordinates in this SVG are absurdly large, so it cannot be drawn. Choose another icon.");
+    case SvgProblem::BadSize: return tr("This SVG has missing or invalid dimensions. Choose another icon.");
+    case SvgProblem::WildNumber: return tr("The SVG coordinates are outside the supported range. Choose another icon.");
     }
     return {};
 }
