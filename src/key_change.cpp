@@ -15,12 +15,6 @@ std::string_view skip_space(std::string_view text) {
     return at == text.npos ? std::string_view{} : text.substr(at);
 }
 
-void consume(std::string_view &text, std::string_view block) {
-    text = skip_space(text);
-    if (!text.starts_with(block)) throw PgpError(PgpProblem::BadKey);
-    text.remove_prefix(block.size());
-}
-
 // An old node may have been edited outside the program. inspect() alone
 // cannot rule out an unbound secret subkey in a public certificate.
 void check_public(const Pgp &pgp, std::string_view block, const std::stop_token &stop) {
@@ -47,12 +41,7 @@ void inspect(const Keys &keys, KeyDraft &d, const std::stop_token &stop) {
     d.info = keys.describe(d.kind, text, stop);
     if (!d.info.pgp) return;
     if (d.kind == Kind::Recipient) return check_public(keys.pgp(), text, stop);
-    const PgpText parts = split_pgp(text);
-    auto rest = text;
-    consume(rest, parts.key);
-    consume(rest, parts.revocation);
-    if (pgp_armor(parts.key) != PgpArmor::PrivateKey || !skip_space(rest).empty())
-        throw PgpError(PgpProblem::BadKey);
+    const PgpText parts = checked_pgp(text);
     if (std::ranges::none_of(d.info.identity().keys, [](const PgpKey &k) { return k.secret == PgpSecret::Open || k.secret == PgpSecret::Locked; }))
         throw PgpError(PgpProblem::BadKey);
     if (parts.revocation.empty()) return;

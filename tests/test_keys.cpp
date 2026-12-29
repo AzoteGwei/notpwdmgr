@@ -314,7 +314,12 @@ void test_pgp(const Keys &keys) {
         CHECK(short_form(made.info).starts_with(made.info.fingerprint.substr(0, 4)) && state_of(made.info) == KeyState::Good);
 
         // Extended: all, or one subkey, and the revocation certificate stays.
-        const KeyDraft longer = keys.renew(made.content.view(), end_of_day(kLater));
+        Secret spaced(parts.key);
+        spaced.append("\n\n");
+        spaced.append(parts.revocation);
+        const KeyDraft longer = keys.renew(spaced.view(), end_of_day(kLater));
+        spaced.append("\nextra");
+        CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { checked_pgp(spaced.view()); }));
         CHECK(longer.info.expires == kLater && longer.info.id() == made.info.id() && split_pgp(longer.content.view()).revocation == parts.revocation);
         const std::string signer = std::ranges::find_if(made.info.pgp->keys, &PgpKey::signs)->fingerprint;
         const KeyDraft shorter = keys.renew(longer.content.view(), end_of_day(kDay), {signer});

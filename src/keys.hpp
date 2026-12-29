@@ -86,6 +86,8 @@ struct PgpText {
     std::string_view key, revocation;    // the second is empty when there is none
 };
 PgpText split_pgp(std::string_view content);
+// For mutations, reject extra blocks or data that a display-only split would ignore.
+PgpText checked_pgp(std::string_view content);
 Secret join_pgp(std::string_view key, std::string_view revocation);
 
 enum class KeyPurpose : std::uint8_t {

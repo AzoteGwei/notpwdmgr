@@ -202,6 +202,18 @@ PgpText split_pgp(std::string_view content) {
     return parts;
 }
 
+PgpText checked_pgp(std::string_view content) {
+    const PgpText parts = split_pgp(content);
+    if (pgp_armor(parts.key) != PgpArmor::PrivateKey) throw PgpError(PgpProblem::BadKey);
+    for (const auto block : {parts.key, parts.revocation}) {
+        content = trim(content);
+        if (!content.starts_with(block)) throw PgpError(PgpProblem::BadKey);
+        content.remove_prefix(block.size());
+    }
+    if (!trim(content).empty()) throw PgpError(PgpProblem::BadKey);
+    return parts;
+}
+
 Secret join_pgp(std::string_view key, std::string_view revocation) {
     Secret all;
     all.reserve(key.size() + revocation.size() + 2);
@@ -407,8 +419,7 @@ Views key_packets(std::string_view data, const PgpIdentity &id) {
     return keys;
 }
 
-PgpIdentity original(const Pgp &pgp, std::string_view content, PgpText parts, const std::stop_token &stop) {
-    if (trim(join_pgp(parts.key, parts.revocation).view()) != trim(content)) throw PgpError(PgpProblem::BadKey);
+PgpIdentity original(const Pgp &pgp, PgpText parts, const std::stop_token &stop) {
     PgpIdentity id = pgp.inspect(parts.key, stop);
     if (id.primary().revoked) throw PgpError(PgpProblem::BadKey);
     if (!parts.revocation.empty()) {
@@ -447,8 +458,8 @@ KeyDraft updated(PgpText parts, const Secret &made, KeyInfo info) {
 } // namespace
 
 KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, const std::vector<std::string> &only, const std::stop_token &stop) const {
-    const PgpText parts = split_pgp(content);
-    PgpIdentity expected = original(pgp_, content, parts, stop);
+    const PgpText parts = checked_pgp(content);
+    PgpIdentity expected = original(pgp_, parts, stop);
     const PgpKey &primary = expected.primary();
     if (!only.empty() && primary.expires && std::ranges::find(only, primary.fingerprint) == only.end()) {
         // sq may round a generated key's end of day down by one second.
@@ -467,8 +478,8 @@ KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, c
 }
 
 KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::optional<PgpTime> expires, const std::stop_token &stop) const {
-    const PgpText parts = split_pgp(content);
-    const PgpIdentity before = original(pgp_, content, parts, stop);
+    const PgpText parts = checked_pgp(content);
+    const PgpIdentity before = original(pgp_, parts, stop);
     const PgpKey &primary = before.primary();
     if (primary.secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
     if (!primary.certifies || before.status().primary != KeyState::Good) throw PgpError(PgpProblem::BadKey);
@@ -477,6 +488,7 @@ KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::
         if (last_day(*expires) != last_day(*primary.expires)) throw KeyError(KeyProblem::OutlivesPrimary);
         expires = primary.expires;
     }
+    if (primary.expires && (!expires || *expires > *primary.expires)) expires = primary.expires;
     const PgpTime start = pgp_now();
     if (expires && *expires <= start) throw PgpError(PgpProblem::BadDate);
     const bool classic = primary.version == 4;
@@ -503,8 +515,8 @@ KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::
 }
 
 KeyDraft Keys::revoke_subkey(std::string_view content, std::string_view fingerprint, SubkeyReason reason, const std::stop_token &stop) const {
-    const PgpText parts = split_pgp(content);
-    PgpIdentity expected = original(pgp_, content, parts, stop);
+    const PgpText parts = checked_pgp(content);
+    PgpIdentity expected = original(pgp_, parts, stop);
     if (expected.primary().secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
     if (!expected.primary().certifies || expected.status().primary != KeyState::Good) throw PgpError(PgpProblem::BadKey);
     const auto target = std::ranges::find(expected.keys, fingerprint, &PgpKey::fingerprint);
