@@ -102,8 +102,8 @@ void MainFrame::save_pgp(const Node &n, Secret original, KeyDraft change) {
     // The refreshed card exports in the background. Retrying that step must
     // never submit the change again or add another history entry.
     refresh_all();
-    const wxString now = change.info.expires.empty() ? tr("The change was saved. There is no expiration reminder.") : wxString::Format(tr("The change was saved. The expiration reminder is %s."), U(change.info.expires));
-    say(this, now + "\n\n" + tr("Copy or save the updated public key from the key card and send it to everyone who has a copy. This app won’t distribute it."));
+    const wxString now = change.info.expires.empty() ? tr("Changes saved. No expiration reminder is set.") : wxString::Format(tr("Changes saved. Expiration reminder: %s"), U(change.info.expires));
+    say(this, now + "\n\n" + tr("On the key card, copy or save the updated public key and send it to everyone who has a copy. notpwdmgr won’t send it for you."));
 }
 
 void MainFrame::replace_key(const Node &n) {
@@ -138,10 +138,10 @@ void MainFrame::make_hot_package(const Node &n, const PgpIdentity *selection) {
         package = d.take();
         open = d.open();
     }
-    wxString text = tr("The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”.");
-    text += "\n" + (open ? tr("It has no passphrase, so whoever finds it can use it. Delete the file when you have imported it.")
-                         : tr("GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."));
-    KeyTextDialog(this, tr("Hot package"), text, std::move(package), U(n.name) + "-hot.asc").ShowModal();
+    wxString text = tr("The export excludes the primary private key and revocation certificate. Save the file and import it on the other computer with “gpg --import”.");
+    text += "\n" + (open ? tr("These subkeys have no passphrase. Anyone with the file can use them. Delete the file after importing it.")
+                         : tr("GnuPG will ask for your export passphrase. Delete the file after importing it."));
+    KeyTextDialog(this, tr("Exported private subkeys"), text, std::move(package), U(n.name) + "-hot.asc").ShowModal();
 }
 
 void MainFrame::key_expires(Id id, const std::string &day) {

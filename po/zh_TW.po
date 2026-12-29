@@ -136,10 +136,6 @@ msgid "Choose file…"
 msgstr "選擇文件…"
 
 #: src/edit_dialog.cpp
-msgid "Choose ▾"
-msgstr "快選 ▾"
-
-#: src/edit_dialog.cpp
 msgid "Content"
 msgstr "內容"
 
@@ -275,6 +271,10 @@ msgstr "確定"
 #: src/edit_dialog.cpp
 msgid "Permanently delete this version? You can’t undo this."
 msgstr "清除之後找不回來。清除這一份舊版本？"
+
+#: src/edit_dialog.cpp src/key_dialogs.cpp
+msgid "Presets ▾"
+msgstr "快選 ▾"
 
 #: src/edit_dialog.cpp
 msgid "Previous version"
@@ -588,7 +588,7 @@ msgid "And %zu more."
 msgstr "還有 %zu 把。"
 
 #: src/key_dialogs.cpp
-msgid "Anyone who obtains this package can use it without a passphrase."
+msgid "Anyone with the exported file can use these private subkeys without a passphrase."
 msgstr "任何取得這個套件的人都能直接使用，無需口令。"
 
 #: src/key_dialogs.cpp
@@ -616,12 +616,12 @@ msgid "Choose one key of the same type to replace this key. To add other keys, i
 msgstr "這是另一種密鑰，或者不止一把。請只給一把同類的密鑰，或者把它匯入成新節點。"
 
 #: src/key_dialogs.cpp
-msgid "Choose the private subkeys to export. The primary private key and the revocation certificate stay in the vault."
-msgstr "選擇要匯出的子私鑰。主私鑰和撤銷憑證會留在保險庫中。"
-
-#: src/key_dialogs.cpp
 msgid "Comment"
 msgstr "註解"
+
+#: src/key_dialogs.cpp
+msgid "Confirm passphrase"
+msgstr "再輸入一次"
 
 #: src/key_dialogs.cpp src/key_panel.cpp src/node_page.cpp src/notepad_page.cpp
 #: src/otp_view.cpp
@@ -673,12 +673,33 @@ msgid "Expires on"
 msgstr "到期日"
 
 #: src/key_dialogs.cpp
+msgid "Export all private subkeys"
+msgstr "匯出所有子私鑰"
+
+#: src/key_dialogs.cpp
+#, c-format
+msgid "Export all private subkeys for “%s” to use on another computer or a YubiKey. The export excludes the primary private key and revocation certificate. Anyone who obtains the subkeys may be able to sign, decrypt or authenticate as you."
+msgstr "匯出「%s」的所有子私鑰，供其他電腦或 YubiKey 使用。匯出內容不含主私鑰和撤銷憑證。取得子私鑰的人可能以你的身分簽署、解密或登入。"
+
+#: src/key_dialogs.cpp
+msgid "Export passphrase (optional)"
+msgstr "口令（可以留空）"
+
+#: src/key_dialogs.cpp
+msgid "Export private subkeys"
+msgstr "匯出子私鑰"
+
+#: src/key_dialogs.cpp
 msgid "Export selected private subkeys"
 msgstr "匯出選取的子私鑰"
 
 #: src/key_dialogs.cpp
 msgid "Export these private subkeys?"
 msgstr "要匯出這些子私鑰嗎？"
+
+#: src/key_dialogs.cpp
+msgid "Exporting private subkeys…"
+msgstr "正在匯出子私鑰…"
 
 #: src/key_dialogs.cpp
 msgid "For recipients using older versions of age. Encrypt separately for classic and post-quantum keys."
@@ -691,10 +712,6 @@ msgstr "製作密鑰"
 #: src/key_dialogs.cpp
 msgid "Generating key…"
 msgstr "正在製作密鑰…"
-
-#: src/key_dialogs.cpp src/main_frame_keys.cpp
-msgid "Hot package"
-msgstr "熱包"
 
 #: src/key_dialogs.cpp
 msgid "Import private key"
@@ -716,14 +733,6 @@ msgstr "受主金鑰影響"
 #, c-format
 msgid "Location: %s"
 msgstr "密鑰會存到：%s"
-
-#: src/key_dialogs.cpp
-msgid "Make package"
-msgstr "製作熱包"
-
-#: src/key_dialogs.cpp
-msgid "Making the package…"
-msgstr "正在製作熱包…"
 
 #: src/key_dialogs.cpp src/key_words.cpp
 msgid "Never expires"
@@ -762,10 +771,6 @@ msgid "Optional"
 msgstr "可以留空"
 
 #: src/key_dialogs.cpp
-msgid "Passphrase (may be left empty)"
-msgstr "口令（可以留空）"
-
-#: src/key_dialogs.cpp
 msgid "Paste the recipient’s age public key (age1…), SSH public key (one line from a .pub file) or OpenPGP public key, or choose a key file."
 msgstr "貼上你想寫信給他的人的公鑰：age1…、SSH .pub 文件裏的一行，或者 OpenPGP 公鑰。也可以選擇它的文件。"
 
@@ -777,10 +782,6 @@ msgstr "貼上「%s」裏那把密鑰的較新版本，或者選擇它的文件�
 #: src/key_dialogs.cpp
 msgid "Paste your age, OpenPGP or OpenSSH private key, or choose a key file."
 msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它的文件。"
-
-#: src/key_dialogs.cpp
-msgid "Presets ▾"
-msgstr "快選 ▾"
 
 #: src/key_dialogs.cpp
 msgid "Primary key and all subkeys"
@@ -823,8 +824,16 @@ msgid "Select at least one key."
 msgstr "請至少選取一把金鑰。"
 
 #: src/key_dialogs.cpp
+msgid "Select the private subkeys to export. The export excludes the primary private key and revocation certificate."
+msgstr "選擇要匯出的子私鑰。主私鑰和撤銷憑證會留在保險庫中。"
+
+#: src/key_dialogs.cpp
 msgid "Selected keys only"
 msgstr "只有這些："
+
+#: src/key_dialogs.cpp
+msgid "Set a passphrase to protect the exported subkeys. GnuPG will ask for it. If you leave both fields blank, anyone with the file can use the subkeys."
+msgstr "設定密碼可保護匯出的子私鑰。GnuPG 會要求輸入該密碼。若兩欄都留空，取得檔案的人就能使用這些子私鑰。"
 
 #: src/key_dialogs.cpp
 msgid "Share the updated public key with everyone who has a copy. Existing copies keep the old dates."
@@ -853,16 +862,7 @@ msgid "The expiration reminder for “%s” is %s."
 msgstr "「%s」的到期提醒日期為 %s。"
 
 #: src/key_dialogs.cpp
-#, c-format
-msgid "The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."
-msgstr "「%s」的熱包給你每天用的電腦或 YubiKey 使用。裏面有子密鑰，用來簽名、解密和登入。主私鑰留在這裏：偷到熱包的人能用它解密和簽名，但是不能更改或延長你的密鑰。"
-
-#: src/key_dialogs.cpp
-msgid "The same again"
-msgstr "再輸入一次"
-
-#: src/key_dialogs.cpp
-msgid "The two passphrases are not the same. Please type them again."
+msgid "The passphrases don’t match. Enter both again."
 msgstr "兩次輸入的口令不一樣。請重新輸入。"
 
 #: src/key_dialogs.cpp
@@ -901,10 +901,6 @@ msgstr "有口令"
 #: src/key_dialogs.cpp
 msgid "You can keep both versions in this vault. For example, keep your v6 key offline and export your v4 private subkeys for daily use."
 msgstr "兩種 OpenPGP 密鑰可以並存：第 6 版的密鑰只留在這個冷庫裏，第 4 版的子密鑰則做成熱包帶出去。"
-
-#: src/key_dialogs.cpp
-msgid "You can protect the package with a passphrase on its way. GnuPG will ask for it."
-msgstr "你可以用口令保護路上的熱包。GnuPG 會問這個口令。"
 
 #: src/key_dialogs.cpp
 msgid "Your email address"
@@ -966,16 +962,16 @@ msgid "Enter the key’s passphrase each time you sign."
 msgstr "這把私鑰有自己的口令，每次簽名都要用到。"
 
 #: src/key_panel.cpp
+msgid "Export all private subkeys…"
+msgstr "匯出所有子私鑰…"
+
+#: src/key_panel.cpp
 msgid "Fingerprint"
 msgstr "指紋"
 
 #: src/key_panel.cpp
 msgid "Hide private key"
 msgstr "隱藏私鑰"
-
-#: src/key_panel.cpp
-msgid "Hot package…"
-msgstr "熱包…"
 
 #: src/key_panel.cpp src/keys_page.cpp
 msgid "Key uses"
@@ -1634,16 +1630,25 @@ msgstr ""
 "請將副本另存於安全的地方。只有在需要撤銷金鑰時才公開憑證，例如私鑰遺失或遭竊時。"
 
 #: src/main_frame_keys.cpp
-msgid "Copy or save the updated public key from the key card and send it to everyone who has a copy. This app won’t distribute it."
-msgstr "請從金鑰卡片複製或儲存更新後的公鑰，並傳送給所有持有副本的人。程式不會自動散發公鑰。"
+#, c-format
+msgid "Changes saved. Expiration reminder: %s"
+msgstr "變更已儲存，到期提醒日期為 %s。"
 
 #: src/main_frame_keys.cpp
-msgid "GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."
+msgid "Changes saved. No expiration reminder is set."
+msgstr "變更已儲存，目前沒有到期提醒。"
+
+#: src/main_frame_keys.cpp
+msgid "Exported private subkeys"
+msgstr "已匯出的子私鑰"
+
+#: src/main_frame_keys.cpp
+msgid "GnuPG will ask for your export passphrase. Delete the file after importing it."
 msgstr "GnuPG 會問你選的口令。匯入之後請刪除這個文件。"
 
 #: src/main_frame_keys.cpp
-msgid "It has no passphrase, so whoever finds it can use it. Delete the file when you have imported it."
-msgstr "它沒有口令，誰找到都能用。匯入之後請刪除這個文件。"
+msgid "On the key card, copy or save the updated public key and send it to everyone who has a copy. notpwdmgr won’t send it for you."
+msgstr "請從金鑰卡片複製或儲存更新後的公鑰，並傳送給所有持有副本的人。程式不會自動散發公鑰。"
 
 #: src/main_frame_keys.cpp
 #, c-format
@@ -1659,21 +1664,16 @@ msgid "Show revocation certificate"
 msgstr "顯示撤銷憑證"
 
 #: src/main_frame_keys.cpp
-#, c-format
-msgid "The change was saved. The expiration reminder is %s."
-msgstr "變更已儲存，到期提醒日期為 %s。"
-
-#: src/main_frame_keys.cpp
-msgid "The change was saved. There is no expiration reminder."
-msgstr "變更已儲存，目前沒有到期提醒。"
+msgid "The export excludes the primary private key and revocation certificate. Save the file and import it on the other computer with “gpg --import”."
+msgstr "匯出內容不含主私鑰和撤銷憑證。儲存檔案後，在另一台電腦上用「gpg --import」匯入。"
 
 #: src/main_frame_keys.cpp
 msgid "The key changed during this operation. Review the current key and try again."
 msgstr "操作期間金鑰已變更。請檢查目前的金鑰，然後再試一次。"
 
 #: src/main_frame_keys.cpp
-msgid "The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”."
-msgstr "熱包裏只有子密鑰：主私鑰留在這個保險庫裏。在另一台電腦上用「gpg --import」匯入。"
+msgid "These subkeys have no passphrase. Anyone with the file can use them. Delete the file after importing it."
+msgstr "它沒有口令，誰找到都能用。匯入之後請刪除這個文件。"
 
 #: src/main_frame_keys.cpp
 msgid "This node has no revocation certificate. If you have a separate copy, keep it in a safe place."

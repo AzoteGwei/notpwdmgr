@@ -187,7 +187,7 @@ void KeyPanel::fill_buttons(const Seen &s) {
         const PgpKey &primary = s.info.identity().primary();
         add(tr("Change expiration date…"), task(KeyTask::Extend), writable && primary.secret == PgpSecret::Open && !primary.revoked);
         // GnuPG knows no other version, and a hot package is made for it.
-        if (primary.version == 4) add(tr("Hot package…"), task(KeyTask::HotPackage));
+        if (primary.version == 4) add(tr("Export all private subkeys…"), task(KeyTask::HotPackage));
         add(tr("Revocation certificate…"), task(KeyTask::Revocation));
     }
     add(tr("Replace…"), task(KeyTask::Replace), writable);

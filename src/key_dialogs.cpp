@@ -586,10 +586,10 @@ void ExtendDialog::accept() {
 // ---- hot package ----
 
 HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret content, const PgpIdentity *selection)
-    : KeyDialog(parent, selection ? tr("Export selected private subkeys") : tr("Hot package")),
+    : KeyDialog(parent, selection ? tr("Export selected private subkeys") : tr("Export all private subkeys")),
       content_(std::make_shared<Secret>(std::move(content))) {
     if (selection) {
-        rows()->Add(text(tr("Choose the private subkeys to export. The primary private key and the revocation certificate stay in the vault.")));
+        rows()->Add(text(tr("Select the private subkeys to export. The export excludes the primary private key and revocation certificate.")));
         list_ = new wxCheckListBox(form(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 135)), 0, nullptr, wxLB_HSCROLL);
         for (const PgpKey &k : selection->keys) {
             if (k.primary) continue;
@@ -597,8 +597,8 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
             list_->Append(abilities(k) + U(" · ") + U(grouped(k.fingerprint)) + U(" · ") + state_words(*selection, k));
         }
         rows()->Add(list_, 0, wxEXPAND | wxTOP, FromDIP(kGap));
-    } else rows()->Add(text(wxString::Format(tr("The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."), U(n.name))));
-    rows()->Add(text(tr("You can protect the package with a passphrase on its way. GnuPG will ask for it.")), 0, wxTOP, FromDIP(kGap));
+    } else rows()->Add(text(wxString::Format(tr("Export all private subkeys for “%s” to use on another computer or a YubiKey. The export excludes the primary private key and revocation certificate. Anyone who obtains the subkeys may be able to sign, decrypt or authenticate as you."), U(n.name))));
+    rows()->Add(text(tr("Set a passphrase to protect the exported subkeys. GnuPG will ask for it. If you leave both fields blank, anyone with the file can use the subkeys.")), 0, wxTOP, FromDIP(kGap));
     auto *g = new wxFlexGridSizer(2, FromDIP(kGap), FromDIP(kGap));
     g->AddGrowableCol(1);
     const auto row = [&](const wxString &l) {
@@ -608,17 +608,17 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
         g->Add(t, 1, wxEXPAND);
         return t;
     };
-    first_ = row(tr("Passphrase (may be left empty)"));
-    second_ = row(tr("The same again"));
+    first_ = row(tr("Export passphrase (optional)"));
+    second_ = row(tr("Confirm passphrase"));
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
-    finish(tr("Make package"));
+    finish(tr("Export private subkeys"));
     if (list_) list_->SetFocus();
     else first_->SetFocus();
 }
 
 void HotPackageDialog::accept() {
     Secret phrase = get_secret(first_);
-    if (phrase != get_secret(second_)) throw Complaint(tr("The two passphrases are not the same. Please type them again."));
+    if (phrase != get_secret(second_)) throw Complaint(tr("The passphrases don’t match. Enter both again."));
     open_ = phrase.empty();
     std::vector<std::string> only;
     if (list_) {
@@ -629,10 +629,10 @@ void HotPackageDialog::accept() {
             review += "\n\n" + list_->GetString(i);
         }
         if (only.empty()) throw Complaint(tr("Select at least one key."));
-        if (open_) review += "\n\n" + tr("Anyone who obtains this package can use it without a passphrase.");
+        if (open_) review += "\n\n" + tr("Anyone with the exported file can use these private subkeys without a passphrase.");
         if (!ask(this, review, tr("Export selected private subkeys"), true)) return;
     }
-    working(tr("Making the package…"));
+    working(tr("Exporting private subkeys…"));
     job().run([keys = keys(), content = content_, phrase = std::move(phrase), only](const std::stop_token &stop) {
         const auto key = split_pgp(content->view()).key;
         if (!only.empty()) return keys.pgp().export_subkeys(key, phrase.view(), only, stop);
