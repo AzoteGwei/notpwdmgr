@@ -924,7 +924,7 @@ void NotepadPage::copy_result(wxButton *b) {
     if (copy_secret(result_->result.data)) {
         relabel(b, tr("Copied"));
         lower_->Layout();
-    } else say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
+    } else say(this, tr("The clipboard is busy. Try again in a moment."), wxICON_WARNING);
 }
 
 void NotepadPage::save_result() {

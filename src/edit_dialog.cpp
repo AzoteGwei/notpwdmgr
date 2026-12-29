@@ -195,7 +195,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     has_expiry_->SetValue(!node_.expires.empty());
     expires_ = new wxTextCtrl(ex, wxID_ANY, node_.expires.empty() ? today_plus(1) : U(node_.expires));
     expires_->Enable(!node_.expires.empty());
-    auto *later = button(ex, tr("Choose ▾"));
+    auto *later = button(ex, tr("Presets ▾"));
     es->Add(has_expiry_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
     es->Add(expires_, 1, wxALIGN_CENTER_VERTICAL);
     es->Add(later, 0, wxLEFT, FromDIP(8));

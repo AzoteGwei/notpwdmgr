@@ -34,20 +34,21 @@ public:
         : KeyDialog(parent, choice.action == SubkeyAction::Rotate ? tr("Rotate subkey") : tr("Add subkey")),
           suites_(subkey_suites(choice.identity.primary())), content_(std::make_shared<Secret>(std::move(content))) {
         const PgpKey &primary = choice.identity.primary();
-        rows()->Add(text(U(grouped(primary.fingerprint))));
+        rows()->Add(text(wxString::Format(tr("Primary key fingerprint\n%s"), U(grouped(primary.fingerprint)))));
+        rows()->Add(text(tr("Subkey usage")), 0, wxTOP, FromDIP(10));
         purpose_ = new wxChoice(form(), wxID_ANY);
         purpose_->Append(tr("Signing"));
         purpose_->Append(tr("Encryption"));
         purpose_->Append(tr("Authentication"));
         purpose_->SetSelection(0);
-        rows()->Add(purpose_, 0, wxEXPAND | wxTOP, FromDIP(10));
+        rows()->Add(purpose_, 0, wxEXPAND | wxTOP, FromDIP(4));
         if (choice.action == SubkeyAction::Rotate) {
             const PgpKey &old = choice.selected();
             const auto purpose = single_use(old);
             if (!purpose) throw PgpError(PgpProblem::Unsupported);
             purpose_->SetSelection(static_cast<int>(*purpose));
             purpose_->Disable();
-            rows()->Add(text(wxString::Format(tr("The old subkey %s will be kept. You can change its expiration date or revoke it separately."), U(grouped(old.fingerprint)))), 0, wxTOP, FromDIP(10));
+            rows()->Add(text(wxString::Format(tr("The old subkey %s will remain in the vault. You can change its expiration date or revoke it separately."), U(grouped(old.fingerprint)))), 0, wxTOP, FromDIP(10));
         }
         rows()->Add(text(tr("Algorithm")), 0, wxTOP, FromDIP(10));
         algorithm_ = new wxChoice(form(), wxID_ANY);
@@ -55,10 +56,10 @@ public:
         algorithms();
         purpose_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { algorithms(); });
         if (can_export_subkeys(choice.identity))
-            rows()->Add(text(tr("If you add an RSA subkey, you’ll only be able to export all private subkeys together.")), 0, wxTOP, FromDIP(8));
+            rows()->Add(text(tr("Adding an RSA subkey means you’ll have to export all private subkeys together.")), 0, wxTOP, FromDIP(8));
         day_ = new DayField(form(), primary.expires ? last_day(*primary.expires) : "");
         rows()->Add(day_, 0, wxTOP, FromDIP(10));
-        rows()->Add(text(tr("Without a separate date, the subkey ends with the primary key. Share the updated public key. Senders may still use an older subkey.")), 0, wxTOP, FromDIP(10));
+        rows()->Add(text(tr("By default, the subkey expires with the primary key. Share the updated public key. If you rotate an encryption subkey, senders may still use the old one.")), 0, wxTOP, FromDIP(10));
         finish(tr("Add subkey"));
     }
 
@@ -116,7 +117,7 @@ public:
         rows()->Add(text(tr("Reason for revocation")), 0, wxTOP, gap);
         reason_ = new wxChoice(form(), wxID_ANY);
         reason_->Append(tr("The private key was compromised"));
-        reason_->Append(tr("Another subkey replaced it"));
+        reason_->Append(tr("Replaced by another subkey"));
         reason_->Append(tr("The subkey is no longer used"));
         rows()->Add(reason_, 0, wxEXPAND | wxTOP, gap);
         rows()->Add(text(tr("Share the updated public key so others stop using this subkey. Restoring an older copy cannot undo a published revocation.")), 0, wxTOP, gap);
@@ -211,7 +212,7 @@ private:
         copy->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
             attempt(this, [&] {
                 if (!copy_secret(Secret(choice_.selected().fingerprint)))
-                    say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
+                    say(this, tr("The clipboard is busy. Try again in a moment."), wxICON_WARNING);
             });
         });
         actions->Add(copy, 0, wxRIGHT | wxTOP, gap);
@@ -245,9 +246,9 @@ private:
         const PgpKey &key = choice_.selected();
         const PgpKey &primary = choice_.identity.primary();
         wxString detail = U(grouped(key.fingerprint)) + "\n" + U(key.algorithm) + U(" · ") +
-                          wxString::Format(tr("made on %s"), nice_time(key.created)) + "\n" + private_part(key.secret);
+                          wxString::Format(tr("created on %s"), nice_time(key.created)) + "\n" + private_part(key.secret);
         if (!key.primary && primary.expires && (!key.expires || *key.expires > *primary.expires))
-            detail += U(" · ") + tr("Ends with the primary key");
+            detail += U(" · ") + tr("Expires with the primary key");
         details_->SetLabelText(detail);
         const int width = std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(16));
         for (auto *line : {heading_, fingerprint_, details_}) wrap_secret(line, width);

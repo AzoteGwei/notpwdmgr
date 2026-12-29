@@ -25,11 +25,11 @@ wxString trimmed(const wxTextCtrl *t) { return t->GetValue().Strip(wxString::bot
 
 DayField::DayField(wxWindow *parent, const std::string &day) : wxPanel(parent) {
     auto *h = new wxBoxSizer(wxHORIZONTAL);
-    ends_ = new wxCheckBox(this, wxID_ANY, tr("Ends on"));
+    ends_ = new wxCheckBox(this, wxID_ANY, tr("Expires on"));
     ends_->SetValue(!day.empty());
     day_ = new wxTextCtrl(this, wxID_ANY, day.empty() ? today_plus(2) : U(day), wxDefaultPosition, FromDIP(wxSize(140, -1)));
     day_->Enable(!day.empty());
-    auto *quick = button(this, tr("Quick choice ▾"));
+    auto *quick = button(this, tr("Presets ▾"));
     h->Add(ends_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     h->Add(day_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     h->Add(quick, 0, wxALIGN_CENTER_VERTICAL);
@@ -52,7 +52,7 @@ DayField::DayField(wxWindow *parent, const std::string &day) : wxPanel(parent) {
 std::optional<PgpTime> DayField::value() const {
     if (!ends_->GetValue()) return std::nullopt;
     const std::optional<PgpTime> t = end_of_day(S(trimmed(day_)));
-    if (!t) throw Complaint(tr("The last day cannot be read. Please write it like 2030-12-31."));
+    if (!t) throw Complaint(tr("Enter an expiration date in YYYY-MM-DD format, such as 2030-12-31."));
     return t;
 }
 
@@ -157,14 +157,14 @@ void KeyDialog::failed(const std::exception &e) {
 // ---- new ----
 
 NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(parent, tr("New key")) {
-    rows()->Add(text(wxString::Format(tr("The key will be stored in: %s"), place), true), 0, wxBOTTOM, FromDIP(kGap));
+    rows()->Add(text(wxString::Format(tr("Location: %s"), place), true), 0, wxBOTTOM, FromDIP(kGap));
     struct Offer { wxString name, about; };
     const std::array offers{
-        Offer{tr("age, post-quantum (recommended)"), tr("To encrypt text and files. What is encrypted to it stays secret even when quantum computers exist. Your partners need age 1.3 or newer.")},
-        Offer{tr("age, classic (X25519)"), tr("For partners with an older age. One message cannot go to classic and post-quantum keys together.")},
-        Offer{tr("OpenPGP for GnuPG and YubiKey (version 4)"), tr("To encrypt, sign and log in, with almost every other OpenPGP program. A quantum computer could one day open what is encrypted to it.")},
-        Offer{tr("OpenPGP, post-quantum (version 6)"), tr("To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet.")},
-        Offer{tr("SSH (Ed25519)"), tr("To sign files and to log in to servers. It cannot decrypt anything.")},
+        Offer{tr("age, post-quantum (recommended)"), tr("Encrypt text and files with post-quantum protection. Recipients need age 1.3 or later.")},
+        Offer{tr("age, classic (X25519)"), tr("For recipients using older versions of age. Encrypt separately for classic and post-quantum keys.")},
+        Offer{tr("OpenPGP v4 (GnuPG and YubiKey)"), tr("Encrypt, sign and authenticate with most OpenPGP tools. This format doesn’t offer post-quantum protection.")},
+        Offer{tr("OpenPGP v6 (post-quantum)"), tr("Encrypt and sign for long-term use. GnuPG and YubiKeys don’t support this key format yet.")},
+        Offer{tr("SSH (Ed25519)"), tr("Sign files and log in to servers. notpwdmgr doesn’t use SSH keys for decryption.")},
     };
     for (const Offer &o : offers) {
         auto *r = new wxRadioButton(form(), wxID_ANY, o.name, wxDefaultPosition, wxDefaultSize, choices_.empty() ? wxRB_GROUP : 0);
@@ -173,7 +173,7 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
         rows()->Add(r, 0, wxTOP, FromDIP(6));
         rows()->Add(text(o.about, true), 0, wxTOP, FromDIP(1));
     }
-    auto *both = text(tr("You can have both kinds of OpenPGP key side by side: keep the version 6 key only here, in the cold store, and take the subkeys of the version 4 key out as a hot package."));
+    auto *both = text(tr("You can keep both versions in this vault. For example, keep your v6 key offline and export your v4 private subkeys for daily use."));
     rows()->Add(both, 0, wxTOP, FromDIP(kGap));
     for_pgp_.push_back(both);
 
@@ -186,20 +186,20 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
         if (pgp) for (wxWindow *x : {static_cast<wxWindow *>(t), w}) for_pgp_.push_back(x);
     };
     row(tr("Your name"), owner_ = new wxTextCtrl(form(), wxID_ANY, ""), true);
-    row(tr("Your mail address"), mail_ = new wxTextCtrl(form(), wxID_ANY, ""), true);
-    mail_->SetHint(tr("may be left empty"));
-    row(tr("Last day"), day_ = new DayField(form(), S(today_plus(2))), true);
+    row(tr("Your email address"), mail_ = new wxTextCtrl(form(), wxID_ANY, ""), true);
+    mail_->SetHint(tr("Optional"));
+    row(tr("Expiration date"), day_ = new DayField(form(), S(today_plus(2))), true);
     auto *remark_name = label(form(), tr("Comment"));
     g->Add(remark_name, 0, wxALIGN_CENTER_VERTICAL);
     g->Add(remark_ = new wxTextCtrl(form(), wxID_ANY, ""), 1, wxEXPAND);
-    remark_->SetHint(tr("Everybody who gets the public key can read it"));
+    remark_->SetHint(tr("Visible to anyone with the public key"));
     for_ssh_ = {remark_name, remark_};
-    row(tr("Name in the tree"), name_ = new wxTextCtrl(form(), wxID_ANY, ""), false);
+    row(tr("Node name"), name_ = new wxTextCtrl(form(), wxID_ANY, ""), false);
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
     name_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { name_typed_ = true; });
     for (wxTextCtrl *t : {owner_, remark_}) t->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { chose(); });
     choices_.front()->SetValue(true);
-    finish(tr("Make key"));
+    finish(tr("Generate key"));
     chose();
     CentreOnParent();
     choices_.front()->SetFocus();
@@ -228,7 +228,7 @@ void NewKeyDialog::accept() {
     const Choice c = chosen();
     if (trimmed(name_).empty()) throw Error(Problem::NameEmpty);
     const auto work = [&](auto make) {
-        working(tr("Making the key…"));
+        working(tr("Generating key…"));
         job().run([keys = keys(), make](const std::stop_token &stop) { return make(keys, stop); },
                   [this](KeyDraft &&d) {
                       made_ = std::move(d);
@@ -246,10 +246,10 @@ void NewKeyDialog::accept() {
         return;
     }
     const wxString owner = trimmed(owner_), mail = trimmed(mail_);
-    if (owner.empty() && mail.empty()) throw Complaint(tr("An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."));
-    if (owner.find_first_of("<>") != wxString::npos) throw Complaint(tr("The name must not contain < or >. Please write the mail address into its own field."));
+    if (owner.empty() && mail.empty()) throw Complaint(tr("Enter a name, an email address or both for this OpenPGP key."));
+    if (owner.find_first_of("<>") != wxString::npos) throw Complaint(tr("Remove < and > from the name. Enter the email address in its own field."));
     if (!mail.empty() && (mail.find('@') == wxString::npos || mail.find_first_of("<> \t") != wxString::npos))
-        throw Complaint(tr("This does not look like a mail address. Please write it like alice@example.org, or leave the field empty."));
+        throw Complaint(tr("Enter a valid email address or leave this field blank."));
     const wxString user_id = mail.empty() ? owner : owner.empty() ? "<" + mail + ">" : owner + " <" + mail + ">";
     work([profile = c == V4 ? PgpProfile::V4 : PgpProfile::V6PostQuantum, id = S(user_id), end = day_->value()](const Keys &k, const std::stop_token &stop) {
         return k.new_pgp(profile, id, end, stop);
@@ -263,14 +263,14 @@ ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString 
 
 ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const wxString &place, KeyPurpose purpose, bool encrypted)
     : ImportKeyDialog(parent, icons, purpose == KeyPurpose::Own ? tr("Import private key") : tr("Add recipient"), purpose, std::nullopt, encrypted) {
-    const wxString where = "\n" + wxString::Format(tr("The key will be stored in: %s"), place);
-    build((purpose == KeyPurpose::Own ? tr("Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file.")
-                                      : tr("Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file.")) + where);
+    const wxString where = "\n" + wxString::Format(tr("Location: %s"), place);
+    build((purpose == KeyPurpose::Own ? tr("Paste your age, OpenPGP or OpenSSH private key, or choose a key file.")
+                                      : tr("Paste the recipient’s age public key (age1…), SSH public key (one line from a .pub file) or OpenPGP public key, or choose a key file.")) + where);
 }
 
 ImportKeyDialog::ImportKeyDialog(wxWindow *parent, Icons &icons, const Node &old, bool encrypted)
     : ImportKeyDialog(parent, icons, tr("Replace key"), holds_private_key(old.kind) ? KeyPurpose::Own : KeyPurpose::Recipient, old.kind, encrypted) {
-    build(wxString::Format(tr("Paste the newer copy of the key in “%s”, or choose its file. The present one moves to the history of the node."), U(old.name)));
+    build(wxString::Format(tr("Paste the replacement key for “%s” or choose a key file. The current key will move to History."), U(old.name)));
 }
 
 void ImportKeyDialog::build(const wxString &intro) {
@@ -289,7 +289,7 @@ void ImportKeyDialog::build(const wxString &intro) {
     result_ = text("");
     rows()->Add(result_, 0, wxTOP, FromDIP(kEdge));
 
-    wxString prompt = tr("Enter the passphrase to unlock the key. The imported copy won’t keep this passphrase.");
+    wxString prompt = tr("Enter the key’s passphrase. The imported copy will have no passphrase.");
     if (!encrypted_) prompt += "\n" + tr("This vault is unencrypted. Anyone with the file can read the private key.");
     locked_ = text(prompt);
     rows()->Add(locked_, 0, wxTOP, FromDIP(kEdge));
@@ -311,7 +311,7 @@ void ImportKeyDialog::build(const wxString &intro) {
     icon_->SetToolTip(tr("Choose an icon"));
     icon_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { pick_icon(); });
     name_ = new wxTextCtrl(node_, wxID_ANY, "");
-    n->Add(label(node_, tr("Name in the tree")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
+    n->Add(label(node_, tr("Node name")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     n->Add(icon_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     n->Add(name_, 1, wxALIGN_CENTER_VERTICAL);
     node_->SetSizer(n);
@@ -405,7 +405,7 @@ wxString ImportKeyDialog::bare_warning() const {
 void ImportKeyDialog::show_found() {
     if (replaced_ && (found_.size() != 1 || found_.front().kind != *replaced_)) {
         found_.clear();
-        show_problem(Complaint(tr("This is another kind of key, or more than one. Please give exactly one key of the same kind, or import it as a new node.")));
+        show_problem(Complaint(tr("Choose one key of the same type to replace this key. To add other keys, import them as new nodes.")));
         return;
     }
     constexpr std::size_t most = 5;
@@ -420,16 +420,16 @@ void ImportKeyDialog::show_found() {
         if (info.pgp) lines += U(" · ") + usage_status(info.pgp->status(), found_.at(i).kind == Kind::Pgp);
     }
     if (found_.size() > most) lines += "\n" + wxString::Format(tr("And %zu more."), found_.size() - most);
-    if (found_.size() > 1) lines += "\n" + tr("Each key becomes a node of its own.");
+    if (found_.size() > 1) lines += "\n" + tr("Each key will be stored in a separate node.");
     const KeyDraft &one = found_.front();
     if (const wxString warning = key_warning(one.kind, one.info); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
     if (one.unlocked) lines += "\n" + tr("Key unlocked. The imported copy won’t have a passphrase. The original file won’t change.");
     if (one.kind == Kind::Ssh && std::ranges::any_of(found_, [](const KeyDraft &d) { return d.info.locked; }))
         lines += "\n" + tr("SSH keys keep their passphrases. You’ll need the passphrase each time you sign with a protected key.");
     if (const wxString warning = bare_warning(); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
-    if (purpose_ == KeyPurpose::Own && one.kind == Kind::Recipient) lines += "\n" + tr("This is a public key, so it will be stored as a recipient.");
+    if (purpose_ == KeyPurpose::Own && one.kind == Kind::Recipient) lines += "\n" + tr("This public key will be stored as a recipient.");
     if (one.kind == Kind::Pgp && split_pgp(one.content.view()).revocation.empty())
-        lines += "\n" + tr("The primary secret is not in it, so there is no revocation certificate, and its dates cannot be changed here.");
+        lines += "\n" + tr("This copy has no revocation certificate.");
     set_text(result_, lines);
     show_all({locked_, unlock_}, false);
     node_->Show(!replaced_ && found_.size() == 1);
@@ -437,7 +437,7 @@ void ImportKeyDialog::show_found() {
         // A public key without a name in it: only the user can know whose it is.
         const wxString other = one.kind == Kind::Recipient ? wxString() : type_name(one.info);
         name_->ChangeValue(!one.name.empty() ? U(one.name) : !file_name_.empty() ? file_name_ : other);
-        name_->SetHint(one.kind == Kind::Recipient ? tr("Whose key is it?") : wxString());
+        name_->SetHint(one.kind == Kind::Recipient ? tr("Recipient’s name") : wxString());
         show_icon();
     }
     yes()->Enable();
@@ -500,15 +500,15 @@ ExtendDialog::ExtendDialog(wxWindow *parent, const Node &n, Secret content, std:
     wxString later = today_plus(2);
     for (const int years : {3, 5}) if (later <= U(n.expires)) later = today_plus(years);
     rows()->Add(day_ = new DayField(form(), S(later)), 0, wxTOP, FromDIP(kGap));
-    all_ = new wxRadioButton(form(), wxID_ANY, tr("The primary key and all subkeys"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
-    some_ = new wxRadioButton(form(), wxID_ANY, tr("Only these:"));
+    all_ = new wxRadioButton(form(), wxID_ANY, tr("Primary key and all subkeys"), wxDefaultPosition, wxDefaultSize, wxRB_GROUP);
+    some_ = new wxRadioButton(form(), wxID_ANY, tr("Selected keys only"));
     rows()->Add(all_, 0, wxTOP, FromDIP(kEdge));
     rows()->Add(some_, 0, wxTOP, FromDIP(6));
     list_ = new wxCheckListBox(form(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 120)));
     list_->Disable();
     rows()->Add(list_, 1, wxEXPAND | wxTOP, FromDIP(4));
-    rows()->Add(text(tr("A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."), true), 0, wxTOP, FromDIP(kGap));
-    rows()->Add(text(tr("Send the updated public key to everyone who has a copy. Their copies still have the old dates.")), 0, wxTOP, FromDIP(kGap));
+    rows()->Add(text(tr("Subkeys can’t expire later than the primary key. Changing the date won’t invalidate the revocation certificate."), true), 0, wxTOP, FromDIP(kGap));
+    rows()->Add(text(tr("Share the updated public key with everyone who has a copy. Existing copies keep the old dates.")), 0, wxTOP, FromDIP(kGap));
     for (wxRadioButton *r : {all_, some_}) r->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { list_->Enable(some_->GetValue()); });
     finish(tr("Change expiration date"));
     working(tr("Reading the key…"));
@@ -546,7 +546,7 @@ bool ExtendDialog::confirm(const PgpIdentity &after, const std::vector<std::stri
         if (!chosen && (from == to || old.revoked)) continue;
         if (!preview.empty()) preview += "\n\n";
         preview += old.primary ? tr("Primary key") : abilities(old);
-        if (!chosen) preview += U(" · ") + tr("Affected by the primary key");
+        if (!chosen) preview += U(" · ") + tr("Limited by primary key expiration");
         preview += "\n" + U(grouped(old.fingerprint)) + "\n" + date(from) + U(" → ") + date(to);
     }
     wxDialog d(this, wxID_ANY, tr("Review expiration dates"), wxDefaultPosition, FromDIP(wxSize(580, 390)), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
@@ -586,10 +586,10 @@ void ExtendDialog::accept() {
 // ---- hot package ----
 
 HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret content, const PgpIdentity *selection)
-    : KeyDialog(parent, selection ? tr("Export selected private subkeys") : tr("Hot package")),
+    : KeyDialog(parent, selection ? tr("Export selected private subkeys") : tr("Export all private subkeys")),
       content_(std::make_shared<Secret>(std::move(content))) {
     if (selection) {
-        rows()->Add(text(tr("Choose the private subkeys to export. The primary private key and the revocation certificate stay in the vault.")));
+        rows()->Add(text(tr("Select the private subkeys to export. The export excludes the primary private key and revocation certificate.")));
         list_ = new wxCheckListBox(form(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 135)), 0, nullptr, wxLB_HSCROLL);
         for (const PgpKey &k : selection->keys) {
             if (k.primary) continue;
@@ -597,8 +597,8 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
             list_->Append(abilities(k) + U(" · ") + U(grouped(k.fingerprint)) + U(" · ") + state_words(*selection, k));
         }
         rows()->Add(list_, 0, wxEXPAND | wxTOP, FromDIP(kGap));
-    } else rows()->Add(text(wxString::Format(tr("The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."), U(n.name))));
-    rows()->Add(text(tr("You can protect the package with a passphrase on its way. GnuPG will ask for it.")), 0, wxTOP, FromDIP(kGap));
+    } else rows()->Add(text(wxString::Format(tr("Export all private subkeys for “%s” to use on another computer or a YubiKey. The export excludes the primary private key and revocation certificate. Anyone who obtains the subkeys may be able to sign, decrypt or authenticate as you."), U(n.name))));
+    rows()->Add(text(tr("Set a passphrase to protect the exported subkeys. GnuPG will ask for it. If you leave both fields blank, anyone with the file can use the subkeys.")), 0, wxTOP, FromDIP(kGap));
     auto *g = new wxFlexGridSizer(2, FromDIP(kGap), FromDIP(kGap));
     g->AddGrowableCol(1);
     const auto row = [&](const wxString &l) {
@@ -608,17 +608,17 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
         g->Add(t, 1, wxEXPAND);
         return t;
     };
-    first_ = row(tr("Passphrase (may be left empty)"));
-    second_ = row(tr("The same again"));
+    first_ = row(tr("Export passphrase (optional)"));
+    second_ = row(tr("Confirm passphrase"));
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
-    finish(tr("Make package"));
+    finish(tr("Export private subkeys"));
     if (list_) list_->SetFocus();
     else first_->SetFocus();
 }
 
 void HotPackageDialog::accept() {
     Secret phrase = get_secret(first_);
-    if (phrase != get_secret(second_)) throw Complaint(tr("The two passphrases are not the same. Please type them again."));
+    if (phrase != get_secret(second_)) throw Complaint(tr("The passphrases don’t match. Enter both again."));
     open_ = phrase.empty();
     std::vector<std::string> only;
     if (list_) {
@@ -629,10 +629,10 @@ void HotPackageDialog::accept() {
             review += "\n\n" + list_->GetString(i);
         }
         if (only.empty()) throw Complaint(tr("Select at least one key."));
-        if (open_) review += "\n\n" + tr("Anyone who obtains this package can use it without a passphrase.");
+        if (open_) review += "\n\n" + tr("Anyone with the exported file can use these private subkeys without a passphrase.");
         if (!ask(this, review, tr("Export selected private subkeys"), true)) return;
     }
-    working(tr("Making the package…"));
+    working(tr("Exporting private subkeys…"));
     job().run([keys = keys(), content = content_, phrase = std::move(phrase), only](const std::stop_token &stop) {
         const auto key = split_pgp(content->view()).key;
         if (!only.empty()) return keys.pgp().export_subkeys(key, phrase.view(), only, stop);

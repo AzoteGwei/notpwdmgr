@@ -102,8 +102,8 @@ void MainFrame::save_pgp(const Node &n, Secret original, KeyDraft change) {
     // The refreshed card exports in the background. Retrying that step must
     // never submit the change again or add another history entry.
     refresh_all();
-    const wxString now = change.info.expires.empty() ? tr("The change was saved. There is no expiration reminder.") : wxString::Format(tr("The change was saved. The expiration reminder is %s."), U(change.info.expires));
-    say(this, now + "\n\n" + tr("Copy or save the updated public key from the key card and send it to everyone who has a copy. This app won’t distribute it."));
+    const wxString now = change.info.expires.empty() ? tr("Changes saved. No expiration reminder is set.") : wxString::Format(tr("Changes saved. Expiration reminder: %s"), U(change.info.expires));
+    say(this, now + "\n\n" + tr("On the key card, copy or save the updated public key and send it to everyone who has a copy. notpwdmgr won’t send it for you."));
 }
 
 void MainFrame::replace_key(const Node &n) {
@@ -120,12 +120,12 @@ void MainFrame::replace_key(const Node &n) {
 void MainFrame::show_revocation(const Node &n) {
     // The private key is not kept while the question waits: the vault may close meanwhile.
     if (split_pgp(vault_->content(n.id).view()).revocation.empty())
-        throw Complaint(tr("There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."));
+        throw Complaint(tr("This node has no revocation certificate. If you have a separate copy, keep it in a safe place."));
     if (!ask(this, tr("Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n\nKeep a copy in a separate, safe place. Only publish it if you need to revoke the key, for example if the private key is lost or stolen."), tr("Show revocation certificate"), true))
         return;
     if (!vault_) return;
     Secret certificate = join_pgp(split_pgp(vault_->content(n.id).view()).revocation, {});
-    KeyTextDialog(this, tr("Revocation certificate"), wxString::Format(tr("This ends the key in “%s” when it is published. Keep it in a safe place."), U(n.name)),
+    KeyTextDialog(this, tr("Revocation certificate"), wxString::Format(tr("Publishing this certificate permanently revokes the entire key in “%s”. Keep it in a safe place."), U(n.name)),
                   std::move(certificate), U(n.name) + "-revocation.asc").ShowModal();
 }
 
@@ -138,10 +138,10 @@ void MainFrame::make_hot_package(const Node &n, const PgpIdentity *selection) {
         package = d.take();
         open = d.open();
     }
-    wxString text = tr("The package has the subkeys only: the primary secret stays here in the vault. On the other computer, import it with “gpg --import”.");
-    text += "\n" + (open ? tr("It has no passphrase, so whoever finds it can use it. Delete the file when you have imported it.")
-                         : tr("GnuPG will ask for the passphrase that you have chosen. Delete the file when you have imported it."));
-    KeyTextDialog(this, tr("Hot package"), text, std::move(package), U(n.name) + "-hot.asc").ShowModal();
+    wxString text = tr("The export excludes the primary private key and revocation certificate. Save the file and import it on the other computer with “gpg --import”.");
+    text += "\n" + (open ? tr("These subkeys have no passphrase. Anyone with the file can use them. Delete the file after importing it.")
+                         : tr("GnuPG will ask for your export passphrase. Delete the file after importing it."));
+    KeyTextDialog(this, tr("Exported private subkeys"), text, std::move(package), U(n.name) + "-hot.asc").ShowModal();
 }
 
 void MainFrame::key_expires(Id id, const std::string &day) {
