@@ -28,7 +28,7 @@ wxString kind_name(Kind k) {
     case Kind::Age: return tr("age private key");
     case Kind::Recipient: return tr("Recipient’s public key");
     case Kind::Otp: return tr("One-time password");
-    case Kind::Pgp: return tr("PGP private key");
+    case Kind::Pgp: return tr("OpenPGP private key");
     case Kind::Ssh: return tr("SSH private key");
     case Kind::None: break;
     }
@@ -38,8 +38,8 @@ wxString kind_name(Kind k) {
 wxString nice_size(std::int64_t n) {
     if (n < 1024) return wxString::Format(trn("%lld byte", "%lld bytes", static_cast<std::size_t>(n)), static_cast<long long>(n));
     const auto size = static_cast<double>(n);
-    if (n < std::int64_t{1024} * 1024) return wxString::Format("%.1f KB", size / 1024);
-    return wxString::Format("%.1f MB", size / (1024 * 1024));
+    if (n < std::int64_t{1024} * 1024) return wxString::Format("%.1f KiB", size / 1024);
+    return wxString::Format("%.1f MiB", size / (1024 * 1024));
 }
 
 wxString nice_time(std::int64_t t) {
@@ -200,12 +200,12 @@ std::string Icons::shrink_png(const wxString &path) {
         return v;
     };
     // Check the claimed size first, so a small file cannot unpack into gigabytes.
-    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Complaint(tr("Only PNG pictures are supported. Convert it to PNG first."));
-    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("The picture is too big. Each side can have 4096 pixels. Make it smaller first."));
+    if (raw.size() < 33 || raw.view().compare(0, 8, "\x89PNG\r\n\x1a\n", 8) != 0) throw Complaint(tr("Convert this image to PNG before using it as an icon."));
+    if (be32(16) == 0 || be32(20) == 0 || be32(16) > 4096 || be32(20) > 4096) throw Complaint(tr("Resize the image to at most 4096 pixels wide and 4096 pixels high."));
     wxMemoryInputStream in(raw.data(), raw.size());
     wxImage img;
     const wxLogNull quiet;
-    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("This PNG cannot be opened. It may be damaged. Choose another picture."));
+    if (!img.LoadFile(in, wxBITMAP_TYPE_PNG)) throw Complaint(tr("Couldn’t open this PNG image. The file may be damaged. Choose another image."));
     if (!img.HasAlpha()) img.InitAlpha();
     const double k = 128.0 / std::max(img.GetWidth(), img.GetHeight());
     img.Rescale(std::max(1, wxRound(img.GetWidth() * k)), std::max(1, wxRound(img.GetHeight() * k)), wxIMAGE_QUALITY_HIGH);
@@ -214,7 +214,7 @@ std::string Icons::shrink_png(const wxString &path) {
     std::memset(square.GetAlpha(), 0, std::size_t{128} * 128);
     square.Paste(img, (128 - img.GetWidth()) / 2, (128 - img.GetHeight()) / 2);
     wxMemoryOutputStream out;
-    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("The picture could not be converted. Choose another one."));
+    if (!square.SaveFile(out, wxBITMAP_TYPE_PNG)) throw Complaint(tr("Couldn’t convert this image. Choose another one."));
     std::string png(out.GetSize(), '\0');
     out.CopyTo(png.data(), png.size());
     return png;
@@ -299,7 +299,7 @@ bool read_file(wxWindow *w, const wxString &path, Secret &out) {
     // or stdio keeps a piece of the file in its own buffer
     if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("Couldn’t open the file. Check your read permissions."));
     const wxFileOffset len = f.Length();
-    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("Choose a file up to 500 MB."));
+    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("Choose a file up to 500 MiB."));
     out.resize(static_cast<std::size_t>(len));
     if (f.Read(out.data(), out.size()) != out.size()) return fail(tr("Couldn’t finish reading the file. Try again."));
     return true;
@@ -315,7 +315,7 @@ bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
         !ask(w, tr("This disk is unencrypted. The vault won’t protect files saved here.\n\nSave anyway?"), tr("Save"), true))
         return false;
     const std::error_code e = save_whole(path, data.view());
-    if (e == std::errc::text_file_busy) say(w, tr("This file is a vault that is open. Choose another name."), wxICON_ERROR);
+    if (e == std::errc::text_file_busy) say(w, tr("This file is an open vault. Choose another file name."), wxICON_ERROR);
     else if (e) say(w, wxString::Format(tr("Couldn’t save the file. %s"), U(e.message())), wxICON_ERROR);
     return !e;
 }

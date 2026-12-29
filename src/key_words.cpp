@@ -11,7 +11,7 @@ wxString type_name(const KeyInfo &info) {
         const int version = info.pgp ? info.pgp->primary().version : 0;
         const PgpUse encryption = info.pgp ? info.pgp->status().encryption : PgpUse{};
         if (encryption.post_quantum && encryption.classic) return wxString::Format(tr("OpenPGP v%d, mixed encryption"), version);
-        return wxString::Format(encryption.post_quantum ? tr("OpenPGP v%d, post-quantum encryption") : tr("OpenPGP key v%d"), version);
+        return wxString::Format(encryption.post_quantum ? tr("OpenPGP v%d, post-quantum encryption") : tr("OpenPGP v%d"), version);
     }
     case KeyType::SshEd25519: return tr("SSH key, Ed25519");
     case KeyType::SshRsa: return tr("SSH key, RSA");
@@ -24,11 +24,11 @@ wxString type_name(const KeyInfo &info) {
 wxString abilities(const PgpKey &k) {
     wxString all;
     const auto add = [&](bool can, const wxString &what) { if (can) all += (all.empty() ? wxString() : wxString(", ")) + what; };
-    add(k.certifies, tr("certify"));
-    add(k.signs, tr("sign"));
-    add(k.encrypts, tr("encrypt"));
-    add(k.authenticates, tr("log in"));
-    return all.empty() ? tr("no supported uses") : all;
+    add(k.certifies, tr("Certification"));
+    add(k.signs, tr("Signing"));
+    add(k.encrypts, tr("Encryption"));
+    add(k.authenticates, tr("Authentication"));
+    return all.empty() ? tr("No supported uses") : all;
 }
 
 wxString state_words(KeyState state, const std::string &day) {
@@ -75,7 +75,7 @@ wxString usage_status(const PgpStatus &status, bool own) {
         if (!result.empty()) result += U(" · ");
         result += part;
     }
-    return result.empty() ? tr("no supported uses") : result;
+    return result.empty() ? tr("No supported uses") : result;
 }
 
 wxString key_warning(Kind kind, const KeyInfo &info) {

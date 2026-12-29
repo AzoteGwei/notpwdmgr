@@ -31,7 +31,7 @@ wxString set_name(IconSource s) {
     case IconSource::Pack: break;
     }
     const IconPack *pack = IconCatalogue::get().pack();
-    return pack && !pack->name().empty() ? U(pack->name()) : tr("Your icon pack");
+    return pack && !pack->name().empty() ? U(pack->name()) : tr("Custom icon pack");
 }
 
 std::string png_of(const wxImage &img) {
@@ -213,7 +213,7 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     what_ = label(this, "");
     what_->SetWindowStyle(wxST_ELLIPSIZE_END);
     top->Add(what_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
-    auto_ = button(this, tr("Use the automatic icon"));
+    auto_ = button(this, tr("Use automatic icon"));
     top->Add(auto_, 0, wxALIGN_CENTER_VERTICAL);
     v->Add(top, 0, wxEXPAND);
 
@@ -231,11 +231,11 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     v->Add(look_, 0, wxEXPAND | wxTOP, gap / 2);
 
     auto *own = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    auto *pack = button(this, tr("Load an Aegis icon pack…"));
-    auto *file = button(this, tr("Choose a PNG picture…"));
+    auto *pack = button(this, tr("Load Aegis icon pack…"));
+    auto *file = button(this, tr("Choose a PNG image…"));
     for (wxButton *b : {pack, file}) own->Add(b, 0, wxRIGHT | wxTOP, gap);
     v->Add(own, 0, wxEXPAND);
-    auto *law = label(this, tr("Brand logos are trademarks of their owners, who have nothing to do with this program."), -1, false, true);
+    auto *law = label(this, tr("Brand logos are trademarks of their respective owners. The owners are not affiliated with this app."), -1, false, true);
     v->Add(law, 0, wxEXPAND | wxTOP, gap);
     auto *o = new wxBoxSizer(wxVERTICAL);
     o->Add(v, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
@@ -285,8 +285,8 @@ std::optional<IconSource> IconPicker::source() const {
 void IconPicker::find() {
     auto found = IconCatalogue::get().find(S(search_->GetValue()), source());
     const std::size_t count = found.size();
-    look_->SetLabelText(count ? wxString::Format(trn("%zu icon. Click it, or use the arrow keys and the space bar.", "%zu icons. Click one, or use the arrow keys and the space bar.", count), count)
-                              : tr("Nothing found. Some brands are missing here, such as Microsoft and Amazon; an Aegis icon pack may have them."));
+    look_->SetLabelText(count ? wxString::Format(trn("%zu icon. Click to select or use the arrow keys and Space.", "%zu icons. Click to select or use the arrow keys and Space.", count), count)
+                              : tr("No icons found. Try another search or load an Aegis icon pack for more options."));
     grid_->show(std::move(found));
 }
 
@@ -307,11 +307,11 @@ wxBitmap IconPicker::picture(int size) const {
 void IconPicker::changed() {
     preview_->SetBitmap(picture(FromDIP(48)));
     wxString what;
-    if (automatic()) what = tr("Automatic, by kind of content");
+    if (automatic()) what = tr("Automatic (by content type)");
     else if (chosen_) what = U(chosen_->title) + U(" — ") + set_name(chosen_->source);
-    else if (icon_.starts_with("e:")) what = tr("An emoji");
-    else if (!png_.empty()) what = tr("Your own picture");
-    else what = tr("A picture from the vault");
+    else if (icon_.starts_with("e:")) what = tr("Emoji");
+    else if (!png_.empty()) what = tr("Custom image");
+    else what = tr("Image from vault");
     what_->SetLabelText(what);
     auto_->Enable(!automatic());
     std::optional<IconOffer> marked = chosen_;
@@ -350,7 +350,7 @@ void IconPicker::choose_automatic() {
 }
 
 void IconPicker::load_pack() {
-    FileDialog d(this, tr("Choose the zip file of an Aegis icon pack"), "", "", tr("Icon packs (*.zip)|*.zip;*.ZIP|All files|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    FileDialog d(this, tr("Choose an Aegis icon pack ZIP file"), "", "", tr("Icon packs (*.zip)|*.zip;*.ZIP|All files|*"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     if (d.ShowModal() != wxID_OK) return;
     // Before the whole file is read
     if (const wxULongLong size = wxFileName::GetSize(d.GetPath()); size != wxInvalidSize && size > kMaxPack) throw PackError(PackProblem::TooLarge);
@@ -365,13 +365,13 @@ void IconPicker::load_pack() {
     search_->ChangeValue("");
     find();
     const std::size_t skipped = IconCatalogue::get().pack()->skipped();
-    if (skipped) look_->SetLabelText(wxString::Format(trn("Loaded, but %zu icon of the pack cannot be used. The pack stays in memory until the program closes.", "Loaded, but %zu icons of the pack cannot be used. The pack stays in memory until the program closes.", skipped), skipped));
-    else look_->SetLabelText(tr("Loaded. The pack stays in memory until the program closes; the vault gets only the icons that you choose."));
+    if (skipped) look_->SetLabelText(wxString::Format(trn("Icon pack loaded for this session. Skipped %zu unusable icon.", "Icon pack loaded for this session. Skipped %zu unusable icons.", skipped), skipped));
+    else look_->SetLabelText(tr("Icon pack loaded for this session. Only selected icons are stored in the vault."));
     grid_->SetFocus();
 }
 
 void IconPicker::choose_file() {
-    FileDialog d(this, tr("Choose a PNG picture"), "", "", tr("PNG pictures|*.png;*.PNG"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+    FileDialog d(this, tr("Choose a PNG image"), "", "", tr("PNG images|*.png;*.PNG"), wxFD_OPEN | wxFD_FILE_MUST_EXIST);
     if (d.ShowModal() != wxID_OK) return;
     png_ = Icons::shrink_png(d.GetPath());
     icon_ = before_;
@@ -426,8 +426,8 @@ void IconSuggestion::refresh() {
         else offer_.reset();
     }
     if (offer_) {
-        text_->SetLabelText(wxString::Format(used_ ? tr("The icon will be: %s") : tr("Suggested icon: %s"), U(offer_->title)));
-        const wxString action = used_ ? tr("Do not use it") : tr("Use this icon");
+        text_->SetLabelText(wxString::Format(used_ ? tr("Selected icon: %s") : tr("Suggested icon: %s"), U(offer_->title)));
+        const wxString action = used_ ? tr("Use automatic icon") : tr("Use this icon");
         use_->SetLabel(action);
         use_->SetMinSize(wxSize(use_->GetTextExtent(action).x + FromDIP(30), FromDIP(32)));
     }

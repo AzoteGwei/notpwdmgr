@@ -20,9 +20,9 @@ wxString describe_copy(const KeyDraft &copy) {
         text += "\n" + (key.primary ? tr("Primary key") : abilities(key)) + U(" · ") + state_words(info.identity(), key);
         if (copy.kind == Kind::Pgp) {
             switch (key.secret) {
-            case PgpSecret::Open: text += U(" · ") + tr("Private key present"); break;
+            case PgpSecret::Open: text += U(" · ") + tr("Private key available"); break;
             case PgpSecret::Locked: text += U(" · ") + tr("Private key locked"); break;
-            case PgpSecret::Elsewhere: text += U(" · ") + tr("Private key held elsewhere"); break;
+            case PgpSecret::Elsewhere: text += U(" · ") + tr("Private key kept elsewhere"); break;
             case PgpSecret::None: text += U(" · ") + tr("Public key only"); break;
             }
         }

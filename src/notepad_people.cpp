@@ -18,20 +18,20 @@ enum Column : std::uint8_t { kChosen, kName, kWhere, kRemark, kColumns };
 wxString explain(const NoteKey &k) {
     switch (k.trouble) {
     case KeyTrouble::None: return {};
-    case KeyTrouble::Unreadable: return tr("The content of this node is damaged, so its key cannot be read. Take it from a backup.");
+    case KeyTrouble::Unreadable: return tr("This node is damaged. Restore the key from a backup.");
     case KeyTrouble::HardwareKey: return explain(AgeError(AgeProblem::HardwareKey));
     case KeyTrouble::Unsupported: return explain(AgeError(AgeProblem::UnsupportedKey));
-    case KeyTrouble::PrivateKey: return tr("This node should hold a public key, but there is a private key in it. Nothing is encrypted to it. If somebody sent it to you, tell them that they need a new key.");
-    case KeyTrouble::NotKey: return tr("There is no key in this node that the program knows. Copy the whole key again and store it there.");
-    case KeyTrouble::Mixed: return tr("This node holds keys that cannot be used together in one message. Give each of them a node of its own.");
+    case KeyTrouble::PrivateKey: return tr("This recipient’s node contains a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately.");
+    case KeyTrouble::NotKey: return tr("Couldn’t recognize a key in this node. Copy the complete key and save it again.");
+    case KeyTrouble::Mixed: return tr("These keys can’t be used in the same message. Store each key in a separate node.");
     case KeyTrouble::CannotEncrypt: return k.info ? key_warning(k.kind, *k.info) : wxString();
     }
     return {};
 }
 
 wxString key_words(const NoteKey &k) {
-    if (k.only_signs()) return k.locked ? tr("My SSH key, with a passphrase") : tr("My SSH key");
-    if (k.trouble == KeyTrouble::HardwareKey) return tr("Security key: can only sign");
+    if (k.only_signs()) return k.locked ? tr("My SSH key (passphrase protected)") : tr("My SSH key");
+    if (k.trouble == KeyTrouble::HardwareKey) return tr("Security key (signing only)");
     if (k.info && k.info->pgp) {
         const PgpStatus status = k.info->pgp->status();
         if (status.primary != KeyState::Good) return state_words(status.primary, {});
@@ -39,9 +39,9 @@ wxString key_words(const NoteKey &k) {
     }
     if (!k.can_receive()) return tr("Cannot be used");
     switch (k.family) {
-    case KeyFamily::Pgp: return k.own() ? tr("My PGP key") : tr("PGP key");
-    case KeyFamily::AgePostQuantum: return k.own() ? tr("My age key, post-quantum") : tr("age key, post-quantum");
-    case KeyFamily::Age: return k.own() ? tr("My age key") : k.ssh ? tr("SSH key, for age") : tr("age key");
+    case KeyFamily::Pgp: return k.own() ? tr("My OpenPGP key") : tr("OpenPGP key");
+    case KeyFamily::AgePostQuantum: return k.own() ? tr("My post-quantum age key") : tr("age key, post-quantum");
+    case KeyFamily::Age: return k.own() ? tr("My age key") : k.ssh ? tr("SSH key for age") : tr("age key");
     case KeyFamily::None: break;
     }
     return {};
@@ -59,7 +59,7 @@ public:
         case kName: {
             const int size = list_.FromDIP(20);
             if (r.group) {
-                v << wxDataViewIconText(wxString::Format(tr("Everybody with the tag “%s”"), U(r.group->tag)), wxBitmapBundle(list_.icons_.emoji(&list_, "👥", size)));
+                v << wxDataViewIconText(wxString::Format(tr("Recipients tagged “%s”"), U(r.group->tag)), wxBitmapBundle(list_.icons_.emoji(&list_, "👥", size)));
                 break;
             }
             Node n;
@@ -144,8 +144,8 @@ wxString PeopleList::remark(const Row &r) const {
     if (r.key) return key_words(*r.key);
     const std::size_t n = r.group->members.size();
     switch (r.group->family) {
-    case KeyFamily::Pgp: return wxString::Format(tr("PGP keys: %zu"), n);
-    case KeyFamily::AgePostQuantum: return wxString::Format(tr("age keys, post-quantum: %zu"), n);
+    case KeyFamily::Pgp: return wxString::Format(tr("OpenPGP keys: %zu"), n);
+    case KeyFamily::AgePostQuantum: return wxString::Format(tr("Post-quantum age keys: %zu"), n);
     case KeyFamily::Age: return wxString::Format(tr("age keys: %zu"), n);
     case KeyFamily::None: break;
     }
@@ -171,9 +171,9 @@ void PeopleList::explain_row() {
         const Row &r = rows_[row];
         if (r.key && !r.key->can_receive()) text = explain(*r.key);
         else if (r.key && r.key->info && r.key->info->pgp) text = usage_status(r.key->info->pgp->status(), r.key->own());
-        else if (r.key && r.key->family != KeyFamily::Pgp && expired(r.key->expires)) text = wxString::Format(tr("The node of this key says that it expired on %s. Ask for a new key before you use it."), U(r.key->expires));
+        else if (r.key && r.key->family != KeyFamily::Pgp && expired(r.key->expires)) text = wxString::Format(tr("This node lists %s as the expiration date. Ask the owner for an updated key before using it."), U(r.key->expires));
         else if (r.group && r.group->elsewhere + r.group->unusable > 0)
-            text = wxString::Format(tr("This tag has more members. They need a message of their own, because their keys are of another type: %zu. They cannot receive anything: %zu."), r.group->elsewhere, r.group->unusable);
+            text = wxString::Format(tr("Some recipients with this tag are excluded. Different key type (send separately): %zu. No usable encryption key: %zu."), r.group->elsewhere, r.group->unusable);
     }
     about_->SetLabelText(text);
     about_->Wrap(std::max(FromDIP(160), GetClientSize().x));

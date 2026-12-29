@@ -21,8 +21,7 @@ namespace {
 constexpr int kTextWidth = 460;
 
 wxString limits_of_the_check() {
-    return tr("This check finds a damaged file. It does not prove that the program is genuine: whoever can replace the program can also replace the check. "
-              "For that, run “cosign verify-blob” on another machine.");
+    return tr("This check can detect file damage. Anyone who replaces the app could also replace the check. To verify authenticity, run “cosign verify-blob” on another computer.");
 }
 
 wxString licence_text(std::string_view name) {
@@ -35,7 +34,7 @@ wxString licence_text(std::string_view name) {
         const std::string text{std::istreambuf_iterator<char>(f), {}};
         if (!text.empty()) return U(text);
     }
-    return tr("The text of this license is missing from this copy of the program. You find it in the folder “licenses” of the source code.");
+    return tr("The license text is missing. You can find it in the “licenses” folder in the source code.");
 }
 
 class AboutDialog : public wxDialog {
@@ -62,12 +61,12 @@ AboutDialog::AboutDialog(wxWindow *parent, const std::optional<SignatureResult> 
     };
     all->Add(label(this, "notpwdmgr " NPW_VERSION, 6, true), 0, wxLEFT | wxRIGHT | wxTOP, m);
     line(tr("A password manager that never uses the network."), 0);
-    line(check ? explain(*check) : tr("The program is still checking its own file. Open this window again in a moment."), 1);
+    line(check ? explain(*check) : tr("The integrity check is still running. Reopen this window in a moment."), 1);
     if (check && check->state != SignatureState::NotConfigured) line(limits_of_the_check(), 0, true);
 
-    line(tr("The program consists of these parts. Choose one to read its license:"), 1);
+    line(tr("Select a component to read its license."), 1);
     auto *list = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(700, 120)), wxLC_REPORT | wxLC_SINGLE_SEL);
-    list->AppendColumn(tr("Part"));
+    list->AppendColumn(tr("Component"));
     list->AppendColumn(tr("Version"));
     list->AppendColumn(tr("License"));
     for (long row = 0; const Component &c : parts_) {
@@ -126,8 +125,8 @@ bool SelfCheck::warn(wxWindow *parent, const OpenDialogs &others) {
     top->Add(new wxStaticBitmap(&d, wxID_ANY, wxArtProvider::GetBitmap(wxART_WARNING, wxART_MESSAGE_BOX)), 0, wxRIGHT, m);
     wxString text = explain(*result_);
     if (result_->state == SignatureState::Missing)
-        text += "\n\n" + tr("So the program may be damaged, or it is not an official release. If you are not sure, download it again on another machine and check it there with cosign.");
-    if (others.any()) text += "\n\n" + tr("If you quit now, what you typed in the open window and did not save is lost.");
+        text += "\n\n" + tr("This copy may be damaged or unofficial. If in doubt, download it again on another computer and verify it there with cosign.");
+    if (others.any()) text += "\n\n" + tr("Quitting now will discard unsaved changes in open windows.");
     auto *l = label(&d, text);
     wrap_secret(l, d.FromDIP(kTextWidth));
     texts->Add(l);

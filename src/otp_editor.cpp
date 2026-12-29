@@ -21,9 +21,9 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     auto *key_row = new wxBoxSizer(wxHORIZONTAL);
     key_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
     use_mono(key_);
-    key_->SetHint(tr("Paste the key, or an otpauth:// or steam:// address"));
+    key_->SetHint(tr("Paste the secret key or an otpauth:// or steam:// link"));
     auto *show = new wxCheckBox(this, wxID_ANY, tr("Show"));
-    key_row->Add(label(this, tr("Key")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+    key_row->Add(label(this, tr("Secret key")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     key_row->Add(key_, 1, wxALIGN_CENTER_VERTICAL);
     key_row->Add(show, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
     v->Add(key_row, 0, wxEXPAND);
@@ -34,7 +34,7 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     v->Add(preview_, 0, wxEXPAND | wxTOP, gap);
 
     auto *names = new wxBoxSizer(wxHORIZONTAL);
-    names->Add(label(this, tr("Web site")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+    names->Add(label(this, tr("Website")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     names->Add(issuer_ = new wxTextCtrl(this, wxID_ANY, ""), 1);
     names->Add(label(this, tr("Account")), 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, gap);
     names->Add(account_ = new wxTextCtrl(this, wxID_ANY, ""), 1);
@@ -49,7 +49,7 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
         row->Add(pair, 0, wxTOP | wxRIGHT, gap);
     };
     method_ = new wxChoice(this, wxID_ANY);
-    for (const wxString &s : {tr("By time (TOTP)"), tr("By counter (HOTP)"), tr("Steam")}) method_->Append(s);
+    for (const wxString &s : {tr("Time-based (TOTP)"), tr("Counter-based (HOTP)"), tr("Steam")}) method_->Append(s);
     method_->SetSelection(ByTime);
     field(how, label(this, tr("Method")), method_);
     numbers_ = new wxPanel(this);
@@ -62,7 +62,7 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     for (const char *s : {"6", "7", "8"}) digits_->Append(s);
     digits_->SetSelection(0);
     field(numbers, label(numbers_, tr("Digits")), digits_);
-    step_name_ = label(numbers_, tr("Seconds for each code"));
+    step_name_ = label(numbers_, tr("Interval (seconds)"));
     auto *step = new wxBoxSizer(wxHORIZONTAL);
     period_ = new wxTextCtrl(numbers_, wxID_ANY, "30", wxDefaultPosition, FromDIP(wxSize(70, -1)));
     counter_ = new wxTextCtrl(numbers_, wxID_ANY, "0");
@@ -171,7 +171,7 @@ Otp OtpEditor::read() const {
 }
 
 Secret OtpEditor::content() const {
-    if (empty()) throw Complaint(tr("There is no key yet. Paste the address or the key that the web site shows."));
+    if (empty()) throw Complaint(tr("Paste the secret key or setup link from the website."));
     Secret out = read().to_uri();
     return out == as_loaded_ ? stored_.clone() : std::move(out);
 }
@@ -192,7 +192,7 @@ void OtpEditor::method_changed() {
     numbers_->Show(method != Steam);               // Steam has no choice in these
     period_->Show(method == ByTime);
     counter_->Show(method == ByCounter);
-    step_name_->SetLabel(method == ByCounter ? tr("Next code no.") : tr("Seconds for each code"));
+    step_name_->SetLabel(method == ByCounter ? tr("Next counter value") : tr("Interval (seconds)"));
 }
 
 void OtpEditor::changed() {
@@ -219,7 +219,7 @@ void OtpEditor::preview() {
             timed = o.type() == Otp::Type::Totp;
             const TakenCode next{timed ? Secret() : o.hotp(o.counter()), o.counter()};
             auto *h = new wxBoxSizer(wxHORIZONTAL);
-            h->Add(label(preview_, timed ? tr("Code now") : tr("Next code")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+            h->Add(label(preview_, timed ? tr("Current code") : tr("Next code")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
             auto *view = new OtpView(preview_, std::move(o), ticker_, 6);
             if (!timed) view->show(next);
             h->Add(view, 0, wxALIGN_CENTER_VERTICAL);

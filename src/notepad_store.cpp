@@ -23,13 +23,13 @@ NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, c
     s->Add(label(this, tr("Name:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
     name_ = new wxTextCtrl(this, wxID_ANY, name);
     s->Add(name_, 0, wxEXPAND | wxLEFT | wxRIGHT, m);
-    s->Add(label(this, tr("Put it below:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
+    s->Add(label(this, tr("Parent node:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
     tree_ = new wxTreeCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(440, 280)),
                            wxTR_HAS_BUTTONS | wxTR_TWIST_BUTTONS | wxTR_NO_LINES | wxTR_FULL_ROW_HIGHLIGHT | wxTR_SINGLE | wxBORDER_THEME);
     tree_->SetSpacing(FromDIP(12));
     fill_tree();
     s->Add(tree_, 1, wxEXPAND | wxLEFT | wxRIGHT, m);
-    s->Add(label(this, wxString::Format(tr("Type: %s. Size: %s."), kind_name(kind_), nice_size(static_cast<std::int64_t>(content_->size()))), 0, false, true), 0,
+    s->Add(label(this, wxString::Format(tr("%s · %s"), kind_name(kind_), nice_size(static_cast<std::int64_t>(content_->size()))), 0, false, true), 0,
            wxLEFT | wxRIGHT | wxTOP, m);
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     h->AddStretchSpacer();

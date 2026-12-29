@@ -112,7 +112,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             if (code->timed()) time_bar_->Show();
             else {
                 actions.push_back({tr("Next code"), [this, code, id = n.id](wxButton *) { code->show(links().next_code(id)); }});
-                if (vault().read_only()) explanation(tr("The vault is read-only, so the counter cannot be stored and there is no code."));
+                if (vault().read_only()) explanation(tr("This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."));
             }
             actions.push_back({tr("Copy"), [code](wxButton *b) { code->copy(b); }});
             if (const wxString whose = code->whose(); !whose.empty()) explanation(whose);
@@ -260,7 +260,7 @@ void NodePage::fill(wxSizer *s) {
         s->Add(card(kids[i], Card::Child), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
     if (kids.size() > kMostCards) {
         const std::size_t more = kids.size() - kMostCards;
-        s->Add(label(this, wxString::Format(trn("%zu more is not shown here. See the tree on the left.", "%zu more are not shown here. See the tree on the left.", more), more), 0, false, true), 0, wxALL, m);
+        s->Add(label(this, wxString::Format(trn("See the tree for %zu more item.", "See the tree for %zu more items.", more), more), 0, false, true), 0, wxALL, m);
     }
 }
 

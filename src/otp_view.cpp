@@ -133,7 +133,7 @@ void OtpView::tick(std::int64_t now) {
         step_ = -1;
         show(Secret());
         countdown_->set(0, 1);
-        say_beside(tr("No code: the time is wrong."));
+        say_beside(tr("Check the clock"));
         return;
     }
     if (const std::int64_t step = now / otp_.period(); step != step_) {
@@ -154,7 +154,7 @@ void OtpView::say_beside(const wxString &text) {
 
 void OtpView::show(const TakenCode &taken) {
     show(taken.code.clone());
-    say_beside(wxString::Format(tr("Code no. %s"), U(std::to_string(taken.counter))));
+    say_beside(wxString::Format(tr("Counter: %s"), U(std::to_string(taken.counter))));
 }
 
 void OtpView::show(Secret code) {
@@ -167,7 +167,7 @@ void OtpView::show(Secret code) {
 
 void OtpView::copy(wxButton *b) {
     if (code_.empty()) {
-        throw Complaint(timed() ? explain(OtpProblem::BadTime) : tr("There is no code yet. Press “Next code” first."));
+        throw Complaint(timed() ? explain(OtpProblem::BadTime) : tr("No code to copy. In a writable vault, select “Next code” first."));
     }
     if (!copy_secret(code_)) return;
     b->SetLabel(tr("Copied"));
@@ -182,14 +182,14 @@ OtpTimeBar::OtpTimeBar(wxWindow *parent, std::shared_ptr<OtpTicker> ticker, std:
     SetBackgroundColour(corrected ? warning_colour() : card_colour());
     auto *v = new wxBoxSizer(wxVERTICAL);
     auto *row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-    row->Add(label(this, corrected ? tr("Corrected time for the codes:") : tr("This machine's time:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    row->Add(label(this, corrected ? tr("Adjusted time for codes:") : tr("System time:")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
     auto *time = label(this, U(local_time_text(OtpClock::get().now())), 0, true);
     row->Add(time, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
     // Through the program's queue and not this window's, because f() replaces this window.
     const auto after = [me = wxWeakRef<wxWindow>(this), f = std::move(changed)] {
         wxApp::GetInstance()->CallAfter([me, f] { if (me) f(); });
     };
-    auto *correct = button(this, corrected ? tr("Change…") : tr("Correct…"));
+    auto *correct = button(this, corrected ? tr("Change…") : tr("Adjust time…"));
     correct->Bind(wxEVT_BUTTON, [this, after](wxCommandEvent &) { if (ask_offset(this)) after(); });
     row->Add(correct, 0, wxRIGHT, FromDIP(8));
     if (corrected) {
@@ -208,13 +208,13 @@ OtpTimeBar::~OtpTimeBar() { ticker_->remove(this); }
 
 wxString OtpTimeBar::hint_text() {
     const std::int64_t off = OtpClock::get().offset();
-    if (off != 0) return wxString::Format(tr("This machine's clock is corrected by %s for all codes, until the program closes."), U(offset_text(off)));
-    if (surely_wrong(OtpClock::machine())) return tr("This clock is certainly wrong, and so are the codes. Correct the time first.");
-    return tr("Codes depend on the time. If this clock is half a minute off, they are refused. Compare it with a phone.");
+    if (off != 0) return wxString::Format(tr("Time-based codes use an offset of %s until you quit notpwdmgr."), U(offset_text(off)));
+    if (surely_wrong(OtpClock::machine())) return tr("The clock appears to be incorrect. Adjust the time before using these codes.");
+    return tr("If codes are rejected, compare your computer’s time with your phone’s. Even a 30-second difference can matter.");
 }
 
 bool ask_offset(wxWindow *parent) {
-    wxDialog d(wxGetTopLevelParent(parent), wxID_ANY, tr("Correct the time for codes"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    wxDialog d(wxGetTopLevelParent(parent), wxID_ANY, tr("Adjust time for codes"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     const int m = d.FromDIP(14);
     auto *v = new wxBoxSizer(wxVERTICAL);
     const auto text = [&](const wxString &s) {
@@ -222,32 +222,32 @@ bool ask_offset(wxWindow *parent) {
         t->Wrap(d.FromDIP(540));
         v->Add(t, 0, wxLEFT | wxRIGHT | wxTOP, m);
     };
-    text(tr("Without a network, this machine has only the clock on its board. When that is half a minute off, the codes are wrong and the web site refuses them."));
-    text(tr("Type the time that a phone shows, a little ahead, and press “It is this time now” at that moment. Or type the correction in seconds."));
+    text(tr("If your computer’s clock is off by even 30 seconds, a website may reject your codes."));
+    text(tr("Enter a local time a few seconds ahead of your phone. When your phone reaches that time, select “Calculate offset”. You can also enter the offset directly."));
 
     auto *g = new wxFlexGridSizer(2, d.FromDIP(10), d.FromDIP(12));
     g->AddGrowableCol(1);
     const auto name = [&](const wxString &s) { g->Add(label(&d, s), 0, wxALIGN_CENTER_VERTICAL); };
-    name(tr("This machine's time"));
+    name(tr("System time"));
     auto *machine = label(&d, "", 0, true);
     g->Add(machine, 0, wxALIGN_CENTER_VERTICAL);
-    name(tr("Right time, in the same time zone"));
+    name(tr("Correct local time"));
     auto *row = new wxBoxSizer(wxHORIZONTAL);
     auto *right = new wxTextCtrl(&d, wxID_ANY, U(local_time_text(OtpClock::get().now()).substr(0, 19)), wxDefaultPosition, d.FromDIP(wxSize(190, -1)));
-    auto *now_button = button(&d, tr("It is this time now"));
+    auto *now_button = button(&d, tr("Calculate offset"));
     row->Add(right, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, d.FromDIP(8));
     row->Add(now_button, 0, wxALIGN_CENTER_VERTICAL);
     g->Add(row, 1, wxEXPAND);
-    name(tr("Correction in seconds"));
+    name(tr("Offset (seconds)"));
     auto *seconds = new wxTextCtrl(&d, wxID_ANY, U(std::to_string(OtpClock::get().offset())));
     g->Add(seconds, 1, wxEXPAND);
-    name(tr("The codes will use"));
+    name(tr("Time for codes"));
     auto *result = label(&d, "", 0, true);
     g->Add(result, 0, wxALIGN_CENTER_VERTICAL);
     v->Add(g, 0, wxEXPAND | wxALL, m);
-    text(tr("The correction is for all codes. It does not change this machine's clock, is not saved, and ends when the program closes."));
+    text(tr("This offset applies to all time-based codes until you quit notpwdmgr. Your system clock won’t change."));
     v->Add(d.CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, d.FromDIP(12));
-    if (auto *ok = d.FindWindow(wxID_OK)) ok->SetLabel(tr("Use this correction"));
+    if (auto *ok = d.FindWindow(wxID_OK)) ok->SetLabel(tr("Apply offset"));
     if (auto *no = d.FindWindow(wxID_CANCEL)) no->SetLabel(tr("Cancel"));
     d.SetSizerAndFit(v);
     d.SetMinSize(d.GetSize());
@@ -257,7 +257,7 @@ bool ask_offset(wxWindow *parent) {
     const auto update = [&](std::int64_t) {
         machine->SetLabel(U(local_time_text(OtpClock::machine())));
         const auto by = typed();
-        result->SetLabel(by ? U(local_time_text(OtpClock::machine() + *by)) : tr("Write a whole number, such as 30 or -30."));
+        result->SetLabel(by ? U(local_time_text(OtpClock::machine() + *by)) : tr("Enter a whole number, such as 30 or -30."));
     };
     OtpTicker ticker(&d);
     ticker.add(&d, update);
@@ -267,12 +267,12 @@ bool ask_offset(wxWindow *parent) {
         if (const auto t = parse_local_time(S(right->GetValue()), machine_now)) {
             seconds->SetValue(U(std::to_string(*t - machine_now)));
             if (auto *ok = d.FindWindow(wxID_OK)) ok->SetFocus();        // Enter finishes it
-        } else say(&d, tr("This is not a time. Write it like 16:05:00, or with the date like 2026-12-26 16:05:00."), wxICON_WARNING);
+        } else say(&d, tr("Enter a time such as 16:05:00, or a date and time such as 2026-12-26 16:05:00."), wxICON_WARNING);
     });
     std::int64_t chosen = 0;
     d.Bind(wxEVT_BUTTON, [&](wxCommandEvent &) {
         if (const auto by = typed()) { chosen = *by; d.EndModal(wxID_OK); }
-        else say(&d, tr("The correction is not a whole number. Write the seconds, such as 30 or -30."), wxICON_WARNING);
+        else say(&d, tr("Enter the offset in whole seconds, such as 30 or -30."), wxICON_WARNING);
     }, wxID_OK);
     right->SetFocus();
     if (d.ShowModal() != wxID_OK) return false;
