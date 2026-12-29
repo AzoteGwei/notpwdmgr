@@ -188,19 +188,19 @@ wxString explain(KeyProblem p) {
 
 wxString explain(OtpProblem p) {
     switch (p) {
-    case OtpProblem::TooLong: return tr("This text is too long to be the address of a one-time password. Paste only the line that begins with otpauth://, or only the secret.");
-    case OtpProblem::NotOtp: return tr("This is not the address of a one-time password. It should begin with otpauth:// or steam://. If you only have the secret, enter it as a secret.");
-    case OtpProblem::BadType: return tr("This type of one-time password is not supported. TOTP, HOTP and Steam are.");
-    case OtpProblem::BadText: return tr("The name in the address cannot be read. Copy the whole address again.");
-    case OtpProblem::Repeated: return tr("The address gives the same item twice, and it is not clear which one counts. Get a new one from the website.");
-    case OtpProblem::NoSecret: return tr("There is no secret in it. Copy the whole address again.");
-    case OtpProblem::BadSecret: return tr("The secret is wrong. A character may be mistyped. A secret has only the letters A to Z and the digits 2 to 7. One for Steam can also be Base64.");
-    case OtpProblem::BadAlgorithm: return tr("This algorithm is not supported. SHA-1, SHA-256 and SHA-512 are.");
-    case OtpProblem::BadDigits: return tr("The number of digits is wrong. One-time passwords have 6 to 8 digits.");
-    case OtpProblem::BadPeriod: return tr("The period is wrong. Enter a number of seconds, usually 30.");
-    case OtpProblem::BadCounter: return tr("The value of the counter is wrong or used up. Get a new secret from the website.");
-    case OtpProblem::BadTime: return tr("The clock of this machine is wrong, so the codes would not work. Set the clock first.");
-    case OtpProblem::NotTimeBased: return tr("This one-time password counts uses (HOTP) and has no countdown. Press once for each code.");
+    case OtpProblem::TooLong: return tr("The setup link is too long. Paste only the otpauth:// or steam:// link, or the secret key.");
+    case OtpProblem::NotOtp: return tr("Enter an otpauth:// or steam:// setup link, or paste the secret key on its own.");
+    case OtpProblem::BadType: return tr("Unsupported code type. Choose TOTP, HOTP or Steam.");
+    case OtpProblem::BadText: return tr("Couldn’t read the name in the setup link. Copy the full link again.");
+    case OtpProblem::Repeated: return tr("This setup link contains a duplicate field. Request a new link from the website.");
+    case OtpProblem::NoSecret: return tr("The setup link is missing the secret key. Copy the full link again.");
+    case OtpProblem::BadSecret: return tr("Check the secret key for typing errors. Use letters A–Z and digits 2–7. Steam keys can also use Base64.");
+    case OtpProblem::BadAlgorithm: return tr("Unsupported algorithm. Choose SHA-1, SHA-256 or SHA-512.");
+    case OtpProblem::BadDigits: return tr("Choose a code length of 6, 7 or 8 digits.");
+    case OtpProblem::BadPeriod: return tr("Enter the code interval in seconds. Most services use 30 seconds.");
+    case OtpProblem::BadCounter: return tr("The counter is invalid or has reached its limit. Request a new secret key from the website.");
+    case OtpProblem::BadTime: return tr("The clock is incorrect. Adjust the time before generating a code.");
+    case OtpProblem::NotTimeBased: return tr("HOTP uses a counter. Select “Next code” once for each new code.");
     }
     return {};
 }

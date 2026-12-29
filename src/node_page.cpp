@@ -112,7 +112,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             if (code->timed()) time_bar_->Show();
             else {
                 actions.push_back({tr("Next code"), [this, code, id = n.id](wxButton *) { code->show(links().next_code(id)); }});
-                if (vault().read_only()) explanation(tr("The vault is read-only, so the counter cannot be stored and there is no code."));
+                if (vault().read_only()) explanation(tr("This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."));
             }
             actions.push_back({tr("Copy"), [code](wxButton *b) { code->copy(b); }});
             if (const wxString whose = code->whose(); !whose.empty()) explanation(whose);

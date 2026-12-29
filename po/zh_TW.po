@@ -1713,12 +1713,24 @@ msgid "Can’t encrypt with this key. It may have expired, been revoked or lack 
 msgstr "不能加密給這把密鑰：它過期了、被撤銷了，或者沒有加密用的子密鑰。請向對方要一份新的公鑰。"
 
 #: src/messages.cpp
+msgid "Check the secret key for typing errors. Use letters A–Z and digits 2–7. Steam keys can also use Base64."
+msgstr "密鑰不對，可能抄錯了字。密鑰只有字母 A 到 Z 和數字 2 到 7；Steam 的也可以是 Base64。"
+
+#: src/messages.cpp
+msgid "Choose a code length of 6, 7 or 8 digits."
+msgstr "位數不對。一次性密碼是 6 到 8 位。"
+
+#: src/messages.cpp
 msgid "Choose a file. To use a folder, put it in an archive first."
 msgstr "這不是文件。文件夾要先打包成一個文件。"
 
 #: src/messages.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you can read it."
 msgstr "讀不了這個文件。請確認它還在那裏，而且你有權讀取。"
+
+#: src/messages.cpp
+msgid "Couldn’t read the name in the setup link. Copy the full link again."
+msgstr "網址裏的名稱讀不懂。請重新複製整個網址。"
 
 #: src/messages.cpp
 msgid "Couldn’t recognize an age message. Copy the entire message, including the first and last lines."
@@ -1745,12 +1757,24 @@ msgid "Enter a short user ID without control characters, such as “Name <email 
 msgstr "使用者 ID 不能用：它是空的、太長，或者含有控制字元。請改短一點，例如「名字 <郵件地址>」。"
 
 #: src/messages.cpp
+msgid "Enter an otpauth:// or steam:// setup link, or paste the secret key on its own."
+msgstr "這不是一次性密碼的網址。它應該以 otpauth:// 或 steam:// 開頭；如果只有密鑰，請用輸入密鑰的方式。"
+
+#: src/messages.cpp
 msgid "Enter the SSH key’s passphrase to sign. The key stays protected in the vault."
 msgstr "這把 SSH 私鑰有口令保護。請輸入口令來簽名，庫裏的私鑰仍然受保護。"
 
 #: src/messages.cpp
+msgid "Enter the code interval in seconds. Most services use 30 seconds."
+msgstr "更新週期不對。請填秒數，一般是 30。"
+
+#: src/messages.cpp
 msgid "Files in the icon pack overlap. It may be malicious, so it was not loaded. Download it again from the original project."
 msgstr "圖標包裏的文件互相重疊，可能是惡意文件，所以沒有載入。請從原來的專案重新下載。"
+
+#: src/messages.cpp
+msgid "HOTP uses a counter. Select “Next code” once for each new code."
+msgstr "這是按次數計算的一次性密碼（HOTP），沒有倒計時。請按一次取一個代碼。"
 
 #: src/messages.cpp
 msgid "Import one OpenPGP private key at a time. Remove any unrelated public keys."
@@ -1873,10 +1897,6 @@ msgid "The SVG is too big. The limit is %zu KB. Choose a simpler icon."
 msgstr "SVG 太大：最多 %zu KB。請選簡單一點的圖標。"
 
 #: src/messages.cpp
-msgid "The address gives the same item twice, and it is not clear which one counts. Get a new one from the website."
-msgstr "網址裏同一項寫了兩次，不知道該用哪一個。請向網站重新取一個。"
-
-#: src/messages.cpp
 msgid "The bundled age program is missing. Reinstall notpwdmgr."
 msgstr "找不到隨包附帶的 age 程式。請重新取一份完整的 notpwdmgr。"
 
@@ -1897,7 +1917,7 @@ msgid "The check itself failed."
 msgstr "檢查本身出錯了。"
 
 #: src/messages.cpp
-msgid "The clock of this machine is wrong, so the codes would not work. Set the clock first."
+msgid "The clock is incorrect. Adjust the time before generating a code."
 msgstr "這台機器的時間不對，算出來的代碼不能用。請先校正時間。"
 
 #: src/messages.cpp
@@ -1918,6 +1938,10 @@ msgstr "%s的內容已損壞，讀不出來。請從備份取回這一份。"
 #: src/messages.cpp
 msgid "The coordinates in this SVG are absurdly large, so it cannot be drawn. Choose another icon."
 msgstr "這個 SVG 裏的座標大得離譜，沒法畫。請選別的圖標。"
+
+#: src/messages.cpp
+msgid "The counter is invalid or has reached its limit. Request a new secret key from the website."
+msgstr "計數器的數值不對，或者已經用完。請向網站重新取一個密鑰。"
 
 #: src/messages.cpp
 msgid "The database reported an error, and nothing was completed. Use “Check the vault for damage” to find out more."
@@ -2021,10 +2045,6 @@ msgid "The message is incomplete. Copy it again, including the final line that s
 msgstr "這則訊息少了結尾。請再複製一次，一直複製到以 -----END 開頭的那一行。"
 
 #: src/messages.cpp
-msgid "The name in the address cannot be read. Copy the whole address again."
-msgstr "網址裏的名稱讀不懂。請重新複製整個網址。"
-
-#: src/messages.cpp
 msgid "The name is empty. Please enter a name."
 msgstr "名稱不能為空。請寫一個名稱。"
 
@@ -2034,10 +2054,6 @@ msgid "The name is too long. The limit is %zu bytes, about %zu Chinese character
 msgstr "名稱太長：最多 %zu 位元組，約 %zu 個漢字。長的說明可以寫在描述裏。"
 
 #: src/messages.cpp
-msgid "The number of digits is wrong. One-time passwords have 6 to 8 digits."
-msgstr "位數不對。一次性密碼是 6 到 8 位。"
-
-#: src/messages.cpp
 msgid "The pack.json of the icon pack cannot be understood. Download it again, or choose another icon pack."
 msgstr "圖標包的 pack.json 讀不懂。請重新下載，或者選別的圖標包。"
 
@@ -2045,10 +2061,6 @@ msgstr "圖標包的 pack.json 讀不懂。請重新下載，或者選別的圖�
 #, c-format
 msgid "The passphrase cannot be empty or longer than %zu bytes."
 msgstr "口令不能為空，也不能超過 %zu 位元組。"
-
-#: src/messages.cpp
-msgid "The period is wrong. Enter a number of seconds, usually 30."
-msgstr "更新週期不對。請填秒數，一般是 30。"
 
 #: src/messages.cpp
 msgid "The program made an error, and nothing was completed. Try again."
@@ -2075,8 +2087,12 @@ msgid "The reason is unknown."
 msgstr "原因不明。"
 
 #: src/messages.cpp
-msgid "The secret is wrong. A character may be mistyped. A secret has only the letters A to Z and the digits 2 to 7. One for Steam can also be Base64."
-msgstr "密鑰不對，可能抄錯了字。密鑰只有字母 A 到 Z 和數字 2 到 7；Steam 的也可以是 Base64。"
+msgid "The setup link is missing the secret key. Copy the full link again."
+msgstr "裏面沒有密鑰。請重新複製整個網址。"
+
+#: src/messages.cpp
+msgid "The setup link is too long. Paste only the otpauth:// or steam:// link, or the secret key."
+msgstr "這段文字太長，不是一次性密碼的網址。請只貼上 otpauth:// 開頭的那一行，或者只貼密鑰。"
 
 #: src/messages.cpp
 msgid "The signature file cannot be read, or it is damaged."
@@ -2124,10 +2140,6 @@ msgid "The type of the content of %s is unknown. A newer version may have writte
 msgstr "%s的內容類型不認識。它可能由新版本寫入，請用新版的 notpwdmgr 打開；否則就是庫已損壞，請用備份。"
 
 #: src/messages.cpp
-msgid "The value of the counter is wrong or used up. Get a new secret from the website."
-msgstr "計數器的數值不對，或者已經用完。請向網站重新取一個密鑰。"
-
-#: src/messages.cpp
 msgid "The vault does not open. The passphrase is wrong, or this file is not an encrypted vault, or its beginning is damaged. Encryption makes these three look the same. Check capital letters and the input method, then try again."
 msgstr "打不開：口令不對，或者這個文件不是加密庫，或者它的開頭已損壞。加密之後這三種情況分不出來。請檢查大小寫和輸入法，再試一次。"
 
@@ -2147,10 +2159,6 @@ msgstr "庫是唯讀的，不能修改。要修改，請把它複製到可以寫
 #: src/messages.cpp
 msgid "There is no .sigstore.json signature file beside the program. Put it into the same folder as the AppImage."
 msgstr "在程式旁邊找不到 .sigstore.json 簽名文件。請把它和 AppImage 放在同一個文件夾。"
-
-#: src/messages.cpp
-msgid "There is no secret in it. Copy the whole address again."
-msgstr "裏面沒有密鑰。請重新複製整個網址。"
 
 #: src/messages.cpp
 msgid "There is not enough memory, and nothing was completed. Close other programs and try again."
@@ -2191,10 +2199,6 @@ msgstr "這個 SVG 要引用外面的文件，為了安全沒有載入。請選�
 #: src/messages.cpp
 msgid "This age key file is encrypted. Decrypt it with “age --decrypt” before importing it."
 msgstr "這個 age 文件是加密的，所以讀不到裏面的密鑰。請先用「age --decrypt」解密，再匯入解出來的內容。"
-
-#: src/messages.cpp
-msgid "This algorithm is not supported. SHA-1, SHA-256 and SHA-512 are."
-msgstr "不支援這種演算法。能用的是 SHA-1、SHA-256 和 SHA-512。"
 
 #: src/messages.cpp
 msgid "This app can’t sign with a hardware-backed SSH key. Choose another key."
@@ -2249,10 +2253,6 @@ msgid "This is not an SVG in text form. If it is a .svgz file, unpack it first."
 msgstr "這不是文字格式的 SVG。如果是 .svgz，請先解壓。"
 
 #: src/messages.cpp
-msgid "This is not the address of a one-time password. It should begin with otpauth:// or steam://. If you only have the secret, enter it as a secret."
-msgstr "這不是一次性密碼的網址。它應該以 otpauth:// 或 steam:// 開頭；如果只有密鑰，請用輸入密鑰的方式。"
-
-#: src/messages.cpp
 msgid "This key’s version or algorithm doesn’t support this operation. Choose a different key."
 msgstr "這把密鑰的版本或演算法不支援這個操作。請換一把密鑰。"
 
@@ -2273,10 +2273,6 @@ msgid "This old version no longer exists. It may have been erased just now."
 msgstr "這個舊版本已經不存在，它可能剛被清除。"
 
 #: src/messages.cpp
-msgid "This one-time password counts uses (HOTP) and has no countdown. Press once for each code."
-msgstr "這是按次數計算的一次性密碼（HOTP），沒有倒計時。請按一次取一個代碼。"
-
-#: src/messages.cpp
 msgid "This operation requires the primary private key. Use a copy that includes it."
 msgstr "這件事要用主密鑰的私鑰來做，而這裏只有子密鑰。請用完整的那一份私鑰。"
 
@@ -2285,12 +2281,8 @@ msgid "This program may be damaged, or it is not an official release. Download i
 msgstr "這個程式可能已損壞，或者不是正式發佈的版本。請在聯網的機器上重新下載，並用 cosign 驗證。"
 
 #: src/messages.cpp
-msgid "This text is too long to be the address of a one-time password. Paste only the line that begins with otpauth://, or only the secret."
-msgstr "這段文字太長，不是一次性密碼的網址。請只貼上 otpauth:// 開頭的那一行，或者只貼密鑰。"
-
-#: src/messages.cpp
-msgid "This type of one-time password is not supported. TOTP, HOTP and Steam are."
-msgstr "不支援這一種一次性密碼。能用的是 TOTP、HOTP 和 Steam。"
+msgid "This setup link contains a duplicate field. Request a new link from the website."
+msgstr "網址裏同一項寫了兩次，不知道該用哪一個。請向網站重新取一個。"
 
 #: src/messages.cpp
 msgid "This vault is already open in another window. Use that window, or close it first."
@@ -2327,6 +2319,14 @@ msgstr "程式不認得這種密鑰。它能讀 age 密鑰、OpenPGP 密鑰和 S
 #: src/messages.cpp
 msgid "Unsupported SSH private key type or format. Generate an Ed25519 key or use “ssh-keygen -p” to convert a copy of this key."
 msgstr "不支援這種類型或格式的 SSH 私鑰。請建立一把新的 Ed25519 密鑰，或者用 ssh-keygen -p 轉換這一把的副本。"
+
+#: src/messages.cpp
+msgid "Unsupported algorithm. Choose SHA-1, SHA-256 or SHA-512."
+msgstr "不支援這種演算法。能用的是 SHA-1、SHA-256 和 SHA-512。"
+
+#: src/messages.cpp
+msgid "Unsupported code type. Choose TOTP, HOTP or Steam."
+msgstr "不支援這一種一次性密碼。能用的是 TOTP、HOTP 和 Steam。"
 
 #: src/messages.cpp
 msgid "Unsupported public key type. Ask the owner for an age, ssh-ed25519 or ssh-rsa public key."
@@ -2470,12 +2470,12 @@ msgid_plural "Tag “%s”: %zu items"
 msgstr[0] "標籤「%s」：%zu 項"
 
 #: src/node_page.cpp
-msgid "The vault is read-only, so the counter cannot be stored and there is no code."
-msgstr "庫是唯讀的，計數存不進去，所以不給代碼。"
-
-#: src/node_page.cpp
 msgid "This memo can’t be displayed as text. Save it as a file to open it in another app."
 msgstr "這份備忘不是文字，顯示不了。可以把它另存成文件，用別的程式打開。"
+
+#: src/node_page.cpp
+msgid "This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."
+msgstr "此保險庫為唯讀。產生代碼時需要儲存新的計數值。請以可寫入模式重新開啟保險庫。"
 
 #: src/node_page.cpp
 msgid "Your vault is empty. Add a node to get started."
@@ -2977,15 +2977,11 @@ msgid "Algorithm"
 msgstr "演算法"
 
 #: src/otp_editor.cpp
-msgid "By counter (HOTP)"
+msgid "Counter-based (HOTP)"
 msgstr "依計數（HOTP）"
 
 #: src/otp_editor.cpp
-msgid "By time (TOTP)"
-msgstr "依時間（TOTP）"
-
-#: src/otp_editor.cpp
-msgid "Code now"
+msgid "Current code"
 msgstr "目前的代碼"
 
 #: src/otp_editor.cpp
@@ -2993,35 +2989,39 @@ msgid "Digits"
 msgstr "位數"
 
 #: src/otp_editor.cpp
-msgid "Key"
-msgstr "密鑰"
+msgid "Interval (seconds)"
+msgstr "每個代碼的秒數"
 
 #: src/otp_editor.cpp
 msgid "Method"
 msgstr "方式"
 
 #: src/otp_editor.cpp
-msgid "Next code no."
+msgid "Next counter value"
 msgstr "下一個代碼的序號"
 
 #: src/otp_editor.cpp
-msgid "Paste the key, or an otpauth:// or steam:// address"
+msgid "Paste the secret key or an otpauth:// or steam:// link"
 msgstr "貼上密鑰，或 otpauth://、steam:// 網址"
 
 #: src/otp_editor.cpp
-msgid "Seconds for each code"
-msgstr "每個代碼的秒數"
+msgid "Paste the secret key or setup link from the website."
+msgstr "還沒有密鑰。請貼上網站顯示的網址或密鑰。"
+
+#: src/otp_editor.cpp
+msgid "Secret key"
+msgstr "密鑰"
 
 #: src/otp_editor.cpp
 msgid "Steam"
 msgstr "Steam"
 
 #: src/otp_editor.cpp
-msgid "There is no key yet. Paste the address or the key that the web site shows."
-msgstr "還沒有密鑰。請貼上網站顯示的網址或密鑰。"
+msgid "Time-based (TOTP)"
+msgstr "依時間（TOTP）"
 
 #: src/otp_editor.cpp
-msgid "Web site"
+msgid "Website"
 msgstr "網站"
 
 #: src/otp_view.cpp
@@ -3030,102 +3030,102 @@ msgid "%d s"
 msgstr "%d 秒"
 
 #: src/otp_view.cpp
+msgid "Adjust time for codes"
+msgstr "校正代碼用的時間"
+
+#: src/otp_view.cpp
+msgid "Adjust time…"
+msgstr "校正…"
+
+#: src/otp_view.cpp
+msgid "Adjusted time for codes:"
+msgstr "代碼用的校正後時間："
+
+#: src/otp_view.cpp
+msgid "Apply offset"
+msgstr "使用這個校正"
+
+#: src/otp_view.cpp
+msgid "Calculate offset"
+msgstr "現在就是這個時間"
+
+#: src/otp_view.cpp
 msgid "Change…"
 msgstr "變更…"
 
 #: src/otp_view.cpp
-#, c-format
-msgid "Code no. %s"
-msgstr "第 %s 個代碼"
-
-#: src/otp_view.cpp
-msgid "Codes depend on the time. If this clock is half a minute off, they are refused. Compare it with a phone."
-msgstr "代碼由時間算出。這個時鐘只要差半分鐘，代碼就會被拒絕。請和手機對照。"
-
-#: src/otp_view.cpp
-msgid "Correct the time for codes"
-msgstr "校正代碼用的時間"
-
-#: src/otp_view.cpp
-msgid "Corrected time for the codes:"
-msgstr "代碼用的校正後時間："
-
-#: src/otp_view.cpp
-msgid "Correction in seconds"
-msgstr "校正的秒數"
-
-#: src/otp_view.cpp
-msgid "Correct…"
-msgstr "校正…"
-
-#: src/otp_view.cpp
-msgid "It is this time now"
-msgstr "現在就是這個時間"
-
-#: src/otp_view.cpp
-msgid "No code: the time is wrong."
+msgid "Check the clock"
 msgstr "沒有代碼：時間不對。"
 
 #: src/otp_view.cpp
-msgid "Right time, in the same time zone"
+msgid "Correct local time"
 msgstr "正確的時間（同一時區）"
 
 #: src/otp_view.cpp
-msgid "The codes will use"
-msgstr "代碼會用"
+#, c-format
+msgid "Counter: %s"
+msgstr "第 %s 個代碼"
 
 #: src/otp_view.cpp
-msgid "The correction is for all codes. It does not change this machine's clock, is not saved, and ends when the program closes."
-msgstr "校正對所有代碼有效。它不會改動這台機器的時鐘，也不會存下來，程式關閉就失效。"
+msgid "Enter a local time a few seconds ahead of your phone. When your phone reaches that time, select “Calculate offset”. You can also enter the offset directly."
+msgstr "把手機顯示的時間稍微提前一點填進來，到那一刻按「現在就是這個時間」。也可以直接填校正的秒數。"
 
 #: src/otp_view.cpp
-msgid "The correction is not a whole number. Write the seconds, such as 30 or -30."
-msgstr "校正值不是整數。請填秒數，例如 30 或 -30。"
-
-#: src/otp_view.cpp
-msgid "There is no code yet. Press “Next code” first."
-msgstr "還沒有代碼。請先按「下一個代碼」。"
-
-#: src/otp_view.cpp
-msgid "This clock is certainly wrong, and so are the codes. Correct the time first."
-msgstr "這個時鐘一定不對，代碼也就不對。請先校正時間。"
-
-#: src/otp_view.cpp
-msgid "This is not a time. Write it like 16:05:00, or with the date like 2026-12-26 16:05:00."
+msgid "Enter a time such as 16:05:00, or a date and time such as 2026-12-26 16:05:00."
 msgstr "這不是時間。請寫成 16:05:00，或加上日期，像 2026-12-26 16:05:00。"
 
 #: src/otp_view.cpp
-#, c-format
-msgid "This machine's clock is corrected by %s for all codes, until the program closes."
-msgstr "所有代碼都把這台機器的時鐘校正 %s，直到程式關閉。"
+msgid "Enter a whole number, such as 30 or -30."
+msgstr "請填整數，例如 30 或 -30。"
 
 #: src/otp_view.cpp
-msgid "This machine's time"
+msgid "Enter the offset in whole seconds, such as 30 or -30."
+msgstr "校正值不是整數。請填秒數，例如 30 或 -30。"
+
+#: src/otp_view.cpp
+msgid "If codes are rejected, compare your computer’s time with your phone’s. Even a 30-second difference can matter."
+msgstr "代碼由時間算出。這個時鐘只要差半分鐘，代碼就會被拒絕。請和手機對照。"
+
+#: src/otp_view.cpp
+msgid "If your computer’s clock is off by even 30 seconds, a website may reject your codes."
+msgstr "沒有網路時，這台機器只有主機板上的時鐘。它差了半分鐘，代碼就不對，網站會拒絕。"
+
+#: src/otp_view.cpp
+msgid "No code to copy. In a writable vault, select “Next code” first."
+msgstr "沒有可複製的代碼。請在可寫入的保險庫中先按「下一個代碼」。"
+
+#: src/otp_view.cpp
+msgid "Offset (seconds)"
+msgstr "校正的秒數"
+
+#: src/otp_view.cpp
+msgid "System time"
 msgstr "這台機器的時間"
 
 #: src/otp_view.cpp
-msgid "This machine's time:"
+msgid "System time:"
 msgstr "這台機器的時間："
+
+#: src/otp_view.cpp
+msgid "The clock appears to be incorrect. Adjust the time before using these codes."
+msgstr "這個時鐘一定不對，代碼也就不對。請先校正時間。"
+
+#: src/otp_view.cpp
+msgid "This offset applies to all time-based codes until you quit notpwdmgr. Your system clock won’t change."
+msgstr "校正對所有代碼有效。它不會改動這台機器的時鐘，也不會存下來，程式關閉就失效。"
+
+#: src/otp_view.cpp
+msgid "Time for codes"
+msgstr "代碼會用"
+
+#: src/otp_view.cpp
+#, c-format
+msgid "Time-based codes use an offset of %s until you quit notpwdmgr."
+msgstr "所有以時間為準的代碼都會套用 %s 的偏移量，直到結束 notpwdmgr。"
 
 #: src/otp_view.cpp
 msgid "Turn off"
 msgstr "關掉"
-
-#: src/otp_view.cpp
-msgid "Type the time that a phone shows, a little ahead, and press “It is this time now” at that moment. Or type the correction in seconds."
-msgstr "把手機顯示的時間稍微提前一點填進來，到那一刻按「現在就是這個時間」。也可以直接填校正的秒數。"
-
-#: src/otp_view.cpp
-msgid "Use this correction"
-msgstr "使用這個校正"
-
-#: src/otp_view.cpp
-msgid "Without a network, this machine has only the clock on its board. When that is half a minute off, the codes are wrong and the web site refuses them."
-msgstr "沒有網路時，這台機器只有主機板上的時鐘。它差了半分鐘，代碼就不對，網站會拒絕。"
-
-#: src/otp_view.cpp
-msgid "Write a whole number, such as 30 or -30."
-msgstr "請填整數，例如 30 或 -30。"
 
 #: src/page.cpp
 msgid "Manage passwords, keys and files offline."
