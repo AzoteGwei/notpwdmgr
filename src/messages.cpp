@@ -69,7 +69,7 @@ wxString sentence(const PgpError &e) {
     case PgpProblem::PassphraseNeeded: return tr("This message was encrypted with a passphrase. Notepad requires a private key for decryption. Ask the sender to encrypt the message with your public key.");
     case PgpProblem::NotPgp: return tr("Couldn’t recognize the OpenPGP content. Copy it again, including the first and last lines.");
     case PgpProblem::Damaged: return tr("The OpenPGP content may have changed or be incomplete. Nothing was displayed. Ask for a new copy.");
-    case PgpProblem::TooBig: return wxString::Format(tr("OpenPGP supports up to %zu MiB at a time. Split the content into smaller parts."), kMaxPgpPlain >> 20);
+    case PgpProblem::TooBig: return wxString::Format(tr("This app limits OpenPGP operations to %zu MiB at a time. Split the content into smaller parts."), kMaxPgpPlain >> 20);
     case PgpProblem::BadKey: return tr("Invalid or incomplete OpenPGP key. Export it again or copy the entire key.");
     case PgpProblem::CannotEncrypt: return tr("Can’t encrypt with this key. It may have expired, been revoked or lack an encryption subkey. Ask the owner for an updated public key.");
     case PgpProblem::CannotSign: return tr("No usable private signing key is available. The key may have expired, been revoked or lack the private signing material. Choose another key.");
@@ -198,7 +198,7 @@ wxString explain(OtpProblem p) {
     case OtpProblem::BadAlgorithm: return tr("Unsupported algorithm. Choose SHA-1, SHA-256 or SHA-512.");
     case OtpProblem::BadDigits: return tr("Choose a code length of 6, 7 or 8 digits.");
     case OtpProblem::BadPeriod: return tr("Enter the code interval in seconds. Most services use 30 seconds.");
-    case OtpProblem::BadCounter: return tr("The counter is invalid or has reached its limit. Request a new secret key from the website.");
+    case OtpProblem::BadCounter: return tr("Enter a nonnegative whole number for the counter. If the counter has reached its limit, set up a new secret key.");
     case OtpProblem::BadTime: return tr("The clock is incorrect. Adjust the time before generating a code.");
     case OtpProblem::NotTimeBased: return tr("HOTP uses a counter. Select “Next code” once for each new code.");
     }

@@ -502,17 +502,17 @@ msgstr "沒有到期提醒"
 msgid "Primary key"
 msgstr "主金鑰"
 
-#: src/key_change_dialog.cpp
-msgid "Private key held elsewhere"
-msgstr "私鑰存放於別處"
+#: src/key_change_dialog.cpp src/key_words.cpp src/subkey_dialog.cpp
+msgid "Private key available"
+msgstr "私鑰可用"
+
+#: src/key_change_dialog.cpp src/subkey_dialog.cpp
+msgid "Private key kept elsewhere"
+msgstr "私鑰存放在其他位置"
 
 #: src/key_change_dialog.cpp src/key_words.cpp src/subkey_dialog.cpp
 msgid "Private key locked"
 msgstr "私鑰已鎖定"
-
-#: src/key_change_dialog.cpp
-msgid "Private key present"
-msgstr "含私鑰"
 
 #: src/key_change_dialog.cpp
 #, c-format
@@ -746,7 +746,7 @@ msgstr "無口令"
 msgid "Node name"
 msgstr "在樹裏的名稱"
 
-#: src/key_dialogs.cpp
+#: src/key_dialogs.cpp src/notepad_people.cpp
 msgid "OpenPGP key"
 msgstr "OpenPGP 密鑰"
 
@@ -1038,6 +1038,10 @@ msgstr "製作於 %s"
 msgid "none"
 msgstr "無"
 
+#: src/key_words.cpp src/subkey_dialog.cpp
+msgid "Authentication"
+msgstr "身分驗證"
+
 #: src/key_words.cpp
 #, c-format
 msgid "Authentication: %s"
@@ -1052,8 +1056,16 @@ msgid "Cannot be used"
 msgstr "不能使用"
 
 #: src/key_words.cpp
+msgid "Certification"
+msgstr "認證"
+
+#: src/key_words.cpp
 msgid "Couldn’t read this key. Open the node for details."
 msgstr "程式讀不懂這把密鑰。打開它可以看到原因。"
+
+#: src/key_words.cpp src/subkey_dialog.cpp
+msgid "Encryption"
+msgstr "加密"
 
 #: src/key_words.cpp
 #, c-format
@@ -1078,9 +1090,8 @@ msgid "Hardware-backed SSH key"
 msgstr "硬體安全金鑰裏的 SSH 密鑰"
 
 #: src/key_words.cpp
-#, c-format
-msgid "OpenPGP key v%d"
-msgstr "OpenPGP 密鑰 v%d"
+msgid "No supported uses"
+msgstr "沒有用途"
 
 #: src/key_words.cpp
 msgid "OpenPGP private key. Open the node to view its fingerprint and expiration dates."
@@ -1089,6 +1100,11 @@ msgstr "OpenPGP 私鑰。打開它可以看到指紋和日期。"
 #: src/key_words.cpp
 msgid "OpenPGP public key"
 msgstr "OpenPGP 公鑰"
+
+#: src/key_words.cpp
+#, c-format
+msgid "OpenPGP v%d"
+msgstr "OpenPGP 密鑰 v%d"
 
 #: src/key_words.cpp
 #, c-format
@@ -1105,10 +1121,6 @@ msgstr "OpenPGP v%d，後量子加密"
 msgid "Primary key: %s"
 msgstr "主金鑰：%s"
 
-#: src/key_words.cpp src/subkey_dialog.cpp
-msgid "Private key available"
-msgstr "私鑰可用"
-
 #: src/key_words.cpp
 msgid "Revoked"
 msgstr "已撤銷"
@@ -1124,6 +1136,10 @@ msgstr "SSH 密鑰，Ed25519"
 #: src/key_words.cpp
 msgid "SSH key, RSA"
 msgstr "SSH 密鑰，RSA"
+
+#: src/key_words.cpp src/subkey_dialog.cpp
+msgid "Signing"
+msgstr "簽章"
 
 #: src/key_words.cpp
 #, c-format
@@ -1166,26 +1182,6 @@ msgstr "age 不能加密給 ECDSA 密鑰。你可以用這把密鑰檢查 SSH �
 #: src/key_words.cpp src/notepad_people.cpp
 msgid "age key, post-quantum"
 msgstr "age 密鑰，抗量子"
-
-#: src/key_words.cpp
-msgid "certify"
-msgstr "認證"
-
-#: src/key_words.cpp
-msgid "encrypt"
-msgstr "加密"
-
-#: src/key_words.cpp
-msgid "log in"
-msgstr "登入"
-
-#: src/key_words.cpp
-msgid "no supported uses"
-msgstr "沒有用途"
-
-#: src/key_words.cpp
-msgid "sign"
-msgstr "簽名"
 
 #: src/keys_page.cpp
 #, c-format
@@ -1787,7 +1783,7 @@ msgstr "文件沒有存下來。請確認空間足夠，而且你有權寫到那
 #: src/messages.cpp
 #, c-format
 msgid "Each node can hold up to %zu MiB. Split the file or store it elsewhere."
-msgstr "內容太大：一份最多 %zu MB。請先把文件分開，或者存在別處。"
+msgstr "內容太大：一份最多 %zu MiB。請先把文件分開，或者存在別處。"
 
 #: src/messages.cpp
 msgid "Encrypt separately for post-quantum and classic keys. Mixing them would weaken protection for all recipients."
@@ -1796,6 +1792,10 @@ msgstr "抗量子的收件人不能和普通的混在一起，否則普通的那
 #: src/messages.cpp
 msgid "Enter a name."
 msgstr "名稱不能為空。請寫一個名稱。"
+
+#: src/messages.cpp
+msgid "Enter a nonnegative whole number for the counter. If the counter has reached its limit, set up a new secret key."
+msgstr "請輸入非負整數作為計數值。若計數器已達上限，請設定新的金鑰。"
 
 #: src/messages.cpp
 #, c-format
@@ -1931,11 +1931,6 @@ msgid "None of the OpenPGP private keys in this vault could decrypt the message.
 msgstr "手上的 PGP 私鑰都解不開它：它是加密給別人的。請確認對方用的是你的哪一把公鑰。"
 
 #: src/messages.cpp
-#, c-format
-msgid "OpenPGP supports up to %zu MiB at a time. Split the content into smaller parts."
-msgstr "內容太大：PGP 一次最多處理 %zu MB。請先分成幾份。"
-
-#: src/messages.cpp
 msgid "Operation cancelled."
 msgstr "已取消，什麼都沒有產生。"
 
@@ -1983,7 +1978,7 @@ msgstr "SVG 座標超出支援範圍。請選擇其他圖標。"
 #: src/messages.cpp
 #, c-format
 msgid "The SVG exceeds the %zu KiB limit. Choose a smaller icon."
-msgstr "SVG 太大：最多 %zu KB。請選簡單一點的圖標。"
+msgstr "SVG 太大：最多 %zu KiB。請選簡單一點的圖標。"
 
 #: src/messages.cpp
 msgid "The built-in trust root is unusable. Get a newer version of notpwdmgr."
@@ -2004,16 +1999,12 @@ msgstr "這台機器的時間不對，算出來的代碼不能用。請先校正
 #: src/messages.cpp
 #, c-format
 msgid "The content exceeds the %zu MiB limit. Split it into smaller parts."
-msgstr "內容太大：最多 %zu MB。請先分成幾份。"
+msgstr "內容太大：最多 %zu MiB。請先分成幾份。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The content of %s is damaged and can’t be read. Restore it from a backup."
 msgstr "%s的內容已損壞，讀不出來。請從備份取回這一份。"
-
-#: src/messages.cpp
-msgid "The counter is invalid or has reached its limit. Request a new secret key from the website."
-msgstr "計數器的數值不對，或者已經用完。請向網站重新取一個密鑰。"
 
 #: src/messages.cpp
 msgid "The disk is full. Free up space and try again."
@@ -2030,7 +2021,7 @@ msgstr "這個到期日不能用：它已經過去，或者早於密鑰的建立
 #: src/messages.cpp
 #, c-format
 msgid "The file exceeds the %zu MiB signing limit. You can sign a checksum of the file instead."
-msgstr "內容太大，不能簽名：上限是 %zu MB。請改為簽它的校驗和。"
+msgstr "內容太大，不能簽名：上限是 %zu MiB。請改為簽它的校驗和。"
 
 #: src/messages.cpp
 msgid "The file exceeds the size limit for this operation. Detached signatures must be 1 MiB or smaller. If you’re verifying a signature, check that you selected the correct file."
@@ -2062,7 +2053,7 @@ msgstr "圖標包已損壞。請重新下載。"
 #: src/messages.cpp
 #, c-format
 msgid "The key exceeds the %zu MiB limit. Choose a smaller file."
-msgstr "這個文件太大，不會是密鑰：最多 %zu MB。請選擇別的文件。"
+msgstr "這個文件太大，不會是密鑰：最多 %zu MiB。請選擇別的文件。"
 
 #: src/messages.cpp
 msgid "The message is incomplete. Copy it again, including the final line that starts with -----END."
@@ -2188,6 +2179,11 @@ msgstr "這個 age 文件是加密的，所以讀不到裏面的密鑰。請先�
 #: src/messages.cpp
 msgid "This app can’t sign with a hardware-backed SSH key. Choose another key."
 msgstr "這把 SSH 密鑰在硬體安全金鑰裏，這裏用不了。請選另一把。"
+
+#: src/messages.cpp
+#, c-format
+msgid "This app limits OpenPGP operations to %zu MiB at a time. Split the content into smaller parts."
+msgstr "本程式每次最多處理 %zu MiB 的 OpenPGP 內容。請先將內容拆分。"
 
 #: src/messages.cpp
 msgid "This build doesn’t include signature verification."
@@ -2396,12 +2392,6 @@ msgid_plural "%d items inside"
 msgstr[0] "裏面有 %d 項"
 
 #: src/node_page.cpp
-#, c-format
-msgid "%zu more is not shown here. See the tree on the left."
-msgid_plural "%zu more are not shown here. See the tree on the left."
-msgstr[0] "還有 %zu 個沒有鋪開，請在左邊的樹裏看。"
-
-#: src/node_page.cpp
 msgid "Add…"
 msgstr "添加…"
 
@@ -2458,6 +2448,12 @@ msgstr "下一個代碼"
 msgid "Search “%s”: %zu item"
 msgid_plural "Search “%s”: %zu items"
 msgstr[0] "搜尋「%s」：%zu 項"
+
+#: src/node_page.cpp
+#, c-format
+msgid "See the tree for %zu more item."
+msgid_plural "See the tree for %zu more items."
+msgstr[0] "還有 %zu 個沒有鋪開，請在左邊的樹裏看。"
 
 #: src/node_page.cpp
 #, c-format
@@ -2870,7 +2866,7 @@ msgid "Couldn’t recognize a key in this node. Copy the complete key and save i
 msgstr "這個節點裏沒有程式認得的密鑰。請把整把密鑰再複製一次，存到那裏。"
 
 #: src/notepad_people.cpp
-msgid "My PGP key"
+msgid "My OpenPGP key"
 msgstr "我的 PGP 密鑰"
 
 #: src/notepad_people.cpp
@@ -2890,12 +2886,8 @@ msgid "My post-quantum age key"
 msgstr "我的 age 密鑰，抗量子"
 
 #: src/notepad_people.cpp
-msgid "PGP key"
-msgstr "PGP 密鑰"
-
-#: src/notepad_people.cpp
 #, c-format
-msgid "PGP keys: %zu"
+msgid "OpenPGP keys: %zu"
 msgstr "PGP 密鑰：%zu"
 
 #: src/notepad_people.cpp
@@ -3156,20 +3148,12 @@ msgid "Adding the subkey…"
 msgstr "正在新增子金鑰…"
 
 #: src/subkey_dialog.cpp
-msgid "Authentication"
-msgstr "身分驗證"
-
-#: src/subkey_dialog.cpp
 msgid "By default, the subkey expires with the primary key. Share the updated public key. If you rotate an encryption subkey, senders may still use the old one."
 msgstr "未另設日期時，子金鑰會隨主金鑰到期。請分享更新後的公鑰。寄件人可能仍會使用舊的子金鑰。"
 
 #: src/subkey_dialog.cpp
 msgid "Copy fingerprint"
 msgstr "複製指紋"
-
-#: src/subkey_dialog.cpp
-msgid "Encryption"
-msgstr "加密"
 
 #: src/subkey_dialog.cpp
 msgid "Export selected private subkeys…"
@@ -3192,10 +3176,6 @@ msgstr ""
 #, c-format
 msgid "Primary key · OpenPGP v%d"
 msgstr "主金鑰 · OpenPGP v%d"
-
-#: src/subkey_dialog.cpp
-msgid "Private key kept elsewhere"
-msgstr "私鑰存放在其他位置"
 
 #: src/subkey_dialog.cpp
 msgid "Reason for revocation"
@@ -3232,10 +3212,6 @@ msgstr "輪替子金鑰…"
 #: src/subkey_dialog.cpp
 msgid "Share the updated public key so others stop using this subkey. Restoring an older copy cannot undo a published revocation."
 msgstr "請將更新後的公鑰交給對方，讓他們停止使用這把子金鑰。還原舊副本也無法收回已公開的撤銷紀錄。"
-
-#: src/subkey_dialog.cpp
-msgid "Signing"
-msgstr "簽章"
 
 #: src/subkey_dialog.cpp
 msgid "Subkey usage"
@@ -3290,8 +3266,8 @@ msgid "Choose a file to attach. Folders can’t be attached."
 msgstr "這是文件夾，不能當附件。"
 
 #: src/ui_common.cpp
-msgid "Choose a file up to 500 MB."
-msgstr "文件太大，一份最多 500 MB。"
+msgid "Choose a file up to 500 MiB."
+msgstr "文件太大，一份最多 500 MiB。"
 
 #: src/ui_common.cpp
 msgid "Convert this image to PNG before using it as an icon."
@@ -3335,7 +3311,7 @@ msgid "One-time password"
 msgstr "一次性密碼"
 
 #: src/ui_common.cpp
-msgid "PGP private key"
+msgid "OpenPGP private key"
 msgstr "PGP 私鑰"
 
 #: src/ui_common.cpp

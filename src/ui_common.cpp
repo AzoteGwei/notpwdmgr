@@ -28,7 +28,7 @@ wxString kind_name(Kind k) {
     case Kind::Age: return tr("age private key");
     case Kind::Recipient: return tr("Recipient’s public key");
     case Kind::Otp: return tr("One-time password");
-    case Kind::Pgp: return tr("PGP private key");
+    case Kind::Pgp: return tr("OpenPGP private key");
     case Kind::Ssh: return tr("SSH private key");
     case Kind::None: break;
     }
@@ -38,8 +38,8 @@ wxString kind_name(Kind k) {
 wxString nice_size(std::int64_t n) {
     if (n < 1024) return wxString::Format(trn("%lld byte", "%lld bytes", static_cast<std::size_t>(n)), static_cast<long long>(n));
     const auto size = static_cast<double>(n);
-    if (n < std::int64_t{1024} * 1024) return wxString::Format("%.1f KB", size / 1024);
-    return wxString::Format("%.1f MB", size / (1024 * 1024));
+    if (n < std::int64_t{1024} * 1024) return wxString::Format("%.1f KiB", size / 1024);
+    return wxString::Format("%.1f MiB", size / (1024 * 1024));
 }
 
 wxString nice_time(std::int64_t t) {
@@ -299,7 +299,7 @@ bool read_file(wxWindow *w, const wxString &path, Secret &out) {
     // or stdio keeps a piece of the file in its own buffer
     if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("Couldn’t open the file. Check your read permissions."));
     const wxFileOffset len = f.Length();
-    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("Choose a file up to 500 MB."));
+    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("Choose a file up to 500 MiB."));
     out.resize(static_cast<std::size_t>(len));
     if (f.Read(out.data(), out.size()) != out.size()) return fail(tr("Couldn’t finish reading the file. Try again."));
     return true;

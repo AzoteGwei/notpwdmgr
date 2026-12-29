@@ -9,7 +9,7 @@ namespace npw {
 wxString type_name(const KeyInfo &);
 wxString usage_status(const PgpStatus &, bool own);
 bool needs_attention(const PgpStatus &);
-wxString abilities(const PgpKey &);                          // "sign, log in"
+wxString abilities(const PgpKey &);                          // "Signing, Authentication"
 wxString state_words(KeyState, const std::string &day);      // "Good until 2031-05-06"
 wxString state_words(const PgpIdentity &, const PgpKey &);
 // What the user should know before relying on it, or nothing.

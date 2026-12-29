@@ -39,7 +39,7 @@ wxString key_words(const NoteKey &k) {
     }
     if (!k.can_receive()) return tr("Cannot be used");
     switch (k.family) {
-    case KeyFamily::Pgp: return k.own() ? tr("My PGP key") : tr("PGP key");
+    case KeyFamily::Pgp: return k.own() ? tr("My OpenPGP key") : tr("OpenPGP key");
     case KeyFamily::AgePostQuantum: return k.own() ? tr("My post-quantum age key") : tr("age key, post-quantum");
     case KeyFamily::Age: return k.own() ? tr("My age key") : k.ssh ? tr("SSH key for age") : tr("age key");
     case KeyFamily::None: break;
@@ -144,7 +144,7 @@ wxString PeopleList::remark(const Row &r) const {
     if (r.key) return key_words(*r.key);
     const std::size_t n = r.group->members.size();
     switch (r.group->family) {
-    case KeyFamily::Pgp: return wxString::Format(tr("PGP keys: %zu"), n);
+    case KeyFamily::Pgp: return wxString::Format(tr("OpenPGP keys: %zu"), n);
     case KeyFamily::AgePostQuantum: return wxString::Format(tr("Post-quantum age keys: %zu"), n);
     case KeyFamily::Age: return wxString::Format(tr("age keys: %zu"), n);
     case KeyFamily::None: break;

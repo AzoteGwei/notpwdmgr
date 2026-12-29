@@ -260,7 +260,7 @@ void NodePage::fill(wxSizer *s) {
         s->Add(card(kids[i], Card::Child), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
     if (kids.size() > kMostCards) {
         const std::size_t more = kids.size() - kMostCards;
-        s->Add(label(this, wxString::Format(trn("%zu more is not shown here. See the tree on the left.", "%zu more are not shown here. See the tree on the left.", more), more), 0, false, true), 0, wxALL, m);
+        s->Add(label(this, wxString::Format(trn("See the tree for %zu more item.", "See the tree for %zu more items.", more), more), 0, false, true), 0, wxALL, m);
     }
 }
 
