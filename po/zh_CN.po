@@ -600,6 +600,10 @@ msgid "And %zu more."
 msgstr "还有 %zu 把。"
 
 #: src/key_dialogs.cpp
+msgid "Anyone who obtains this package can use it without a passphrase."
+msgstr "任何拿到这个包的人都能直接使用，无需口令。"
+
+#: src/key_dialogs.cpp
 msgid "By type"
 msgstr "依种类"
 
@@ -618,6 +622,10 @@ msgstr "选择密钥文件"
 #: src/key_dialogs.cpp
 msgid "Choose an icon"
 msgstr "选择图标"
+
+#: src/key_dialogs.cpp
+msgid "Choose the private subkeys to export. The primary private key and the revocation certificate stay in the vault."
+msgstr "选择要导出的子私钥。主私钥和吊销证书会留在保险库中。"
 
 #: src/key_dialogs.cpp
 msgid "Comment"
@@ -647,6 +655,14 @@ msgstr "输入口令以解锁私钥。导入的副本将不再受此口令保护
 #: src/key_dialogs.cpp
 msgid "Everybody who gets the public key can read it"
 msgstr "拿到公钥的人都看得到"
+
+#: src/key_dialogs.cpp
+msgid "Export selected private subkeys"
+msgstr "导出选中的子私钥"
+
+#: src/key_dialogs.cpp
+msgid "Export these private subkeys?"
+msgstr "导出这些子私钥吗？"
 
 #: src/key_dialogs.cpp
 msgid "For partners with an older age. One message cannot go to classic and post-quantum keys together."
@@ -3147,6 +3163,10 @@ msgstr "复制指纹"
 #: src/subkey_dialog.cpp
 msgid "Encryption"
 msgstr "加密"
+
+#: src/subkey_dialog.cpp
+msgid "Export selected private subkeys…"
+msgstr "导出选中的子私钥…"
 
 #: src/subkey_dialog.cpp
 msgid "Manage subkeys"

@@ -72,7 +72,7 @@ private:
     void save_pgp(const Node &, Secret original, KeyDraft change);
     void replace_key(const Node &);
     void show_revocation(const Node &);
-    void make_hot_package(const Node &);
+    void make_hot_package(const Node &, const PgpIdentity *selection = nullptr);
     void key_expires(Id, const std::string &day);
     wxString place_of(Id) const;
     void show_keys();

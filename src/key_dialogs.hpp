@@ -154,7 +154,7 @@ private:
 
 class HotPackageDialog : public KeyDialog {
 public:
-    HotPackageDialog(wxWindow *parent, const Node &, Secret content);
+    HotPackageDialog(wxWindow *parent, const Node &, Secret content, const PgpIdentity *selection);
     ~HotPackageDialog() override { job().stop(); forget(); }
     HotPackageDialog(const HotPackageDialog &) = delete;
     HotPackageDialog &operator=(const HotPackageDialog &) = delete;
@@ -170,6 +170,8 @@ private:
     std::shared_ptr<Secret> content_;
     wxTextCtrl *first_ = nullptr, *second_ = nullptr;
     Secret made_;
+    wxCheckListBox *list_ = nullptr;
+    std::vector<std::string> fingerprints_;
     bool open_ = false;
 };
 

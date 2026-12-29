@@ -6,7 +6,7 @@ class wxWindow;
 
 namespace npw {
 
-enum class SubkeyAction : std::uint8_t { Close, Expire, Replace, Add, Rotate };
+enum class SubkeyAction : std::uint8_t { Close, Expire, Replace, Add, Rotate, Export };
 
 struct SubkeyChoice {
     SubkeyAction action = SubkeyAction::Close;

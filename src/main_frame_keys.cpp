@@ -72,6 +72,7 @@ void MainFrame::manage_subkeys(const Node &n) {
         if (auto change = add_subkey(this, choice, original.clone()); change && vault_)
             save_pgp(n, std::move(original), std::move(*change));
         break;
+    case SubkeyAction::Export: make_hot_package(n, &choice.identity); break;
     case SubkeyAction::Replace: replace_key(n); break;
     case SubkeyAction::Expire: extend_key(n, choice.selected().fingerprint); break;
     }
@@ -127,11 +128,11 @@ void MainFrame::show_revocation(const Node &n) {
                   std::move(certificate), U(n.name) + "-revocation.asc").ShowModal();
 }
 
-void MainFrame::make_hot_package(const Node &n) {
+void MainFrame::make_hot_package(const Node &n, const PgpIdentity *selection) {
     Secret package;
     bool open = false;
     {
-        HotPackageDialog d(this, n, vault_->content(n.id));
+        HotPackageDialog d(this, n, vault_->content(n.id), selection);
         if (d.ShowModal() != wxID_OK || !vault_) return;
         package = d.take();
         open = d.open();

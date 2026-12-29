@@ -162,6 +162,7 @@ private:
                 id.status().primary == KeyState::Good && !subkey_suites(primary).empty();
             action(tr("Add subkey…"), SubkeyAction::Add)->Enable(add);
             if (add) rotate_ = action(tr("Rotate subkey…"), SubkeyAction::Rotate);
+            if (can_export_subkeys(id)) action(tr("Export selected private subkeys…"), SubkeyAction::Export);
             if (primary.secret != PgpSecret::Open)
                 box->Add(label(page_, tr("To change expiration dates, use a copy that includes the primary private key.")), 0, wxEXPAND | wxTOP, gap);
         }

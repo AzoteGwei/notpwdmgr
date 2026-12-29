@@ -585,9 +585,19 @@ void ExtendDialog::accept() {
 
 // ---- hot package ----
 
-HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret content)
-    : KeyDialog(parent, tr("Hot package")), content_(std::make_shared<Secret>(std::move(content))) {
-    rows()->Add(text(wxString::Format(tr("The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."), U(n.name))));
+HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret content, const PgpIdentity *selection)
+    : KeyDialog(parent, selection ? tr("Export selected private subkeys") : tr("Hot package")),
+      content_(std::make_shared<Secret>(std::move(content))) {
+    if (selection) {
+        rows()->Add(text(tr("Choose the private subkeys to export. The primary private key and the revocation certificate stay in the vault.")));
+        list_ = new wxCheckListBox(form(), wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 135)), 0, nullptr, wxLB_HSCROLL);
+        for (const PgpKey &k : selection->keys) {
+            if (k.primary) continue;
+            fingerprints_.push_back(k.fingerprint);
+            list_->Append(abilities(k) + U(" · ") + U(grouped(k.fingerprint)) + U(" · ") + state_words(*selection, k));
+        }
+        rows()->Add(list_, 0, wxEXPAND | wxTOP, FromDIP(kGap));
+    } else rows()->Add(text(wxString::Format(tr("The hot package of “%s” is for the computer or the YubiKey that you use every day. It has the subkeys, which sign, decrypt and log in. The primary secret stays here: a thief of the package could decrypt and sign with it, but not change your key or extend it."), U(n.name))));
     rows()->Add(text(tr("You can protect the package with a passphrase on its way. GnuPG will ask for it.")), 0, wxTOP, FromDIP(kGap));
     auto *g = new wxFlexGridSizer(2, FromDIP(kGap), FromDIP(kGap));
     g->AddGrowableCol(1);
@@ -602,16 +612,31 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
     second_ = row(tr("The same again"));
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
     finish(tr("Make package"));
-    first_->SetFocus();
+    if (list_) list_->SetFocus();
+    else first_->SetFocus();
 }
 
 void HotPackageDialog::accept() {
     Secret phrase = get_secret(first_);
     if (phrase != get_secret(second_)) throw Complaint(tr("The two passphrases are not the same. Please type them again."));
     open_ = phrase.empty();
+    std::vector<std::string> only;
+    if (list_) {
+        wxString review = tr("Export these private subkeys?");
+        for (unsigned i = 0; i < list_->GetCount(); ++i) {
+            if (!list_->IsChecked(i)) continue;
+            only.push_back(fingerprints_.at(i));
+            review += "\n\n" + list_->GetString(i);
+        }
+        if (only.empty()) throw Complaint(tr("Select at least one key."));
+        if (open_) review += "\n\n" + tr("Anyone who obtains this package can use it without a passphrase.");
+        if (!ask(this, review, tr("Export selected private subkeys"), true)) return;
+    }
     working(tr("Making the package…"));
-    job().run([keys = keys(), content = content_, phrase = std::move(phrase)](const std::stop_token &stop) {
-        return keys.pgp().hot_package(split_pgp(content->view()).key, phrase.view(), stop);
+    job().run([keys = keys(), content = content_, phrase = std::move(phrase), only](const std::stop_token &stop) {
+        const auto key = split_pgp(content->view()).key;
+        if (!only.empty()) return keys.pgp().export_subkeys(key, phrase.view(), only, stop);
+        return keys.pgp().hot_package(key, phrase.view(), stop);
     }, [this](Secret &&s) { made_ = std::move(s); EndModal(wxID_OK); }, [this](const std::exception &e) { failed(e); });
 }
 
