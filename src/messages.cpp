@@ -65,84 +65,84 @@ wxString sentence(const Error &e) {
 
 wxString sentence(const PgpError &e) {
     switch (e.problem) {
-    case PgpProblem::WrongKey: return tr("None of your PGP private keys can decrypt this: it was encrypted for somebody else. Ask the sender which of your public keys they used.");
-    case PgpProblem::PassphraseNeeded: return tr("This was encrypted with a passphrase, not for a public key. Only private keys can decrypt here. Ask the sender to use your public key.");
-    case PgpProblem::NotPgp: return tr("The expected PGP content is not in here. Check that you copied all of it, from the first line to the last.");
-    case PgpProblem::Damaged: return tr("The PGP content was changed or is incomplete, so nothing of it is shown. Get a new copy.");
-    case PgpProblem::TooBig: return wxString::Format(tr("The content is too big. PGP can handle %zu MB at a time. Split it first."), kMaxPgpPlain >> 20);
-    case PgpProblem::BadKey: return tr("This is not a usable PGP key. It may be incomplete. Export or copy it again.");
-    case PgpProblem::CannotEncrypt: return tr("Encrypting for this key is not possible. It has expired, was revoked, or has no subkey for encryption. Ask its owner for a new public key.");
-    case PgpProblem::CannotSign: return tr("This key cannot sign. It has expired, was revoked, or has no private key for signing. Extend it first, or use another key.");
-    case PgpProblem::LockedKey: return tr("This private key is protected by a passphrase. Unlock it with the passphrase first.");
-    case PgpProblem::WrongPassphrase: return tr("The passphrase of the private key is wrong. Check capital letters and the input method, then try again.");
-    case PgpProblem::NoPrimarySecret: return tr("This needs the private part of the primary key, and only subkeys are here. Use the complete private key.");
-    case PgpProblem::Unsupported: return tr("The version or algorithm of this key does not allow this. Use another key.");
-    case PgpProblem::BadUserId: return tr("The user ID cannot be used. It is empty, too long, or has control characters. Write something short, like “Name <mail address>”.");
-    case PgpProblem::BadDate: return tr("This expiry date cannot be used. It has passed, or it is before the key was made. Choose a later day, and check the clock of this computer.");
-    case PgpProblem::ProgramMissing: return tr("The sq program that comes with notpwdmgr is missing. Get a complete copy of notpwdmgr.");
-    case PgpProblem::TimedOut: return tr("sq did not answer for too long and was stopped. Try again.");
+    case PgpProblem::WrongKey: return tr("None of the OpenPGP private keys in this vault could decrypt the message. Ask the sender which public key they used.");
+    case PgpProblem::PassphraseNeeded: return tr("This message was encrypted with a passphrase. Notepad requires a private key for decryption. Ask the sender to encrypt the message with your public key.");
+    case PgpProblem::NotPgp: return tr("Couldn’t recognize the OpenPGP content. Copy it again, including the first and last lines.");
+    case PgpProblem::Damaged: return tr("The OpenPGP content may have changed or be incomplete. Nothing was displayed. Ask for a new copy.");
+    case PgpProblem::TooBig: return wxString::Format(tr("OpenPGP supports up to %zu MiB at a time. Split the content into smaller parts."), kMaxPgpPlain >> 20);
+    case PgpProblem::BadKey: return tr("Invalid or incomplete OpenPGP key. Export it again or copy the entire key.");
+    case PgpProblem::CannotEncrypt: return tr("Can’t encrypt with this key. It may have expired, been revoked or lack an encryption subkey. Ask the owner for an updated public key.");
+    case PgpProblem::CannotSign: return tr("No usable private signing key is available. The key may have expired, been revoked or lack the private signing material. Choose another key.");
+    case PgpProblem::LockedKey: return tr("Unlock this private key with its passphrase first.");
+    case PgpProblem::WrongPassphrase: return tr("Incorrect private key passphrase. Check Caps Lock and your input method, then try again.");
+    case PgpProblem::NoPrimarySecret: return tr("This operation requires the primary private key. Use a copy that includes it.");
+    case PgpProblem::Unsupported: return tr("This key’s version or algorithm doesn’t support this operation. Choose a different key.");
+    case PgpProblem::BadUserId: return tr("Enter a short user ID without control characters, such as “Name <email address>”.");
+    case PgpProblem::BadDate: return tr("The expiration date has passed or predates the key. Check your computer’s clock and choose a later date.");
+    case PgpProblem::ProgramMissing: return tr("The bundled sq program is missing. Reinstall notpwdmgr.");
+    case PgpProblem::TimedOut: return tr("sq timed out and was stopped. Try again.");
     case PgpProblem::Cancelled: return tr("Cancelled.");
-    case PgpProblem::Killed: return tr("The system ended sq before it was done, perhaps for lack of memory. Close other programs and try again.");
-    case PgpProblem::Failed: return tr("sq did not succeed. See the technical details below.");
+    case PgpProblem::Killed: return tr("The system stopped sq, possibly because it ran out of memory. Close other apps and try again.");
+    case PgpProblem::Failed: return tr("sq failed. Check the technical details for more information.");
     }
     return {};
 }
 
 wxString sentence(const SshError &e) {
     switch (e.problem) {
-    case SshProblem::NotSignature: return tr("This is not an SSH signature. A signature begins with -----BEGIN SSH SIGNATURE-----. Copy it with its first and last line.");
-    case SshProblem::BadKey: return tr("This is not a usable SSH public key. A public key is one whole line of a .pub file. Copy it again.");
-    case SshProblem::ProgramMissing: return tr("This computer has no ssh-keygen, so SSH signatures cannot be made or checked. Install OpenSSH first.");
-    case SshProblem::TimedOut: return tr("ssh-keygen did not answer for too long and was stopped. Try again.");
+    case SshProblem::NotSignature: return tr("Invalid SSH signature. Copy the entire signature, starting with -----BEGIN SSH SIGNATURE-----.");
+    case SshProblem::BadKey: return tr("Invalid SSH public key. Copy one complete line from the .pub file.");
+    case SshProblem::ProgramMissing: return tr("Install OpenSSH to sign or verify SSH signatures. The ssh-keygen command is missing.");
+    case SshProblem::TimedOut: return tr("ssh-keygen timed out and was stopped. Try again.");
     case SshProblem::Cancelled: return tr("Cancelled.");
-    case SshProblem::BadPrivateKey: return tr("This is not a working SSH private key. Copy it again, with its first and last lines.");
-    case SshProblem::UnsupportedKey: return tr("This type or format of SSH private key is not supported. Make a new Ed25519 key, or convert a copy of this one with ssh-keygen -p.");
-    case SshProblem::HardwareKey: return tr("This SSH key is inside a hardware security key, which cannot be used here. Choose another key.");
-    case SshProblem::LockedKey: return tr("This SSH private key is protected by a passphrase. Enter it to sign. The key in the vault stays protected.");
-    case SshProblem::WrongPassphrase: return tr("The passphrase of the SSH private key is wrong. Check upper and lower case and the input method, then try again.");
-    case SshProblem::BadNamespace: return tr("The purpose of the signature is empty, too long, or has control characters. For a file, write: file");
-    case SshProblem::BadComment: return tr("The comment of the SSH key is too long or has control characters. Write a short one, or leave it empty.");
-    case SshProblem::TooBig: return wxString::Format(tr("This is too big to sign: the limit is %zu MB. Sign a checksum of it instead."), kMaxSshData >> 20);
-    case SshProblem::Failed: return tr("ssh-keygen did not succeed. See the technical details below.");
+    case SshProblem::BadPrivateKey: return tr("Invalid SSH private key. Copy it again, including the first and last lines.");
+    case SshProblem::UnsupportedKey: return tr("Unsupported SSH private key type or format. Generate an Ed25519 key or use “ssh-keygen -p” to convert a copy of this key.");
+    case SshProblem::HardwareKey: return tr("This app can’t sign with a hardware-backed SSH key. Choose another key.");
+    case SshProblem::LockedKey: return tr("Enter the SSH key’s passphrase to sign. The key stays protected in the vault.");
+    case SshProblem::WrongPassphrase: return tr("Incorrect SSH key passphrase. Check Caps Lock and your input method, then try again.");
+    case SshProblem::BadNamespace: return tr("Enter a short signature purpose without control characters. Use “file” for a file.");
+    case SshProblem::BadComment: return tr("Shorten the SSH key comment and remove any control characters, or leave it blank.");
+    case SshProblem::TooBig: return wxString::Format(tr("The file exceeds the %zu MiB signing limit. You can sign a checksum of the file instead."), kMaxSshData >> 20);
+    case SshProblem::Failed: return tr("ssh-keygen failed. Check the technical details for more information.");
     }
     return {};
 }
 
 wxString sentence(const NoteError &e) {
     switch (e.problem) {
-    case NoteProblem::NothingToOpen: return tr("There is no encrypted message and no signature in this. Copy it again, with its first and its last line.");
-    case NoteProblem::Incomplete: return tr("The end of this message is missing. Copy it again, down to the line that begins with -----END.");
-    case NoteProblem::NoAgeKey: return tr("This is an age message, but there is no age key in this vault that could open it. Store the private key in the vault first.");
-    case NoteProblem::NoPgpKey: return tr("This is a PGP message, but there is no private PGP key in this vault that could open it. Store the private key in the vault first.");
-    case NoteProblem::KeyGone: return tr("One of the chosen keys cannot be used any more. Choose the keys again.");
-    case NoteProblem::CannotRead: return tr("The file cannot be read. Check that it is still there and that you may read it.");
-    case NoteProblem::OpenVault: return tr("This file is a vault that is open. Choose another name.");
-    case NoteProblem::CannotWrite: return tr("The file was not saved. Check that there is enough space and that you may write there, or choose another place.");
-    case NoteProblem::NotFile: return tr("This is not a file. Folders have to be packed into one file first.");
-    case NoteProblem::TooBig: return wxString::Format(tr("The file is too large: %zu MB is the most. Split it first."), kMaxContent >> 20);
-    case NoteProblem::Cancelled: return tr("Cancelled. Nothing was made.");
+    case NoteProblem::NothingToOpen: return tr("No encrypted message or signature found. Copy the entire message or signature, including the first and last lines.");
+    case NoteProblem::Incomplete: return tr("The message is incomplete. Copy it again, including the final line that starts with -----END.");
+    case NoteProblem::NoAgeKey: return tr("No age private key in this vault can decrypt the message. Import the matching private key first.");
+    case NoteProblem::NoPgpKey: return tr("No OpenPGP private key in this vault can decrypt the message. Import the matching private key first.");
+    case NoteProblem::KeyGone: return tr("A selected key is no longer available. Select your keys again.");
+    case NoteProblem::CannotRead: return tr("Couldn’t read the file. Check that it still exists and that you can read it.");
+    case NoteProblem::OpenVault: return tr("This file is an open vault. Choose another file name.");
+    case NoteProblem::CannotWrite: return tr("Couldn’t save the file. Check free space and write permissions, or choose another folder.");
+    case NoteProblem::NotFile: return tr("Choose a file. To use a folder, put it in an archive first.");
+    case NoteProblem::TooBig: return tr("The file exceeds the size limit for this operation. Detached signatures must be 1 MiB or smaller. If you’re verifying a signature, check that you selected the correct file.");
+    case NoteProblem::Cancelled: return tr("Operation cancelled.");
     }
     return {};
 }
 
 wxString sentence(const AgeError &e) {
     switch (e.problem) {
-    case AgeProblem::WrongKey: return tr("None of your private keys can decrypt this. It was encrypted for somebody else, or its beginning is damaged. Ask the sender which of your public keys they used.");
-    case AgeProblem::PassphraseNeeded: return tr("This was encrypted with a passphrase, not for a public key. Only private keys can decrypt here. Open it with age on the command line, or ask the sender to use your public key.");
-    case AgeProblem::NotAge: return tr("This was not encrypted with age. Check that you copied all of it, from the first line to the last.");
-    case AgeProblem::Damaged: return tr("The encrypted text was changed or is incomplete, so nothing of it is shown. Get a new copy.");
-    case AgeProblem::TooBig: return wxString::Format(tr("The content is too big. The limit is %zu MB. Split it first."), kMaxAgePlain >> 20);
-    case AgeProblem::BadIdentity: return tr("This is not a usable age private key. A private key is one whole line that begins with AGE-SECRET-KEY-. Copy it again.");
-    case AgeProblem::BadRecipient: return tr("This is not a usable public key. A character may be wrong. An age public key is one whole line that begins with age1. Copy it again.");
-    case AgeProblem::PrivateKeyAsRecipient: return tr("This is a private key, not a public key, so it cannot be a recipient. If somebody sent it to you, tell them that the key has leaked and must be replaced.");
-    case AgeProblem::HardwareKey: return tr("This SSH key lives in a hardware key. It can only sign, not decrypt. Ask its owner for an age public key.");
-    case AgeProblem::UnsupportedKey: return tr("This type of public key is not supported. Ask its owner for an age public key, or one of the types ssh-ed25519 and ssh-rsa.");
-    case AgeProblem::MixedRecipients: return tr("Post-quantum recipients cannot be mixed with ordinary ones, because one ordinary key would weaken the whole message. Encrypt twice instead.");
-    case AgeProblem::ProgramMissing: return tr("The age program that comes with notpwdmgr is missing. Get a complete copy of notpwdmgr.");
-    case AgeProblem::TimedOut: return tr("age did not answer for too long and was stopped. Try again.");
+    case AgeProblem::WrongKey: return tr("No private key in this vault could decrypt the message. It may be for another recipient or have a damaged header. Ask the sender which public key they used.");
+    case AgeProblem::PassphraseNeeded: return tr("This message was encrypted with a passphrase. Use age on the command line or ask the sender to encrypt it with your public key.");
+    case AgeProblem::NotAge: return tr("Couldn’t recognize an age message. Copy the entire message, including the first and last lines.");
+    case AgeProblem::Damaged: return tr("The encrypted content may have changed or be incomplete. Nothing was displayed. Ask for a new copy.");
+    case AgeProblem::TooBig: return wxString::Format(tr("The content exceeds the %zu MiB limit. Split it into smaller parts."), kMaxAgePlain >> 20);
+    case AgeProblem::BadIdentity: return tr("Invalid age private key. Copy the entire line starting with AGE-SECRET-KEY-.");
+    case AgeProblem::BadRecipient: return tr("Invalid public key. For an age key, copy the entire line starting with age1.");
+    case AgeProblem::PrivateKeyAsRecipient: return tr("Recipients need a public key. If someone sent you their private key, tell them it’s exposed and must be replaced.");
+    case AgeProblem::HardwareKey: return tr("This hardware-backed SSH key only supports signing. Ask its owner for an age public key.");
+    case AgeProblem::UnsupportedKey: return tr("Unsupported public key type. Ask the owner for an age, ssh-ed25519 or ssh-rsa public key.");
+    case AgeProblem::MixedRecipients: return tr("Encrypt separately for post-quantum and classic keys. Mixing them would weaken protection for all recipients.");
+    case AgeProblem::ProgramMissing: return tr("The bundled age program is missing. Reinstall notpwdmgr.");
+    case AgeProblem::TimedOut: return tr("age timed out and was stopped. Try again.");
     case AgeProblem::Cancelled: return tr("Cancelled.");
-    case AgeProblem::Killed: return tr("The system ended age before it was done, perhaps for lack of memory. Close other programs and try again.");
-    case AgeProblem::Failed: return tr("age did not succeed. See the technical details below.");
+    case AgeProblem::Killed: return tr("The system stopped age, possibly because it ran out of memory. Close other apps and try again.");
+    case AgeProblem::Failed: return tr("age failed. Check the technical details for more information.");
     }
     return {};
 }
@@ -174,14 +174,14 @@ wxString broken_signature(SignatureReason why) {
 
 wxString explain(KeyProblem p) {
     switch (p) {
-    case KeyProblem::Nothing: return tr("There is no key yet. Please paste one, or choose a file.");
-    case KeyProblem::Unknown: return tr("This is not a key that the program knows. It reads age keys, OpenPGP keys and SSH keys. Please copy the whole key, with its first and last line.");
-    case KeyProblem::PrivateNotPublic: return tr("This is a private key, and nothing was stored. A recipient needs the public key only. If somebody sent you this, tell them that their private key is no longer secret and must be replaced. If it is your own, use “Import private key…” instead.");
-    case KeyProblem::EncryptedIdentity: return tr("This age file is encrypted, so the key in it cannot be read. Please decrypt it first with “age --decrypt”, and import the result.");
-    case KeyProblem::SeveralKeys: return tr("There are several OpenPGP keys in it. Please import one private key at a time, without the public keys of other people.");
-    case KeyProblem::NotItsRevocation: return tr("Below the private key is something that is not its revocation certificate. Please paste the private key alone: a new revocation certificate will be made.");
-    case KeyProblem::OutlivesPrimary: return tr("A subkey cannot end after its primary key. Please choose an earlier day, or extend the primary key as well.");
-    case KeyProblem::TooBig: return wxString::Format(tr("This is too large to be a key: at most %zu MB. Please choose another file."), kMaxKeyText >> 20);
+    case KeyProblem::Nothing: return tr("Paste a key or choose a key file.");
+    case KeyProblem::Unknown: return tr("Unrecognized key. Copy the entire age, OpenPGP or SSH key, including the first and last lines.");
+    case KeyProblem::PrivateNotPublic: return tr("This is a private key. Nothing was stored. Add the recipient’s public key instead. If someone sent you their private key, tell them it’s exposed and must be replaced. For your own key, choose “Import private key…”.");
+    case KeyProblem::EncryptedIdentity: return tr("This age key file is encrypted. Decrypt it with “age --decrypt” before importing it.");
+    case KeyProblem::SeveralKeys: return tr("Import one OpenPGP private key at a time. Remove any unrelated public keys.");
+    case KeyProblem::NotItsRevocation: return tr("The text after the private key isn’t a matching revocation certificate. Paste the private key on its own.");
+    case KeyProblem::OutlivesPrimary: return tr("The subkey would expire after its primary key. Choose an earlier date or extend the primary key’s expiration date.");
+    case KeyProblem::TooBig: return wxString::Format(tr("The key exceeds the %zu MiB limit. Choose a smaller file."), kMaxKeyText >> 20);
     }
     return {};
 }

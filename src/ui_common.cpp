@@ -315,7 +315,7 @@ bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
         !ask(w, tr("This disk is unencrypted. The vault won’t protect files saved here.\n\nSave anyway?"), tr("Save"), true))
         return false;
     const std::error_code e = save_whole(path, data.view());
-    if (e == std::errc::text_file_busy) say(w, tr("This file is a vault that is open. Choose another name."), wxICON_ERROR);
+    if (e == std::errc::text_file_busy) say(w, tr("This file is an open vault. Choose another file name."), wxICON_ERROR);
     else if (e) say(w, wxString::Format(tr("Couldn’t save the file. %s"), U(e.message())), wxICON_ERROR);
     return !e;
 }
