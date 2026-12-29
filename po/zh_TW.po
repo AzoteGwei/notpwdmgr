@@ -2948,11 +2948,11 @@ msgstr "演算法"
 
 #: src/otp_editor.cpp
 msgid "Counter-based (HOTP)"
-msgstr "依計數（HOTP）"
+msgstr "依計數器產生（HOTP）"
 
 #: src/otp_editor.cpp
 msgid "Current code"
-msgstr "目前的代碼"
+msgstr "目前的驗證碼"
 
 #: src/otp_editor.cpp
 msgid "Digits"
@@ -2960,27 +2960,27 @@ msgstr "位數"
 
 #: src/otp_editor.cpp
 msgid "Interval (seconds)"
-msgstr "每個代碼的秒數"
+msgstr "更新間隔（秒）"
 
 #: src/otp_editor.cpp
 msgid "Method"
-msgstr "方式"
+msgstr "產生方式"
 
 #: src/otp_editor.cpp
 msgid "Next counter value"
-msgstr "下一個代碼的序號"
+msgstr "下一個計數值"
 
 #: src/otp_editor.cpp
 msgid "Paste the secret key or an otpauth:// or steam:// link"
-msgstr "貼上密鑰，或 otpauth://、steam:// 網址"
+msgstr "貼上驗證碼金鑰、otpauth:// 或 steam:// 連結"
 
 #: src/otp_editor.cpp
 msgid "Paste the secret key or setup link from the website."
-msgstr "還沒有密鑰。請貼上網站顯示的網址或密鑰。"
+msgstr "請貼上網站提供的驗證碼金鑰或設定連結。"
 
 #: src/otp_editor.cpp
 msgid "Secret key"
-msgstr "密鑰"
+msgstr "驗證碼金鑰"
 
 #: src/otp_editor.cpp
 msgid "Steam"
@@ -2988,7 +2988,7 @@ msgstr "Steam"
 
 #: src/otp_editor.cpp
 msgid "Time-based (TOTP)"
-msgstr "依時間（TOTP）"
+msgstr "依時間產生（TOTP）"
 
 #: src/otp_editor.cpp
 msgid "Website"
@@ -3001,23 +3001,23 @@ msgstr "%d 秒"
 
 #: src/otp_view.cpp
 msgid "Adjust time for codes"
-msgstr "校正代碼用的時間"
+msgstr "校正驗證碼時間"
 
 #: src/otp_view.cpp
 msgid "Adjust time…"
-msgstr "校正…"
+msgstr "校正時間…"
 
 #: src/otp_view.cpp
 msgid "Adjusted time for codes:"
-msgstr "代碼用的校正後時間："
+msgstr "校正後的驗證碼時間："
 
 #: src/otp_view.cpp
 msgid "Apply offset"
-msgstr "使用這個校正"
+msgstr "套用時差"
 
 #: src/otp_view.cpp
 msgid "Calculate offset"
-msgstr "現在就是這個時間"
+msgstr "計算時差"
 
 #: src/otp_view.cpp
 msgid "Change…"
@@ -3025,93 +3025,93 @@ msgstr "變更…"
 
 #: src/otp_view.cpp
 msgid "Check the clock"
-msgstr "沒有代碼：時間不對。"
+msgstr "檢查系統時間"
 
 #: src/otp_view.cpp
 msgid "Correct local time"
-msgstr "正確的時間（同一時區）"
+msgstr "正確的當地時間"
 
 #: src/otp_view.cpp
 #, c-format
 msgid "Counter: %s"
-msgstr "第 %s 個代碼"
+msgstr "計數器：%s"
 
 #: src/otp_view.cpp
 msgid "Enter a local time a few seconds ahead of your phone. When your phone reaches that time, select “Calculate offset”. You can also enter the offset directly."
-msgstr "把手機顯示的時間稍微提前一點填進來，到那一刻按「現在就是這個時間」。也可以直接填校正的秒數。"
+msgstr "請輸入比手機目前時間晚幾秒的當地時間。當手機顯示該時間時，按一下「計算時差」。也可以直接輸入時差。"
 
 #: src/otp_view.cpp
 msgid "Enter a time such as 16:05:00, or a date and time such as 2026-12-26 16:05:00."
-msgstr "這不是時間。請寫成 16:05:00，或加上日期，像 2026-12-26 16:05:00。"
+msgstr "請輸入時間（例如 16:05:00），或日期和時間（例如 2026-12-26 16:05:00）。"
 
 #: src/otp_view.cpp
 msgid "Enter a whole number, such as 30 or -30."
-msgstr "請填整數，例如 30 或 -30。"
+msgstr "請輸入整數，例如 30 或 -30。"
 
 #: src/otp_view.cpp
 msgid "Enter the offset in whole seconds, such as 30 or -30."
-msgstr "校正值不是整數。請填秒數，例如 30 或 -30。"
+msgstr "請以整秒輸入時差，例如 30 或 -30。"
 
 #: src/otp_view.cpp
 msgid "If codes are rejected, compare your computer’s time with your phone’s. Even a 30-second difference can matter."
-msgstr "代碼由時間算出。這個時鐘只要差半分鐘，代碼就會被拒絕。請和手機對照。"
+msgstr "如果驗證碼無法使用，請比對電腦與手機的時間。即使只差 30 秒，也可能影響驗證。"
 
 #: src/otp_view.cpp
 msgid "If your computer’s clock is off by even 30 seconds, a website may reject your codes."
-msgstr "沒有網路時，這台機器只有主機板上的時鐘。它差了半分鐘，代碼就不對，網站會拒絕。"
+msgstr "電腦時間即使只差 30 秒，網站也可能拒絕驗證碼。"
 
 #: src/otp_view.cpp
 msgid "No code to copy. In a writable vault, select “Next code” first."
-msgstr "沒有可複製的代碼。請在可寫入的保險庫中先按「下一個代碼」。"
+msgstr "尚無可複製的驗證碼。請在可寫入的保險庫中按「下一組驗證碼」。"
 
 #: src/otp_view.cpp
 msgid "Offset (seconds)"
-msgstr "校正的秒數"
+msgstr "時差（秒）"
 
 #: src/otp_view.cpp
 msgid "System time"
-msgstr "這台機器的時間"
+msgstr "系統時間"
 
 #: src/otp_view.cpp
 msgid "System time:"
-msgstr "這台機器的時間："
+msgstr "系統時間："
 
 #: src/otp_view.cpp
 msgid "The clock appears to be incorrect. Adjust the time before using these codes."
-msgstr "這個時鐘一定不對，代碼也就不對。請先校正時間。"
+msgstr "系統時間可能不正確。請先校正時間，再使用驗證碼。"
 
 #: src/otp_view.cpp
 msgid "This offset applies to all time-based codes until you quit notpwdmgr. Your system clock won’t change."
-msgstr "校正對所有代碼有效。它不會改動這台機器的時鐘，也不會存下來，程式關閉就失效。"
+msgstr "時差會套用到所有依時間產生的驗證碼，直到結束 notpwdmgr 為止。系統時間不會變更。"
 
 #: src/otp_view.cpp
 msgid "Time for codes"
-msgstr "代碼會用"
+msgstr "驗證碼時間"
 
 #: src/otp_view.cpp
 #, c-format
 msgid "Time-based codes use an offset of %s until you quit notpwdmgr."
-msgstr "所有以時間為準的代碼都會套用 %s 的偏移量，直到結束 notpwdmgr。"
+msgstr "依時間產生的驗證碼已套用 %s 的時差，直到結束 notpwdmgr 為止。"
 
 #: src/otp_view.cpp
 msgid "Turn off"
-msgstr "關掉"
+msgstr "停用"
 
 #: src/page.cpp
 msgid "Manage passwords, keys and files offline."
-msgstr "在本機離線管理密碼、金鑰和檔案。"
+msgstr "離線管理密碼、金鑰和檔案。"
 
 #: src/page.cpp
 msgid "New vault…"
-msgstr "新建庫…"
+msgstr "新增保險庫…"
 
 #: src/page.cpp
 msgid "Open vault…"
-msgstr "打開庫…"
+msgstr "開啟保險庫…"
 
 #: src/page.cpp
 msgid "Or drop a .npw file here to open it"
-msgstr "也可以把 .npw 文件拖進來"
+msgstr "也可以將 .npw 檔案拖曳到這裡開啟"
 
 #: src/subkey_dialog.cpp
 msgid "Add subkey"
@@ -3198,7 +3198,7 @@ msgstr "子金鑰用途"
 #: src/subkey_dialog.cpp
 #, c-format
 msgid "The old subkey %s will remain in the vault. You can change its expiration date or revoke it separately."
-msgstr "將保留舊的子金鑰 %s。你可以另外變更到期日或撤銷這把子金鑰。"
+msgstr "舊的子金鑰 %s 會保留在保險庫中。你可以另行變更其到期日或撤銷這把子金鑰。"
 
 #: src/subkey_dialog.cpp
 msgid "The private key was compromised"
@@ -3206,7 +3206,7 @@ msgstr "私鑰已外洩"
 
 #: src/subkey_dialog.cpp
 msgid "The subkey is no longer used"
-msgstr "子金鑰已停用"
+msgstr "不再使用這把子金鑰"
 
 #: src/subkey_dialog.cpp
 msgid "This is the last usable authentication key."
@@ -3253,48 +3253,48 @@ msgstr "%s：%s"
 
 #: src/ui_common.cpp
 msgid "Choose a file to attach. Folders can’t be attached."
-msgstr "這是文件夾，不能當附件。"
+msgstr "請選擇要附加的檔案。無法附加資料夾。"
 
 #: src/ui_common.cpp
 msgid "Choose a file up to 500 MiB."
-msgstr "文件太大，一份最多 500 MiB。"
+msgstr "請選擇不超過 500 MiB 的檔案。"
 
 #: src/ui_common.cpp
 msgid "Convert this image to PNG before using it as an icon."
-msgstr "只支援 PNG 圖片。請先把它轉成 PNG。"
+msgstr "請先將圖片轉換為 PNG，才能用作圖示。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t convert this image. Choose another one."
-msgstr "圖標轉換失敗。請選別的圖片。"
+msgstr "無法轉換圖片。請選擇其他圖片。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t finish reading the file. Try again."
-msgstr "讀到一半出錯。請再試一次。"
+msgstr "無法完整讀取檔案。請再試一次。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t open the file. Check your read permissions."
-msgstr "打不開。請確認你有權限讀它。"
+msgstr "無法開啟檔案。請確認你有讀取權限。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t open this PNG image. The file may be damaged. Choose another image."
-msgstr "這張 PNG 打不開，可能已損壞。請選別的圖片。"
+msgstr "無法開啟 PNG 圖片。檔案可能已損毀，請選擇其他圖片。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you have permission to read it."
-msgstr "讀不出這個文件。請確認它還在，而且你有權限讀它。"
+msgstr "無法讀取檔案。請確認檔案是否存在，以及你是否有讀取權限。"
 
 #: src/ui_common.cpp
 #, c-format
 msgid "Couldn’t save the file. %s"
-msgstr "沒有保存成功：%s"
+msgstr "無法儲存檔案。%s"
 
 #: src/ui_common.cpp
 msgid "Memo"
-msgstr "備忘"
+msgstr "備忘錄"
 
 #: src/ui_common.cpp
 msgid "None (folder only)"
-msgstr "無（只當文件夾）"
+msgstr "無（僅作為資料夾）"
 
 #: src/ui_common.cpp
 msgid "One-time password"
@@ -3302,11 +3302,11 @@ msgstr "一次性密碼"
 
 #: src/ui_common.cpp
 msgid "OpenPGP private key"
-msgstr "PGP 私鑰"
+msgstr "OpenPGP 私鑰"
 
 #: src/ui_common.cpp
 msgid "Password"
-msgstr "口令"
+msgstr "密碼"
 
 #: src/ui_common.cpp
 msgid "Recipient’s public key"
@@ -3314,7 +3314,7 @@ msgstr "收件人的公鑰"
 
 #: src/ui_common.cpp
 msgid "Resize the image to at most 4096 pixels wide and 4096 pixels high."
-msgstr "圖片太大：邊長最多 4096。請先縮小它。"
+msgstr "請調整圖片大小，寬度和高度均不得超過 4096 像素。"
 
 #: src/ui_common.cpp
 msgid "SSH private key"
@@ -3326,17 +3326,14 @@ msgstr "另存為"
 
 #: src/ui_common.cpp
 msgid "This content can’t be displayed or copied as text. Save it as a file?"
-msgstr "這份內容不是文字，顯示不了，也複製不了。要把它另存成文件嗎？"
+msgstr "無法以文字顯示或複製此內容。要另存為檔案嗎？"
 
 #: src/ui_common.cpp
 msgid ""
 "This disk is unencrypted. The vault won’t protect files saved here.\n"
 "\n"
 "Save anyway?"
-msgstr ""
-"這個位置在未加密的磁碟上。存過去之後，內容就離開了保險庫的保護。\n"
-"\n"
-"仍然保存？"
+msgstr "此磁碟未加密。儲存到這裡的檔案將不受保險庫保護。\n\n仍要儲存嗎？"
 
 #: src/ui_common.cpp
 msgid "age private key"
@@ -3344,35 +3341,35 @@ msgstr "age 私鑰"
 
 #: src/vault_dialogs.cpp
 msgid "-bare"
-msgstr "-裸庫"
+msgstr "-未加密"
 
 #: src/vault_dialogs.cpp
 msgid "-encrypted"
-msgstr "-加密"
+msgstr "-已加密"
 
 #: src/vault_dialogs.cpp
 msgid "Anyone with the file can read it with SQLite. Keep it on an encrypted volume and open it only on an offline computer."
-msgstr "文件本身沒有鎖，任何 SQLite 程式都讀得出來，所以要放在加密卷裏，只在斷網的機器上打開。"
+msgstr "任何取得檔案的人都能用 SQLite 讀取內容。請存放在加密磁碟區中，並僅在離線電腦上開啟。"
 
 #: src/vault_dialogs.cpp
 msgid "Change passphrase"
-msgstr "更改口令"
+msgstr "變更保險庫密碼"
 
 #: src/vault_dialogs.cpp
 msgid "Confirm new passphrase:"
-msgstr "再輸入一次："
+msgstr "確認新密碼："
 
 #: src/vault_dialogs.cpp
 msgid "Create vault"
-msgstr "新建庫"
+msgstr "建立保險庫"
 
 #: src/vault_dialogs.cpp
 msgid "Creating the vault…"
-msgstr "正在新建庫…"
+msgstr "正在建立保險庫…"
 
 #: src/vault_dialogs.cpp
 msgid "Current passphrase:"
-msgstr "現在的口令："
+msgstr "目前的密碼："
 
 #: src/vault_dialogs.cpp
 #, c-format
@@ -3384,82 +3381,75 @@ msgid ""
 "%s\n"
 "\n"
 "Before deleting the original, make sure you can reopen the encrypted copy."
-msgstr ""
-"加密的一份已經存好，現在打開的就是它：\n"
-"%s\n"
-"\n"
-"原來的文件還在，它沒有加密：\n"
-"%s\n"
-"\n"
-"要不要刪除它，由你決定。刪除之前，請先確認加密的一份能再次打開。"
+msgstr "已儲存並開啟加密副本\n%s\n\n原始檔案仍未加密\n%s\n\n刪除原始檔案前，請先確認能重新開啟加密副本。"
 
 #: src/vault_dialogs.cpp
 msgid "Encrypted vault"
-msgstr "加密庫"
+msgstr "已加密的保險庫"
 
 #: src/vault_dialogs.cpp
 msgid "Enter a passphrase."
-msgstr "請先輸入口令。"
+msgstr "請輸入保險庫密碼。"
 
 #: src/vault_dialogs.cpp
 msgid "Incorrect current passphrase. Check Caps Lock and your input method, then try again."
-msgstr "現在的口令不對。請檢查大小寫和輸入法，再輸入一次。"
+msgstr "目前的密碼不正確。請確認 Caps Lock 和輸入法後再試一次。"
 
 #: src/vault_dialogs.cpp
 msgid "New passphrase:"
-msgstr "新口令："
+msgstr "新密碼："
 
 #: src/vault_dialogs.cpp
 msgid "Open encrypted vault"
-msgstr "打開加密庫"
+msgstr "開啟已加密的保險庫"
 
 #: src/vault_dialogs.cpp
 msgid "Opening the vault…"
-msgstr "正在打開庫…"
+msgstr "正在開啟保險庫…"
 
 #: src/vault_dialogs.cpp
 msgid "Passphrase changed. Use your old passphrase to open earlier copies of this vault."
-msgstr "口令已經更改。之前複製出來的文件，仍然用舊口令打開。"
+msgstr "密碼已變更。先前建立的保險庫副本仍需使用舊密碼開啟。"
 
 #: src/vault_dialogs.cpp
 msgid "Passphrase for the encrypted copy"
-msgstr "加密庫的口令"
+msgstr "設定加密副本的密碼"
 
 #: src/vault_dialogs.cpp
 msgid "Passphrase for the new vault"
-msgstr "新庫的口令"
+msgstr "設定新保險庫的密碼"
 
 #: src/vault_dialogs.cpp
 msgid "Passphrase:"
-msgstr "口令："
+msgstr "保險庫密碼："
 
 #: src/vault_dialogs.cpp
 msgid "Protects the vault file with a passphrase. Recommended for everyday use."
-msgstr "文件用口令鎖住，所以可以放在每天使用的機器上。"
+msgstr "使用密碼保護保險庫檔案。建議日常使用此選項。"
 
 #: src/vault_dialogs.cpp
 msgid "Re-encrypting the vault…"
-msgstr "正在重新加密…"
+msgstr "正在重新加密保險庫…"
 
 #: src/vault_dialogs.cpp
 msgid "Save copy"
-msgstr "保存"
+msgstr "儲存副本"
 
 #: src/vault_dialogs.cpp
 msgid "Save encrypted copy"
-msgstr "另存加密的一份"
+msgstr "另存加密的副本"
 
 #: src/vault_dialogs.cpp
 msgid "Save unencrypted copy"
-msgstr "另存裸庫的一份"
+msgstr "另存未加密的副本"
 
 #: src/vault_dialogs.cpp
 msgid "Saving and checking the copy…"
-msgstr "正在保存並檢查…"
+msgstr "正在儲存並檢查副本…"
 
 #: src/vault_dialogs.cpp
 msgid "Show passphrase"
-msgstr "顯示輸入的字"
+msgstr "顯示密碼"
 
 #: src/vault_dialogs.cpp
 msgid "Stopping…"
@@ -3467,19 +3457,19 @@ msgstr "正在停止…"
 
 #: src/vault_dialogs.cpp
 msgid "The copy will be unencrypted. Anyone with it can read its contents, even after you delete items from the original. The original stays encrypted. Save the copy only on an encrypted volume on an offline computer."
-msgstr "此副本不會加密。取得此副本的人都能讀取其中的內容，即使你之後從原保險庫中刪除了這些內容。原保險庫仍維持加密。請只將副本儲存在離線電腦的加密磁碟區。"
+msgstr "副本不會加密。任何取得副本的人都能讀取內容，即使你之後從原保險庫刪除項目也一樣。原保險庫仍受加密保護。請僅將副本存放在離線電腦的加密磁碟區中。"
 
 #: src/vault_dialogs.cpp
 msgid "The new passphrases don’t match. Enter both again."
-msgstr "兩次輸入的新口令不一樣。請兩個都重新輸入。"
+msgstr "兩次輸入的新密碼不符，請重新輸入。"
 
 #: src/vault_dialogs.cpp
 msgid "This computer is online. The vault file will be encrypted, but other programs may be able to read its contents while it’s open. Keep root keys and recovery codes on an encrypted volume on an offline computer."
-msgstr "這台電腦已連線。保險庫檔案會加密，但開啟時其他程式可能讀取其中的內容。請將根金鑰和復原碼儲存在離線電腦的加密磁碟區。"
+msgstr "這台電腦已連上網路。保險庫檔案會加密，但保險庫開啟期間，其他程式仍可能讀取內容。請將根金鑰和復原碼存放在離線電腦的加密磁碟區中。"
 
 #: src/vault_dialogs.cpp
 msgid "This disk is unencrypted. Someone may be able to recover the file even after you delete it. Save the unencrypted copy here anyway?"
-msgstr "這個文件夾在沒有加密的磁碟上。那裏的文件刪除之後，往往還能恢復。仍然把裸庫存在這裏？"
+msgstr "此磁碟未加密。即使刪除檔案，其他人仍可能復原檔案。仍要將未加密的副本儲存在這裡嗎？"
 
 #: src/vault_dialogs.cpp
 msgid "Try again"
@@ -3492,19 +3482,15 @@ msgid ""
 "%s\n"
 "\n"
 "The encrypted vault is still open. Changes to either file won’t affect the other."
-msgstr ""
-"裸庫已經存好：\n"
-"%s\n"
-"\n"
-"現在打開的仍然是加密庫。改了其中一個，另一個不會跟著變。"
+msgstr "未加密的副本已儲存至\n%s\n\n目前開啟的仍是已加密的保險庫。變更其中一個檔案不會影響另一個。"
 
 #: src/vault_dialogs.cpp
 msgid "Unencrypted vault"
-msgstr "裸庫"
+msgstr "未加密的保險庫"
 
 #: src/vault_dialogs.cpp
 msgid "Use at least five random words or 16 random characters. You’ll need the passphrase to reopen this vault. Keep a paper copy in a safe place."
-msgstr "口令至少用五個隨機的詞，或者十六個隨機的字元。沒有口令，誰也打不開這個庫，所以請抄一份在紙上，放在安全的地方。"
+msgstr "請使用至少五個隨機單字或 16 個隨機字元。重新開啟保險庫時需要此密碼。請將密碼寫在紙上並妥善保管。"
 
 #: wxWidgets
 #, c-format
@@ -3531,7 +3517,7 @@ msgstr "關閉(&C)"
 
 #: wxWidgets
 msgid "&Details"
-msgstr "細節(&D)"
+msgstr "詳細資料(&D)"
 
 #: wxWidgets
 msgid "&No"
@@ -3543,15 +3529,15 @@ msgstr "確定(&O)"
 
 #: wxWidgets
 msgid "&Open"
-msgstr "打開(&O)"
+msgstr "開啟(&O)"
 
 #: wxWidgets
 msgid "&Open..."
-msgstr "打開(&O)…"
+msgstr "開啟(&O)…"
 
 #: wxWidgets
 msgid "&Save"
-msgstr "保存(&S)"
+msgstr "儲存(&S)"
 
 #: wxWidgets
 msgid "&Yes"
@@ -3560,7 +3546,7 @@ msgstr "是(&Y)"
 #: wxWidgets
 #, c-format
 msgid "All files (%s)|%s"
-msgstr "所有文件 (%s)|%s"
+msgstr "所有檔案 (%s)|%s"
 
 #: wxWidgets
 msgid "Confirm"
@@ -3573,7 +3559,7 @@ msgstr "錯誤"
 #: wxWidgets
 #, c-format
 msgid "File '%s' already exists, do you really want to overwrite it?"
-msgstr "文件「%s」已經存在，真的要覆蓋它嗎？"
+msgstr "檔案「%s」已存在。要覆寫嗎？"
 
 #: wxWidgets
 msgid "No"
