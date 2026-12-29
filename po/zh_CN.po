@@ -125,11 +125,11 @@ msgstr "取消"
 
 #: src/edit_dialog.cpp
 msgid "Choose an attachment or select another content type."
-msgstr "还没有选择附件文件。请按“选择文件…”，或者把内容改成别的类型。"
+msgstr "请选择附件，或选择其他内容类型。"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Choose files to store in the vault"
-msgstr "选择要存进保险库的文件"
+msgstr "选择要存入保险库的文件"
 
 #: src/edit_dialog.cpp src/key_dialogs.cpp
 msgid "Choose file…"
@@ -149,24 +149,24 @@ msgstr "继续"
 
 #: src/edit_dialog.cpp
 msgid "Converting this node to a folder will move its current content to History. Continue?"
-msgstr "内容改成“无”之后，现在的内容会移到历史里。继续？"
+msgstr "将节点转换为文件夹后，当前内容会移至“历史版本”。是否继续？"
 
 #: src/edit_dialog.cpp
 msgid "Created"
-msgstr "创建"
+msgstr "创建时间"
 
 #: src/edit_dialog.cpp
 #, c-format
 msgid "Current file size: %s. Choosing another file will replace it."
-msgstr "现在存着 %s，选新文件会替换它"
+msgstr "当前文件大小为 %s。选择其他文件将替换当前文件。"
 
 #: src/edit_dialog.cpp
 msgid "Delete permanently…"
-msgstr "彻底清除"
+msgstr "永久删除…"
 
 #: src/edit_dialog.cpp
 msgid "Delete version"
-msgstr "清除"
+msgstr "删除版本"
 
 #: src/edit_dialog.cpp
 msgid "Description"
@@ -174,7 +174,7 @@ msgstr "描述"
 
 #: src/edit_dialog.cpp
 msgid "Discard unsaved content"
-msgstr "放弃修改"
+msgstr "丢弃未保存的内容"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Edit node"
@@ -182,11 +182,11 @@ msgstr "编辑节点"
 
 #: src/edit_dialog.cpp
 msgid "Enter an expiration date or clear the Expires checkbox."
-msgstr "勾选了到期，但没有写日期。请写上日期，或者取消勾选。"
+msgstr "请输入到期日，或取消选中“到期日”。"
 
 #: src/edit_dialog.cpp
 msgid "Expires"
-msgstr "到期"
+msgstr "到期日"
 
 #: src/edit_dialog.cpp
 msgid "Generate"
@@ -194,11 +194,11 @@ msgstr "随机生成"
 
 #: src/edit_dialog.cpp
 msgid "History"
-msgstr "历史"
+msgstr "历史版本"
 
 #: src/edit_dialog.cpp
 msgid "ID"
-msgstr "编号"
+msgstr "ID"
 
 #: src/edit_dialog.cpp
 msgid "Icon"
@@ -226,7 +226,7 @@ msgstr "6 个月后"
 
 #: src/edit_dialog.cpp
 msgid "Leave this field blank to keep the current content. If you enter new content, the current version moves to History."
-msgstr "下面留空，它就原样保留。写了新的内容，它会移到历史里。"
+msgstr "留空可保留当前内容。输入新内容后，当前内容会移至“历史版本”。"
 
 #: src/edit_dialog.cpp
 msgid "Length"
@@ -234,11 +234,11 @@ msgstr "长度"
 
 #: src/edit_dialog.cpp
 msgid "Level"
-msgstr "所在层数"
+msgstr "层级"
 
 #: src/edit_dialog.cpp
 msgid "Modified"
-msgstr "修改"
+msgstr "修改时间"
 
 #: src/edit_dialog.cpp src/keys_page.cpp
 msgid "Name"
@@ -246,15 +246,15 @@ msgstr "名称"
 
 #: src/edit_dialog.cpp
 msgid "New node"
-msgstr "新节点"
+msgstr "新建节点"
 
 #: src/edit_dialog.cpp
 msgid "No content"
-msgstr "没有内容"
+msgstr "无内容"
 
 #: src/edit_dialog.cpp
 msgid "No file selected"
-msgstr "还没有选择"
+msgstr "未选择文件"
 
 #: src/edit_dialog.cpp
 msgid "Node"
@@ -262,7 +262,7 @@ msgstr "节点"
 
 #: src/edit_dialog.cpp
 msgid "Nodes below"
-msgstr "下面共有"
+msgstr "下级节点"
 
 #: src/edit_dialog.cpp src/ui_common.cpp
 msgid "OK"
@@ -270,15 +270,15 @@ msgstr "确定"
 
 #: src/edit_dialog.cpp
 msgid "Permanently delete this version? You can’t undo this."
-msgstr "清除之后找不回来。清除这一份旧版本？"
+msgstr "要永久删除此版本吗？此操作无法撤销。"
 
 #: src/edit_dialog.cpp src/key_dialogs.cpp
 msgid "Presets ▾"
-msgstr "快选 ▾"
+msgstr "预设 ▾"
 
 #: src/edit_dialog.cpp
 msgid "Previous version"
-msgstr "旧版本"
+msgstr "历史版本"
 
 #: src/edit_dialog.cpp
 msgid "Properties"
@@ -294,29 +294,29 @@ msgid ""
 "\n"
 "The key will move to History. You’ll need it to decrypt anything encrypted with its public key."
 msgstr ""
-"这个节点里有一把私钥，另一种内容会取代它。私钥会移到历史里。没有它，加密给它的东西都打不开。\n"
+"要用其他类型的内容替换此私钥吗？\n"
 "\n"
-"要替换这把私钥吗？"
+"私钥将移至“历史版本”。使用对应公钥加密的内容仍需用此私钥解密。"
 
 #: src/edit_dialog.cpp
 msgid "Replaced"
-msgstr "被替换的时间"
+msgstr "替换时间"
 
 #: src/edit_dialog.cpp src/key_change_dialog.cpp
 msgid "Restore this version"
-msgstr "恢复这一份"
+msgstr "恢复此版本"
 
 #: src/edit_dialog.cpp
 msgid "Restoring this version will replace the unsaved content on the Node tab."
-msgstr "第一页上的内容已修改，但还没有保存。恢复旧版本会取代它。"
+msgstr "恢复此版本将替换“节点”选项卡中未保存的内容。"
 
 #: src/edit_dialog.cpp
 msgid "Saved"
-msgstr "写入时间"
+msgstr "保存时间"
 
 #: src/edit_dialog.cpp
 msgid "Separate tags with commas"
-msgstr "用逗号分隔"
+msgstr "多个标签用逗号分隔"
 
 #: src/edit_dialog.cpp src/node_page.cpp src/otp_editor.cpp
 msgid "Show"
@@ -328,7 +328,7 @@ msgstr "大小"
 
 #: src/edit_dialog.cpp
 msgid "Symbols"
-msgstr "含符号"
+msgstr "包含符号"
 
 #: src/edit_dialog.cpp src/tree_pane.cpp
 msgid "Tags"
@@ -336,15 +336,15 @@ msgstr "标签"
 
 #: src/edit_dialog.cpp
 msgid "The current content is too long to display or isn’t text."
-msgstr "现在的内容不是文字，或者太长，这里显示不了。"
+msgstr "当前内容过长或不是文本，无法显示。"
 
 #: src/edit_dialog.cpp
 msgid "The key determines its expiration date. You can’t change it here."
-msgstr "最后一天由密钥决定，所以不能在这里改。"
+msgstr "到期日由密钥决定，无法在此处更改。"
 
 #: src/edit_dialog.cpp
 msgid "To view, copy or replace this key, or change its expiration date, close this window and use the key card."
-msgstr "密钥保持不变。要查看、复制、延期或替换它，请关闭这个窗口，用节点页面上的按钮。"
+msgstr "如需查看、复制、替换密钥或更改到期日，请关闭此窗口，在密钥卡片上操作。"
 
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
@@ -360,7 +360,7 @@ msgstr "查看或另存为…"
 
 #: src/edit_dialog.cpp
 msgid "View text or save attachments. Restores and deletions take effect immediately."
-msgstr "可查看文字或另存附件。恢复或删除版本会立即生效。"
+msgstr "可查看文本或另存附件。恢复或删除版本后立即生效。"
 
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
@@ -375,7 +375,7 @@ msgstr "打开"
 
 #: src/gtk.cpp
 msgid "Please choose an existing file."
-msgstr "请选择一个已经存在的文件。"
+msgstr "请选择现有文件。"
 
 #: src/gtk.cpp src/ui_common.cpp
 msgid "Save"
@@ -384,13 +384,13 @@ msgstr "保存"
 #: src/gtk.cpp
 #, c-format
 msgid "The file “%s” already exists. Replace it?"
-msgstr "文件“%s”已经存在，要替换它吗？"
+msgstr "文件“%s”已存在。要替换吗？"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "%zu icon. Click to select or use the arrow keys and Space."
 msgid_plural "%zu icons. Click to select or use the arrow keys and Space."
-msgstr[0] "%zu 个图标。点一下选择，或用方向键和空格键。"
+msgstr[0] "共 %zu 个图标。点击图标即可选择，也可使用方向键和空格键。"
 
 #: src/icon_picker.cpp
 msgid "All icons"
@@ -398,11 +398,11 @@ msgstr "全部图标"
 
 #: src/icon_picker.cpp
 msgid "Automatic (by content type)"
-msgstr "自动，按内容类型"
+msgstr "自动（按内容类型）"
 
 #: src/icon_picker.cpp
 msgid "Brand logos are trademarks of their respective owners. The owners are not affiliated with this app."
-msgstr "品牌标志是各自所有者的商标，他们和本程序无关。"
+msgstr "各品牌标志均为其所有者的商标。本程序与这些商标的所有者无关联。"
 
 #: src/icon_picker.cpp
 msgid "Choose a PNG image"
@@ -414,29 +414,29 @@ msgstr "选择 PNG 图片…"
 
 #: src/icon_picker.cpp
 msgid "Choose an Aegis icon pack ZIP file"
-msgstr "选择 Aegis 图标包的 zip 文件"
+msgstr "选择 Aegis 图标包的 ZIP 文件"
 
 #: src/icon_picker.cpp
 msgid "Custom icon pack"
-msgstr "你的图标包"
+msgstr "自定义图标包"
 
 #: src/icon_picker.cpp
 msgid "Custom image"
-msgstr "你自己的图片"
+msgstr "自定义图片"
 
 #: src/icon_picker.cpp
 msgid "Emoji"
-msgstr "一个 emoji"
+msgstr "表情符号"
 
 #: src/icon_picker.cpp
 msgid "Icon pack loaded for this session. Only selected icons are stored in the vault."
-msgstr "已加载。图标包留在内存里，直到程序关闭；只有你选的图标会存进库。"
+msgstr "图标包已加载，退出程序后将卸载。只有选中的图标会存入保险库。"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "Icon pack loaded for this session. Skipped %zu unusable icon."
 msgid_plural "Icon pack loaded for this session. Skipped %zu unusable icons."
-msgstr[0] "已加载，但图标包里有 %zu 个图标不能用。图标包留在内存里，直到程序关闭。"
+msgstr[0] "图标包已加载，退出程序后将卸载。已跳过 %zu 个不可用的图标。"
 
 #: src/icon_picker.cpp
 msgid "Icon packs (*.zip)|*.zip;*.ZIP|All files|*"
@@ -444,7 +444,7 @@ msgstr "图标包 (*.zip)|*.zip;*.ZIP|所有文件|*"
 
 #: src/icon_picker.cpp
 msgid "Image from vault"
-msgstr "库里的图片"
+msgstr "保险库中的图片"
 
 #: src/icon_picker.cpp
 msgid "Load Aegis icon pack…"
@@ -452,7 +452,7 @@ msgstr "加载 Aegis 图标包…"
 
 #: src/icon_picker.cpp
 msgid "No icons found. Try another search or load an Aegis icon pack for more options."
-msgstr "没有找到图标。请换个关键词搜索，或加载 Aegis 图标包以获取更多图标。"
+msgstr "未找到图标。请尝试其他关键词，或加载 Aegis 图标包。"
 
 #: src/icon_picker.cpp
 msgid "PNG images|*.png;*.PNG"
@@ -465,24 +465,24 @@ msgstr "搜索全部图标"
 #: src/icon_picker.cpp
 #, c-format
 msgid "Selected icon: %s"
-msgstr "图标会是：%s"
+msgstr "已选图标：%s"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "Suggested icon: %s"
-msgstr "建议的图标：%s"
+msgstr "推荐图标：%s"
 
 #: src/icon_picker.cpp
 msgid "Use automatic icon"
-msgstr "用自动图标"
+msgstr "自动选择图标"
 
 #: src/icon_picker.cpp
 msgid "Use this icon"
-msgstr "用这个图标"
+msgstr "使用此图标"
 
 #: src/key_change_dialog.cpp
 msgid "Couldn’t restore this version. In History, select it and choose “View or save…”."
-msgstr "无法恢复此版本。在“历史”中选择这个版本，再点“查看或另存为…”。"
+msgstr "无法恢复此版本。请在“历史版本”中选中该版本，再点击“查看或另存为…”。"
 
 #: src/key_change_dialog.cpp
 msgid "Current content"
@@ -556,15 +556,15 @@ msgstr "将移除子密钥：%s"
 
 #: src/key_change_dialog.cpp
 msgid "The current content will remain in History."
-msgstr "当前内容将保留在历史记录中。"
+msgstr "当前内容会保留在“历史版本”中。"
 
 #: src/key_change_dialog.cpp
 msgid "The current revocation certificate will only be available in History."
-msgstr "当前的吊销证书将只保留在历史记录中。"
+msgstr "当前的撤销证书将仅保留在“历史版本”中。"
 
 #: src/key_change_dialog.cpp
 msgid "The node or its history changed. Review the changes again."
-msgstr "节点或其历史记录已更改。请重新核对变更。"
+msgstr "节点或其历史版本已更改。请重新核对。"
 
 #: src/key_change_dialog.cpp
 msgid "This is a different key. Verify the new fingerprint with its owner through another channel."
@@ -2389,7 +2389,7 @@ msgstr "这个节点"
 #, c-format
 msgid "%d item inside"
 msgid_plural "%d items inside"
-msgstr[0] "里面有 %d 项"
+msgstr[0] "包含 %d 项"
 
 #: src/node_page.cpp
 msgid "Add…"
@@ -2401,7 +2401,7 @@ msgstr "附件"
 
 #: src/node_page.cpp
 msgid "Choose “Add…” or drop files here."
-msgstr "这里还是空的。用“添加…”，或直接把文件拖进来。"
+msgstr "点击“添加…”或将文件拖到此处。"
 
 #: src/node_page.cpp
 msgid "Clear"
@@ -2409,7 +2409,7 @@ msgstr "清除"
 
 #: src/node_page.cpp
 msgid "Copy stored text"
-msgstr "复制库里的原文"
+msgstr "复制已保存的文本"
 
 #: src/node_page.cpp
 msgid "Edit…"
@@ -2427,13 +2427,13 @@ msgstr "已于 %s 到期"
 #: src/node_page.cpp
 #, c-format
 msgid "Expires on %s"
-msgstr "%s 到期"
+msgstr "将于 %s 到期"
 
 #: src/node_page.cpp
 #, c-format
 msgid "Expires within three months: %zu item"
 msgid_plural "Expires within three months: %zu items"
-msgstr[0] "三个月内到期：%zu 项"
+msgstr[0] "3 个月内到期：%zu 项"
 
 #: src/node_page.cpp
 msgid "Hide"
@@ -2441,7 +2441,7 @@ msgstr "隐藏"
 
 #: src/node_page.cpp src/otp_editor.cpp
 msgid "Next code"
-msgstr "下一个代码"
+msgstr "下一个验证码"
 
 #: src/node_page.cpp
 #, c-format
@@ -2453,7 +2453,7 @@ msgstr[0] "搜索“%s”：%zu 项"
 #, c-format
 msgid "See the tree for %zu more item."
 msgid_plural "See the tree for %zu more items."
-msgstr[0] "还有 %zu 个没有展开，请在左边的树里看。"
+msgstr[0] "另有 %zu 项，请在左侧的节点树中查看。"
 
 #: src/node_page.cpp
 #, c-format
@@ -2463,20 +2463,20 @@ msgstr[0] "标签“%s”：%zu 项"
 
 #: src/node_page.cpp
 msgid "This memo can’t be displayed as text. Save it as a file to open it in another app."
-msgstr "这份备注不是文字，显示不了。可以把它另存为文件，用别的程序打开。"
+msgstr "此备注无法显示为文本。可以另存为文件，再用其他程序打开。"
 
 #: src/node_page.cpp
 msgid "This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."
-msgstr "此保险库为只读。生成代码时需要保存新的计数值。请以可写入模式重新打开保险库。"
+msgstr "此保险库为只读，无法保存生成验证码所需的新计数值。请以可写模式重新打开保险库。"
 
 #: src/node_page.cpp
 msgid "Your vault is empty. Add a node to get started."
-msgstr "保险库是空的。请先添加一个节点。"
+msgstr "保险库为空。请添加第一个节点。"
 
 #: src/node_page.cpp
 #, c-format
 msgid "modified on %s"
-msgstr "改于 %s"
+msgstr "修改于 %s"
 
 #: src/notepad_page.cpp
 #, c-format
@@ -3256,7 +3256,7 @@ msgstr "不另设日期时，子密钥随主密钥到期。"
 
 #: src/tree_pane.cpp
 msgid "Expires within three months"
-msgstr "三个月内到期"
+msgstr "3 个月内到期"
 
 #: src/ui_common.cpp
 #, c-format
@@ -3271,40 +3271,40 @@ msgstr "%s：%s"
 
 #: src/ui_common.cpp
 msgid "Choose a file to attach. Folders can’t be attached."
-msgstr "这是文件夹，不能当附件。"
+msgstr "请选择要添加的文件。文件夹不能作为附件。"
 
 #: src/ui_common.cpp
 msgid "Choose a file up to 500 MiB."
-msgstr "文件太大，一份最多 500 MiB。"
+msgstr "请选择大小不超过 500 MiB 的文件。"
 
 #: src/ui_common.cpp
 msgid "Convert this image to PNG before using it as an icon."
-msgstr "只支持 PNG 图片。请先把它转成 PNG。"
+msgstr "请先将图片转换为 PNG 格式，再用作图标。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t convert this image. Choose another one."
-msgstr "图标转换失败。请选别的图片。"
+msgstr "无法转换此图片。请选择其他图片。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t finish reading the file. Try again."
-msgstr "读到一半出错。请再试一次。"
+msgstr "未能完整读取文件，请重试。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t open the file. Check your read permissions."
-msgstr "打不开。请确认你有权限读取它。"
+msgstr "无法打开文件。请检查读取权限。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t open this PNG image. The file may be damaged. Choose another image."
-msgstr "这张 PNG 打不开，可能已损坏。请选别的图片。"
+msgstr "无法打开此 PNG 图片，文件可能已损坏。请选择其他图片。"
 
 #: src/ui_common.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you have permission to read it."
-msgstr "读不出这个文件。请确认它还在，而且你有权限读取它。"
+msgstr "无法读取文件。请确认文件仍然存在，并检查读取权限。"
 
 #: src/ui_common.cpp
 #, c-format
 msgid "Couldn’t save the file. %s"
-msgstr "没有保存成功：%s"
+msgstr "无法保存文件。%s"
 
 #: src/ui_common.cpp
 msgid "Memo"
@@ -3312,7 +3312,7 @@ msgstr "备注"
 
 #: src/ui_common.cpp
 msgid "None (folder only)"
-msgstr "无（只当文件夹）"
+msgstr "无（仅作为文件夹）"
 
 #: src/ui_common.cpp
 msgid "One-time password"
@@ -3320,7 +3320,7 @@ msgstr "验证码"
 
 #: src/ui_common.cpp
 msgid "OpenPGP private key"
-msgstr "PGP 私钥"
+msgstr "OpenPGP 私钥"
 
 #: src/ui_common.cpp
 msgid "Password"
@@ -3328,11 +3328,11 @@ msgstr "密码"
 
 #: src/ui_common.cpp
 msgid "Recipient’s public key"
-msgstr "收件人的公钥"
+msgstr "收件人公钥"
 
 #: src/ui_common.cpp
 msgid "Resize the image to at most 4096 pixels wide and 4096 pixels high."
-msgstr "图片太大：边长最多 4096 像素。请先缩小它。"
+msgstr "请将图片的宽度和高度都调整到 4096 像素以内。"
 
 #: src/ui_common.cpp
 msgid "SSH private key"
@@ -3344,7 +3344,7 @@ msgstr "另存为"
 
 #: src/ui_common.cpp
 msgid "This content can’t be displayed or copied as text. Save it as a file?"
-msgstr "这份内容不是文字，无法显示，也无法复制。要把它另存为文件吗？"
+msgstr "此内容无法作为文本显示或复制。要另存为文件吗？"
 
 #: src/ui_common.cpp
 msgid ""
@@ -3352,9 +3352,9 @@ msgid ""
 "\n"
 "Save anyway?"
 msgstr ""
-"这个位置在未加密的磁盘上。存过去之后，内容就离开了保险库的保护。\n"
+"此磁盘未加密。保存在这里的文件不受保险库保护。\n"
 "\n"
-"仍然保存？"
+"仍要保存吗？"
 
 #: src/ui_common.cpp
 msgid "age private key"
@@ -3591,7 +3591,7 @@ msgstr "错误"
 #: wxWidgets
 #, c-format
 msgid "File '%s' already exists, do you really want to overwrite it?"
-msgstr "文件“%s”已经存在，确定要覆盖它吗？"
+msgstr "文件“%s”已存在。要覆盖吗？"
 
 #: wxWidgets
 msgid "No"
