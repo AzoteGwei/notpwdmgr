@@ -519,6 +519,9 @@ int round_trip(const Pgp &pgp) {
     for (const PgpProfile profile : {PgpProfile::V4, PgpProfile::V6PostQuantum}) {
         const Person a = person(pgp, profile, "marker.user.id", now() + kYear);
         const Secret longer = pgp.set_expiry(a.key(), now() + 2 * kYear);
+        const auto suite = profile == PgpProfile::V4 ? "cv25519" : "mldsa87-ed448";
+        const Secret added = pgp.add_subkey(longer.view(), suite, SubkeyPurpose::Sign, now() + kYear, {});
+        pgp.revoke_subkey(added.view(), pgp.inspect(a.key()).keys.at(1).fingerprint, SubkeyReason::Retired, {});
         const Secret sealed = pgp.encrypt(plain.view(), {a.certificate}, longer.view(), true);
         if (pgp.decrypt(sealed.view(), {longer.view()}, {a.certificate}).plain != plain) return 1;
         if (!pgp.verify(pgp.sign_cleartext(plain.view(), a.key()).view(), {a.certificate}).good()) return 1;
@@ -549,7 +552,7 @@ void test_strace(const fs::path &dir) {
     for (std::string line; std::getline(in, line);) {
         const bool secret = line.contains("marker.") || line.contains("PGP PRIVATE KEY");
         if (line.contains("execve(")) {
-            CHECK(!secret && !line.contains("--expiration") && !line.contains("--key="));        // the user ID, dates and fingerprints neither
+            CHECK(!secret && !line.contains("--expiration") && !line.contains("--key=") && !line.contains("--reason=retired"));        // the user ID, dates and fingerprints neither
             if (line.contains("bundled-sq")) { ++programs; CHECK(line.contains("], [], ") || line.contains("], [] ") || line.contains("], [])")); }   // empty environment
         }
         for (const char *call : {"mkdir", "rename", "link(", "linkat", "symlink", "unlink", "creat(", "truncate(", "memfd_create", "mknod", "chmod"})
