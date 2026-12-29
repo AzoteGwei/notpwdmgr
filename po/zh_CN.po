@@ -3173,6 +3173,10 @@ msgid "Export selected private subkeys…"
 msgstr "导出选中的子私钥…"
 
 #: src/subkey_dialog.cpp
+msgid "If you add an RSA subkey, you’ll only be able to export all private subkeys together."
+msgstr "添加 RSA 子密钥后，只能一次性导出全部子私钥。"
+
+#: src/subkey_dialog.cpp
 msgid "Manage subkeys"
 msgstr "管理子密钥"
 

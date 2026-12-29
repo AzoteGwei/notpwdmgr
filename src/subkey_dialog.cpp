@@ -54,6 +54,8 @@ public:
         rows()->Add(algorithm_, 0, wxEXPAND | wxTOP, FromDIP(4));
         algorithms();
         purpose_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { algorithms(); });
+        if (can_export_subkeys(choice.identity))
+            rows()->Add(text(tr("If you add an RSA subkey, you’ll only be able to export all private subkeys together.")), 0, wxTOP, FromDIP(8));
         day_ = new DayField(form(), primary.expires ? last_day(*primary.expires) : "");
         rows()->Add(day_, 0, wxTOP, FromDIP(10));
         rows()->Add(text(tr("Without a separate date, the subkey ends with the primary key. Share the updated public key. Senders may still use an older subkey.")), 0, wxTOP, FromDIP(10));
