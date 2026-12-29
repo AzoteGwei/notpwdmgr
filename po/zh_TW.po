@@ -99,8 +99,8 @@ msgstr ""
 
 #: src/edit_dialog.cpp
 #, c-format
-msgid "%s stored now. A new file will replace it."
-msgstr "現在存著 %s，選新文件會替換它"
+msgid "%d of %d"
+msgstr "第 %d 層，最多 %d 層"
 
 #: src/edit_dialog.cpp
 #, c-format
@@ -117,14 +117,6 @@ msgstr[0] "%zu 個節點"
 msgid "All files|*"
 msgstr "所有文件|*"
 
-#: src/edit_dialog.cpp
-msgid "An erased version cannot be brought back. Erase this old version?"
-msgstr "清除之後找不回來。清除這一份舊版本？"
-
-#: src/edit_dialog.cpp
-msgid "Below it"
-msgstr "下面共有"
-
 #: src/edit_dialog.cpp src/gtk.cpp src/key_change_dialog.cpp
 #: src/key_dialogs.cpp src/notepad_page.cpp src/notepad_store.cpp
 #: src/otp_view.cpp src/ui_common.cpp src/vault_dialogs.cpp
@@ -132,8 +124,8 @@ msgid "Cancel"
 msgstr "取消"
 
 #: src/edit_dialog.cpp
-msgid "Changed"
-msgstr "修改"
+msgid "Choose an attachment or select another content type."
+msgstr "還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Choose files to store in the vault"
@@ -160,32 +152,45 @@ msgid "Continue"
 msgstr "繼續"
 
 #: src/edit_dialog.cpp
+msgid "Converting this node to a folder will move its current content to History. Continue?"
+msgstr "內容改成「無」之後，現在的內容會移到歷史裏。繼續？"
+
+#: src/edit_dialog.cpp
 msgid "Created"
 msgstr "建立"
 
 #: src/edit_dialog.cpp
+#, c-format
+msgid "Current file size: %s. Choosing another file will replace it."
+msgstr "現在存著 %s，選新文件會替換它"
+
+#: src/edit_dialog.cpp
+msgid "Delete permanently…"
+msgstr "徹底清除"
+
+#: src/edit_dialog.cpp
+msgid "Delete version"
+msgstr "清除"
+
+#: src/edit_dialog.cpp
 msgid "Description"
 msgstr "描述"
+
+#: src/edit_dialog.cpp
+msgid "Discard unsaved content"
+msgstr "放棄修改"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Edit node"
 msgstr "編輯節點"
 
 #: src/edit_dialog.cpp
-msgid "Erase"
-msgstr "清除"
-
-#: src/edit_dialog.cpp
-msgid "Erase for good"
-msgstr "徹底清除"
+msgid "Enter an expiration date or clear the Expires checkbox."
+msgstr "勾了到期，但沒有寫日期。請寫上日期，或者取消勾選。"
 
 #: src/edit_dialog.cpp
 msgid "Expires"
 msgstr "到期"
-
-#: src/edit_dialog.cpp
-msgid "Expiry is ticked, but there is no date. Enter a date, or remove the tick."
-msgstr "勾了到期，但沒有寫日期。請寫上日期，或者取消勾選。"
 
 #: src/edit_dialog.cpp
 msgid "Generate"
@@ -224,7 +229,7 @@ msgid "In 6 months"
 msgstr "6 個月後"
 
 #: src/edit_dialog.cpp
-msgid "Leave the field below empty to keep it as it is. If you write something new, it moves to the history."
+msgid "Leave this field blank to keep the current content. If you enter new content, the current version moves to History."
 msgstr "下面留空，它就原樣保留。寫了新的內容，它會移到歷史裏。"
 
 #: src/edit_dialog.cpp
@@ -236,9 +241,8 @@ msgid "Level"
 msgstr "所在層數"
 
 #: src/edit_dialog.cpp
-#, c-format
-msgid "Level %d of %d at most"
-msgstr "第 %d 層，最多 %d 層"
+msgid "Modified"
+msgstr "修改"
 
 #: src/edit_dialog.cpp src/keys_page.cpp
 msgid "Name"
@@ -253,23 +257,27 @@ msgid "No content"
 msgstr "沒有內容"
 
 #: src/edit_dialog.cpp
-msgid "No file is chosen for the attachment. Press “Choose file…”, or change the content to another type."
-msgstr "還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"
+msgid "No file selected"
+msgstr "還沒有選擇"
 
 #: src/edit_dialog.cpp
 msgid "Node"
 msgstr "節點"
 
 #: src/edit_dialog.cpp
-msgid "Nothing chosen yet"
-msgstr "還沒有選擇"
+msgid "Nodes below"
+msgstr "下面共有"
 
 #: src/edit_dialog.cpp src/ui_common.cpp
 msgid "OK"
 msgstr "確定"
 
 #: src/edit_dialog.cpp
-msgid "Old version"
+msgid "Permanently delete this version? You can’t undo this."
+msgstr "清除之後找不回來。清除這一份舊版本？"
+
+#: src/edit_dialog.cpp
+msgid "Previous version"
 msgstr "舊版本"
 
 #: src/edit_dialog.cpp
@@ -281,6 +289,16 @@ msgid "Replace"
 msgstr "取代"
 
 #: src/edit_dialog.cpp
+msgid ""
+"Replace this private key with another type of content?\n"
+"\n"
+"The key will move to History. You’ll need it to decrypt anything encrypted with its public key."
+msgstr ""
+"這個節點裏有一把私鑰，另一種內容會取代它。私鑰會移到歷史裏。沒有它，加密給它的東西都打不開。\n"
+"\n"
+"要替換這把私鑰嗎？"
+
+#: src/edit_dialog.cpp
 msgid "Replaced"
 msgstr "被替換的時間"
 
@@ -289,7 +307,15 @@ msgid "Restore this version"
 msgstr "恢復這一份"
 
 #: src/edit_dialog.cpp
-msgid "Separate them with commas"
+msgid "Restoring this version will replace the unsaved content on the Node tab."
+msgstr "第一頁上的內容已修改，但還沒有保存。恢復舊版本會取代它。"
+
+#: src/edit_dialog.cpp
+msgid "Saved"
+msgstr "寫下的時間"
+
+#: src/edit_dialog.cpp
+msgid "Separate tags with commas"
 msgstr "用逗號分開"
 
 #: src/edit_dialog.cpp src/node_page.cpp src/otp_editor.cpp
@@ -309,30 +335,16 @@ msgid "Tags"
 msgstr "標籤"
 
 #: src/edit_dialog.cpp
-msgid "The key stays as it is. To see, copy, extend or replace it, close this window and use the buttons on the page of the node."
-msgstr "密鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
-
-#: src/edit_dialog.cpp
-msgid "The last day comes from the key, so it cannot be changed here."
-msgstr "最後一天由密鑰決定，所以不能在這裏改。"
-
-#: src/edit_dialog.cpp
-msgid "The present content is not text, or it is too long to be shown here."
+msgid "The current content is too long to display or isn’t text."
 msgstr "現在的內容不是文字，或者太長，這裏顯示不了。"
 
 #: src/edit_dialog.cpp
-msgid ""
-"There is a private key in this node, and another type of content would take its place. The key would move to the history. Without it, nothing that was encrypted to it can be opened.\n"
-"\n"
-"Replace the private key?"
-msgstr ""
-"這個節點裏有一把私鑰，另一種內容會取代它。私鑰會移到歷史裏。沒有它，加密給它的東西都打不開。\n"
-"\n"
-"要替換這把私鑰嗎？"
+msgid "The key determines its expiration date. You can’t change it here."
+msgstr "最後一天由密鑰決定，所以不能在這裏改。"
 
 #: src/edit_dialog.cpp
-msgid "Throw the change away"
-msgstr "放棄修改"
+msgid "To view, copy or replace this key, or change its expiration date, close this window and use the key card."
+msgstr "密鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
 
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
@@ -343,24 +355,12 @@ msgid "Vault"
 msgstr "保險庫"
 
 #: src/edit_dialog.cpp
-msgid "View"
-msgstr "查看"
+msgid "View or save…"
+msgstr "查看或另存為…"
 
 #: src/edit_dialog.cpp
-msgid "Whenever the content changes, the old version stays here. Actions on this page take effect at once."
-msgstr "內容每次改動，舊的一份留在這裏。這一頁的操作立即生效。"
-
-#: src/edit_dialog.cpp
-msgid "With the content set to “None”, the present content moves to the history. Continue?"
-msgstr "內容改成「無」之後，現在的內容會移到歷史裏。繼續？"
-
-#: src/edit_dialog.cpp
-msgid "Written"
-msgstr "寫下的時間"
-
-#: src/edit_dialog.cpp
-msgid "You have changed the content on the first page, and that is not saved yet. The old version would take its place."
-msgstr "第一頁上的內容已修改，但還沒有保存。恢復舊版本會取代它。"
+msgid "View text or save attachments. Restores and deletions take effect immediately."
+msgstr "可查看文字或另存附件。復原或刪除版本會立即生效。"
 
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
@@ -485,6 +485,10 @@ msgid "Your own picture"
 msgstr "你自己的圖片"
 
 #: src/key_change_dialog.cpp
+msgid "Couldn’t restore this version. In History, select it and choose “View or save…”."
+msgstr "無法復原此版本。在「歷史」中選取這個版本，再按「查看或另存為…」。"
+
+#: src/key_change_dialog.cpp
 msgid "Current content"
 msgstr "目前的內容"
 
@@ -496,10 +500,6 @@ msgstr "到期提醒：%s"
 #: src/key_change_dialog.cpp
 msgid "No expiration reminder"
 msgstr "沒有到期提醒"
-
-#: src/key_change_dialog.cpp
-msgid "Nothing was restored. To see the old version, select it in History and choose View."
-msgstr "未還原任何內容。若要查看舊版本，請在「歷史」中選取該版本，再按「查看」。"
 
 #: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
 #: src/subkey_dialog.cpp
@@ -520,7 +520,7 @@ msgstr "含私鑰"
 
 #: src/key_change_dialog.cpp
 #, c-format
-msgid "Private key removed: %s"
+msgid "Private key to remove: %s"
 msgstr "將移除私鑰：%s"
 
 #: src/key_change_dialog.cpp src/key_words.cpp src/subkey_dialog.cpp
@@ -550,20 +550,20 @@ msgstr "確認金鑰變更"
 
 #: src/key_change_dialog.cpp
 #, c-format
-msgid "Revocation record removed: %s"
+msgid "Revocation record to remove: %s"
 msgstr "將移除撤銷紀錄：%s"
 
 #: src/key_change_dialog.cpp
 #, c-format
-msgid "Subkey removed: %s"
+msgid "Subkey to remove: %s"
 msgstr "將移除子金鑰：%s"
 
 #: src/key_change_dialog.cpp
-msgid "The current content will stay in the history."
+msgid "The current content will remain in History."
 msgstr "目前的內容將保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
-msgid "The current revocation certificate will remain in the history only."
+msgid "The current revocation certificate will only be available in History."
 msgstr "目前的撤銷憑證將只保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
@@ -2411,11 +2411,15 @@ msgid "Attachment"
 msgstr "附件"
 
 #: src/node_page.cpp
+msgid "Choose “Add…” or drop files here."
+msgstr "這裏還是空的。用「添加…」，或直接把文件拖進來。"
+
+#: src/node_page.cpp
 msgid "Clear"
 msgstr "清除"
 
 #: src/node_page.cpp
-msgid "Copy the stored text"
+msgid "Copy stored text"
 msgstr "複製庫裏的原文"
 
 #: src/node_page.cpp
@@ -2451,10 +2455,6 @@ msgid "Next code"
 msgstr "下一個代碼"
 
 #: src/node_page.cpp
-msgid "Nothing is here yet. Use “Add…”, or drop files here."
-msgstr "這裏還是空的。用「添加…」，或直接把文件拖進來。"
-
-#: src/node_page.cpp
 #, c-format
 msgid "Search “%s”: %zu item"
 msgid_plural "Search “%s”: %zu items"
@@ -2471,16 +2471,16 @@ msgid "The vault is read-only, so the counter cannot be stored and there is no c
 msgstr "庫是唯讀的，計數存不進去，所以不給代碼。"
 
 #: src/node_page.cpp
-msgid "There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."
-msgstr "還沒有節點。先加一個，比如「PGP」或「帳號」。"
-
-#: src/node_page.cpp
-msgid "This memo is not text and cannot be shown. You can save it as a file and open it with another program."
+msgid "This memo can’t be displayed as text. Save it as a file to open it in another app."
 msgstr "這份備忘不是文字，顯示不了。可以把它另存成文件，用別的程式打開。"
 
 #: src/node_page.cpp
+msgid "Your vault is empty. Add a node to get started."
+msgstr "保險庫是空的。請先加入一個節點。"
+
+#: src/node_page.cpp
 #, c-format
-msgid "changed on %s"
+msgid "modified on %s"
 msgstr "改於 %s"
 
 #: src/notepad_page.cpp
@@ -3274,11 +3274,36 @@ msgid "%s: %s"
 msgstr "%s：%s"
 
 #: src/ui_common.cpp
+msgid "Choose a file to attach. Folders can’t be attached."
+msgstr "這是文件夾，不能當附件。"
+
+#: src/ui_common.cpp
+msgid "Choose a file up to 500 MB."
+msgstr "文件太大，一份最多 500 MB。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t finish reading the file. Try again."
+msgstr "讀到一半出錯。請再試一次。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t open the file. Check your read permissions."
+msgstr "打不開。請確認你有權限讀它。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t read the file. Check that it still exists and that you have permission to read it."
+msgstr "讀不出這個文件。請確認它還在，而且你有權限讀它。"
+
+#: src/ui_common.cpp
+#, c-format
+msgid "Couldn’t save the file. %s"
+msgstr "沒有保存成功：%s"
+
+#: src/ui_common.cpp
 msgid "Memo"
 msgstr "備忘"
 
 #: src/ui_common.cpp
-msgid "None (only a folder)"
+msgid "None (folder only)"
 msgstr "無（只當文件夾）"
 
 #: src/ui_common.cpp
@@ -3298,12 +3323,8 @@ msgid "Password"
 msgstr "口令"
 
 #: src/ui_common.cpp
-msgid "Public key of a recipient"
+msgid "Recipient’s public key"
 msgstr "收件人的公鑰"
-
-#: src/ui_common.cpp
-msgid "Reading stopped halfway with an error. Try again."
-msgstr "讀到一半出錯。請再試一次。"
 
 #: src/ui_common.cpp
 msgid "SSH private key"
@@ -3312,19 +3333,6 @@ msgstr "SSH 私鑰"
 #: src/ui_common.cpp
 msgid "Save as"
 msgstr "另存為"
-
-#: src/ui_common.cpp
-msgid "The file cannot be opened. Check that you are allowed to read it."
-msgstr "打不開。請確認你有權限讀它。"
-
-#: src/ui_common.cpp
-msgid "The file is too big. The limit is 500 MB."
-msgstr "文件太大，一份最多 500 MB。"
-
-#: src/ui_common.cpp
-#, c-format
-msgid "The file was not saved: %s"
-msgstr "沒有保存成功：%s"
 
 #: src/ui_common.cpp
 msgid "The picture could not be converted. Choose another one."
@@ -3339,22 +3347,14 @@ msgid "This PNG cannot be opened. It may be damaged. Choose another picture."
 msgstr "這張 PNG 打不開，可能已損壞。請選別的圖片。"
 
 #: src/ui_common.cpp
-msgid "This content is not text, so it cannot be shown or copied. Save it as a file?"
+msgid "This content can’t be displayed or copied as text. Save it as a file?"
 msgstr "這份內容不是文字，顯示不了，也複製不了。要把它另存成文件嗎？"
 
 #: src/ui_common.cpp
-msgid "This file cannot be read. Check that it still exists and that you are allowed to read it."
-msgstr "讀不出這個文件。請確認它還在，而且你有權限讀它。"
-
-#: src/ui_common.cpp
-msgid "This is a folder. Only files can be attachments."
-msgstr "這是文件夾，不能當附件。"
-
-#: src/ui_common.cpp
 msgid ""
-"This place is on a disk without encryption. A copy there is outside the protection of the vault.\n"
+"This disk is unencrypted. The vault won’t protect files saved here.\n"
 "\n"
-"Save it anyway?"
+"Save anyway?"
 msgstr ""
 "這個位置在未加密的磁碟上。存過去之後，內容就離開了保險庫的保護。\n"
 "\n"

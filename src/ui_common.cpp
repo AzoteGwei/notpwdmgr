@@ -26,13 +26,13 @@ wxString kind_name(Kind k) {
     case Kind::Memo: return tr("Memo");
     case Kind::File: return tr("Attachment");
     case Kind::Age: return tr("age private key");
-    case Kind::Recipient: return tr("Public key of a recipient");
+    case Kind::Recipient: return tr("Recipient’s public key");
     case Kind::Otp: return tr("One-time password");
     case Kind::Pgp: return tr("PGP private key");
     case Kind::Ssh: return tr("SSH private key");
     case Kind::None: break;
     }
-    return tr("None (only a folder)");
+    return tr("None (folder only)");
 }
 
 wxString nice_size(std::int64_t n) {
@@ -193,7 +193,7 @@ wxBitmap Icons::get(const wxWindow *w, const Node &n, int size) {
 
 std::string Icons::shrink_png(const wxString &path) {
     Secret raw;
-    if (!read_file(nullptr, path, raw)) throw Complaint(tr("This file cannot be read. Check that it still exists and that you are allowed to read it."));
+    if (!read_file(nullptr, path, raw)) throw Complaint(tr("Couldn’t read the file. Check that it still exists and that you have permission to read it."));
     auto be32 = [&](std::size_t at) {
         std::uint32_t v = 0;
         for (int i = 0; i < 4; ++i) v = v << 8 | static_cast<unsigned char>(raw.data()[at + i]);
@@ -258,7 +258,7 @@ void show_text(wxWindow *w, const wxString &title, const Secret &text) {
 
 bool is_text_or_save(wxWindow *w, const wxString &name, const Secret &content) {
     if (is_text(content)) return true;
-    if (ask(w, tr("This content is not text, so it cannot be shown or copied. Save it as a file?"), tr("Save as…"))) save_file(w, name, content);
+    if (ask(w, tr("This content can’t be displayed or copied as text. Save it as a file?"), tr("Save as…"))) save_file(w, name, content);
     return false;
 }
 
@@ -294,14 +294,14 @@ bool read_file(wxWindow *w, const wxString &path, Secret &out) {
         if (w) say(w, wxString::Format(tr("%s: %s"), name, why), wxICON_ERROR);
         return false;
     };
-    if (wxDirExists(path)) return fail(tr("This is a folder. Only files can be attachments."));
-    if (!f.Open(path, "rb")) return fail(tr("The file cannot be opened. Check that you are allowed to read it."));
+    if (wxDirExists(path)) return fail(tr("Choose a file to attach. Folders can’t be attached."));
+    if (!f.Open(path, "rb")) return fail(tr("Couldn’t open the file. Check your read permissions."));
     // or stdio keeps a piece of the file in its own buffer
-    if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("The file cannot be opened. Check that you are allowed to read it."));
+    if (std::setvbuf(f.fp(), nullptr, _IONBF, 0) != 0) return fail(tr("Couldn’t open the file. Check your read permissions."));
     const wxFileOffset len = f.Length();
-    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("The file is too big. The limit is 500 MB."));
+    if (len < 0 || static_cast<std::size_t>(len) > kMaxContent) return fail(tr("Choose a file up to 500 MB."));
     out.resize(static_cast<std::size_t>(len));
-    if (f.Read(out.data(), out.size()) != out.size()) return fail(tr("Reading stopped halfway with an error. Try again."));
+    if (f.Read(out.data(), out.size()) != out.size()) return fail(tr("Couldn’t finish reading the file. Try again."));
     return true;
 }
 
@@ -312,11 +312,11 @@ bool save_file(wxWindow *w, const wxString &suggested, const Secret &data) {
     if (d.ShowModal() != wxID_OK) return false;
     const std::string path = S(d.GetPath());
     if (locate(S(wxFileName(d.GetPath()).GetPath())).place() == Place::Plain &&
-        !ask(w, tr("This place is on a disk without encryption. A copy there is outside the protection of the vault.\n\nSave it anyway?"), tr("Save"), true))
+        !ask(w, tr("This disk is unencrypted. The vault won’t protect files saved here.\n\nSave anyway?"), tr("Save"), true))
         return false;
     const std::error_code e = save_whole(path, data.view());
     if (e == std::errc::text_file_busy) say(w, tr("This file is a vault that is open. Choose another name."), wxICON_ERROR);
-    else if (e) say(w, wxString::Format(tr("The file was not saved: %s"), U(e.message())), wxICON_ERROR);
+    else if (e) say(w, wxString::Format(tr("Couldn’t save the file. %s"), U(e.message())), wxICON_ERROR);
     return !e;
 }
 
