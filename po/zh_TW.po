@@ -1658,28 +1658,28 @@ msgstr "此節點沒有撤銷憑證。若另有憑證副本，請妥善保管。
 
 #: src/messages.cpp
 msgid "A database error interrupted the operation. Choose “Check the vault for damage” for details."
-msgstr "資料庫發生錯誤，操作中斷。請使用「檢查庫是否完好」查看詳細資訊。"
+msgstr "資料庫發生錯誤，操作已中斷。請選擇「檢查保險庫完整性」查看詳細資訊。"
 
 #: src/messages.cpp
 msgid "A file with this name already exists. Choose another name to keep the existing file."
-msgstr "同名文件已存在，不會覆蓋它。請換一個文件名。"
+msgstr "同名檔案已存在。若要保留原始檔案，請使用其他檔名。"
 
 #: src/messages.cpp
 msgid "A node can’t contain itself. Choose another location."
-msgstr "不能把節點移到它自己裏面。請選別的位置。"
+msgstr "無法將節點移到自身或其下層節點。請選擇其他位置。"
 
 #: src/messages.cpp
 #, c-format
 msgid "A previous version of %s is damaged and can’t be read. The current content is unaffected. You can delete the damaged version in History."
-msgstr "%s有一份舊版本已損壞，讀不出來。現在的內容不受影響，可以在歷史裏清除壞的那一份。"
+msgstr "%s 的舊版本已損毀，無法讀取。目前的內容不受影響。可在「歷史紀錄」中刪除損毀的版本。"
 
 #: src/messages.cpp
 msgid "A selected key is no longer available. Select your keys again."
-msgstr "選中的密鑰裏有一把已經不能用了。請重新選擇密鑰。"
+msgstr "選取的金鑰已無法使用。請重新選取金鑰。"
 
 #: src/messages.cpp
 msgid "An internal error interrupted the signature check."
-msgstr "檢查本身出錯了。"
+msgstr "發生內部錯誤，簽章驗證已中斷。"
 
 #: src/messages.cpp
 msgid "An unexpected error interrupted the operation. Try again."
@@ -1691,322 +1691,322 @@ msgstr "其他程式正在使用此保險庫。請關閉該程式後再試一次
 
 #: src/messages.cpp
 msgid "Cancelled."
-msgstr "已經取消。"
+msgstr "已取消。"
 
 #: src/messages.cpp
 msgid "Can’t encrypt with this key. It may have expired, been revoked or lack an encryption subkey. Ask the owner for an updated public key."
-msgstr "不能加密給這把密鑰：它過期了、被撤銷了，或者沒有加密用的子密鑰。請向對方要一份新的公鑰。"
+msgstr "無法使用這把金鑰加密。金鑰可能已過期、已撤銷或缺少加密子金鑰。請向持有人索取更新後的公鑰。"
 
 #: src/messages.cpp
 msgid "Check the secret key for typing errors. Use letters A–Z and digits 2–7. Steam keys can also use Base64."
-msgstr "密鑰不對，可能抄錯了字。密鑰只有字母 A 到 Z 和數字 2 到 7；Steam 的也可以是 Base64。"
+msgstr "請檢查驗證碼金鑰是否輸入正確。可用字元為 A–Z 和 2–7。Steam 也支援 Base64 格式。"
 
 #: src/messages.cpp
 msgid "Choose a code length of 6, 7 or 8 digits."
-msgstr "位數不對。一次性密碼是 6 到 8 位。"
+msgstr "請選擇 6、7 或 8 位數的驗證碼。"
 
 #: src/messages.cpp
 msgid "Choose a file. To use a folder, put it in an archive first."
-msgstr "這不是文件。文件夾要先打包成一個文件。"
+msgstr "請選擇檔案。若要使用資料夾，請先將它打包成單一檔案。"
 
 #: src/messages.cpp
 msgid "Choose an SVG image."
-msgstr "這個文件不是 SVG 圖片。請選別的文件。"
+msgstr "請選擇 SVG 圖片。"
 
 #: src/messages.cpp
 msgid "Couldn’t check the integrity of this app."
-msgstr "沒有檢查程式是否完好。"
+msgstr "無法檢查程式完整性。"
 
 #: src/messages.cpp
 msgid "Couldn’t create the file. Check your write permissions or choose another folder."
-msgstr "不能建立這個文件。請確認文件夾可以寫入，或者換一個位置。"
+msgstr "無法建立檔案。請確認有寫入權限，或選擇其他資料夾。"
 
 #: src/messages.cpp
 msgid "Couldn’t open the file. Check that the volume is mounted and you have permission to read the file."
-msgstr "不能打開這個文件。請確認加密卷還掛載著，而且你有權限讀它。"
+msgstr "無法開啟檔案。請確認磁碟區已掛載，且你有讀取檔案的權限。"
 
 #: src/messages.cpp
 msgid "Couldn’t open the vault. The passphrase may be incorrect, the file may be damaged or it may not be an encrypted vault. Check the file, Caps Lock and your input method, then try again."
-msgstr "打不開：口令不對，或者這個文件不是加密庫，或者它的開頭已損壞。加密之後這三種情況分不出來。請檢查大小寫和輸入法，再試一次。"
+msgstr "無法開啟保險庫。密碼可能有誤、檔案可能已損毀，或所選的檔案並非加密的保險庫。請確認檔案、Caps Lock 和輸入法後再試一次。"
 
 #: src/messages.cpp
 msgid "Couldn’t read from or write to the disk. Check the disk and make sure the volume is mounted before trying again."
-msgstr "無法讀寫磁碟。請檢查磁碟並確認磁碟區已掛載後再試一次。"
+msgstr "無法讀寫磁碟。請檢查磁碟並確認磁碟區已掛載，再試一次。"
 
 #: src/messages.cpp
 msgid "Couldn’t read pack.json. Download the icon pack again or choose another one."
-msgstr "圖標包的 pack.json 讀不懂。請重新下載，或者選別的圖標包。"
+msgstr "無法讀取 pack.json。請重新下載圖示套件，或選擇其他套件。"
 
 #: src/messages.cpp
 msgid "Couldn’t read the entire AppImage. Check the disk for errors."
-msgstr "程式的文件讀不完整，介質可能壞了。"
+msgstr "無法完整讀取 AppImage。請檢查磁碟是否有錯誤。"
 
 #: src/messages.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you can read it."
-msgstr "讀不了這個文件。請確認它還在那裏，而且你有權讀取。"
+msgstr "無法讀取檔案。請確認檔案仍存在，且你有讀取權限。"
 
 #: src/messages.cpp
 msgid "Couldn’t read the name in the setup link. Copy the full link again."
-msgstr "網址裏的名稱讀不懂。請重新複製整個網址。"
+msgstr "無法讀取設定連結中的名稱。請重新複製完整連結。"
 
 #: src/messages.cpp
 msgid "Couldn’t recognize a notpwdmgr vault. Check that you selected the right file. It may be damaged."
-msgstr "這不是 notpwdmgr 的庫。可能選錯了文件，或者文件已損壞。"
+msgstr "無法辨識這個 notpwdmgr 保險庫。請確認選取的檔案是否正確。檔案可能已損毀。"
 
 #: src/messages.cpp
 msgid "Couldn’t recognize an age message. Copy the entire message, including the first and last lines."
-msgstr "這不是 age 加密的內容。請確認複製時從頭到尾都選上了。"
+msgstr "無法辨識 age 訊息。請重新複製完整訊息，包含第一行和最後一行。"
 
 #: src/messages.cpp
 msgid "Couldn’t recognize the OpenPGP content. Copy it again, including the first and last lines."
-msgstr "這裏面沒有要找的 PGP 內容。請確認複製時從頭到尾都選上了。"
+msgstr "無法辨識 OpenPGP 內容。請重新複製完整內容，包含第一行和最後一行。"
 
 #: src/messages.cpp
 msgid "Couldn’t save the file. Check free space and write permissions, or choose another folder."
-msgstr "文件沒有存下來。請確認空間足夠，而且你有權寫到那裏，或者換一個地方。"
+msgstr "無法儲存檔案。請確認磁碟空間和寫入權限，或選擇其他資料夾。"
 
 #: src/messages.cpp
 #, c-format
 msgid "Each node can hold up to %zu MiB. Split the file or store it elsewhere."
-msgstr "內容太大：一份最多 %zu MiB。請先把文件分開，或者存在別處。"
+msgstr "每個節點最多可儲存 %zu MiB。請分割檔案或將檔案存放在其他位置。"
 
 #: src/messages.cpp
 msgid "Encrypt separately for post-quantum and classic keys. Mixing them would weaken protection for all recipients."
-msgstr "抗量子的收件人不能和普通的混在一起，否則普通的那一把會拖垮整份密文。請分兩次加密。"
+msgstr "請為使用後量子金鑰和傳統金鑰的收件人分別加密。混用會降低所有收件人的保護強度。"
 
 #: src/messages.cpp
 msgid "Enter a name."
-msgstr "名稱不能為空。請寫一個名稱。"
+msgstr "請輸入名稱。"
 
 #: src/messages.cpp
 msgid "Enter a nonnegative whole number for the counter. If the counter has reached its limit, set up a new secret key."
-msgstr "請輸入非負整數作為計數值。若計數器已達上限，請設定新的金鑰。"
+msgstr "計數器請輸入 0 或正整數。若已達上限，請設定新的驗證碼金鑰。"
 
 #: src/messages.cpp
 #, c-format
 msgid "Enter a passphrase of up to %zu bytes."
-msgstr "口令不能為空，也不能超過 %zu 位元組。"
+msgstr "密碼長度不得超過 %zu 位元組。"
 
 #: src/messages.cpp
 msgid "Enter a short signature purpose without control characters. Use “file” for a file."
-msgstr "簽名的用途是空的、太長，或者含有控制字元。要簽文件，請寫：file"
+msgstr "請簡短說明簽章用途，且勿使用控制字元。簽署檔案時請輸入「file」。"
 
 #: src/messages.cpp
 msgid "Enter a short user ID without control characters, such as “Name <email address>”."
-msgstr "使用者 ID 不能用：它是空的、太長，或者含有控制字元。請改短一點，例如「名字 <郵件地址>」。"
+msgstr "請輸入不含控制字元的簡短使用者 ID，例如「姓名 <電子郵件地址>」。"
 
 #: src/messages.cpp
 msgid "Enter an expiration date in YYYY-MM-DD format, such as 2027-03-01."
-msgstr "看不懂這個到期日。請寫成 2027-03-01 這樣。"
+msgstr "請以 YYYY-MM-DD 格式輸入到期日，例如 2027-03-01。"
 
 #: src/messages.cpp
 msgid "Enter an otpauth:// or steam:// setup link, or paste the secret key on its own."
-msgstr "這不是一次性密碼的網址。它應該以 otpauth:// 或 steam:// 開頭；如果只有密鑰，請用輸入密鑰的方式。"
+msgstr "請輸入 otpauth:// 或 steam:// 設定連結，或直接貼上驗證碼金鑰。"
 
 #: src/messages.cpp
 msgid "Enter the SSH key’s passphrase to sign. The key stays protected in the vault."
-msgstr "這把 SSH 私鑰有口令保護。請輸入口令來簽名，庫裏的私鑰仍然受保護。"
+msgstr "請輸入 SSH 金鑰密碼以簽署內容。保險庫中的金鑰仍受密碼保護。"
 
 #: src/messages.cpp
 msgid "Enter the code interval in seconds. Most services use 30 seconds."
-msgstr "更新週期不對。請填秒數，一般是 30。"
+msgstr "請輸入驗證碼更新間隔（秒）。大多數服務使用 30 秒。"
 
 #: src/messages.cpp
 msgid "Expected a text-based SVG. If you selected a .svgz file, decompress it first."
-msgstr "這不是文字格式的 SVG。如果是 .svgz，請先解壓。"
+msgstr "請選擇文字格式的 SVG。若檔案為 .svgz，請先解壓縮。"
 
 #: src/messages.cpp
 msgid "Files overlap in this icon pack. It may be unsafe, so it wasn’t loaded. Download it again from the original source."
-msgstr "圖標包裏的文件互相重疊，可能是惡意文件，所以沒有載入。請從原來的專案重新下載。"
+msgstr "圖示套件內的檔案資料重疊，可能有安全風險，因此未載入。請從原始來源重新下載。"
 
 #: src/messages.cpp
 msgid "For security, SVGs with DOCTYPE or entity declarations can’t be loaded. Export the image as plain SVG."
-msgstr "這個 SVG 帶有 DOCTYPE 或實體定義，為了安全沒有載入。請在繪圖程式裏另存為純 SVG。"
+msgstr "為確保安全，無法載入含有 DOCTYPE 或實體宣告的 SVG。請將圖片匯出為純 SVG。"
 
 #: src/messages.cpp
 msgid "For security, SVGs with scripts or animations can’t be loaded. Export the image as plain SVG."
-msgstr "這個 SVG 裏有腳本或動畫，為了安全沒有載入。請在繪圖程式裏另存為純 SVG。"
+msgstr "為確保安全，無法載入含有指令碼或動畫的 SVG。請將圖片匯出為純 SVG。"
 
 #: src/messages.cpp
 msgid "HOTP uses a counter. Select “Next code” once for each new code."
-msgstr "這是按次數計算的一次性密碼（HOTP），沒有倒計時。請按一次取一個代碼。"
+msgstr "HOTP 使用計數器。每次需要新驗證碼時，請按一次「下一組驗證碼」。"
 
 #: src/messages.cpp
 msgid "If this is an encrypted vault, enter its passphrase. Otherwise, check that you selected the right file."
-msgstr "這個文件不是裸庫。如果它是加密庫，請輸入口令。"
+msgstr "若保險庫已加密，請輸入保險庫密碼。否則，請確認是否選對檔案。"
 
 #: src/messages.cpp
 msgid "Import one OpenPGP private key at a time. Remove any unrelated public keys."
-msgstr "裏面有好幾把 OpenPGP 密鑰。請一次匯入一把私鑰，不要帶上別人的公鑰。"
+msgstr "請一次匯入一把 OpenPGP 私鑰，並移除無關的公鑰。"
 
 #: src/messages.cpp
 msgid "Incorrect SSH key passphrase. Check Caps Lock and your input method, then try again."
-msgstr "SSH 私鑰的口令不對。請檢查大小寫和輸入法，再試一次。"
+msgstr "SSH 金鑰密碼錯誤。請確認 Caps Lock 和輸入法後再試一次。"
 
 #: src/messages.cpp
 msgid "Incorrect private key passphrase. Check Caps Lock and your input method, then try again."
-msgstr "私鑰的口令不對。請再試一次，留意大小寫和輸入法。"
+msgstr "私鑰密碼錯誤。請確認 Caps Lock 和輸入法後再試一次。"
 
 #: src/messages.cpp
 msgid "Install OpenSSH to sign or verify SSH signatures. The ssh-keygen command is missing."
-msgstr "這台電腦沒有 ssh-keygen，所以不能簽名，也檢查不了 SSH 簽名。請先安裝 OpenSSH。"
+msgstr "找不到 ssh-keygen 指令。請安裝 OpenSSH，才能簽署或驗證 SSH 簽章。"
 
 #: src/messages.cpp
 msgid "Integrity checks require the AppImage version of notpwdmgr."
-msgstr "程式不是從 AppImage 啟動的，沒有可以核對的文件。"
+msgstr "完整性檢查僅適用於 AppImage 版的 notpwdmgr。"
 
 #: src/messages.cpp
 msgid "Invalid SSH private key. Copy it again, including the first and last lines."
-msgstr "這不是能用的 SSH 私鑰。請連同首尾兩行重新複製。"
+msgstr "SSH 私鑰無效。請重新複製完整私鑰，包含第一行和最後一行。"
 
 #: src/messages.cpp
 msgid "Invalid SSH public key. Copy one complete line from the .pub file."
-msgstr "這不是能用的 SSH 公鑰。公鑰是 .pub 文件裏的一整行，請重新複製。"
+msgstr "SSH 公鑰無效。請從 .pub 檔複製完整的一行。"
 
 #: src/messages.cpp
 msgid "Invalid SSH signature. Copy the entire signature, starting with -----BEGIN SSH SIGNATURE-----."
-msgstr "這不是 SSH 簽名。簽名以 -----BEGIN SSH SIGNATURE----- 開頭，請連同首尾兩行一起複製。"
+msgstr "SSH 簽章無效。請複製以 -----BEGIN SSH SIGNATURE----- 開頭的完整簽章。"
 
 #: src/messages.cpp
 msgid "Invalid age private key. Copy the entire line starting with AGE-SECRET-KEY-."
-msgstr "這不是能用的 age 私鑰。私鑰是 AGE-SECRET-KEY- 開頭的一整行，請重新複製。"
+msgstr "age 私鑰無效。請複製以 AGE-SECRET-KEY- 開頭的完整一行。"
 
 #: src/messages.cpp
 msgid "Invalid or incomplete OpenPGP key. Export it again or copy the entire key."
-msgstr "這不是能用的 PGP 密鑰，可能不完整。請重新匯出或重新複製一份。"
+msgstr "OpenPGP 金鑰無效或不完整。請重新匯出或複製完整金鑰。"
 
 #: src/messages.cpp
 msgid "Invalid or incomplete ZIP file. Download the icon pack again and select the ZIP file without extracting it."
-msgstr "這不是完整的 zip 文件。請重新下載圖標包，不要解壓，直接選 zip。"
+msgstr "ZIP 檔無效或不完整。請重新下載圖示套件，直接選擇 ZIP 檔，無須解壓縮。"
 
 #: src/messages.cpp
 msgid "Invalid public key. For an age key, copy the entire line starting with age1."
-msgstr "這不是能用的公鑰，可能抄錯了字。age 的公鑰是 age1 開頭的一整行，請重新複製。"
+msgstr "公鑰無效。若使用 age 公鑰，請複製以 age1 開頭的完整一行。"
 
 #: src/messages.cpp
 msgid "Keep the name on one line. Use the description for longer text."
-msgstr "名稱不能換行。長的說明可以寫在描述裏。"
+msgstr "名稱只能有一行。較長的文字請填入「描述」。"
 
 #: src/messages.cpp
 msgid "Missing proof that the signing certificate was recorded in the public log."
-msgstr "簽名用的證書沒有公開日誌的憑據。"
+msgstr "缺少簽署憑證已登錄於公開日誌的證明。"
 
 #: src/messages.cpp
 msgid "No OpenPGP private key in this vault can decrypt the message. Import the matching private key first."
-msgstr "這是 PGP 訊息，但這個保險庫裏沒有能打開它的 PGP 私鑰。請先把私鑰存進保險庫。"
+msgstr "此保險庫中沒有可解密這則訊息的 OpenPGP 私鑰。請先匯入對應的私鑰。"
 
 #: src/messages.cpp
 msgid "No age private key in this vault can decrypt the message. Import the matching private key first."
-msgstr "這是 age 訊息，但這個保險庫裏沒有能打開它的 age 密鑰。請先把私鑰存進保險庫。"
+msgstr "此保險庫中沒有可解密這則訊息的 age 私鑰。請先匯入對應的私鑰。"
 
 #: src/messages.cpp
 msgid "No encrypted message or signature found. Copy the entire message or signature, including the first and last lines."
-msgstr "這裏面沒有加密的訊息，也沒有簽名。請連同第一行和最後一行再複製一次。"
+msgstr "找不到加密訊息或簽章。請複製完整的訊息或簽章，包含第一行和最後一行。"
 
 #: src/messages.cpp
 msgid "No private key in this vault could decrypt the message. It may be for another recipient or have a damaged header. Ask the sender which public key they used."
-msgstr "手上的私鑰都解不開它：它是加密給別人的，或者開頭已損壞。請確認對方用的是你的哪一把公鑰。"
+msgstr "保險庫中沒有可解密這則訊息的私鑰。訊息可能是寄給其他人的，或標頭已損毀。請向寄件人確認使用了哪把公鑰。"
 
 #: src/messages.cpp
 msgid "No usable private signing key is available. The key may have expired, been revoked or lack the private signing material. Choose another key."
-msgstr "不能用這把密鑰簽名：它過期了、被撤銷了，或者沒有簽名用的私鑰。請先延長有效期，或者換一把。"
+msgstr "沒有可用於簽署的私鑰。金鑰可能已過期、已撤銷或缺少簽署用的私鑰。請選擇其他金鑰。"
 
 #: src/messages.cpp
 msgid "None of the OpenPGP private keys in this vault could decrypt the message. Ask the sender which public key they used."
-msgstr "手上的 PGP 私鑰都解不開它：它是加密給別人的。請確認對方用的是你的哪一把公鑰。"
+msgstr "此保險庫中的 OpenPGP 私鑰都無法解密這則訊息。請向寄件人確認使用了哪把公鑰。"
 
 #: src/messages.cpp
 msgid "Operation cancelled."
-msgstr "已取消，什麼都沒有產生。"
+msgstr "已取消操作。"
 
 #: src/messages.cpp
 msgid "Out of memory. Close other apps and try again."
-msgstr "記憶體不足。請關閉其他程式後再試一次。"
+msgstr "記憶體不足。請關閉其他應用程式後再試一次。"
 
 #: src/messages.cpp
 msgid "Password-protected ZIP files aren’t supported. Create a new ZIP file without a password."
-msgstr "這個 zip 有密碼。請解壓後重新壓縮成沒有密碼的 zip。"
+msgstr "不支援受密碼保護的 ZIP 檔。請建立未設密碼的 ZIP 檔。"
 
 #: src/messages.cpp
 msgid "Paste a key or choose a key file."
-msgstr "還沒有密鑰。請貼上一把，或者選擇文件。"
+msgstr "請貼上金鑰或選擇金鑰檔案。"
 
 #: src/messages.cpp
 msgid "Recipients need a public key. If someone sent you their private key, tell them it’s exposed and must be replaced."
-msgstr "這是私鑰，不是公鑰，不能當收件人。如果是別人發給你的，請告訴對方這把私鑰已經洩露，要換一把。"
+msgstr "新增收件人需要對方的公鑰。若對方傳來的是私鑰，請通知對方私鑰已外洩，必須更換。"
 
 #: src/messages.cpp
 msgid "Shorten the SSH key comment and remove any control characters, or leave it blank."
-msgstr "SSH 密鑰的註解太長，或者含有控制字元。請寫短一點，或者留空。"
+msgstr "請縮短 SSH 金鑰註解並移除控制字元，或將此欄留空。"
 
 #: src/messages.cpp
 #, c-format
 msgid "Technical details: %s"
-msgstr "技術細節：%s"
+msgstr "技術詳細資訊：%s"
 
 #: src/messages.cpp
 msgid "The .sigstore.json signature file is missing. Place it in the same folder as the AppImage."
-msgstr "在程式旁邊找不到 .sigstore.json 簽名文件。請把它和 AppImage 放在同一個文件夾。"
+msgstr "找不到 .sigstore.json 簽章檔。請將它和 AppImage 放在同一個資料夾。"
 
 #: src/messages.cpp
 msgid "The AppImage differs from the signed file. It may have been damaged during download or copying."
-msgstr "程式的文件和簽名時的不一樣，多半是下載或燒錄時損壞了。"
+msgstr "AppImage 與簽署時的檔案不符。檔案可能在下載或複製時損毀。"
 
 #: src/messages.cpp
 msgid "The OpenPGP content may have changed or be incomplete. Nothing was displayed. Ask for a new copy."
-msgstr "PGP 內容被改動過，或者不完整，所以沒有給出任何內容。請重新取一份。"
+msgstr "OpenPGP 內容可能已變更或不完整，因此未顯示。請重新索取一份副本。"
 
 #: src/messages.cpp
 msgid "The SVG coordinates are outside the supported range. Choose another icon."
-msgstr "SVG 座標超出支援範圍。請選擇其他圖標。"
+msgstr "SVG 座標超出支援範圍。請選擇其他圖示。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The SVG exceeds the %zu KiB limit. Choose a smaller icon."
-msgstr "SVG 太大：最多 %zu KiB。請選簡單一點的圖標。"
+msgstr "SVG 超過 %zu KiB 上限。請選擇較小的圖示。"
 
 #: src/messages.cpp
 msgid "The built-in trust root is unusable. Get a newer version of notpwdmgr."
-msgstr "程式內置的信任根用不了，請換一個新版本。"
+msgstr "內建的信任根無法使用。請更新 notpwdmgr。"
 
 #: src/messages.cpp
 msgid "The bundled age program is missing. Reinstall notpwdmgr."
-msgstr "找不到隨包附帶的 age 程式。請重新取一份完整的 notpwdmgr。"
+msgstr "找不到隨附的 age 程式。請重新安裝 notpwdmgr。"
 
 #: src/messages.cpp
 msgid "The bundled sq program is missing. Reinstall notpwdmgr."
-msgstr "找不到隨包附帶的 sq 程式。請重新取一份完整的 notpwdmgr。"
+msgstr "找不到隨附的 sq 程式。請重新安裝 notpwdmgr。"
 
 #: src/messages.cpp
 msgid "The clock is incorrect. Adjust the time before generating a code."
-msgstr "這台機器的時間不對，算出來的代碼不能用。請先校正時間。"
+msgstr "系統時間不正確。請先校正時間，再產生驗證碼。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The content exceeds the %zu MiB limit. Split it into smaller parts."
-msgstr "內容太大：最多 %zu MiB。請先分成幾份。"
+msgstr "內容超過 %zu MiB 上限。請分成較小的部分。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The content of %s is damaged and can’t be read. Restore it from a backup."
-msgstr "%s的內容已損壞，讀不出來。請從備份取回這一份。"
+msgstr "%s 的內容已損毀，無法讀取。請從備份還原。"
 
 #: src/messages.cpp
 msgid "The disk is full. Free up space and try again."
-msgstr "磁碟已滿。請釋放空間後再試一次。"
+msgstr "磁碟空間不足。請釋出空間後再試一次。"
 
 #: src/messages.cpp
 msgid "The encrypted content may have changed or be incomplete. Nothing was displayed. Ask for a new copy."
-msgstr "密文被改動過，或者不完整，所以沒有給出任何內容。請重新取一份。"
+msgstr "加密內容可能已變更或不完整，因此未顯示。請重新索取一份副本。"
 
 #: src/messages.cpp
 msgid "The expiration date has passed or predates the key. Check your computer’s clock and choose a later date."
-msgstr "這個到期日不能用：它已經過去，或者早於密鑰的建立時間。請選以後的日子，並檢查這台電腦的時鐘。"
+msgstr "到期日已過或早於金鑰建立日期。請檢查系統時間，並選擇較晚的日期。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The file exceeds the %zu MiB signing limit. You can sign a checksum of the file instead."
-msgstr "內容太大，不能簽名：上限是 %zu MiB。請改為簽它的校驗和。"
+msgstr "檔案超過簽署上限 %zu MiB。可改為簽署檔案的總和檢查碼。"
 
 #: src/messages.cpp
 msgid "The file exceeds the size limit for this operation. Detached signatures must be 1 MiB or smaller. If you’re verifying a signature, check that you selected the correct file."
@@ -2018,152 +2018,149 @@ msgid ""
 "The file matches the signed version.\n"
 "Signed by: %s\n"
 "Signed at: %s"
-msgstr ""
-"文件完好，和簽名時的一樣。\n"
-"簽名者：%s\n"
-"簽名時間：%s"
+msgstr "檔案與簽署的版本相符。\n簽署者：%s\n簽署時間：%s"
 
 #: src/messages.cpp
 msgid "The icon pack has no usable icons. Choose another one."
-msgstr "圖標包裏沒有能用的圖標。請選別的圖標包。"
+msgstr "此套件沒有可用的圖示。請選擇其他套件。"
 
 #: src/messages.cpp
 msgid "The icon pack has too many files. Choose another one."
-msgstr "圖標包裏的文件太多。請選別的圖標包。"
+msgstr "圖示套件包含過多檔案。請選擇其他套件。"
 
 #: src/messages.cpp
 msgid "The icon pack is damaged. Download it again."
-msgstr "圖標包已損壞。請重新下載。"
+msgstr "圖示套件已損毀。請重新下載。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The key exceeds the %zu MiB limit. Choose a smaller file."
-msgstr "這個文件太大，不會是密鑰：最多 %zu MiB。請選擇別的文件。"
+msgstr "金鑰超過 %zu MiB 上限。請選擇較小的檔案。"
 
 #: src/messages.cpp
 msgid "The message is incomplete. Copy it again, including the final line that starts with -----END."
-msgstr "這則訊息少了結尾。請再複製一次，一直複製到以 -----END 開頭的那一行。"
+msgstr "訊息不完整。請重新複製訊息，並包含以 -----END 開頭的最後一行。"
 
 #: src/messages.cpp
 msgid "The proof from the public log is invalid."
-msgstr "公開日誌的證明不對。"
+msgstr "公開日誌提供的證明無效。"
 
 #: src/messages.cpp
 msgid "The public log entry refers to a different file."
-msgstr "公開日誌裏的記錄說的不是這個文件。"
+msgstr "公開日誌中的紀錄對應的是另一個檔案。"
 
 #: src/messages.cpp
 msgid "The setup link is missing the secret key. Copy the full link again."
-msgstr "裏面沒有密鑰。請重新複製整個網址。"
+msgstr "設定連結缺少驗證碼金鑰。請重新複製完整連結。"
 
 #: src/messages.cpp
 msgid "The setup link is too long. Paste only the otpauth:// or steam:// link, or the secret key."
-msgstr "這段文字太長，不是一次性密碼的網址。請只貼上 otpauth:// 開頭的那一行，或者只貼密鑰。"
+msgstr "設定連結過長。請只貼上 otpauth:// 或 steam:// 連結，或直接貼上驗證碼金鑰。"
 
 #: src/messages.cpp
 msgid "The signature file is unreadable or damaged."
-msgstr "簽名文件讀不出來，或者內容已損壞。"
+msgstr "無法讀取簽章檔，檔案可能已損毀。"
 
 #: src/messages.cpp
 msgid "The signature has no trusted timestamp."
-msgstr "簽名沒有可信的時間。"
+msgstr "簽章缺少可信任的時間戳記。"
 
 #: src/messages.cpp
 msgid "The signature is invalid."
-msgstr "簽名不對。"
+msgstr "簽章無效。"
 
 #: src/messages.cpp
 msgid "The signer doesn’t match the expected publisher."
-msgstr "簽名的是別人，不是這個程式的發佈者。"
+msgstr "簽署者與預期的發行者不符。"
 
 #: src/messages.cpp
 msgid "The signer’s identity was verified by an unexpected provider."
-msgstr "簽名者的身份由另一個機構擔保，不是預期的那一個。"
+msgstr "驗證簽署者身分的服務提供者與預期不符。"
 
 #: src/messages.cpp
 msgid "The signing certificate is invalid or had expired when the file was signed."
-msgstr "簽名用的證書不對，或者簽名時已經過期。"
+msgstr "簽署憑證無效，或在簽署檔案時已過期。"
 
 #: src/messages.cpp
 msgid "The subkey would expire after its primary key. Choose an earlier date or extend the primary key’s expiration date."
-msgstr "子密鑰不能比主密鑰更晚到期。請選早一點的日期，或者把主密鑰一起延期。"
+msgstr "子金鑰的到期日晚於主金鑰。請選擇較早的日期，或延長主金鑰的有效期限。"
 
 #: src/messages.cpp
 msgid "The system couldn’t generate random numbers. Restart the computer and try again."
-msgstr "系統的隨機數不可用，所以沒有繼續。請重新啟動這台機器再試。"
+msgstr "系統無法產生亂數。請重新啟動電腦後再試一次。"
 
 #: src/messages.cpp
 msgid "The system stopped age, possibly because it ran out of memory. Close other apps and try again."
-msgstr "age 程式中途被系統終止，可能是記憶體不夠。請關掉別的程式再試。"
+msgstr "系統已停止執行 age，可能是記憶體不足。請關閉其他應用程式後再試一次。"
 
 #: src/messages.cpp
 msgid "The system stopped sq, possibly because it ran out of memory. Close other apps and try again."
-msgstr "sq 程式中途被系統終止，可能是記憶體不夠。請關掉別的程式再試。"
+msgstr "系統已停止執行 sq，可能是記憶體不足。請關閉其他應用程式後再試一次。"
 
 #: src/messages.cpp
 msgid "The text after the private key isn’t a matching revocation certificate. Paste the private key on its own."
-msgstr "私鑰後方的內容並非相符的撤銷憑證。請只貼上私鑰。"
+msgstr "私鑰後方的文字並非對應的撤銷憑證。請只貼上私鑰。"
 
 #: src/messages.cpp
 #, c-format
 msgid "The tree supports up to %d levels. Select a location higher in the tree."
-msgstr "最多嵌套 %d 層，再往下放不了。請放到淺一點的地方。"
+msgstr "樹狀結構最多支援 %d 層。請選擇較上層的位置。"
 
 #: src/messages.cpp
 msgid "The vault couldn’t be opened because its structure is invalid. Another program may have changed it, or the file may be damaged. Use a backup."
-msgstr "庫的結構不對，可能已損壞，或者被別的程式改過。為了安全沒有打開它，請用備份。"
+msgstr "保險庫結構異常，無法開啟。檔案可能已損毀或遭其他程式修改。請使用備份。"
 
 #: src/messages.cpp
 msgid "The vault file is damaged. Stop writing to it and use a backup."
-msgstr "庫文件已損壞。請不要再往裏面寫東西，改用備份。"
+msgstr "保險庫檔案已損毀。請停止寫入並改用備份。"
 
 #: src/messages.cpp
 msgid "The vault file is unavailable. It may have moved, been deleted or been replaced, or its volume may be unmounted. Copy any unsaved work to a safe place before closing. To retry, restore the original file to its previous location."
-msgstr "保險庫檔案無法使用。檔案可能已移動、刪除或替換，或所在的磁碟區已卸載。關閉前請將未儲存的內容複製到安全的地方。若要重試，請將原始檔案放回原處。"
+msgstr "無法存取保險庫檔案。檔案可能已移動、刪除或遭取代，也可能是磁碟區已卸載。關閉前請將未儲存的內容複製到安全的位置。若要重試，請將原始檔案還原至原來的位置。"
 
 #: src/messages.cpp
 msgid "The vault tree is damaged. A node has an invalid parent. Use a backup."
-msgstr "庫裏的樹結構已損壞：有節點的上級不對。請用備份。"
+msgstr "保險庫的樹狀結構已損毀，有節點的上層節點無效。請使用備份。"
 
 #: src/messages.cpp
 msgid "This SQLite database doesn’t contain a notpwdmgr vault. Choose another file."
-msgstr "這是 SQLite 文件，但不是 notpwdmgr 的庫。請選別的文件。"
+msgstr "此 SQLite 資料庫不含 notpwdmgr 保險庫。請選擇其他檔案。"
 
 #: src/messages.cpp
 msgid "This SVG can be used."
-msgstr "這個 SVG 可以用。"
+msgstr "可使用此 SVG。"
 
 #: src/messages.cpp
 msgid "This SVG contains an embedded image. Choose a vector-only icon."
-msgstr "這個 SVG 裏嵌了另一張圖片，不能用。請選純線條和色塊的圖標。"
+msgstr "此 SVG 含有嵌入式圖片。請選擇純向量圖示。"
 
 #: src/messages.cpp
 msgid "This SVG has missing or invalid dimensions. Choose another icon."
-msgstr "這個 SVG 沒有寫明能用的尺寸。請選別的圖標。"
+msgstr "此 SVG 缺少尺寸資訊或尺寸無效。請選擇其他圖示。"
 
 #: src/messages.cpp
 msgid "This SVG is malformed. Download it again, or choose another icon."
-msgstr "這個 SVG 的格式有錯。請重新下載，或者選別的圖標。"
+msgstr "SVG 格式錯誤。請重新下載或選擇其他圖示。"
 
 #: src/messages.cpp
 msgid "This SVG is too complex. Choose a simpler icon."
-msgstr "這個 SVG 太複雜。請選簡單一點的圖標。"
+msgstr "此 SVG 過於複雜。請選擇較簡單的圖示。"
 
 #: src/messages.cpp
 msgid "This SVG references external files and was blocked for safety. Choose another icon."
-msgstr "這個 SVG 要引用外面的文件，為了安全沒有載入。請選別的圖標。"
+msgstr "此 SVG 引用外部檔案，基於安全考量已封鎖載入。請選擇其他圖示。"
 
 #: src/messages.cpp
 msgid "This ZIP file is missing pack.json. Choose an Aegis icon pack."
-msgstr "這個 zip 裏沒有 pack.json，不是 Aegis 圖標包。請選別的文件。"
+msgstr "此 ZIP 檔缺少 pack.json。請選擇 Aegis 圖示套件。"
 
 #: src/messages.cpp
 msgid "This age key file is encrypted. Decrypt it with “age --decrypt” before importing it."
-msgstr "這個 age 文件是加密的，所以讀不到裏面的密鑰。請先用「age --decrypt」解密，再匯入解出來的內容。"
+msgstr "此 age 金鑰檔案已加密。請先使用「age --decrypt」解密，再匯入檔案。"
 
 #: src/messages.cpp
 msgid "This app can’t sign with a hardware-backed SSH key. Choose another key."
-msgstr "這把 SSH 密鑰在硬體安全金鑰裏，這裏用不了。請選另一把。"
+msgstr "本程式無法使用硬體保護的 SSH 金鑰簽署。請選擇其他金鑰。"
 
 #: src/messages.cpp
 #, c-format
@@ -2172,203 +2169,203 @@ msgstr "本程式每次最多處理 %zu MiB 的 OpenPGP 內容。請先將內容
 
 #: src/messages.cpp
 msgid "This build doesn’t include signature verification."
-msgstr "這個構建沒有設定簽名驗證。"
+msgstr "此版本不含簽章驗證功能。"
 
 #: src/messages.cpp
 msgid "This copy may be damaged or unofficial. Download it again on a computer with internet access and verify it with cosign."
-msgstr "這個程式可能已損壞，或者不是正式發佈的版本。請在聯網的機器上重新下載，並用 cosign 驗證。"
+msgstr "程式可能已損毀，或來自非官方來源。請在可連上網際網路的電腦上重新下載，並使用 cosign 驗證。"
 
 #: src/messages.cpp src/ui_common.cpp
 msgid "This file is an open vault. Choose another file name."
-msgstr "這個文件是正在打開的庫。請換一個名稱。"
+msgstr "此檔案是已開啟的保險庫。請使用其他檔名。"
 
 #: src/messages.cpp
 msgid "This hardware-backed SSH key only supports signing. Ask its owner for an age public key."
-msgstr "這是硬體安全金鑰裏的 SSH 密鑰，它只能簽名，沒法解密。請對方給你一把 age 公鑰。"
+msgstr "這把硬體保護的 SSH 金鑰僅支援簽署。請向持有人索取 age 公鑰。"
 
 #: src/messages.cpp
 msgid "This icon pack contains duplicate file names. Download it again from the original source."
-msgstr "圖標包裏有兩個同名的文件，不知道該用哪一個。請從原來的專案重新下載。"
+msgstr "圖示套件包含重複的檔名。請從原始來源重新下載。"
 
 #: src/messages.cpp
 msgid "This icon pack is too large. Choose a smaller one."
-msgstr "圖標包太大。請選別的圖標包。"
+msgstr "圖示套件過大。請選擇較小的套件。"
 
 #: src/messages.cpp
 msgid "This icon pack would expand to an unusually large size. It may be unsafe, so it wasn’t loaded. Download it again from the original source."
-msgstr "此圖標包解壓縮後過大，可能不安全，因此未載入。請從原始專案重新下載。"
+msgstr "圖示套件解壓縮後的大小異常，可能有安全風險，因此未載入。請從原始來源重新下載。"
 
 #: src/messages.cpp
 msgid "This icon’s SVG is incomplete or unsafe. Choose another icon."
-msgstr "這個圖標不能用：它的 SVG 不完整或不安全。請選別的圖標。"
+msgstr "此圖示的 SVG 不完整或有安全風險。請選擇其他圖示。"
 
 #: src/messages.cpp
 msgid "This is a private key. Nothing was stored. Add the recipient’s public key instead. If someone sent you their private key, tell them it’s exposed and must be replaced. For your own key, choose “Import private key…”."
-msgstr "這是私鑰，什麼都沒有存下來。收件人只需要公鑰。如果是別人傳給你的，請告訴對方這把私鑰已經洩露，必須換掉。如果是你自己的，請改用「匯入私鑰…」。"
+msgstr "這是私鑰，尚未儲存。請改用收件人的公鑰。若對方傳來的是私鑰，請通知對方私鑰已外洩，必須更換。若這是你自己的私鑰，請選擇「匯入私鑰…」。"
 
 #: src/messages.cpp
 msgid "This key’s version or algorithm doesn’t support this operation. Choose a different key."
-msgstr "這把密鑰的版本或演算法不支援這個操作。請換一把密鑰。"
+msgstr "這把金鑰的版本或演算法不支援此操作。請選擇其他金鑰。"
 
 #: src/messages.cpp
 msgid "This message was encrypted with a passphrase. Notepad requires a private key for decryption. Ask the sender to encrypt the message with your public key."
-msgstr "它是用口令加密的，不是加密給公鑰的。這裏只能用私鑰解密，請對方改用你的公鑰。"
+msgstr "這則訊息使用密碼加密。便箋需要私鑰才能解密。請寄件人改用你的公鑰加密。"
 
 #: src/messages.cpp
 msgid "This message was encrypted with a passphrase. Use age on the command line or ask the sender to encrypt it with your public key."
-msgstr "它是用口令加密的，不是加密給公鑰的。這裏只能用私鑰解密，請用命令行的 age 打開，或者請對方改用你的公鑰。"
+msgstr "這則訊息使用密碼加密。請在命令列使用 age 解密，或請寄件人改用你的公鑰加密。"
 
 #: src/messages.cpp
 msgid "This node no longer exists. Select another node in the tree."
-msgstr "這個節點已經不存在。請在左邊的樹裏重新選一個。"
+msgstr "此節點已不存在。請在樹狀檢視中選取其他節點。"
 
 #: src/messages.cpp
 msgid "This operation requires the primary private key. Use a copy that includes it."
-msgstr "這件事要用主密鑰的私鑰來做，而這裏只有子密鑰。請用完整的那一份私鑰。"
+msgstr "此操作需要主私鑰。請使用含有主私鑰的副本。"
 
 #: src/messages.cpp
 msgid "This read-only vault has pending changes in a -wal or -journal file next to it. Copy both files to a writable folder and open the vault there."
-msgstr "庫旁邊的 -wal 或 -journal 文件裏還有沒寫完的修改，而庫是唯讀的，沒法補上。請把這兩個文件一起複製到可以寫入的位置，再打開。"
+msgstr "此唯讀保險庫的變更尚未寫入，仍保存在同一資料夾的 -wal 或 -journal 檔案中。請將該檔案和保險庫一併複製到可寫入的資料夾，再開啟保險庫副本。"
 
 #: src/messages.cpp
 msgid "This setup link contains a duplicate field. Request a new link from the website."
-msgstr "網址裏同一項寫了兩次，不知道該用哪一個。請向網站重新取一個。"
+msgstr "設定連結包含重複的欄位。請向網站索取新的連結。"
 
 #: src/messages.cpp
 msgid "This vault is open in another window. Switch to that window or close it first."
-msgstr "這個庫已經在另一個視窗裏打開。請用那個視窗，或者先把它關掉。"
+msgstr "保險庫已在另一個視窗中開啟。請切換到該視窗或先將它關閉。"
 
 #: src/messages.cpp
 msgid "This vault is read-only. To make changes, copy it to a writable folder and open the copy."
-msgstr "庫是唯讀的，不能修改。要修改，請把它複製到可以寫入的位置，再打開複製的那一份。"
+msgstr "此保險庫為唯讀。若要編輯，請將保險庫複製到可寫入的資料夾，再開啟副本。"
 
 #: src/messages.cpp
 msgid "This vault is unencrypted. If you expected an encrypted vault, don’t use this file. It may have been replaced."
-msgstr "這個庫沒有加密，沒有口令。如果你記得它是加密的，那麼文件已經被換掉了，請不要使用它。"
+msgstr "此保險庫未加密。如果原本的保險庫已加密，檔案可能已遭取代，請勿使用。"
 
 #: src/messages.cpp
 msgid "This version is no longer available. It may have been deleted."
-msgstr "這個舊版本已經不存在，它可能剛被清除。"
+msgstr "此版本已無法使用，可能已遭刪除。"
 
 #: src/messages.cpp
 msgid "Unknown error."
-msgstr "原因不明。"
+msgstr "未知的錯誤。"
 
 #: src/messages.cpp
 msgid "Unlock this private key with its passphrase first."
-msgstr "這把私鑰有口令保護。請先用口令解鎖它。"
+msgstr "請先輸入密碼以解鎖私鑰。"
 
 #: src/messages.cpp
 #, c-format
 msgid "Unrecognized content type in %s. Try a newer version of notpwdmgr. If the problem persists, restore the vault from a backup."
-msgstr "%s的內容類型不認識。它可能由新版本寫入，請用新版的 notpwdmgr 打開；否則就是庫已損壞，請用備份。"
+msgstr "無法辨識 %s 的內容類型。請更新 notpwdmgr。若問題仍然存在，請從備份還原保險庫。"
 
 #: src/messages.cpp
 msgid "Unrecognized key. Copy the entire age, OpenPGP or SSH key, including the first and last lines."
-msgstr "程式不認得這種密鑰。它能讀 age 密鑰、OpenPGP 密鑰和 SSH 密鑰。請複製整把密鑰，包括第一行和最後一行。"
+msgstr "無法辨識金鑰。請複製完整的 age、OpenPGP 或 SSH 金鑰，包含第一行和最後一行。"
 
 #: src/messages.cpp
 msgid "Unsafe file names prevented this icon pack from loading. It may have been tampered with. Download it again from the original source."
-msgstr "圖標包裏有不安全的文件名，可能是有人動過手腳，所以沒有載入。請從原來的專案重新下載。"
+msgstr "圖示套件含有不安全的檔名，已停止載入。套件可能遭到竄改，請從原始來源重新下載。"
 
 #: src/messages.cpp
 msgid "Unsupported SSH private key type or format. Generate an Ed25519 key or use “ssh-keygen -p” to convert a copy of this key."
-msgstr "不支援這種類型或格式的 SSH 私鑰。請建立一把新的 Ed25519 密鑰，或者用 ssh-keygen -p 轉換這一把的副本。"
+msgstr "不支援此 SSH 私鑰的類型或格式。請產生 Ed25519 金鑰，或使用「ssh-keygen -p」轉換這把金鑰的副本。"
 
 #: src/messages.cpp
 msgid "Unsupported ZIP compression method. Recreate the archive using Deflate."
-msgstr "這個 zip 用了不支援的壓縮方法。請用普通的 deflate 重新壓縮。"
+msgstr "不支援此 ZIP 壓縮方式。請使用 Deflate 重新壓縮。"
 
 #: src/messages.cpp
 msgid "Unsupported algorithm. Choose SHA-1, SHA-256 or SHA-512."
-msgstr "不支援這種演算法。能用的是 SHA-1、SHA-256 和 SHA-512。"
+msgstr "不支援此演算法。請選擇 SHA-1、SHA-256 或 SHA-512。"
 
 #: src/messages.cpp
 msgid "Unsupported code type. Choose TOTP, HOTP or Steam."
-msgstr "不支援這一種一次性密碼。能用的是 TOTP、HOTP 和 Steam。"
+msgstr "不支援此驗證碼類型。請選擇 TOTP、HOTP 或 Steam。"
 
 #: src/messages.cpp
 msgid "Unsupported public key type. Ask the owner for an age, ssh-ed25519 or ssh-rsa public key."
-msgstr "不支援這種公鑰。請對方給你一把 age 公鑰，或者 ssh-ed25519、ssh-rsa 公鑰。"
+msgstr "不支援此公鑰類型。請向持有人索取 age、ssh-ed25519 或 ssh-rsa 公鑰。"
 
 #: src/messages.cpp
 msgid "Unsupported signature file format. Try a newer version of notpwdmgr."
-msgstr "簽名文件的格式比這個程式新，它不認識。"
+msgstr "不支援此簽章檔格式。請更新 notpwdmgr。"
 
 #: src/messages.cpp
 #, c-format
 msgid "Unsupported vault format (version %lld). Try a newer version of notpwdmgr."
-msgstr "庫的格式版本是 %lld，這個程式不認識。請用新版的 notpwdmgr 打開它。"
+msgstr "不支援此保險庫格式（版本 %lld）。請更新 notpwdmgr。"
 
 #: src/messages.cpp
 #, c-format
 msgid "Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."
-msgstr "名稱太長：最多 %zu 位元組，約 %zu 個漢字。長的說明可以寫在描述裏。"
+msgstr "名稱不得超過 %zu 位元組（約 %zu 個中文字）。請將較長的文字填入「描述」。"
 
 #: src/messages.cpp
 msgid "Zip64 isn’t supported for icon packs. Use a standard ZIP archive."
-msgstr "這個 zip 用了給超大文件的 Zip64 格式，圖標包不需要它。請用普通格式重新壓縮。"
+msgstr "圖示套件不支援 Zip64。請使用標準 ZIP 檔。"
 
 #: src/messages.cpp
 msgid "age failed. Check the technical details for more information."
-msgstr "age 沒有成功。請看下面的技術細節。"
+msgstr "age 執行失敗。請查看技術詳細資訊。"
 
 #: src/messages.cpp
 msgid "age timed out and was stopped. Try again."
-msgstr "age 太久沒有回應，已經停下。請再試一次。"
+msgstr "age 執行逾時，已停止。請再試一次。"
 
 #: src/messages.cpp
 msgid "disk encryption unknown"
-msgstr "看不出磁碟是否加密"
+msgstr "無法判斷磁碟是否已加密"
 
 #: src/messages.cpp
 msgid "file location unknown"
-msgstr "看不出文件所在位置"
+msgstr "檔案位置不明"
 
 #: src/messages.cpp
 msgid "in memory, lost on shutdown"
-msgstr "在記憶體磁碟上，關機就會消失"
+msgstr "位於記憶體中，關機後將遺失"
 
 #: src/messages.cpp
 #, c-format
 msgid "on %s, encryption unknown"
-msgstr "在 %s 上，看不出是否加密"
+msgstr "位於 %s，無法判斷是否已加密"
 
 #: src/messages.cpp
 msgid "on a LUKS-encrypted volume"
-msgstr "在 LUKS 加密卷內"
+msgstr "位於 LUKS 加密磁碟區"
 
 #: src/messages.cpp
 msgid "on a VeraCrypt volume"
-msgstr "在 VeraCrypt 卷內"
+msgstr "位於 VeraCrypt 磁碟區"
 
 #: src/messages.cpp
 msgid "on an encrypted volume"
-msgstr "在加密卷內"
+msgstr "位於加密磁碟區"
 
 #: src/messages.cpp
 msgid "on an unencrypted disk"
-msgstr "在未加密的磁碟上"
+msgstr "位於未加密的磁碟"
 
 #: src/messages.cpp
 msgid "sq failed. Check the technical details for more information."
-msgstr "sq 沒有成功。請看下面的技術細節。"
+msgstr "sq 執行失敗。請查看技術詳細資訊。"
 
 #: src/messages.cpp
 msgid "sq timed out and was stopped. Try again."
-msgstr "sq 太久沒有回應，已經停下。請再試一次。"
+msgstr "sq 執行逾時，已停止。請再試一次。"
 
 #: src/messages.cpp
 msgid "ssh-keygen failed. Check the technical details for more information."
-msgstr "ssh-keygen 沒有成功。請看下面的技術細節。"
+msgstr "ssh-keygen 執行失敗。請查看技術詳細資訊。"
 
 #: src/messages.cpp
 msgid "ssh-keygen timed out and was stopped. Try again."
-msgstr "ssh-keygen 太久沒有回應，已經停下。請再試一次。"
+msgstr "ssh-keygen 執行逾時，已停止。請再試一次。"
 
 #: src/messages.cpp
 msgid "this node"
-msgstr "這個節點"
+msgstr "此節點"
 
 #: src/node_page.cpp
 #, c-format
