@@ -90,6 +90,61 @@ private:
     KeyDraft made_;
 };
 
+class RevokeDialog final : public KeyDialog {
+public:
+    RevokeDialog(wxWindow *parent, const SubkeyChoice &choice, Secret content)
+        : KeyDialog(parent, tr("Revoke subkey")), content_(std::make_shared<Secret>(std::move(content))),
+          fingerprint_(choice.selected().fingerprint) {
+        const int gap = FromDIP(10);
+        const auto &key = choice.selected();
+        rows()->Add(text(abilities(key) + U(" · ") + U(key.algorithm) + "\n" + U(grouped(fingerprint_))));
+        const PgpTime now = pgp_now();
+        const auto before = choice.identity.status(now);
+        auto changed = choice.identity;
+        changed.keys.at(choice.index).revoked = true;
+        const auto after = changed.status(now);
+        const auto warn = [&](const PgpUse &was, const PgpUse &left, const wxString &message) {
+            if (was.available() && !left.available()) rows()->Add(text(message), 0, wxTOP, gap);
+        };
+        warn(before.signing, after.signing, tr("This is the last usable signing key."));
+        warn(before.encryption, after.encryption, tr("This is the last usable encryption key."));
+        warn(before.authentication, after.authentication, tr("This is the last usable authentication key."));
+        rows()->Add(text(tr("Reason for revocation")), 0, wxTOP, gap);
+        reason_ = new wxChoice(form(), wxID_ANY);
+        reason_->Append(tr("The private key was compromised"));
+        reason_->Append(tr("Another subkey replaced it"));
+        reason_->Append(tr("The subkey is no longer used"));
+        rows()->Add(reason_, 0, wxEXPAND | wxTOP, gap);
+        rows()->Add(text(tr("Share the updated public key so others stop using this subkey. Restoring an older copy cannot undo a published revocation.")), 0, wxTOP, gap);
+        finish(tr("Revoke subkey"));
+        auto *cancel = dynamic_cast<wxButton *>(FindWindow(wxID_CANCEL));
+        cancel->SetDefault();
+        cancel->SetFocus();
+        yes()->Disable();
+        reason_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { yes()->Enable(); });
+    }
+
+    KeyDraft take() { return std::move(made_); }
+
+private:
+    void accept() override {
+        if (reason_->GetSelection() == wxNOT_FOUND) return;
+        const auto reason = static_cast<SubkeyReason>(reason_->GetSelection());
+        const wxString review = tr("Revoke this subkey?") + "\n\n" + U(grouped(fingerprint_)) + "\n" + reason_->GetStringSelection();
+        if (!ask(this, review, tr("Revoke subkey"), true)) return;
+        working(tr("Revoking the subkey…"));
+        job().run([keys = keys(), content = content_, fingerprint = fingerprint_, reason](const std::stop_token &stop) {
+            return keys.revoke_subkey(content->view(), fingerprint, reason, stop);
+        }, [this](KeyDraft &&d) { made_ = std::move(d); EndModal(wxID_OK); },
+           [this](const std::exception &e) { failed(e); });
+    }
+
+    std::shared_ptr<Secret> content_;
+    const std::string fingerprint_;
+    wxChoice *reason_ = nullptr;
+    KeyDraft made_;
+};
+
 class SubkeyDialog final : public wxDialog {
 public:
     SubkeyDialog(wxWindow *parent, const Node &node, Secret content, bool read_only)
@@ -162,6 +217,8 @@ private:
                 id.status().primary == KeyState::Good && !subkey_suites(primary).empty();
             action(tr("Add subkey…"), SubkeyAction::Add)->Enable(add);
             if (add) rotate_ = action(tr("Rotate subkey…"), SubkeyAction::Rotate);
+            if (!read_only_ && primary.certifies && primary.secret == PgpSecret::Open && id.status().primary == KeyState::Good)
+                revoke_ = action(tr("Revoke subkey…"), SubkeyAction::Revoke);
             if (can_export_subkeys(id)) action(tr("Export selected private subkeys…"), SubkeyAction::Export);
             if (primary.secret != PgpSecret::Open)
                 box->Add(label(page_, tr("To change expiration dates, use a copy that includes the primary private key.")), 0, wxEXPAND | wxTOP, gap);
@@ -192,6 +249,7 @@ private:
         details_->SetLabelText(detail);
         details_->Wrap(std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(10)));
         if (rotate_) rotate_->Enable(single_use(key).has_value() && !key.revoked);
+        if (revoke_) revoke_->Enable(!key.primary && !key.revoked);
         if (expire_) expire_->Enable(!read_only_ && !key.revoked && !primary.revoked && primary.secret == PgpSecret::Open);
         page_->Layout();
         page_->FitInside();
@@ -203,13 +261,18 @@ private:
     wxScrolledWindow *page_ = nullptr;
     wxStaticText *heading_ = nullptr, *details_ = nullptr;
     wxListBox *list_ = nullptr;
-    wxButton *expire_ = nullptr, *rotate_ = nullptr;
+    wxButton *expire_ = nullptr, *rotate_ = nullptr, *revoke_ = nullptr;
     Background job_;
 };
 
 } // namespace
 
-std::optional<KeyDraft> add_subkey(wxWindow *parent, const SubkeyChoice &choice, Secret content) {
+std::optional<KeyDraft> change_subkey(wxWindow *parent, const SubkeyChoice &choice, Secret content) {
+    if (choice.action == SubkeyAction::Revoke) {
+        RevokeDialog d(parent, choice, std::move(content));
+        if (d.ShowModal() == wxID_OK) return d.take();
+        return {};
+    }
     AddDialog d(parent, choice, std::move(content));
     if (d.ShowModal() == wxID_OK) return d.take();
     return {};

@@ -68,8 +68,9 @@ void MainFrame::manage_subkeys(const Node &n) {
     case SubkeyAction::Close: break;
     case SubkeyAction::Add:
     case SubkeyAction::Rotate:
+    case SubkeyAction::Revoke:
         if (vault_->read_only()) throw Error(Problem::ReadOnly);
-        if (auto change = add_subkey(this, choice, original.clone()); change && vault_)
+        if (auto change = change_subkey(this, choice, original.clone()); change && vault_)
             save_pgp(n, std::move(original), std::move(*change));
         break;
     case SubkeyAction::Export: make_hot_package(n, &choice.identity); break;

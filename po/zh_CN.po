@@ -3153,6 +3153,10 @@ msgid "Adding the subkey…"
 msgstr "正在添加子密钥…"
 
 #: src/subkey_dialog.cpp
+msgid "Another subkey replaced it"
+msgstr "已被另一把子密钥取代"
+
+#: src/subkey_dialog.cpp
 msgid "Authentication"
 msgstr "身份验证"
 
@@ -3182,12 +3186,36 @@ msgid "Private key kept elsewhere"
 msgstr "私钥存放在别处"
 
 #: src/subkey_dialog.cpp
+msgid "Reason for revocation"
+msgstr "吊销原因"
+
+#: src/subkey_dialog.cpp
+msgid "Revoke subkey"
+msgstr "吊销子密钥"
+
+#: src/subkey_dialog.cpp
+msgid "Revoke subkey…"
+msgstr "吊销子密钥…"
+
+#: src/subkey_dialog.cpp
+msgid "Revoke this subkey?"
+msgstr "吊销这把子密钥吗？"
+
+#: src/subkey_dialog.cpp
+msgid "Revoking the subkey…"
+msgstr "正在吊销子密钥…"
+
+#: src/subkey_dialog.cpp
 msgid "Rotate subkey"
 msgstr "轮换子密钥"
 
 #: src/subkey_dialog.cpp
 msgid "Rotate subkey…"
 msgstr "轮换子密钥…"
+
+#: src/subkey_dialog.cpp
+msgid "Share the updated public key so others stop using this subkey. Restoring an older copy cannot undo a published revocation."
+msgstr "请把更新后的公钥发给对方，让他们停止使用这把子密钥。恢复旧副本也无法撤回已公开的吊销记录。"
 
 #: src/subkey_dialog.cpp
 msgid "Signing"
@@ -3197,6 +3225,26 @@ msgstr "签名"
 #, c-format
 msgid "The old subkey %s will be kept. You can change its expiration date or revoke it separately."
 msgstr "将保留旧的子密钥 %s。你可以另行更改其到期日或吊销它。"
+
+#: src/subkey_dialog.cpp
+msgid "The private key was compromised"
+msgstr "私钥已泄露"
+
+#: src/subkey_dialog.cpp
+msgid "The subkey is no longer used"
+msgstr "子密钥已停用"
+
+#: src/subkey_dialog.cpp
+msgid "This is the last usable authentication key."
+msgstr "这是最后一把可用的身份验证密钥。"
+
+#: src/subkey_dialog.cpp
+msgid "This is the last usable encryption key."
+msgstr "这是最后一把可用的加密密钥。"
+
+#: src/subkey_dialog.cpp
+msgid "This is the last usable signing key."
+msgstr "这是最后一把可用的签名密钥。"
 
 #: src/subkey_dialog.cpp
 msgid "Unknown"
