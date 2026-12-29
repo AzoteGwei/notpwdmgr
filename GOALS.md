@@ -29,7 +29,7 @@
 - 在自己的電腦上跑 `packaging/reproduce.sh`，和這裏的 SHA-256 比對。
 - 用一份**副本**試打開真的 0.1.0 庫。測試裏的舊庫是按 0.1.0 的表結構造的，不是 0.1.0 寫出來的。
 - 真的 Steam 帳號；從 Aegis 圖標包的發佈頁下載的 zip；YubiKey 導入熱包；sk 公鑰。
-- 請台灣和大陸的母語者各看一遍 `po/zh_TW.po` 和 `po/zh_CN.po`。台灣常說「圖示」，現在寫的是「圖標」。
+- 請台灣和大陸的母語者各看一遍 `po/zh_TW.po` 和 `po/zh_CN.po`。繁中介面採用台灣慣用的「圖示」，語言切換測試也用「圖示」區分繁中與簡中的「图标」。
 - 每次發佈前跑 `tools/update_trusted_root.sh`，並把 `sq` 的源碼包（約 122 MB）放在 AppImage 旁邊；`release.yml` 會自動放。
 
 ## 已經查明的事

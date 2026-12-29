@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     CHECK(found == expected);
     CHECK(names.size() == found.size());
 
-    CHECK(use_language("zh_TW") && S(tr("Cancel")) == "取消" && S(tr("Icon")) == "圖標");
+    CHECK(use_language("zh_TW") && S(tr("Cancel")) == "取消" && S(tr("Icon")) == "圖示");
     CHECK(S(wxString::Format(trn("%zu node", "%zu nodes", 1), std::size_t{1})) == "1 個節點");
     // what wxWidgets says by itself, which asks no catalogue by name
     CHECK(S(wxGetTranslation("&Cancel")) == "取消(&C)");

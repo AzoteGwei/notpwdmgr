@@ -11,7 +11,7 @@ msgstr ""
 
 #: src/about.cpp
 msgid "A password manager that never uses the network."
-msgstr "一個從不聯網的「密碼」管理器。"
+msgstr "完全離線的密碼管理器。"
 
 #: src/about.cpp
 msgid "About notpwdmgr"
@@ -23,43 +23,43 @@ msgstr "關閉"
 
 #: src/about.cpp
 msgid "Component"
-msgstr "組件"
+msgstr "元件"
 
 #: src/about.cpp
 msgid "Continue anyway"
-msgstr "仍然繼續"
+msgstr "仍要繼續"
 
 #: src/about.cpp
 msgid "License"
-msgstr "許可證"
+msgstr "授權條款"
 
 #: src/about.cpp
 msgid "Quit"
-msgstr "退出"
+msgstr "結束"
 
 #: src/about.cpp
 msgid "Quitting now will discard unsaved changes in open windows."
-msgstr "現在退出的話，在打開的視窗裏輸入而沒有保存的內容就沒有了。"
+msgstr "現在結束程式會捨棄所有開啟中視窗的未儲存變更。"
 
 #: src/about.cpp
 msgid "Select a component to read its license."
-msgstr "程式由這些部分組成。選一項，可以讀它的許可證："
+msgstr "選取元件即可查看授權條款。"
 
 #: src/about.cpp
 msgid "The integrity check is still running. Reopen this window in a moment."
-msgstr "程式還在檢查自己的文件。請過一會兒再打開這個視窗。"
+msgstr "正在檢查檔案完整性。請稍後重新開啟此視窗。"
 
 #: src/about.cpp
 msgid "The license text is missing. You can find it in the “licenses” folder in the source code."
-msgstr "這一份程式裏沒有這個許可證的全文。請到源碼的 licenses 文件夾裏看。"
+msgstr "找不到授權條款全文。請查看原始碼中的「licenses」資料夾。"
 
 #: src/about.cpp
 msgid "This check can detect file damage. Anyone who replaces the app could also replace the check. To verify authenticity, run “cosign verify-blob” on another computer."
-msgstr "這項檢查只能發現文件損壞，不能證明程式是真的：能換掉程式的人，也能換掉這項檢查。要確認真假，請在另一台機器上跑 cosign verify-blob。"
+msgstr "這項檢查可偵測檔案是否損毀。能替換程式的人也能竄改檢查結果。若要確認程式來源，請在另一台電腦上執行「cosign verify-blob」。"
 
 #: src/about.cpp
 msgid "This copy may be damaged or unofficial. If in doubt, download it again on another computer and verify it there with cosign."
-msgstr "所以程式可能已經損壞，或者不是正式發佈的版本。如果不確定，請在另一台機器上重新下載，並在那裏用 cosign 驗證。"
+msgstr "程式可能已損毀，或來自非官方來源。若有疑慮，請在另一台電腦上重新下載，並使用 cosign 驗證。"
 
 #: src/about.cpp
 msgid "Version"
@@ -67,16 +67,16 @@ msgstr "版本"
 
 #: src/app.cpp
 msgid "Network access could not be blocked."
-msgstr "斷網限制沒有生效。"
+msgstr "無法封鎖網路存取。"
 
 #: src/app.cpp
 msgid "Network access is blocked."
-msgstr "斷網限制有效。"
+msgstr "已封鎖網路存取。"
 
 #: src/app.cpp
 #, c-format
 msgid "Unknown language “%s”. Available languages:"
-msgstr "沒有「%s」這種語言。請從這些裏面選："
+msgstr "不支援「%s」。可用語言："
 
 #: src/app.cpp
 #, c-format
@@ -88,14 +88,7 @@ msgid ""
 "  --network-test    check that network access is blocked\n"
 "  --check-signature check the AppImage against its signature\n"
 "  --version         print the version\n"
-msgstr ""
-"用法：notpwdmgr [--lang 語言] [庫.npw]\n"
-"\n"
-"  --lang 語言       界面的語言：%s。\n"
-"                    如果庫裏記著另一種語言，打開之後用庫的。\n"
-"  --network-test    檢查斷網限制是否有效\n"
-"  --check-signature 檢查這個程式的文件有沒有損壞\n"
-"  --version         顯示版本\n"
+msgstr "用法：notpwdmgr [--lang 語言] [保險庫.npw]\n\n  --lang 語言       選擇介面語言（%s）\n                    保險庫的語言設定優先。\n  --network-test    檢查是否已封鎖網路存取\n  --check-signature 驗證 AppImage 的簽章\n  --version         顯示版本\n"
 
 #: src/edit_dialog.cpp
 #, c-format
@@ -115,7 +108,7 @@ msgstr[0] "%zu 個節點"
 
 #: src/edit_dialog.cpp src/main_frame.cpp src/ui_common.cpp
 msgid "All files|*"
-msgstr "所有文件|*"
+msgstr "所有檔案|*"
 
 #: src/edit_dialog.cpp src/gtk.cpp src/key_change_dialog.cpp
 #: src/key_dialogs.cpp src/notepad_page.cpp src/notepad_store.cpp
@@ -125,15 +118,15 @@ msgstr "取消"
 
 #: src/edit_dialog.cpp
 msgid "Choose an attachment or select another content type."
-msgstr "還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"
+msgstr "請選擇附件，或改用其他內容類型。"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Choose files to store in the vault"
-msgstr "選擇要存進保險庫的文件"
+msgstr "選擇要存入保險庫的檔案"
 
 #: src/edit_dialog.cpp src/key_dialogs.cpp
 msgid "Choose file…"
-msgstr "選擇文件…"
+msgstr "選擇檔案…"
 
 #: src/edit_dialog.cpp
 msgid "Content"
@@ -149,24 +142,24 @@ msgstr "繼續"
 
 #: src/edit_dialog.cpp
 msgid "Converting this node to a folder will move its current content to History. Continue?"
-msgstr "內容改成「無」之後，現在的內容會移到歷史裏。繼續？"
+msgstr "將節點改為資料夾後，目前的內容會移至「歷史紀錄」。要繼續嗎？"
 
 #: src/edit_dialog.cpp
 msgid "Created"
-msgstr "建立"
+msgstr "建立時間"
 
 #: src/edit_dialog.cpp
 #, c-format
 msgid "Current file size: %s. Choosing another file will replace it."
-msgstr "現在存著 %s，選新文件會替換它"
+msgstr "目前的檔案大小為 %s。選擇其他檔案將取代此檔案。"
 
 #: src/edit_dialog.cpp
 msgid "Delete permanently…"
-msgstr "徹底清除"
+msgstr "永久刪除…"
 
 #: src/edit_dialog.cpp
 msgid "Delete version"
-msgstr "清除"
+msgstr "刪除版本"
 
 #: src/edit_dialog.cpp
 msgid "Description"
@@ -174,7 +167,7 @@ msgstr "描述"
 
 #: src/edit_dialog.cpp
 msgid "Discard unsaved content"
-msgstr "放棄修改"
+msgstr "捨棄未儲存的內容"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Edit node"
@@ -182,19 +175,19 @@ msgstr "編輯節點"
 
 #: src/edit_dialog.cpp
 msgid "Enter an expiration date or clear the Expires checkbox."
-msgstr "勾了到期，但沒有寫日期。請寫上日期，或者取消勾選。"
+msgstr "請輸入到期日，或取消勾選「到期日」。"
 
 #: src/edit_dialog.cpp
 msgid "Expires"
-msgstr "到期"
+msgstr "到期日"
 
 #: src/edit_dialog.cpp
 msgid "Generate"
-msgstr "隨機生成"
+msgstr "產生密碼"
 
 #: src/edit_dialog.cpp
 msgid "History"
-msgstr "歷史"
+msgstr "歷史紀錄"
 
 #: src/edit_dialog.cpp
 msgid "ID"
@@ -202,7 +195,7 @@ msgstr "編號"
 
 #: src/edit_dialog.cpp
 msgid "Icon"
-msgstr "圖標"
+msgstr "圖示"
 
 #: src/edit_dialog.cpp src/key_dialogs.cpp
 msgid "In 1 year"
@@ -226,7 +219,7 @@ msgstr "6 個月後"
 
 #: src/edit_dialog.cpp
 msgid "Leave this field blank to keep the current content. If you enter new content, the current version moves to History."
-msgstr "下面留空，它就原樣保留。寫了新的內容，它會移到歷史裏。"
+msgstr "留空可保留目前的內容。輸入新內容後，原有內容會移至「歷史紀錄」。"
 
 #: src/edit_dialog.cpp
 msgid "Length"
@@ -238,7 +231,7 @@ msgstr "所在層數"
 
 #: src/edit_dialog.cpp
 msgid "Modified"
-msgstr "修改"
+msgstr "修改時間"
 
 #: src/edit_dialog.cpp src/keys_page.cpp
 msgid "Name"
@@ -250,11 +243,11 @@ msgstr "新節點"
 
 #: src/edit_dialog.cpp
 msgid "No content"
-msgstr "沒有內容"
+msgstr "無內容"
 
 #: src/edit_dialog.cpp
 msgid "No file selected"
-msgstr "還沒有選擇"
+msgstr "尚未選擇檔案"
 
 #: src/edit_dialog.cpp
 msgid "Node"
@@ -262,7 +255,7 @@ msgstr "節點"
 
 #: src/edit_dialog.cpp
 msgid "Nodes below"
-msgstr "下面共有"
+msgstr "下層節點"
 
 #: src/edit_dialog.cpp src/ui_common.cpp
 msgid "OK"
@@ -270,11 +263,11 @@ msgstr "確定"
 
 #: src/edit_dialog.cpp
 msgid "Permanently delete this version? You can’t undo this."
-msgstr "清除之後找不回來。清除這一份舊版本？"
+msgstr "要永久刪除此版本嗎？刪除後無法復原。"
 
 #: src/edit_dialog.cpp src/key_dialogs.cpp
 msgid "Presets ▾"
-msgstr "快選 ▾"
+msgstr "預設日期 ▾"
 
 #: src/edit_dialog.cpp
 msgid "Previous version"
@@ -293,30 +286,27 @@ msgid ""
 "Replace this private key with another type of content?\n"
 "\n"
 "The key will move to History. You’ll need it to decrypt anything encrypted with its public key."
-msgstr ""
-"這個節點裏有一把私鑰，另一種內容會取代它。私鑰會移到歷史裏。沒有它，加密給它的東西都打不開。\n"
-"\n"
-"要替換這把私鑰嗎？"
+msgstr "要以其他類型的內容取代這把私鑰嗎？\n\n私鑰會移至「歷史紀錄」。若要解密使用對應公鑰加密的資料，仍需這把私鑰。"
 
 #: src/edit_dialog.cpp
 msgid "Replaced"
-msgstr "被替換的時間"
+msgstr "取代時間"
 
 #: src/edit_dialog.cpp src/key_change_dialog.cpp
 msgid "Restore this version"
-msgstr "恢復這一份"
+msgstr "還原此版本"
 
 #: src/edit_dialog.cpp
 msgid "Restoring this version will replace the unsaved content on the Node tab."
-msgstr "第一頁上的內容已修改，但還沒有保存。恢復舊版本會取代它。"
+msgstr "還原此版本將取代「節點」分頁中尚未儲存的內容。"
 
 #: src/edit_dialog.cpp
 msgid "Saved"
-msgstr "寫下的時間"
+msgstr "儲存時間"
 
 #: src/edit_dialog.cpp
 msgid "Separate tags with commas"
-msgstr "用逗號分開"
+msgstr "請用逗號分隔標籤"
 
 #: src/edit_dialog.cpp src/node_page.cpp src/otp_editor.cpp
 msgid "Show"
@@ -336,15 +326,15 @@ msgstr "標籤"
 
 #: src/edit_dialog.cpp
 msgid "The current content is too long to display or isn’t text."
-msgstr "現在的內容不是文字，或者太長，這裏顯示不了。"
+msgstr "目前的內容過長或並非文字，無法顯示。"
 
 #: src/edit_dialog.cpp
 msgid "The key determines its expiration date. You can’t change it here."
-msgstr "最後一天由密鑰決定，所以不能在這裏改。"
+msgstr "到期日由金鑰決定，無法在此變更。"
 
 #: src/edit_dialog.cpp
 msgid "To view, copy or replace this key, or change its expiration date, close this window and use the key card."
-msgstr "密鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
+msgstr "若要查看、複製或取代金鑰，或變更到期日，請關閉此視窗並使用金鑰卡片。"
 
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
@@ -360,7 +350,7 @@ msgstr "查看或另存為…"
 
 #: src/edit_dialog.cpp
 msgid "View text or save attachments. Restores and deletions take effect immediately."
-msgstr "可查看文字或另存附件。復原或刪除版本會立即生效。"
+msgstr "可查看文字或另存附件。還原或刪除版本會立即生效。"
 
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
@@ -371,38 +361,38 @@ msgstr "Noto Sans CJK TC"
 
 #: src/gtk.cpp src/node_page.cpp src/vault_dialogs.cpp
 msgid "Open"
-msgstr "打開"
+msgstr "開啟"
 
 #: src/gtk.cpp
 msgid "Please choose an existing file."
-msgstr "請選一個已經存在的文件。"
+msgstr "請選擇現有的檔案。"
 
 #: src/gtk.cpp src/ui_common.cpp
 msgid "Save"
-msgstr "保存"
+msgstr "儲存"
 
 #: src/gtk.cpp
 #, c-format
 msgid "The file “%s” already exists. Replace it?"
-msgstr "文件「%s」已經存在，要取代它嗎？"
+msgstr "檔案「%s」已存在。要取代嗎？"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "%zu icon. Click to select or use the arrow keys and Space."
 msgid_plural "%zu icons. Click to select or use the arrow keys and Space."
-msgstr[0] "%zu 個圖標。點一下選取，或用方向鍵和空白鍵。"
+msgstr[0] "共 %zu 個圖示。請按一下圖示，或使用方向鍵和空白鍵選取。"
 
 #: src/icon_picker.cpp
 msgid "All icons"
-msgstr "全部圖標"
+msgstr "所有圖示"
 
 #: src/icon_picker.cpp
 msgid "Automatic (by content type)"
-msgstr "自動，依內容類型"
+msgstr "自動（依內容類型）"
 
 #: src/icon_picker.cpp
 msgid "Brand logos are trademarks of their respective owners. The owners are not affiliated with this app."
-msgstr "品牌標誌是各自所有者的商標，他們和本程式無關。"
+msgstr "品牌標誌的商標權屬各品牌所有。各品牌與本程式無關。"
 
 #: src/icon_picker.cpp
 msgid "Choose a PNG image"
@@ -414,45 +404,45 @@ msgstr "選擇 PNG 圖片…"
 
 #: src/icon_picker.cpp
 msgid "Choose an Aegis icon pack ZIP file"
-msgstr "選擇 Aegis 圖標包的 zip 文件"
+msgstr "選擇 Aegis 圖示套件的 ZIP 檔"
 
 #: src/icon_picker.cpp
 msgid "Custom icon pack"
-msgstr "你的圖標包"
+msgstr "自訂圖示套件"
 
 #: src/icon_picker.cpp
 msgid "Custom image"
-msgstr "你自己的圖片"
+msgstr "自訂圖片"
 
 #: src/icon_picker.cpp
 msgid "Emoji"
-msgstr "一個 emoji"
+msgstr "表情符號"
 
 #: src/icon_picker.cpp
 msgid "Icon pack loaded for this session. Only selected icons are stored in the vault."
-msgstr "已載入。圖標包留在記憶體裏，直到程式關閉；只有你選的圖標會存進庫。"
+msgstr "已載入圖示套件。關閉程式後會卸載套件，只有選取的圖示會存入保險庫。"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "Icon pack loaded for this session. Skipped %zu unusable icon."
 msgid_plural "Icon pack loaded for this session. Skipped %zu unusable icons."
-msgstr[0] "已載入，但圖標包裏有 %zu 個圖標不能用。圖標包留在記憶體裏，直到程式關閉。"
+msgstr[0] "已載入圖示套件，略過 %zu 個無法使用的圖示。關閉程式後會卸載套件。"
 
 #: src/icon_picker.cpp
 msgid "Icon packs (*.zip)|*.zip;*.ZIP|All files|*"
-msgstr "圖標包 (*.zip)|*.zip;*.ZIP|所有文件|*"
+msgstr "圖示套件 (*.zip)|*.zip;*.ZIP|所有檔案|*"
 
 #: src/icon_picker.cpp
 msgid "Image from vault"
-msgstr "庫裏的圖片"
+msgstr "保險庫中的圖片"
 
 #: src/icon_picker.cpp
 msgid "Load Aegis icon pack…"
-msgstr "載入 Aegis 圖標包…"
+msgstr "載入 Aegis 圖示套件…"
 
 #: src/icon_picker.cpp
 msgid "No icons found. Try another search or load an Aegis icon pack for more options."
-msgstr "找不到圖標。請換個關鍵字搜尋，或載入 Aegis 圖標包以取得更多圖標。"
+msgstr "找不到圖示。請試試其他關鍵字，或載入 Aegis 圖示套件。"
 
 #: src/icon_picker.cpp
 msgid "PNG images|*.png;*.PNG"
@@ -460,29 +450,29 @@ msgstr "PNG 圖片|*.png;*.PNG"
 
 #: src/icon_picker.cpp
 msgid "Search all icons"
-msgstr "搜尋全部圖標"
+msgstr "搜尋所有圖示"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "Selected icon: %s"
-msgstr "圖標會是：%s"
+msgstr "已選取的圖示：%s"
 
 #: src/icon_picker.cpp
 #, c-format
 msgid "Suggested icon: %s"
-msgstr "建議的圖標：%s"
+msgstr "建議的圖示：%s"
 
 #: src/icon_picker.cpp
 msgid "Use automatic icon"
-msgstr "用自動圖標"
+msgstr "自動選擇圖示"
 
 #: src/icon_picker.cpp
 msgid "Use this icon"
-msgstr "用這個圖標"
+msgstr "使用此圖示"
 
 #: src/key_change_dialog.cpp
 msgid "Couldn’t restore this version. In History, select it and choose “View or save…”."
-msgstr "無法復原此版本。在「歷史」中選取這個版本，再按「查看或另存為…」。"
+msgstr "無法還原此版本。請在「歷史紀錄」中選取此版本，再按「查看或另存為…」。"
 
 #: src/key_change_dialog.cpp
 msgid "Current content"
@@ -526,11 +516,11 @@ msgstr "僅有公鑰"
 #: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
 #: src/subkey_dialog.cpp
 msgid "Reading the key…"
-msgstr "正在讀取密鑰…"
+msgstr "正在讀取金鑰…"
 
 #: src/key_change_dialog.cpp src/key_dialogs.cpp
 msgid "Replace key"
-msgstr "替換密鑰"
+msgstr "取代金鑰"
 
 #: src/key_change_dialog.cpp
 msgid "Replacement"
