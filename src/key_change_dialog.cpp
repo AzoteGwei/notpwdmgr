@@ -49,19 +49,19 @@ wxString preview(const KeyChange &change) {
             const auto it = next.find(old.fingerprint);
             const PgpKey *match = it == next.end() ? nullptr : it->second;
             const wxString id = U(grouped(old.fingerprint));
-            if (!match && !old.primary) line(wxString::Format(tr("Subkey removed: %s"), id));
-            if (has_secret(old) && (!match || !has_secret(*match))) line(wxString::Format(tr("Private key removed: %s"), id));
-            if (old.revoked && (!match || !match->revoked)) line(wxString::Format(tr("Revocation record removed: %s"), id));
+            if (!match && !old.primary) line(wxString::Format(tr("Subkey to remove: %s"), id));
+            if (has_secret(old) && (!match || !has_secret(*match))) line(wxString::Format(tr("Private key to remove: %s"), id));
+            if (old.revoked && (!match || !match->revoked)) line(wxString::Format(tr("Revocation record to remove: %s"), id));
         }
         if (before.kind == Kind::Pgp) {
             const auto cert = split_pgp(before.content.view()).revocation;
             if (!cert.empty() && (after.kind != Kind::Pgp || cert != split_pgp(after.content.view()).revocation))
-                line(tr("The current revocation certificate will remain in the history only."));
+                line(tr("The current revocation certificate will only be available in History."));
         }
     }
     if (change.restoring() && (before.info.pgp || after.info.pgp))
         line(tr("Restoring an older copy cannot undo a published revocation."));
-    if (before.kind != Kind::None && (before.kind != after.kind || before.content != after.content)) line(tr("The current content will stay in the history."));
+    if (before.kind != Kind::None && (before.kind != after.kind || before.content != after.content)) line(tr("The current content will remain in History."));
     line("");
     line(tr("Current content"));
     line(describe_copy(before));
@@ -104,7 +104,7 @@ bool review_key_change(wxWindow *parent, Vault &vault, KeyChange change) {
         });
     }, [summary, restoring = change.restoring()](const std::exception &e) {
         wxString error = explain(e);
-        if (restoring) error += "\n\n" + tr("Nothing was restored. To see the old version, select it in History and choose View.");
+        if (restoring) error += "\n\n" + tr("Couldn’t restore this version. In History, select it and choose “View or save…”.");
         summary->ChangeValue(error);
     });
     if (dialog.ShowModal() != wxID_OK || !apply->IsEnabled()) return false;

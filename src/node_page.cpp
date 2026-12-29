@@ -119,7 +119,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             break;
         } catch (const OtpError &e) { explanation(explain(e.problem)); }
         catch (const Error &e) { explanation(explain(e)); }
-        actions.push_back({tr("Copy the stored text"), copy});
+        actions.push_back({tr("Copy stored text"), copy});
         break;
     }
     case Kind::Age: case Kind::Recipient: case Kind::Pgp: case Kind::Ssh:
@@ -143,7 +143,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             wrap_all();
         }});
         actions.push_back({tr("Copy"), copy});
-        foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("changed on %s"), nice_time(n.written).Left(10));
+        foot = kind_name(n.kind) + U(" · ") + wxString::Format(tr("modified on %s"), nice_time(n.written).Left(10));
         break;
     }
     case Kind::Memo: {
@@ -152,7 +152,7 @@ wxWindow *CardPage::card(const Node &n, Card what) {
             const Secret text = vault().content(n.id);
             const bool readable = is_text(text);
             if (readable) content(self ? text.clone() : excerpt(text.view()));
-            else explanation(tr("This memo is not text and cannot be shown. You can save it as a file and open it with another program."));
+            else explanation(tr("This memo can’t be displayed as text. Save it as a file to open it in another app."));
             actions.push_back(readable ? Action{tr("Copy"), copy} : save);
         } catch (const Error &e) { explanation(explain(e)); }
         foot = kind_name(n.kind);
@@ -244,7 +244,7 @@ void NodePage::fill(wxSizer *s) {
         time_bar(s);
         if (holds_key(n.kind)) s->Add(new KeyPanel(this, vault(), n, links()), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
-        else if (kids.empty()) s->Add(label(this, tr("Nothing is here yet. Use “Add…”, or drop files here."), 0, false, true), 0, wxLEFT, m);
+        else if (kids.empty()) s->Add(label(this, tr("Choose “Add…” or drop files here."), 0, false, true), 0, wxLEFT, m);
     } else {
         auto *h = new wxBoxSizer(wxHORIZONTAL);
         h->Add(label(this, tr("Vault"), 7, true), 1, wxALIGN_CENTER_VERTICAL);
@@ -254,7 +254,7 @@ void NodePage::fill(wxSizer *s) {
         h->Add(a, 0, wxALIGN_CENTER_VERTICAL);
         s->Add(h, 0, wxEXPAND | wxALL, m);
         time_bar(s);
-        if (kids.empty()) s->Add(label(this, tr("There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."), 0, false, true), 0, wxLEFT, m);
+        if (kids.empty()) s->Add(label(this, tr("Your vault is empty. Add a node to get started."), 0, false, true), 0, wxLEFT, m);
     }
     for (std::size_t i = 0; i < std::min(kids.size(), kMostCards); ++i)
         s->Add(card(kids[i], Card::Child), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));

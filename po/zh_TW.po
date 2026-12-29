@@ -99,8 +99,8 @@ msgstr ""
 
 #: src/edit_dialog.cpp
 #, c-format
-msgid "%s stored now. A new file will replace it."
-msgstr "現在存著 %s，選新文件會替換它"
+msgid "%d of %d"
+msgstr "第 %d 層，最多 %d 層"
 
 #: src/edit_dialog.cpp
 #, c-format
@@ -117,14 +117,6 @@ msgstr[0] "%zu 個節點"
 msgid "All files|*"
 msgstr "所有文件|*"
 
-#: src/edit_dialog.cpp
-msgid "An erased version cannot be brought back. Erase this old version?"
-msgstr "清除之後找不回來。清除這一份舊版本？"
-
-#: src/edit_dialog.cpp
-msgid "Below it"
-msgstr "下面共有"
-
 #: src/edit_dialog.cpp src/gtk.cpp src/key_change_dialog.cpp
 #: src/key_dialogs.cpp src/notepad_page.cpp src/notepad_store.cpp
 #: src/otp_view.cpp src/ui_common.cpp src/vault_dialogs.cpp
@@ -132,8 +124,8 @@ msgid "Cancel"
 msgstr "取消"
 
 #: src/edit_dialog.cpp
-msgid "Changed"
-msgstr "修改"
+msgid "Choose an attachment or select another content type."
+msgstr "還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Choose files to store in the vault"
@@ -160,32 +152,45 @@ msgid "Continue"
 msgstr "繼續"
 
 #: src/edit_dialog.cpp
+msgid "Converting this node to a folder will move its current content to History. Continue?"
+msgstr "內容改成「無」之後，現在的內容會移到歷史裏。繼續？"
+
+#: src/edit_dialog.cpp
 msgid "Created"
 msgstr "建立"
 
 #: src/edit_dialog.cpp
+#, c-format
+msgid "Current file size: %s. Choosing another file will replace it."
+msgstr "現在存著 %s，選新文件會替換它"
+
+#: src/edit_dialog.cpp
+msgid "Delete permanently…"
+msgstr "徹底清除"
+
+#: src/edit_dialog.cpp
+msgid "Delete version"
+msgstr "清除"
+
+#: src/edit_dialog.cpp
 msgid "Description"
 msgstr "描述"
+
+#: src/edit_dialog.cpp
+msgid "Discard unsaved content"
+msgstr "放棄修改"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Edit node"
 msgstr "編輯節點"
 
 #: src/edit_dialog.cpp
-msgid "Erase"
-msgstr "清除"
-
-#: src/edit_dialog.cpp
-msgid "Erase for good"
-msgstr "徹底清除"
+msgid "Enter an expiration date or clear the Expires checkbox."
+msgstr "勾了到期，但沒有寫日期。請寫上日期，或者取消勾選。"
 
 #: src/edit_dialog.cpp
 msgid "Expires"
 msgstr "到期"
-
-#: src/edit_dialog.cpp
-msgid "Expiry is ticked, but there is no date. Enter a date, or remove the tick."
-msgstr "勾了到期，但沒有寫日期。請寫上日期，或者取消勾選。"
 
 #: src/edit_dialog.cpp
 msgid "Generate"
@@ -224,7 +229,7 @@ msgid "In 6 months"
 msgstr "6 個月後"
 
 #: src/edit_dialog.cpp
-msgid "Leave the field below empty to keep it as it is. If you write something new, it moves to the history."
+msgid "Leave this field blank to keep the current content. If you enter new content, the current version moves to History."
 msgstr "下面留空，它就原樣保留。寫了新的內容，它會移到歷史裏。"
 
 #: src/edit_dialog.cpp
@@ -236,9 +241,8 @@ msgid "Level"
 msgstr "所在層數"
 
 #: src/edit_dialog.cpp
-#, c-format
-msgid "Level %d of %d at most"
-msgstr "第 %d 層，最多 %d 層"
+msgid "Modified"
+msgstr "修改"
 
 #: src/edit_dialog.cpp src/keys_page.cpp
 msgid "Name"
@@ -253,23 +257,27 @@ msgid "No content"
 msgstr "沒有內容"
 
 #: src/edit_dialog.cpp
-msgid "No file is chosen for the attachment. Press “Choose file…”, or change the content to another type."
-msgstr "還沒有選擇附件文件。請按「選擇文件…」，或者把內容改成別的類型。"
+msgid "No file selected"
+msgstr "還沒有選擇"
 
 #: src/edit_dialog.cpp
 msgid "Node"
 msgstr "節點"
 
 #: src/edit_dialog.cpp
-msgid "Nothing chosen yet"
-msgstr "還沒有選擇"
+msgid "Nodes below"
+msgstr "下面共有"
 
 #: src/edit_dialog.cpp src/ui_common.cpp
 msgid "OK"
 msgstr "確定"
 
 #: src/edit_dialog.cpp
-msgid "Old version"
+msgid "Permanently delete this version? You can’t undo this."
+msgstr "清除之後找不回來。清除這一份舊版本？"
+
+#: src/edit_dialog.cpp
+msgid "Previous version"
 msgstr "舊版本"
 
 #: src/edit_dialog.cpp
@@ -281,6 +289,16 @@ msgid "Replace"
 msgstr "取代"
 
 #: src/edit_dialog.cpp
+msgid ""
+"Replace this private key with another type of content?\n"
+"\n"
+"The key will move to History. You’ll need it to decrypt anything encrypted with its public key."
+msgstr ""
+"這個節點裏有一把私鑰，另一種內容會取代它。私鑰會移到歷史裏。沒有它，加密給它的東西都打不開。\n"
+"\n"
+"要替換這把私鑰嗎？"
+
+#: src/edit_dialog.cpp
 msgid "Replaced"
 msgstr "被替換的時間"
 
@@ -289,7 +307,15 @@ msgid "Restore this version"
 msgstr "恢復這一份"
 
 #: src/edit_dialog.cpp
-msgid "Separate them with commas"
+msgid "Restoring this version will replace the unsaved content on the Node tab."
+msgstr "第一頁上的內容已修改，但還沒有保存。恢復舊版本會取代它。"
+
+#: src/edit_dialog.cpp
+msgid "Saved"
+msgstr "寫下的時間"
+
+#: src/edit_dialog.cpp
+msgid "Separate tags with commas"
 msgstr "用逗號分開"
 
 #: src/edit_dialog.cpp src/node_page.cpp src/otp_editor.cpp
@@ -309,30 +335,16 @@ msgid "Tags"
 msgstr "標籤"
 
 #: src/edit_dialog.cpp
-msgid "The key stays as it is. To see, copy, extend or replace it, close this window and use the buttons on the page of the node."
-msgstr "密鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
-
-#: src/edit_dialog.cpp
-msgid "The last day comes from the key, so it cannot be changed here."
-msgstr "最後一天由密鑰決定，所以不能在這裏改。"
-
-#: src/edit_dialog.cpp
-msgid "The present content is not text, or it is too long to be shown here."
+msgid "The current content is too long to display or isn’t text."
 msgstr "現在的內容不是文字，或者太長，這裏顯示不了。"
 
 #: src/edit_dialog.cpp
-msgid ""
-"There is a private key in this node, and another type of content would take its place. The key would move to the history. Without it, nothing that was encrypted to it can be opened.\n"
-"\n"
-"Replace the private key?"
-msgstr ""
-"這個節點裏有一把私鑰，另一種內容會取代它。私鑰會移到歷史裏。沒有它，加密給它的東西都打不開。\n"
-"\n"
-"要替換這把私鑰嗎？"
+msgid "The key determines its expiration date. You can’t change it here."
+msgstr "最後一天由密鑰決定，所以不能在這裏改。"
 
 #: src/edit_dialog.cpp
-msgid "Throw the change away"
-msgstr "放棄修改"
+msgid "To view, copy or replace this key, or change its expiration date, close this window and use the key card."
+msgstr "密鑰保持不變。要查看、複製、延期或替換它，請關閉這個視窗，用節點頁面上的按鈕。"
 
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
@@ -343,24 +355,12 @@ msgid "Vault"
 msgstr "保險庫"
 
 #: src/edit_dialog.cpp
-msgid "View"
-msgstr "查看"
+msgid "View or save…"
+msgstr "查看或另存為…"
 
 #: src/edit_dialog.cpp
-msgid "Whenever the content changes, the old version stays here. Actions on this page take effect at once."
-msgstr "內容每次改動，舊的一份留在這裏。這一頁的操作立即生效。"
-
-#: src/edit_dialog.cpp
-msgid "With the content set to “None”, the present content moves to the history. Continue?"
-msgstr "內容改成「無」之後，現在的內容會移到歷史裏。繼續？"
-
-#: src/edit_dialog.cpp
-msgid "Written"
-msgstr "寫下的時間"
-
-#: src/edit_dialog.cpp
-msgid "You have changed the content on the first page, and that is not saved yet. The old version would take its place."
-msgstr "第一頁上的內容已修改，但還沒有保存。恢復舊版本會取代它。"
+msgid "View text or save attachments. Restores and deletions take effect immediately."
+msgstr "可查看文字或另存附件。復原或刪除版本會立即生效。"
 
 #. TRANSLATORS: not a sentence but the font for Chinese characters. Traditional
 #. Chinese has "Noto Sans CJK TC", simplified "SC", Hong Kong "HK", Japanese
@@ -485,6 +485,10 @@ msgid "Your own picture"
 msgstr "你自己的圖片"
 
 #: src/key_change_dialog.cpp
+msgid "Couldn’t restore this version. In History, select it and choose “View or save…”."
+msgstr "無法復原此版本。在「歷史」中選取這個版本，再按「查看或另存為…」。"
+
+#: src/key_change_dialog.cpp
 msgid "Current content"
 msgstr "目前的內容"
 
@@ -496,10 +500,6 @@ msgstr "到期提醒：%s"
 #: src/key_change_dialog.cpp
 msgid "No expiration reminder"
 msgstr "沒有到期提醒"
-
-#: src/key_change_dialog.cpp
-msgid "Nothing was restored. To see the old version, select it in History and choose View."
-msgstr "未還原任何內容。若要查看舊版本，請在「歷史」中選取該版本，再按「查看」。"
 
 #: src/key_change_dialog.cpp src/key_dialogs.cpp src/key_panel.cpp
 #: src/subkey_dialog.cpp
@@ -520,7 +520,7 @@ msgstr "含私鑰"
 
 #: src/key_change_dialog.cpp
 #, c-format
-msgid "Private key removed: %s"
+msgid "Private key to remove: %s"
 msgstr "將移除私鑰：%s"
 
 #: src/key_change_dialog.cpp src/key_words.cpp src/subkey_dialog.cpp
@@ -550,20 +550,20 @@ msgstr "確認金鑰變更"
 
 #: src/key_change_dialog.cpp
 #, c-format
-msgid "Revocation record removed: %s"
+msgid "Revocation record to remove: %s"
 msgstr "將移除撤銷紀錄：%s"
 
 #: src/key_change_dialog.cpp
 #, c-format
-msgid "Subkey removed: %s"
+msgid "Subkey to remove: %s"
 msgstr "將移除子金鑰：%s"
 
 #: src/key_change_dialog.cpp
-msgid "The current content will stay in the history."
+msgid "The current content will remain in History."
 msgstr "目前的內容將保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
-msgid "The current revocation certificate will remain in the history only."
+msgid "The current revocation certificate will only be available in History."
 msgstr "目前的撤銷憑證將只保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
@@ -1284,11 +1284,6 @@ msgstr "解鎖…"
 
 #: src/main_frame.cpp
 #, c-format
-msgid "%s was not found. Check that the volume is mounted."
-msgstr "找不到 %s。請確認加密卷已經掛載。"
-
-#: src/main_frame.cpp
-#, c-format
 msgid "%zu file"
 msgid_plural "%zu files"
 msgstr[0] "%zu 個文件"
@@ -1306,12 +1301,22 @@ msgid "&Vault"
 msgstr "庫(&V)"
 
 #: src/main_frame.cpp
-msgid "A problem was found:"
-msgstr "發現問題："
-
-#: src/main_frame.cpp
 msgid "About"
 msgstr "關於"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "Active network interfaces: %s"
+msgstr "網卡在線：%s"
+
+#: src/main_frame.cpp
+#, c-format
+msgid ""
+"Active network interfaces: %s\n"
+"Use unencrypted vaults only on an offline computer."
+msgstr ""
+"這台機器有網卡在線：%s\n"
+"裸庫沒有加密，只該在斷網的機器上使用。"
 
 #: src/main_frame.cpp
 msgid "Add a folder"
@@ -1370,12 +1375,17 @@ msgid "Close vault\tCtrl+W"
 msgstr "關閉庫\tCtrl+W"
 
 #: src/main_frame.cpp
-msgid "Closing the vault will discard the unsaved text in the Notepad. To keep it, cancel and copy the text to a safe place first."
-msgstr "關閉保險庫會捨棄便箋中未儲存的文字。若要保留，請按「取消」並先將文字複製到安全的地方。"
-
-#: src/main_frame.cpp
 msgid "Collapse all"
 msgstr "全部收起"
+
+#: src/main_frame.cpp
+msgid "Continuing will discard unsaved text in Notepad. To keep it, cancel and copy the text to a safe place first."
+msgstr "繼續將捨棄便箋中未儲存的文字。若要保留，請取消並先將文字複製到安全的地方。"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "Couldn’t find %s. Check that the volume is mounted."
+msgstr "找不到 %s。請確認加密卷已經掛載。"
 
 #: src/main_frame.cpp
 msgid "Create unencrypted vault"
@@ -1413,8 +1423,8 @@ msgid "Edit…\tF2"
 msgstr "編輯…\tF2"
 
 #: src/main_frame.cpp
-msgid "Emoji font of the system"
-msgstr "系統的 emoji 字體"
+msgid "Encrypt, decrypt, sign and verify in Notepad"
+msgstr "在便箋中加密、解密、簽署及驗證簽章"
 
 #: src/main_frame.cpp
 msgid "Expand all"
@@ -1429,10 +1439,6 @@ msgid "Import private key…\tCtrl+Shift+I"
 msgstr "匯入私鑰…\tCtrl+Shift+I"
 
 #: src/main_frame.cpp
-msgid "Its history is deleted too. This cannot be undone."
-msgstr "連同歷史一起刪掉，找不回來。"
-
-#: src/main_frame.cpp
 msgid "Keys and recipients\tCtrl+K"
 msgstr "密鑰和收件人\tCtrl+K"
 
@@ -1443,6 +1449,15 @@ msgstr "語言"
 #: src/main_frame.cpp
 msgid "Lock\tCtrl+L"
 msgstr "鎖上\tCtrl+L"
+
+#: src/main_frame.cpp
+#, c-format
+msgid "Locking the vault discarded unsaved changes in “%s”."
+msgstr "鎖上時「%s」視窗還開著。在那裏輸入而沒有保存的內容已經沒有了。"
+
+#: src/main_frame.cpp
+msgid "Locking the vault discarded unsaved text in Notepad."
+msgstr "保險庫鎖定時，已捨棄便箋中未儲存的文字。"
 
 #: src/main_frame.cpp
 msgid "Move down\tAlt+Down"
@@ -1457,9 +1472,8 @@ msgid "Move up\tAlt+Up"
 msgstr "上移\tAlt+Up"
 
 #: src/main_frame.cpp
-#, c-format
-msgid "Network interfaces online: %s"
-msgstr "網卡在線：%s"
+msgid "Network access could not be blocked"
+msgstr "本程式的斷網限制沒有生效"
 
 #: src/main_frame.cpp
 msgid "New key…\tCtrl+Shift+K"
@@ -1474,7 +1488,7 @@ msgid "New vault…\tCtrl+N"
 msgstr "新建庫…\tCtrl+N"
 
 #: src/main_frame.cpp
-msgid "No network interface is online"
+msgid "No active network interfaces"
 msgstr "沒有網卡在線"
 
 #: src/main_frame.cpp
@@ -1486,15 +1500,11 @@ msgid "Notepad\tCtrl+E"
 msgstr "便箋\tCtrl+E"
 
 #: src/main_frame.cpp
-msgid "Notepad: encrypt, decrypt and sign"
-msgstr "便箋：加密、解密和簽名"
-
-#: src/main_frame.cpp
 msgid "Open a vault"
 msgstr "打開庫"
 
 #: src/main_frame.cpp
-msgid "Open a vault first. Then files can be stored in it."
+msgid "Open a vault before adding files."
 msgstr "先打開一個庫，才能把文件存進去。"
 
 #: src/main_frame.cpp
@@ -1510,19 +1520,19 @@ msgid "Quit\tCtrl+Q"
 msgstr "退出\tCtrl+Q"
 
 #: src/main_frame.cpp
-msgid "Save bare copy…"
-msgstr "另存裸庫的一份…"
-
-#: src/main_frame.cpp
 msgid "Save encrypted copy…"
 msgstr "另存加密的一份…"
+
+#: src/main_frame.cpp
+msgid "Save unencrypted copy…"
+msgstr "另存裸庫的一份…"
 
 #: src/main_frame.cpp
 msgid "Search\tCtrl+F"
 msgstr "搜尋\tCtrl+F"
 
 #: src/main_frame.cpp
-msgid "Search names, descriptions, tags (Ctrl+F)"
+msgid "Search names, descriptions and tags (Ctrl+F)"
 msgstr "搜尋名稱、描述、標籤（Ctrl+F）"
 
 #: src/main_frame.cpp
@@ -1530,61 +1540,47 @@ msgstr "搜尋名稱、描述、標籤（Ctrl+F）"
 msgid ""
 "Store %s in %s?\n"
 "\n"
-"The original will not be deleted."
+"Original files will stay where they are."
 msgstr ""
 "把 %s 存到%s？\n"
 "\n"
 "原文件不會被刪除。"
 
 #: src/main_frame.cpp
-msgid "The network block of this program does not work"
-msgstr "本程式的斷網限制沒有生效"
+msgid "System emoji font"
+msgstr "系統的 emoji 字體"
 
 #: src/main_frame.cpp
-msgid "The unsaved text in the Notepad was discarded when the vault locked."
-msgstr "保險庫鎖定時，已捨棄便箋中未儲存的文字。"
-
-#: src/main_frame.cpp
-msgid "The vault file is gone. The encrypted volume may have been unmounted. The Notepad still holds a text that you wrote, so the vault stays open. Copy the text to a safe place, then close the vault."
-msgstr "庫文件不見了，可能是加密卷已經卸載。便箋裏還有你寫的文字，所以庫沒有關閉。請把文字複製到安全的地方，再關閉庫。"
-
-#: src/main_frame.cpp
-msgid "The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."
+msgid "The vault closed because its file is unavailable. The volume may have been unmounted."
 msgstr "庫文件不見了，可能是加密卷已經卸載。庫已關閉。"
 
 #: src/main_frame.cpp
-msgid "The vault is intact, and all of its content can be read."
+msgid "The vault file is unavailable. Its volume may have been unmounted. The vault is still open because Notepad has unsaved text. Copy the text to a safe place, then close the vault."
+msgstr "庫文件不見了，可能是加密卷已經卸載。便箋裏還有你寫的文字，所以庫沒有關閉。請把文字複製到安全的地方，再關閉庫。"
+
+#: src/main_frame.cpp
+msgid "The vault passed all checks. All content is readable."
 msgstr "庫是完好的，每一份內容都讀得出來。"
 
 #: src/main_frame.cpp
-msgid "The vault is read-only and cannot be changed."
-msgstr "庫是唯讀的，不能修改。"
+msgid "This also deletes all history for these items. You can’t undo this."
+msgstr "這些節點的所有歷史版本也會刪除。此操作無法復原。"
 
 #: src/main_frame.cpp
-#, c-format
-msgid "The window “%s” was open. What you typed there and did not save is gone."
-msgstr "鎖上時「%s」視窗還開著。在那裏輸入而沒有保存的內容已經沒有了。"
-
-#: src/main_frame.cpp
-msgid "This folder is on a disk without encryption. A plain vault is only safe inside a VeraCrypt or LUKS volume."
+msgid "This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS."
 msgstr "這個文件夾在未加密的磁碟上。裸庫要放進 VeraCrypt 或 LUKS 卷才安全。"
 
 #: src/main_frame.cpp
-#, c-format
-msgid ""
-"This machine has network interfaces online: %s\n"
-"A plain vault is not encrypted. Use it only on a machine that is offline."
-msgstr ""
-"這台機器有網卡在線：%s\n"
-"裸庫沒有加密，只該在斷網的機器上使用。"
+msgid "This vault is read-only. You can’t add files."
+msgstr "此保險庫為唯讀，無法加入檔案。"
 
 #: src/main_frame.cpp
 msgid "V&iew"
 msgstr "檢視(&I)"
 
 #: src/main_frame.cpp
-msgid "bare vault"
-msgstr "裸庫"
+msgid "Vault check failed."
+msgstr "發現問題："
 
 #: src/main_frame.cpp
 msgid "encrypted vault"
@@ -1607,7 +1603,11 @@ msgid "the top level"
 msgstr "最上層"
 
 #: src/main_frame.cpp
-msgid "the vault file is gone"
+msgid "unencrypted vault"
+msgstr "裸庫"
+
+#: src/main_frame.cpp
+msgid "vault file unavailable"
 msgstr "庫文件不見了"
 
 #: src/main_frame.cpp
@@ -2411,11 +2411,15 @@ msgid "Attachment"
 msgstr "附件"
 
 #: src/node_page.cpp
+msgid "Choose “Add…” or drop files here."
+msgstr "這裏還是空的。用「添加…」，或直接把文件拖進來。"
+
+#: src/node_page.cpp
 msgid "Clear"
 msgstr "清除"
 
 #: src/node_page.cpp
-msgid "Copy the stored text"
+msgid "Copy stored text"
 msgstr "複製庫裏的原文"
 
 #: src/node_page.cpp
@@ -2451,10 +2455,6 @@ msgid "Next code"
 msgstr "下一個代碼"
 
 #: src/node_page.cpp
-msgid "Nothing is here yet. Use “Add…”, or drop files here."
-msgstr "這裏還是空的。用「添加…」，或直接把文件拖進來。"
-
-#: src/node_page.cpp
 #, c-format
 msgid "Search “%s”: %zu item"
 msgid_plural "Search “%s”: %zu items"
@@ -2471,16 +2471,16 @@ msgid "The vault is read-only, so the counter cannot be stored and there is no c
 msgstr "庫是唯讀的，計數存不進去，所以不給代碼。"
 
 #: src/node_page.cpp
-msgid "There are no nodes yet. Add the first one, for example “PGP” or “Accounts”."
-msgstr "還沒有節點。先加一個，比如「PGP」或「帳號」。"
-
-#: src/node_page.cpp
-msgid "This memo is not text and cannot be shown. You can save it as a file and open it with another program."
+msgid "This memo can’t be displayed as text. Save it as a file to open it in another app."
 msgstr "這份備忘不是文字，顯示不了。可以把它另存成文件，用別的程式打開。"
 
 #: src/node_page.cpp
+msgid "Your vault is empty. Add a node to get started."
+msgstr "保險庫是空的。請先加入一個節點。"
+
+#: src/node_page.cpp
 #, c-format
-msgid "changed on %s"
+msgid "modified on %s"
 msgstr "改於 %s"
 
 #: src/notepad_page.cpp
@@ -3125,6 +3125,10 @@ msgid "Write a whole number, such as 30 or -30."
 msgstr "請填整數，例如 30 或 -30。"
 
 #: src/page.cpp
+msgid "Manage passwords, keys and files offline."
+msgstr "在本機離線管理密碼、金鑰和檔案。"
+
+#: src/page.cpp
 msgid "New vault…"
 msgstr "新建庫…"
 
@@ -3133,12 +3137,8 @@ msgid "Open vault…"
 msgstr "打開庫…"
 
 #: src/page.cpp
-msgid "Or drop a .npw file here"
+msgid "Or drop a .npw file here to open it"
 msgstr "也可以把 .npw 文件拖進來"
-
-#: src/page.cpp
-msgid "Others have already built the safe. This is the drawer inside it."
-msgstr "保險箱別人已經造好了，這是裏面那個抽屜。"
 
 #: src/subkey_dialog.cpp
 msgid "Add subkey"
@@ -3274,11 +3274,36 @@ msgid "%s: %s"
 msgstr "%s：%s"
 
 #: src/ui_common.cpp
+msgid "Choose a file to attach. Folders can’t be attached."
+msgstr "這是文件夾，不能當附件。"
+
+#: src/ui_common.cpp
+msgid "Choose a file up to 500 MB."
+msgstr "文件太大，一份最多 500 MB。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t finish reading the file. Try again."
+msgstr "讀到一半出錯。請再試一次。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t open the file. Check your read permissions."
+msgstr "打不開。請確認你有權限讀它。"
+
+#: src/ui_common.cpp
+msgid "Couldn’t read the file. Check that it still exists and that you have permission to read it."
+msgstr "讀不出這個文件。請確認它還在，而且你有權限讀它。"
+
+#: src/ui_common.cpp
+#, c-format
+msgid "Couldn’t save the file. %s"
+msgstr "沒有保存成功：%s"
+
+#: src/ui_common.cpp
 msgid "Memo"
 msgstr "備忘"
 
 #: src/ui_common.cpp
-msgid "None (only a folder)"
+msgid "None (folder only)"
 msgstr "無（只當文件夾）"
 
 #: src/ui_common.cpp
@@ -3298,12 +3323,8 @@ msgid "Password"
 msgstr "口令"
 
 #: src/ui_common.cpp
-msgid "Public key of a recipient"
+msgid "Recipient’s public key"
 msgstr "收件人的公鑰"
-
-#: src/ui_common.cpp
-msgid "Reading stopped halfway with an error. Try again."
-msgstr "讀到一半出錯。請再試一次。"
 
 #: src/ui_common.cpp
 msgid "SSH private key"
@@ -3312,19 +3333,6 @@ msgstr "SSH 私鑰"
 #: src/ui_common.cpp
 msgid "Save as"
 msgstr "另存為"
-
-#: src/ui_common.cpp
-msgid "The file cannot be opened. Check that you are allowed to read it."
-msgstr "打不開。請確認你有權限讀它。"
-
-#: src/ui_common.cpp
-msgid "The file is too big. The limit is 500 MB."
-msgstr "文件太大，一份最多 500 MB。"
-
-#: src/ui_common.cpp
-#, c-format
-msgid "The file was not saved: %s"
-msgstr "沒有保存成功：%s"
 
 #: src/ui_common.cpp
 msgid "The picture could not be converted. Choose another one."
@@ -3339,22 +3347,14 @@ msgid "This PNG cannot be opened. It may be damaged. Choose another picture."
 msgstr "這張 PNG 打不開，可能已損壞。請選別的圖片。"
 
 #: src/ui_common.cpp
-msgid "This content is not text, so it cannot be shown or copied. Save it as a file?"
+msgid "This content can’t be displayed or copied as text. Save it as a file?"
 msgstr "這份內容不是文字，顯示不了，也複製不了。要把它另存成文件嗎？"
 
 #: src/ui_common.cpp
-msgid "This file cannot be read. Check that it still exists and that you are allowed to read it."
-msgstr "讀不出這個文件。請確認它還在，而且你有權限讀它。"
-
-#: src/ui_common.cpp
-msgid "This is a folder. Only files can be attachments."
-msgstr "這是文件夾，不能當附件。"
-
-#: src/ui_common.cpp
 msgid ""
-"This place is on a disk without encryption. A copy there is outside the protection of the vault.\n"
+"This disk is unencrypted. The vault won’t protect files saved here.\n"
 "\n"
-"Save it anyway?"
+"Save anyway?"
 msgstr ""
 "這個位置在未加密的磁碟上。存過去之後，內容就離開了保險庫的保護。\n"
 "\n"
@@ -3373,16 +3373,16 @@ msgid "-encrypted"
 msgstr "-加密"
 
 #: src/vault_dialogs.cpp
-msgid "A passphrase locks the file, so you can keep it on a machine that you use every day."
-msgstr "文件用口令鎖住，所以可以放在每天使用的機器上。"
-
-#: src/vault_dialogs.cpp
-msgid "Bare vault"
-msgstr "裸庫"
+msgid "Anyone with the file can read it with SQLite. Keep it on an encrypted volume and open it only on an offline computer."
+msgstr "文件本身沒有鎖，任何 SQLite 程式都讀得出來，所以要放在加密卷裏，只在斷網的機器上打開。"
 
 #: src/vault_dialogs.cpp
 msgid "Change passphrase"
 msgstr "更改口令"
+
+#: src/vault_dialogs.cpp
+msgid "Confirm new passphrase:"
+msgstr "再輸入一次："
 
 #: src/vault_dialogs.cpp
 msgid "Create vault"
@@ -3393,12 +3393,39 @@ msgid "Creating the vault…"
 msgstr "正在新建庫…"
 
 #: src/vault_dialogs.cpp
+msgid "Current passphrase:"
+msgstr "現在的口令："
+
+#: src/vault_dialogs.cpp
+#, c-format
+msgid ""
+"Encrypted copy saved and opened\n"
+"%s\n"
+"\n"
+"The original file is still unencrypted\n"
+"%s\n"
+"\n"
+"Before deleting the original, make sure you can reopen the encrypted copy."
+msgstr ""
+"加密的一份已經存好，現在打開的就是它：\n"
+"%s\n"
+"\n"
+"原來的文件還在，它沒有加密：\n"
+"%s\n"
+"\n"
+"要不要刪除它，由你決定。刪除之前，請先確認加密的一份能再次打開。"
+
+#: src/vault_dialogs.cpp
 msgid "Encrypted vault"
 msgstr "加密庫"
 
 #: src/vault_dialogs.cpp
-msgid "Encrypting the vault again…"
-msgstr "正在重新加密…"
+msgid "Enter a passphrase."
+msgstr "請先輸入口令。"
+
+#: src/vault_dialogs.cpp
+msgid "Incorrect current passphrase. Check Caps Lock and your input method, then try again."
+msgstr "現在的口令不對。請檢查大小寫和輸入法，再輸入一次。"
 
 #: src/vault_dialogs.cpp
 msgid "New passphrase:"
@@ -3413,6 +3440,10 @@ msgid "Opening the vault…"
 msgstr "正在打開庫…"
 
 #: src/vault_dialogs.cpp
+msgid "Passphrase changed. Use your old passphrase to open earlier copies of this vault."
+msgstr "口令已經更改。之前複製出來的文件，仍然用舊口令打開。"
+
+#: src/vault_dialogs.cpp
 msgid "Passphrase for the encrypted copy"
 msgstr "加密庫的口令"
 
@@ -3425,16 +3456,16 @@ msgid "Passphrase:"
 msgstr "口令："
 
 #: src/vault_dialogs.cpp
-msgid "Present passphrase:"
-msgstr "現在的口令："
+msgid "Protects the vault file with a passphrase. Recommended for everyday use."
+msgstr "文件用口令鎖住，所以可以放在每天使用的機器上。"
+
+#: src/vault_dialogs.cpp
+msgid "Re-encrypting the vault…"
+msgstr "正在重新加密…"
 
 #: src/vault_dialogs.cpp
 msgid "Save anyway"
 msgstr "仍然保存"
-
-#: src/vault_dialogs.cpp
-msgid "Save bare copy"
-msgstr "另存裸庫的一份"
 
 #: src/vault_dialogs.cpp
 msgid "Save copy"
@@ -3445,11 +3476,15 @@ msgid "Save encrypted copy"
 msgstr "另存加密的一份"
 
 #: src/vault_dialogs.cpp
+msgid "Save unencrypted copy"
+msgstr "另存裸庫的一份"
+
+#: src/vault_dialogs.cpp
 msgid "Saving and checking the copy…"
 msgstr "正在保存並檢查…"
 
 #: src/vault_dialogs.cpp
-msgid "Show what I type"
+msgid "Show passphrase"
 msgstr "顯示輸入的字"
 
 #: src/vault_dialogs.cpp
@@ -3457,16 +3492,32 @@ msgid "Stopping…"
 msgstr "正在停止…"
 
 #: src/vault_dialogs.cpp
-msgid "Take at least five random words, or sixteen random characters. Nobody can open the vault without the passphrase, so keep a copy of it on paper in a safe place."
-msgstr "口令至少用五個隨機的詞，或者十六個隨機的字元。沒有口令，誰也打不開這個庫，所以請抄一份在紙上，放在安全的地方。"
+msgid "The copy will be unencrypted. Anyone with it can read its contents, even after you delete items from the original. The original stays encrypted. Save the copy only on an encrypted volume on an offline computer."
+msgstr "此副本不會加密。取得此副本的人都能讀取其中的內容，即使你之後從原保險庫中刪除了這些內容。原保險庫仍維持加密。請只將副本儲存在離線電腦的加密磁碟區。"
+
+#: src/vault_dialogs.cpp
+msgid "The new passphrases don’t match. Enter both again."
+msgstr "兩次輸入的新口令不一樣。請兩個都重新輸入。"
+
+#: src/vault_dialogs.cpp
+msgid "This computer is online. The vault file will be encrypted, but other programs may be able to read its contents while it’s open. Keep root keys and recovery codes on an encrypted volume on an offline computer."
+msgstr "這台電腦已連線。保險庫檔案會加密，但開啟時其他程式可能讀取其中的內容。請將根金鑰和復原碼儲存在離線電腦的加密磁碟區。"
+
+#: src/vault_dialogs.cpp
+msgid "This disk is unencrypted. Someone may be able to recover the file even after you delete it. Save the unencrypted copy here anyway?"
+msgstr "這個文件夾在沒有加密的磁碟上。那裏的文件刪除之後，往往還能恢復。仍然把裸庫存在這裏？"
+
+#: src/vault_dialogs.cpp
+msgid "Try again"
+msgstr "再試一次"
 
 #: src/vault_dialogs.cpp
 #, c-format
 msgid ""
-"The bare copy is saved:\n"
+"Unencrypted copy saved to\n"
 "%s\n"
 "\n"
-"The encrypted vault is still the one that is open. Changes in one do not reach the other."
+"The encrypted vault is still open. Changes to either file won’t affect the other."
 msgstr ""
 "裸庫已經存好：\n"
 "%s\n"
@@ -3474,63 +3525,12 @@ msgstr ""
 "現在打開的仍然是加密庫。改了其中一個，另一個不會跟著變。"
 
 #: src/vault_dialogs.cpp
-msgid "The copy will not be encrypted. Everybody who gets the file can read everything in it, also what you deleted from this vault later. Save it only inside an encrypted volume, on a machine without a network."
-msgstr "存出來的這一份沒有加密。拿到文件的人都能讀到裏面的一切，包括你以後從這個庫裏刪掉的內容。只該存到加密卷裏，而且在斷網的機器上做。"
+msgid "Unencrypted vault"
+msgstr "裸庫"
 
 #: src/vault_dialogs.cpp
-#, c-format
-msgid ""
-"The encrypted copy is saved and is open now:\n"
-"%s\n"
-"\n"
-"The old file is still there, and it is not encrypted:\n"
-"%s\n"
-"\n"
-"Whether you delete it is up to you. First make sure that you can open the encrypted copy again."
-msgstr ""
-"加密的一份已經存好，現在打開的就是它：\n"
-"%s\n"
-"\n"
-"原來的文件還在，它沒有加密：\n"
-"%s\n"
-"\n"
-"要不要刪除它，由你決定。刪除之前，請先確認加密的一份能再次打開。"
-
-#: src/vault_dialogs.cpp
-msgid "The file has no lock of its own and any SQLite program can read it, so keep it in an encrypted volume and open it only on a machine without a network."
-msgstr "文件本身沒有鎖，任何 SQLite 程式都讀得出來，所以要放在加密卷裏，只在斷網的機器上打開。"
-
-#: src/vault_dialogs.cpp
-msgid "The passphrase is changed. Copies of the file that you made before still open with the old one."
-msgstr "口令已經更改。之前複製出來的文件，仍然用舊口令打開。"
-
-#: src/vault_dialogs.cpp
-msgid "The present passphrase is wrong. Check capital letters and the input method, and type it again."
-msgstr "現在的口令不對。請檢查大小寫和輸入法，再輸入一次。"
-
-#: src/vault_dialogs.cpp
-msgid "The same passphrase again:"
-msgstr "再輸入一次："
-
-#: src/vault_dialogs.cpp
-msgid "The two new passphrases are not the same. Type both again."
-msgstr "兩次輸入的新口令不一樣。請兩個都重新輸入。"
-
-#: src/vault_dialogs.cpp
-msgid "This folder is on a disk without encryption. A file on it can often be recovered even after you delete it. Save the bare copy here anyway?"
-msgstr "這個文件夾在沒有加密的磁碟上。那裏的文件刪除之後，往往還能恢復。仍然把裸庫存在這裏？"
-
-#: src/vault_dialogs.cpp
-msgid "This machine is online. The file is safe here, but a program on this machine could read the vault while it is open. Root keys and recovery codes belong in a bare vault on a machine without a network."
-msgstr "這台機器在線上。文件放在這裏是安全的，但是庫打開的時候，這台機器上的程式可能讀到它。根密鑰和恢復碼應該放在斷網機器上的裸庫裏。"
-
-#: src/vault_dialogs.cpp
-msgid "Try again"
-msgstr "再試一次"
-
-#: src/vault_dialogs.cpp
-msgid "Type a passphrase first."
-msgstr "請先輸入口令。"
+msgid "Use at least five random words or 16 random characters. You’ll need the passphrase to reopen this vault. Keep a paper copy in a safe place."
+msgstr "口令至少用五個隨機的詞，或者十六個隨機的字元。沒有口令，誰也打不開這個庫，所以請抄一份在紙上，放在安全的地方。"
 
 #: wxWidgets
 #, c-format

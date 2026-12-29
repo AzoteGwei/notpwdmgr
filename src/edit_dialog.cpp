@@ -187,7 +187,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     if (id_) for (auto &t : vault_.tags(id_)) tags += (tags.empty() ? "" : ", ") + U(t);
     row(tr("Tags"), tags_ = new wxTextCtrl(p, wxID_ANY, tags));
     shown_tags_ = S(tags_->GetValue());
-    tags_->SetHint(tr("Separate them with commas"));
+    tags_->SetHint(tr("Separate tags with commas"));
 
     auto *ex = new wxPanel(p);
     auto *es = new wxBoxSizer(wxHORIZONTAL);
@@ -286,7 +286,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         auto *q = new wxPanel(editor_);
         auto *h = new wxBoxSizer(wxHORIZONTAL);
         auto *pick = button(q, tr("Choose file…"));
-        file_info_ = label(q, tr("Nothing chosen yet"), 0, false, true);
+        file_info_ = label(q, tr("No file selected"), 0, false, true);
         h->Add(pick, 0, wxALIGN_CENTER_VERTICAL);
         h->Add(file_info_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(12));
         auto *v = new wxBoxSizer(wxVERTICAL);
@@ -364,7 +364,7 @@ void EditDialog::load_content() {
         const auto refuse = [&](const wxString &why) {
             untouchable_ = true;
             if (field) clear_secret(field);
-            notice_->SetLabelText(why + "\n" + tr("Leave the field below empty to keep it as it is. If you write something new, it moves to the history."));
+            notice_->SetLabelText(why + "\n" + tr("Leave this field blank to keep the current content. If you enter new content, the current version moves to History."));
             notice_->Wrap(FromDIP(620));
         };
         try {
@@ -372,13 +372,13 @@ void EditDialog::load_content() {
             if (field) set_secret(field, data);
             else otp_->load(data);
             // Compared, because a field has limits of its own: a zero byte, a length.
-            if (field && get_secret(field) != data) refuse(tr("The present content is not text, or it is too long to be shown here."));
+            if (field && get_secret(field) != data) refuse(tr("The current content is too long to display or isn’t text."));
         } catch (const Error &e) { refuse(explain(e)); }
         catch (const OtpError &e) { refuse(explain(e.problem)); }
         show_notice();
         make_room();
     }
-    if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("%s stored now. A new file will replace it."), nice_size(node_.size)));
+    if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("Current file size: %s. Choosing another file will replace it."), nice_size(node_.size)));
     file_loaded_ = false;
     if (holds_key(node_.kind)) load_key();
 }
@@ -399,12 +399,12 @@ bool EditDialog::content_typed() const {
 
 // The key itself is not shown. Its date belongs to it: only the key can change it.
 void EditDialog::load_key() {
-    wxString about = tr("The key stays as it is. To see, copy, extend or replace it, close this window and use the buttons on the page of the node.");
+    wxString about = tr("To view, copy or replace this key, or change its expiration date, close this window and use the key card.");
     bool dated = node_.kind == Kind::Pgp;
     try { dated = dated || pgp_armor(vault_.content(id_).view()) != PgpArmor::None; }
     catch (const Error &e) { about = explain(e); }
     if (dated) {
-        about += "\n" + tr("The last day comes from the key, so it cannot be changed here.");
+        about += "\n" + tr("The key determines its expiration date. You can’t change it here.");
         expires_->GetParent()->Disable();
         has_expiry_->SetValue(!node_.expires.empty());
         expires_->ChangeValue(U(node_.expires));
@@ -442,15 +442,15 @@ void EditDialog::suggest_icons() {
 wxWindow *EditDialog::page_history(wxWindow *book) {
     auto *p = new wxPanel(book);
     auto *v = new wxBoxSizer(wxVERTICAL);
-    v->Add(label(p, tr("Whenever the content changes, the old version stays here. Actions on this page take effect at once."), 0, false, true), 0, wxBOTTOM, FromDIP(10));
+    v->Add(label(p, tr("View text or save attachments. Restores and deletions take effect immediately."), 0, false, true), 0, wxBOTTOM, FromDIP(10));
     versions_ = new wxListCtrl(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
-    versions_->AppendColumn(tr("Written"), wxLIST_FORMAT_LEFT, FromDIP(180));
+    versions_->AppendColumn(tr("Saved"), wxLIST_FORMAT_LEFT, FromDIP(180));
     versions_->AppendColumn(tr("Replaced"), wxLIST_FORMAT_LEFT, FromDIP(180));
     versions_->AppendColumn(tr("Type"), wxLIST_FORMAT_LEFT, FromDIP(140));
     versions_->AppendColumn(tr("Size"), wxLIST_FORMAT_LEFT, FromDIP(100));
     v->Add(versions_, 1, wxEXPAND);
     auto *h = new wxBoxSizer(wxHORIZONTAL);
-    auto *view = button(p, tr("View")), *back = button(p, tr("Restore this version")), *gone = button(p, tr("Erase for good"));
+    auto *view = button(p, tr("View or save…")), *back = button(p, tr("Restore this version")), *gone = button(p, tr("Delete permanently…"));
     for (auto *b : {view, back, gone}) h->Add(b, 0, wxRIGHT, FromDIP(8));
     v->Add(h, 0, wxTOP, FromDIP(10));
     auto *o = new wxBoxSizer(wxVERTICAL);
@@ -477,10 +477,10 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
         const auto &h2 = history_[versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED)];
         const Secret old = vault_.version_content(v2);
         if (h2.kind == Kind::File) save_file(this, U(node_.name), old);
-        else if (is_text_or_save(this, U(node_.name), old)) show_text(this, tr("Old version"), old);
+        else if (is_text_or_save(this, U(node_.name), old)) show_text(this, tr("Previous version"), old);
     }));
     back->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
-        if (content_typed() && !ask(this, tr("You have changed the content on the first page, and that is not saved yet. The old version would take its place."), tr("Throw the change away"), true)) return;
+        if (content_typed() && !ask(this, tr("Restoring this version will replace the unsaved content on the Node tab."), tr("Discard unsaved content"), true)) return;
         const auto version = std::ranges::find(history_, v2, &Version::id);
         if (version == history_.end()) throw Error(Problem::NoSuchVersion);
         const std::string old_date = node_.expires;
@@ -498,7 +498,7 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
         load_history();
     }));
     gone->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
-        if (!ask(this, tr("An erased version cannot be brought back. Erase this old version?"), tr("Erase"), true)) return;
+        if (!ask(this, tr("Permanently delete this version? You can’t undo this."), tr("Delete version"), true)) return;
         vault_.purge_version(v2);
         load_history();
     }));
@@ -534,12 +534,12 @@ wxWindow *EditDialog::page_properties(wxWindow *book) {
         g->Add(new wxTextCtrl(p, wxID_ANY, value, wxDefaultPosition, wxDefaultSize, wxTE_READONLY), 1, wxEXPAND);
     };
     row(tr("Created"), nice_time(node_.created));
-    row(tr("Changed"), nice_time(node_.modified));
+    row(tr("Modified"), nice_time(node_.modified));
     row(tr("ID"), U(node_.uuid));
     row(tr("Content size"), node_.kind == Kind::None ? tr("No content") : nice_size(node_.size));
-    row(tr("Level"), wxString::Format(tr("Level %d of %d at most"), vault_.depth(id_), kMaxDepth));
+    row(tr("Level"), wxString::Format(tr("%d of %d"), vault_.depth(id_), kMaxDepth));
     const auto below = static_cast<std::size_t>(vault_.subtree_count(id_) - 1);
-    row(tr("Below it"), wxString::Format(trn("%zu node", "%zu nodes", below), below));
+    row(tr("Nodes below"), wxString::Format(trn("%zu node", "%zu nodes", below), below));
     auto *o = new wxBoxSizer(wxVERTICAL);
     o->Add(g, 0, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
     p->SetSizer(o);
@@ -562,7 +562,7 @@ bool EditDialog::save() {
         f.tags = id_ && tags == shown_tags_ ? vault_.tags(id_) : split_tags(tags);
         if (has_expiry_->GetValue()) {
             f.expires = S(expires_->GetValue().Strip(wxString::both));
-            if (f.expires.empty()) throw Complaint(tr("Expiry is ticked, but there is no date. Enter a date, or remove the tick."));
+            if (f.expires.empty()) throw Complaint(tr("Enter an expiration date or clear the Expires checkbox."));
         }
         const Kind k = chosen_kind();
         Secret typed;
@@ -570,14 +570,14 @@ bool EditDialog::save() {
         if (k == Kind::Otp && !(untouchable_ && k == node_.kind && otp_->empty())) typed = otp_->content();
         const bool keep = id_ && k == node_.kind && (holds_key(k) || (k == Kind::File ? !file_loaded_ : untouchable_ && typed.empty()));
         if (id_ && holds_private_key(node_.kind) && k != node_.kind &&
-            !ask(this, tr("There is a private key in this node, and another type of content would take its place. The key would move to the history. Without it, nothing that was encrypted to it can be opened.\n\nReplace the private key?"), tr("Replace"), true))
+            !ask(this, tr("Replace this private key with another type of content?\n\nThe key will move to History. You’ll need it to decrypt anything encrypted with its public key."), tr("Replace"), true))
             return false;
         if (k == Kind::File && !keep) {
-            if (!file_loaded_) throw Complaint(tr("No file is chosen for the attachment. Press “Choose file…”, or change the content to another type."));
+            if (!file_loaded_) throw Complaint(tr("Choose an attachment or select another content type."));
         }
         const std::string_view data = k == Kind::File ? file_data_.view() : typed.view();
         if (id_ && node_.kind != Kind::None && !holds_private_key(node_.kind) && k == Kind::None &&
-            !ask(this, tr("With the content set to “None”, the present content moves to the history. Continue?"), tr("Continue")))
+            !ask(this, tr("Converting this node to a folder will move its current content to History. Continue?"), tr("Continue")))
             return false;
         if (!id_) id_ = vault_.add(parent_, f, k, data);
         else {

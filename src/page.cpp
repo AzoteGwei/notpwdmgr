@@ -68,7 +68,7 @@ void WelcomePage::fill(wxSizer *s) {
     s->AddStretchSpacer(1);
     centred(new wxStaticBitmap(this, wxID_ANY, icons_.emoji(this, "🗄️", FromDIP(96))), 0);
     centred(label(this, "notpwdmgr", 10, true), 12);
-    const wxString motto = tr("Others have already built the safe. This is the drawer inside it.");
+    const wxString motto = tr("Manage passwords, keys and files offline.");
     auto *line = label(this, motto, 0, false, true);
     centred(line, 6);
     wrap(line, motto, FromDIP(24));
@@ -80,7 +80,7 @@ void WelcomePage::fill(wxSizer *s) {
     h->Add(create, 0, wxRIGHT, FromDIP(10));
     h->Add(open);
     s->Add(h, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(22));
-    centred(label(this, tr("Or drop a .npw file here"), -1, false, true), 14);
+    centred(label(this, tr("Or drop a .npw file here to open it"), -1, false, true), 14);
     s->AddStretchSpacer(2);
 }
 
