@@ -101,12 +101,12 @@ void KeysPage::language_changed() {
     relabel(actions_[0], tr("New key…"));
     relabel(actions_[1], tr("Import private key…"));
     relabel(actions_[2], tr("Add recipient…"));
-    find_->SetDescriptiveText(tr("Filter the table"));
+    find_->SetDescriptiveText(tr("Filter keys and recipients"));
     which_->Clear();
-    for (const wxString &t : {tr("All"), tr("Private keys"), tr("Recipients"), tr("Expired, revoked or soon to end")}) which_->Append(t);
+    for (const wxString &t : {tr("All"), tr("Private keys"), tr("Recipients"), tr("Expired, revoked or expiring soon")}) which_->Append(t);
     which_->SetSelection(filter_);
     int column = 0;
-    for (const wxString &name : {tr("Name"), tr("Type"), tr("Fingerprint or public key"), tr("Expiration reminder"), tr("Key uses"), tr("Place in the tree")}) {
+    for (const wxString &name : {tr("Name"), tr("Type"), tr("Fingerprint or public key"), tr("Expiration reminder"), tr("Key uses"), tr("Location")}) {
         wxListItem item;
         item.SetText(name);
         list_->SetColumn(column++, item);
@@ -123,7 +123,7 @@ wxString KeysPage::cell(const Row &r, Column c) {
     switch (c) {
     case Name: return U(r.node.name);
     case Type: return r.info ? type_name(*r.info) : kind_name(r.node.kind);
-    case Key: return r.info ? U(short_form(*r.info)) : r.unreadable ? tr("cannot be read") : tr("reading…");
+    case Key: return r.info ? U(short_form(*r.info)) : r.unreadable ? tr("unreadable") : tr("reading…");
     case Expires: return U(r.info && r.info->pgp ? r.info->expires : r.node.expires);
     case Uses: return r.info && r.info->pgp ? usage_status(r.info->pgp->status(), r.node.kind == Kind::Pgp) : wxString();
     case Where: return r.place.empty() ? tr("top level") : U(r.place);
@@ -176,7 +176,7 @@ void KeysPage::arrange() {
         show_row(at, r);
         if (r.node.id == kept) list_->SetItemState(at, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED, wxLIST_STATE_SELECTED | wxLIST_STATE_FOCUSED);
     }
-    wxString count = rows_.empty() ? tr("There are no keys yet. Make one, or import one.") : wxString::Format(tr("%zu of %zu"), shown_.size(), rows_.size());
+    wxString count = rows_.empty() ? tr("No keys yet. Generate or import a key.") : wxString::Format(tr("%zu of %zu"), shown_.size(), rows_.size());
     if (waiting_) count += U(" · ") + wxString::Format(tr("%zu still being read"), waiting_);
     count_->SetLabelText(count);
     Layout();

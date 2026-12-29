@@ -121,18 +121,18 @@ void KeyPanel::fill_facts(const KeyInfo &info) {
         wxString names;
         for (const PgpUserId &u : info.pgp->user_ids) {
             if (!names.empty()) names += "\n";
-            names += u.revoked ? wxString::Format(tr("%s (revoked)"), U(u.text)) : u.valid ? U(u.text) : wxString::Format(tr("%s (not valid)"), U(u.text));
+            names += u.revoked ? wxString::Format(tr("%s (revoked)"), U(u.text)) : u.valid ? U(u.text) : wxString::Format(tr("%s (invalid)"), U(u.text));
         }
         fact(tr("User IDs"), names.empty() ? tr("none") : names);
         fact(tr("Key uses"), usage_status(info.pgp->status(), node_.kind == Kind::Pgp));
         const PgpKey &primary = info.pgp->primary();
         fact(tr("Primary key"), state_words(*info.pgp, primary) + U(" · ") + U(primary.algorithm) + U(" · ") +
-                                    wxString::Format(tr("made on %s"), nice_time(primary.created).Left(10)));
+                                    wxString::Format(tr("created on %s"), nice_time(primary.created).Left(10)));
         if (node_.kind == Kind::Pgp && (primary.secret == PgpSecret::Elsewhere || primary.secret == PgpSecret::None))
             body_->Add(text(this, tr("To change expiration dates, use a copy that includes the primary private key."), true), 0, wxTOP, gap);
     } else if (!info.fingerprint.empty()) use_mono(fact(tr("Fingerprint"), U(info.fingerprint)));
     if (node_.kind == Kind::Ssh) {
-        wxString protection = info.locked ? tr("The private key has a passphrase of its own. You need it for every signature.") : tr("No passphrase");
+        wxString protection = info.locked ? tr("Enter the key’s passphrase each time you sign.") : tr("No passphrase");
         if (!info.locked && !vault_.encrypted()) protection += "\n" + tr("This vault is unencrypted. Anyone with the file can read the private key.");
         fact(tr("Passphrase"), protection);
     }
@@ -173,7 +173,7 @@ void KeyPanel::fill_buttons(const Seen &s) {
     } else {
         add(tr("Copy public key"), [this, t = s.public_text](wxButton *b) {
             if (copy_secret(Secret(t))) b->SetLabel(tr("Copied"));
-            else say(this, tr("The clipboard is in use by another program. Try again in a moment."), wxICON_WARNING);
+            else say(this, tr("The clipboard is busy. Try again in a moment."), wxICON_WARNING);
         });
         const wxString ending = s.info.pgp ? U(".asc") : node_.kind == Kind::Ssh ? U(".pub") : U(".txt");
         // The dialog may outlive this card, when the vault closes under it.
@@ -196,6 +196,8 @@ void KeyPanel::fill_buttons(const Seen &s) {
 
 void KeyPanel::fill_private() {
     body_->Add(label(this, tr("Private key"), -1, false, true), 0, wxTOP, FromDIP(14));
+    if (node_.kind == Kind::Pgp)
+        body_->Add(text(this, tr("Showing or copying this key includes any attached revocation certificate. Anyone with the certificate can revoke the entire key.")), 0, wxTOP, FromDIP(4));
     dots_ = label(this, U("••••••••••••"));
     body_->Add(dots_, 0, wxTOP, FromDIP(2));
     secret_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxSize(-1, FromDIP(170)), wxTE_MULTILINE | wxTE_READONLY);

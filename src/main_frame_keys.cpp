@@ -120,12 +120,12 @@ void MainFrame::replace_key(const Node &n) {
 void MainFrame::show_revocation(const Node &n) {
     // The private key is not kept while the question waits: the vault may close meanwhile.
     if (split_pgp(vault_->content(n.id).view()).revocation.empty())
-        throw Complaint(tr("There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."));
+        throw Complaint(tr("This node has no revocation certificate. If you have a separate copy, keep it in a safe place."));
     if (!ask(this, tr("Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n\nKeep a copy in a separate, safe place. Only publish it if you need to revoke the key, for example if the private key is lost or stolen."), tr("Show revocation certificate"), true))
         return;
     if (!vault_) return;
     Secret certificate = join_pgp(split_pgp(vault_->content(n.id).view()).revocation, {});
-    KeyTextDialog(this, tr("Revocation certificate"), wxString::Format(tr("This ends the key in “%s” when it is published. Keep it in a safe place."), U(n.name)),
+    KeyTextDialog(this, tr("Revocation certificate"), wxString::Format(tr("Publishing this certificate permanently revokes the entire key in “%s”. Keep it in a safe place."), U(n.name)),
                   std::move(certificate), U(n.name) + "-revocation.asc").ShowModal();
 }
 

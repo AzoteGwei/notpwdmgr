@@ -16,7 +16,7 @@ wxString type_name(const KeyInfo &info) {
     case KeyType::SshEd25519: return tr("SSH key, Ed25519");
     case KeyType::SshRsa: return tr("SSH key, RSA");
     case KeyType::SshEcdsa: return tr("SSH key, ECDSA");
-    case KeyType::SshHardware: return tr("SSH key inside a security key");
+    case KeyType::SshHardware: return tr("Hardware-backed SSH key");
     }
     return {};
 }
@@ -28,12 +28,12 @@ wxString abilities(const PgpKey &k) {
     add(k.signs, tr("sign"));
     add(k.encrypts, tr("encrypt"));
     add(k.authenticates, tr("log in"));
-    return all.empty() ? tr("no use") : all;
+    return all.empty() ? tr("no supported uses") : all;
 }
 
 wxString state_words(KeyState state, const std::string &day) {
     switch (state) {
-    case KeyState::Good: return day.empty() ? tr("Never expires") : wxString::Format(tr("Good until %s"), U(day));
+    case KeyState::Good: return day.empty() ? tr("Never expires") : wxString::Format(tr("Valid through %s"), U(day));
     case KeyState::Expired: return day.empty() ? tr("Expired") : wxString::Format(tr("Expired after %s"), U(day));
     case KeyState::Revoked: return tr("Revoked");
     case KeyState::Unusable: return tr("Cannot be used");
@@ -45,7 +45,7 @@ wxString state_words(const PgpIdentity &id, const PgpKey &k) {
     const KeyState state = state_of(id, k);
     const auto limit = id.primary().expires;
     if (!k.primary && limit && (!k.expires || *limit < *k.expires)) {
-        if (state == KeyState::Good) return tr("Ends with the primary key");
+        if (state == KeyState::Good) return tr("Expires with the primary key");
         if (state == KeyState::Expired) return state_words(state, last_day(*limit));
     }
     return state_words(state, k.expires ? last_day(*k.expires) : "");
@@ -75,21 +75,21 @@ wxString usage_status(const PgpStatus &status, bool own) {
         if (!result.empty()) result += U(" · ");
         result += part;
     }
-    return result.empty() ? tr("no use") : result;
+    return result.empty() ? tr("no supported uses") : result;
 }
 
 wxString key_warning(Kind kind, const KeyInfo &info) {
     if (kind == Kind::Ssh) return {};        // it is there to sign, whatever its type
     if (info.type == KeyType::SshHardware)
-        return tr("The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key.");
+        return tr("This hardware security key supports signing only. You can verify SSH signatures with its public key. For encryption, ask the owner for an age public key.");
     if (info.type == KeyType::SshEcdsa)
-        return tr("age cannot encrypt to an ECDSA key. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key.");
+        return tr("You can verify SSH signatures with this key. To encrypt with age, ask the owner for an age public key. ECDSA keys aren’t supported.");
     if (!info.pgp) return {};
     const PgpStatus status = info.pgp->status();
     switch (status.primary) {
-    case KeyState::Revoked: return tr("This key was revoked: its owner says that nobody should use it any more. Please ask for the new one.");
+    case KeyState::Revoked: return tr("This key has been revoked. Ask the owner for a replacement.");
     case KeyState::Expired: return tr("The primary key has expired. Renew it or ask its owner for an updated public key.");
-    case KeyState::Unusable: return tr("This key cannot be used: the programs of today reject its signatures or its algorithm. Please replace it.");
+    case KeyState::Unusable: return tr("This key uses an unsupported algorithm or has invalid signatures. Replace it.");
     case KeyState::Good: break;
     }
     if (!status.encryption.available()) return tr("This key cannot receive new encrypted messages. Choose another encryption key.");
@@ -101,8 +101,8 @@ KeyGlance glance_words(Kind kind, const Secret &content) {
     if (const std::optional<KeyInfo> info = glance(kind, content.view()))
         return {type_name(*info) + U(" · ") + U(short_form(*info)), Secret(info->public_key)};
     if (kind == Kind::Recipient && pgp_armor(content.view()) == PgpArmor::PublicKey) return {tr("OpenPGP public key"), content.clone()};
-    if (kind == Kind::Pgp) return {tr("OpenPGP private key. Open it to see its fingerprint and its dates."), {}};
-    return {tr("This is not a key that the program can read. Open it to see why."), {}};
+    if (kind == Kind::Pgp) return {tr("OpenPGP private key. Open the node to view its fingerprint and expiration dates."), {}};
+    return {tr("Couldn’t read this key. Open the node for details."), {}};
 }
 
 } // namespace npw

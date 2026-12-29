@@ -579,20 +579,8 @@ msgid "Version to restore"
 msgstr "要恢复的版本"
 
 #: src/key_dialogs.cpp
-msgid "A subkey cannot outlast its primary key. Changing the date keeps the revocation certificate valid."
-msgstr "子密钥的有效期不能超过主密钥。更改到期日后，吊销证书仍然有效。"
-
-#: src/key_dialogs.cpp
 msgid "Add recipient"
 msgstr "添加收件人"
-
-#: src/key_dialogs.cpp
-msgid "Affected by the primary key"
-msgstr "受主密钥影响"
-
-#: src/key_dialogs.cpp
-msgid "An OpenPGP key needs the name of its owner, a mail address, or both. Please fill in one of them."
-msgstr "OpenPGP 密钥需要主人的名字或邮件地址，也可以两样都有。请至少填一项。"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -624,6 +612,10 @@ msgid "Choose an icon"
 msgstr "选择图标"
 
 #: src/key_dialogs.cpp
+msgid "Choose one key of the same type to replace this key. To add other keys, import them as new nodes."
+msgstr "这是另一种密钥，或者不止一把。请只给一把同类的密钥，或者把它导入成新节点。"
+
+#: src/key_dialogs.cpp
 msgid "Choose the private subkeys to export. The primary private key and the revocation certificate stay in the vault."
 msgstr "选择要导出的子私钥。主私钥和吊销证书会留在保险库中。"
 
@@ -641,20 +633,44 @@ msgid "Copy"
 msgstr "复制"
 
 #: src/key_dialogs.cpp
-msgid "Each key becomes a node of its own."
+msgid "Each key will be stored in a separate node."
 msgstr "每把密钥成为一个独立的节点。"
 
 #: src/key_dialogs.cpp
-msgid "Ends on"
-msgstr "到期日"
+msgid "Encrypt and sign for long-term use. GnuPG and YubiKeys don’t support this key format yet."
+msgstr "用来长期加密和签名。GnuPG 和 YubiKey 目前还读不了。"
 
 #: src/key_dialogs.cpp
-msgid "Enter the passphrase to unlock the key. The imported copy won’t keep this passphrase."
+msgid "Encrypt text and files with post-quantum protection. Recipients need age 1.3 or later."
+msgstr "为文字和文件提供后量子加密保护。收件人需要使用 age 1.3 或更高版本。"
+
+#: src/key_dialogs.cpp
+msgid "Encrypt, sign and authenticate with most OpenPGP tools. This format doesn’t offer post-quantum protection."
+msgstr "用来加密、签名和登录，几乎所有其他 OpenPGP 程序都能用。将来的量子电脑也许能打开加密给它的内容。"
+
+#: src/key_dialogs.cpp
+msgid "Enter a name, an email address or both for this OpenPGP key."
+msgstr "OpenPGP 密钥需要主人的名字或邮件地址，也可以两样都有。请至少填一项。"
+
+#: src/key_dialogs.cpp
+msgid "Enter a valid email address or leave this field blank."
+msgstr "这不像邮件地址。请写成 alice@example.org 这样，或者把这一项留空。"
+
+#: src/key_dialogs.cpp
+msgid "Enter an expiration date in YYYY-MM-DD format, such as 2030-12-31."
+msgstr "看不懂这个最后一天。请写成 2030-12-31 这样。"
+
+#: src/key_dialogs.cpp
+msgid "Enter the key’s passphrase. The imported copy will have no passphrase."
 msgstr "输入口令以解锁私钥。导入的副本将不再受此口令保护。"
 
 #: src/key_dialogs.cpp
-msgid "Everybody who gets the public key can read it"
-msgstr "拿到公钥的人都看得到"
+msgid "Expiration date"
+msgstr "最后一天"
+
+#: src/key_dialogs.cpp
+msgid "Expires on"
+msgstr "到期日"
 
 #: src/key_dialogs.cpp
 msgid "Export selected private subkeys"
@@ -665,8 +681,16 @@ msgid "Export these private subkeys?"
 msgstr "导出这些子私钥吗？"
 
 #: src/key_dialogs.cpp
-msgid "For partners with an older age. One message cannot go to classic and post-quantum keys together."
+msgid "For recipients using older versions of age. Encrypt separately for classic and post-quantum keys."
 msgstr "给还在用旧版 age 的人。同一则消息不能同时加密给传统密钥和抗量子密钥。"
+
+#: src/key_dialogs.cpp
+msgid "Generate key"
+msgstr "制作密钥"
+
+#: src/key_dialogs.cpp
+msgid "Generating key…"
+msgstr "正在制作密钥…"
 
 #: src/key_dialogs.cpp src/main_frame_keys.cpp
 msgid "Hot package"
@@ -685,28 +709,21 @@ msgid "Key unlocked. The imported copy won’t have a passphrase. The original f
 msgstr "私钥已解锁。导入的副本将不再有口令。原文件不会改变。"
 
 #: src/key_dialogs.cpp
-msgid "Last day"
-msgstr "最后一天"
+msgid "Limited by primary key expiration"
+msgstr "受主密钥影响"
 
 #: src/key_dialogs.cpp
-msgid "Make key"
-msgstr "制作密钥"
+#, c-format
+msgid "Location: %s"
+msgstr "密钥会存到：%s"
 
 #: src/key_dialogs.cpp
 msgid "Make package"
 msgstr "制作热包"
 
 #: src/key_dialogs.cpp
-msgid "Making the key…"
-msgstr "正在制作密钥…"
-
-#: src/key_dialogs.cpp
 msgid "Making the package…"
 msgstr "正在制作热包…"
-
-#: src/key_dialogs.cpp
-msgid "Name in the tree"
-msgstr "在树里的名称"
 
 #: src/key_dialogs.cpp src/key_words.cpp
 msgid "Never expires"
@@ -721,12 +738,8 @@ msgid "No passphrase"
 msgstr "无口令"
 
 #: src/key_dialogs.cpp
-msgid "Only these:"
-msgstr "只有这些："
-
-#: src/key_dialogs.cpp
-msgid "OpenPGP for GnuPG and YubiKey (version 4)"
-msgstr "给 GnuPG 和 YubiKey 用的 OpenPGP（第 4 版）"
+msgid "Node name"
+msgstr "在树里的名称"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP key"
@@ -737,29 +750,49 @@ msgid "OpenPGP key, version 6"
 msgstr "OpenPGP 密钥，第 6 版"
 
 #: src/key_dialogs.cpp
-msgid "OpenPGP, post-quantum (version 6)"
+msgid "OpenPGP v4 (GnuPG and YubiKey)"
+msgstr "给 GnuPG 和 YubiKey 用的 OpenPGP（第 4 版）"
+
+#: src/key_dialogs.cpp
+msgid "OpenPGP v6 (post-quantum)"
 msgstr "OpenPGP，抗量子（第 6 版）"
+
+#: src/key_dialogs.cpp
+msgid "Optional"
+msgstr "可以留空"
 
 #: src/key_dialogs.cpp
 msgid "Passphrase (may be left empty)"
 msgstr "口令（可以留空）"
 
 #: src/key_dialogs.cpp
-#, c-format
-msgid "Paste the newer copy of the key in “%s”, or choose its file. The present one moves to the history of the node."
-msgstr "粘贴“%s”里那把密钥的较新版本，或者选择它的文件。现在这一份会移到节点的历史里。"
-
-#: src/key_dialogs.cpp
-msgid "Paste the public key of somebody you want to write to: age1…, a line from an SSH .pub file, or an OpenPGP public key. Or choose its file."
+msgid "Paste the recipient’s age public key (age1…), SSH public key (one line from a .pub file) or OpenPGP public key, or choose a key file."
 msgstr "粘贴你想写信给他的人的公钥：age1…、SSH .pub 文件里的一行，或者 OpenPGP 公钥。也可以选择它的文件。"
 
 #: src/key_dialogs.cpp
-msgid "Paste your private key: from age, OpenPGP or OpenSSH. Or choose its file."
+#, c-format
+msgid "Paste the replacement key for “%s” or choose a key file. The current key will move to History."
+msgstr "粘贴“%s”里那把密钥的较新版本，或者选择它的文件。现在这一份会移到节点的历史里。"
+
+#: src/key_dialogs.cpp
+msgid "Paste your age, OpenPGP or OpenSSH private key, or choose a key file."
 msgstr "粘贴你的私钥：age、OpenPGP 或 OpenSSH 的。也可以选择它的文件。"
 
 #: src/key_dialogs.cpp
-msgid "Quick choice ▾"
+msgid "Presets ▾"
 msgstr "快选 ▾"
+
+#: src/key_dialogs.cpp
+msgid "Primary key and all subkeys"
+msgstr "主密钥和所有子密钥"
+
+#: src/key_dialogs.cpp
+msgid "Recipient’s name"
+msgstr "这是谁的密钥？"
+
+#: src/key_dialogs.cpp
+msgid "Remove < and > from the name. Enter the email address in its own field."
+msgstr "名字里不能有 < 或 >。请把邮件地址写在它自己的输入框里。"
 
 #: src/key_dialogs.cpp
 msgid "Replace private key"
@@ -790,8 +823,16 @@ msgid "Select at least one key."
 msgstr "请至少选择一把密钥。"
 
 #: src/key_dialogs.cpp
-msgid "Send the updated public key to everyone who has a copy. Their copies still have the old dates."
+msgid "Selected keys only"
+msgstr "只有这些："
+
+#: src/key_dialogs.cpp
+msgid "Share the updated public key with everyone who has a copy. Existing copies keep the old dates."
 msgstr "请把更新后的公钥发给所有持有公钥的人。他们手中的副本仍使用原来的到期日。"
+
+#: src/key_dialogs.cpp
+msgid "Sign files and log in to servers. notpwdmgr doesn’t use SSH keys for decryption."
+msgstr "用于签署文件和登录服务器。notpwdmgr 不使用 SSH 密钥解密。"
 
 #: src/key_dialogs.cpp src/main_frame.cpp src/notepad_store.cpp
 msgid "Store"
@@ -801,6 +842,10 @@ msgstr "存进去"
 msgid "Store private key"
 msgid_plural "Store private keys"
 msgstr[0] "保存私钥"
+
+#: src/key_dialogs.cpp
+msgid "Subkeys can’t expire later than the primary key. Changing the date won’t invalidate the revocation certificate."
+msgstr "子密钥的有效期不能超过主密钥。更改到期日后，吊销证书仍然有效。"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -813,27 +858,6 @@ msgid "The hot package of “%s” is for the computer or the YubiKey that you u
 msgstr "“%s”的热包给你每天用的电脑或 YubiKey 使用。里面有子密钥，用来签名、解密和登录。主私钥留在这里：偷到热包的人能用它解密和签名，但是不能更改或延长你的密钥。"
 
 #: src/key_dialogs.cpp
-#, c-format
-msgid "The key will be stored in: %s"
-msgstr "密钥会存到：%s"
-
-#: src/key_dialogs.cpp
-msgid "The last day cannot be read. Please write it like 2030-12-31."
-msgstr "看不懂这个最后一天。请写成 2030-12-31 这样。"
-
-#: src/key_dialogs.cpp
-msgid "The name must not contain < or >. Please write the mail address into its own field."
-msgstr "名字里不能有 < 或 >。请把邮件地址写在它自己的输入框里。"
-
-#: src/key_dialogs.cpp
-msgid "The primary key and all subkeys"
-msgstr "主密钥和所有子密钥"
-
-#: src/key_dialogs.cpp
-msgid "The primary secret is not in it, so there is no revocation certificate, and its dates cannot be changed here."
-msgstr "里面没有主私钥，所以没有撤销证书，也不能在这里改日期。"
-
-#: src/key_dialogs.cpp
 msgid "The same again"
 msgstr "再输入一次"
 
@@ -842,16 +866,12 @@ msgid "The two passphrases are not the same. Please type them again."
 msgstr "两次输入的口令不一样。请重新输入。"
 
 #: src/key_dialogs.cpp
-msgid "This does not look like a mail address. Please write it like alice@example.org, or leave the field empty."
-msgstr "这不像邮件地址。请写成 alice@example.org 这样，或者把这一项留空。"
+msgid "This copy has no revocation certificate."
+msgstr "此副本不含吊销证书。"
 
 #: src/key_dialogs.cpp
-msgid "This is a public key, so it will be stored as a recipient."
+msgid "This public key will be stored as a recipient."
 msgstr "这是公钥，所以会存成收件人。"
-
-#: src/key_dialogs.cpp
-msgid "This is another kind of key, or more than one. Please give exactly one key of the same kind, or import it as a new node."
-msgstr "这是另一种密钥，或者不止一把。请只给一把同类的密钥，或者把它导入成新节点。"
 
 #: src/key_dialogs.cpp
 msgid "This vault is unencrypted. Anyone with the file can copy the SSH private key. Its passphrase still protects it."
@@ -867,35 +887,19 @@ msgid "This vault is unencrypted. Anyone with the file can read the private key.
 msgstr "此保险库未加密。拿到文件的人都能读取私钥。"
 
 #: src/key_dialogs.cpp
-msgid "To encrypt and sign for the long term. GnuPG and YubiKeys cannot read it yet."
-msgstr "用来长期加密和签名。GnuPG 和 YubiKey 目前还读不了。"
-
-#: src/key_dialogs.cpp
-msgid "To encrypt text and files. What is encrypted to it stays secret even when quantum computers exist. Your partners need age 1.3 or newer."
-msgstr "用来加密文字和文件。即使将来有了量子电脑，加密给它的内容仍然保密。对方需要 age 1.3 或更新的版本。"
-
-#: src/key_dialogs.cpp
-msgid "To encrypt, sign and log in, with almost every other OpenPGP program. A quantum computer could one day open what is encrypted to it."
-msgstr "用来加密、签名和登录，几乎所有其他 OpenPGP 程序都能用。将来的量子电脑也许能打开加密给它的内容。"
-
-#: src/key_dialogs.cpp
-msgid "To sign files and to log in to servers. It cannot decrypt anything."
-msgstr "用来给文件签名和登录服务器。它不能解密。"
-
-#: src/key_dialogs.cpp
 msgid "Unlock"
 msgstr "解锁"
 
 #: src/key_dialogs.cpp
-msgid "Whose key is it?"
-msgstr "这是谁的密钥？"
+msgid "Visible to anyone with the public key"
+msgstr "拿到公钥的人都看得到"
 
 #: src/key_dialogs.cpp
 msgid "With passphrase"
 msgstr "有口令"
 
 #: src/key_dialogs.cpp
-msgid "You can have both kinds of OpenPGP key side by side: keep the version 6 key only here, in the cold store, and take the subkeys of the version 4 key out as a hot package."
+msgid "You can keep both versions in this vault. For example, keep your v6 key offline and export your v4 private subkeys for daily use."
 msgstr "两种 OpenPGP 密钥可以并存：第 6 版的密钥只留在这个冷库里，第 4 版的子密钥则做成热包带出去。"
 
 #: src/key_dialogs.cpp
@@ -903,7 +907,7 @@ msgid "You can protect the package with a passphrase on its way. GnuPG will ask 
 msgstr "你可以用口令保护路上的热包。GnuPG 会问这个口令。"
 
 #: src/key_dialogs.cpp
-msgid "Your mail address"
+msgid "Your email address"
 msgstr "你的邮件地址"
 
 #: src/key_dialogs.cpp
@@ -927,17 +931,13 @@ msgid "age, post-quantum (recommended)"
 msgstr "age，抗量子（推荐）"
 
 #: src/key_dialogs.cpp
-msgid "may be left empty"
-msgstr "可以留空"
-
-#: src/key_dialogs.cpp
 #, c-format
 msgid "“%s” has no expiration reminder."
 msgstr "“%s”没有到期提醒。"
 
 #: src/key_panel.cpp
 #, c-format
-msgid "%s (not valid)"
+msgid "%s (invalid)"
 msgstr "%s（无效）"
 
 #: src/key_panel.cpp
@@ -960,6 +960,10 @@ msgstr "复制公钥"
 #: src/key_panel.cpp
 msgid "Couldn’t export the public key. Retry the export from this card."
 msgstr "无法导出公钥。请在此卡片上重试。"
+
+#: src/key_panel.cpp
+msgid "Enter the key’s passphrase each time you sign."
+msgstr "这把私钥有自己的口令，每次签名都要用到。"
 
 #: src/key_panel.cpp
 msgid "Fingerprint"
@@ -1014,16 +1018,16 @@ msgid "Show private key"
 msgstr "显示私钥"
 
 #: src/key_panel.cpp
+msgid "Showing or copying this key includes any attached revocation certificate. Anyone with the certificate can revoke the entire key."
+msgstr "显示或复制私钥时会一并显示或复制随附的吊销证书。任何拿到证书的人都能吊销整把密钥。"
+
+#: src/key_panel.cpp
 msgid "Subkeys"
 msgstr "子密钥"
 
 #: src/key_panel.cpp src/notepad_page.cpp src/subkey_dialog.cpp
-msgid "The clipboard is in use by another program. Try again in a moment."
+msgid "The clipboard is busy. Try again in a moment."
 msgstr "剪贴板正被另一个程序使用。请过一会儿再试。"
-
-#: src/key_panel.cpp
-msgid "The private key has a passphrase of its own. You need it for every signature."
-msgstr "这把私钥有自己的口令，每次签名都要用到。"
 
 #: src/key_panel.cpp src/subkey_dialog.cpp
 msgid "To change expiration dates, use a copy that includes the primary private key."
@@ -1035,7 +1039,7 @@ msgstr "用户 ID"
 
 #: src/key_panel.cpp src/subkey_dialog.cpp
 #, c-format
-msgid "made on %s"
+msgid "created on %s"
 msgstr "制作于 %s"
 
 #: src/key_panel.cpp
@@ -1056,13 +1060,13 @@ msgid "Cannot be used"
 msgstr "不能使用"
 
 #: src/key_words.cpp
+msgid "Couldn’t read this key. Open the node for details."
+msgstr "程序读不懂这把密钥。打开它可以看到原因。"
+
+#: src/key_words.cpp
 #, c-format
 msgid "Encryption: %s"
 msgstr "加密：%s"
-
-#: src/key_words.cpp src/subkey_dialog.cpp
-msgid "Ends with the primary key"
-msgstr "和主密钥同时到期"
 
 #: src/key_words.cpp
 msgid "Expired"
@@ -1073,10 +1077,13 @@ msgstr "已到期"
 msgid "Expired after %s"
 msgstr "%s 之后到期"
 
+#: src/key_words.cpp src/subkey_dialog.cpp
+msgid "Expires with the primary key"
+msgstr "和主密钥同时到期"
+
 #: src/key_words.cpp
-#, c-format
-msgid "Good until %s"
-msgstr "有效至 %s"
+msgid "Hardware-backed SSH key"
+msgstr "硬件安全密钥里的 SSH 密钥"
 
 #: src/key_words.cpp
 #, c-format
@@ -1084,7 +1091,7 @@ msgid "OpenPGP key v%d"
 msgstr "OpenPGP 密钥 v%d"
 
 #: src/key_words.cpp
-msgid "OpenPGP private key. Open it to see its fingerprint and its dates."
+msgid "OpenPGP private key. Open the node to view its fingerprint and expiration dates."
 msgstr "OpenPGP 私钥。打开它可以看到指纹和日期。"
 
 #: src/key_words.cpp
@@ -1115,10 +1122,6 @@ msgid "Revoked"
 msgstr "已撤销"
 
 #: src/key_words.cpp
-msgid "SSH key inside a security key"
-msgstr "硬件安全密钥里的 SSH 密钥"
-
-#: src/key_words.cpp
 msgid "SSH key, ECDSA"
 msgstr "SSH 密钥，ECDSA"
 
@@ -1140,31 +1143,32 @@ msgid "The primary key has expired. Renew it or ask its owner for an updated pub
 msgstr "主密钥已过期。请续期，或向持有人索取更新后的公钥。"
 
 #: src/key_words.cpp
-msgid "The private half of this key never leaves its security key, and that can only sign. So age cannot encrypt to it. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
-msgstr "这把密钥的私钥从不离开硬件安全密钥，而它只能签名。所以 age 不能加密给它。你可以用这把密钥检查 SSH 签名。要把机密的东西交给它的主人，请向对方要一把 age 密钥。"
-
-#: src/key_words.cpp
 msgid "The signing key has expired. Encryption is still available."
 msgstr "签名密钥已过期。仍可加密。"
 
 #: src/key_words.cpp
-msgid "This is not a key that the program can read. Open it to see why."
-msgstr "程序读不懂这把密钥。打开它可以看到原因。"
-
-#: src/key_words.cpp
-msgid "This key cannot be used: the programs of today reject its signatures or its algorithm. Please replace it."
-msgstr "这把密钥不能使用：现在的程序不接受它的签名或算法。请换一把。"
+msgid "This hardware security key supports signing only. You can verify SSH signatures with its public key. For encryption, ask the owner for an age public key."
+msgstr "这把密钥的私钥从不离开硬件安全密钥，而它只能签名。所以 age 不能加密给它。你可以用这把密钥检查 SSH 签名。要把机密的东西交给它的主人，请向对方要一把 age 密钥。"
 
 #: src/key_words.cpp
 msgid "This key cannot receive new encrypted messages. Choose another encryption key."
 msgstr "此密钥无法接收新的加密消息。请选择其他加密密钥。"
 
 #: src/key_words.cpp
-msgid "This key was revoked: its owner says that nobody should use it any more. Please ask for the new one."
+msgid "This key has been revoked. Ask the owner for a replacement."
 msgstr "这把密钥已经撤销：主人说谁都不该再用它。请向对方要新的密钥。"
 
 #: src/key_words.cpp
-msgid "age cannot encrypt to an ECDSA key. You can use this key to check SSH signatures. To send something secret to its owner, ask for an age key."
+msgid "This key uses an unsupported algorithm or has invalid signatures. Replace it."
+msgstr "这把密钥不能使用：现在的程序不接受它的签名或算法。请换一把。"
+
+#: src/key_words.cpp
+#, c-format
+msgid "Valid through %s"
+msgstr "有效至 %s"
+
+#: src/key_words.cpp
+msgid "You can verify SSH signatures with this key. To encrypt with age, ask the owner for an age public key. ECDSA keys aren’t supported."
 msgstr "age 不能加密给 ECDSA 密钥。你可以用这把密钥检查 SSH 签名。要把机密的东西交给它的主人，请向对方要一把 age 密钥。"
 
 #: src/key_words.cpp src/notepad_people.cpp
@@ -1184,7 +1188,7 @@ msgid "log in"
 msgstr "登录"
 
 #: src/key_words.cpp
-msgid "no use"
+msgid "no supported uses"
 msgstr "没有用途"
 
 #: src/key_words.cpp
@@ -1214,11 +1218,11 @@ msgid "Expiration reminder"
 msgstr "到期提醒"
 
 #: src/keys_page.cpp
-msgid "Expired, revoked or soon to end"
+msgid "Expired, revoked or expiring soon"
 msgstr "已到期、已撤销或快到期"
 
 #: src/keys_page.cpp
-msgid "Filter the table"
+msgid "Filter keys and recipients"
 msgstr "筛选这张表"
 
 #: src/keys_page.cpp
@@ -1234,12 +1238,16 @@ msgid "Keys and recipients"
 msgstr "密钥和收件人"
 
 #: src/keys_page.cpp
+msgid "Location"
+msgstr "在树里的位置"
+
+#: src/keys_page.cpp
 msgid "New key…"
 msgstr "新密钥…"
 
 #: src/keys_page.cpp
-msgid "Place in the tree"
-msgstr "在树里的位置"
+msgid "No keys yet. Generate or import a key."
+msgstr "还没有密钥。请制作一把，或者导入一把。"
 
 #: src/keys_page.cpp
 msgid "Private keys"
@@ -1250,20 +1258,16 @@ msgid "Recipients"
 msgstr "收件人"
 
 #: src/keys_page.cpp
-msgid "There are no keys yet. Make one, or import one."
-msgstr "还没有密钥。请制作一把，或者导入一把。"
-
-#: src/keys_page.cpp
-msgid "cannot be read"
-msgstr "读不出来"
-
-#: src/keys_page.cpp
 msgid "reading…"
 msgstr "读取中…"
 
 #: src/keys_page.cpp
 msgid "top level"
 msgstr "最上层"
+
+#: src/keys_page.cpp
+msgid "unreadable"
+msgstr "读不出来"
 
 #. TRANSLATORS: the name of your language, as its speakers write it. It is shown in the menu.
 #: src/language.cpp
@@ -1642,6 +1646,11 @@ msgid "It has no passphrase, so whoever finds it can use it. Delete the file whe
 msgstr "它没有口令，谁找到都能用。导入之后请删除这个文件。"
 
 #: src/main_frame_keys.cpp
+#, c-format
+msgid "Publishing this certificate permanently revokes the entire key in “%s”. Keep it in a safe place."
+msgstr "一旦公布，“%s”里的密钥就作废。请把它放在安全的地方。"
+
+#: src/main_frame_keys.cpp
 msgid "Revocation certificate"
 msgstr "撤销证书"
 
@@ -1667,13 +1676,8 @@ msgid "The package has the subkeys only: the primary secret stays here in the va
 msgstr "热包里只有子密钥：主私钥留在这个保险库里。在另一台电脑上用“gpg --import”导入。"
 
 #: src/main_frame_keys.cpp
-msgid "There is no revocation certificate in this node. If you have the complete private key, import it again: a certificate will be made."
-msgstr "这个节点里没有撤销证书。如果你有完整的私钥，请再导入一次：会同时制作证书。"
-
-#: src/main_frame_keys.cpp
-#, c-format
-msgid "This ends the key in “%s” when it is published. Keep it in a safe place."
-msgstr "一旦公布，“%s”里的密钥就作废。请把它放在安全的地方。"
+msgid "This node has no revocation certificate. If you have a separate copy, keep it in a safe place."
+msgstr "此节点没有吊销证书。如有单独的证书副本，请妥善保管。"
 
 #: src/messages.cpp
 msgid "A file with this name already exists, and it will not be overwritten. Choose another file name."
@@ -3149,16 +3153,20 @@ msgid "Add subkey…"
 msgstr "添加子密钥…"
 
 #: src/subkey_dialog.cpp
+msgid "Adding an RSA subkey means you’ll have to export all private subkeys together."
+msgstr "添加 RSA 子密钥后，只能一次性导出全部子私钥。"
+
+#: src/subkey_dialog.cpp
 msgid "Adding the subkey…"
 msgstr "正在添加子密钥…"
 
 #: src/subkey_dialog.cpp
-msgid "Another subkey replaced it"
-msgstr "已被另一把子密钥取代"
-
-#: src/subkey_dialog.cpp
 msgid "Authentication"
 msgstr "身份验证"
+
+#: src/subkey_dialog.cpp
+msgid "By default, the subkey expires with the primary key. Share the updated public key. If you rotate an encryption subkey, senders may still use the old one."
+msgstr "不另设日期时，子密钥随主密钥到期。请分发更新后的公钥。发件人可能仍会使用旧子密钥。"
 
 #: src/subkey_dialog.cpp
 msgid "Copy fingerprint"
@@ -3173,12 +3181,17 @@ msgid "Export selected private subkeys…"
 msgstr "导出选中的子私钥…"
 
 #: src/subkey_dialog.cpp
-msgid "If you add an RSA subkey, you’ll only be able to export all private subkeys together."
-msgstr "添加 RSA 子密钥后，只能一次性导出全部子私钥。"
-
-#: src/subkey_dialog.cpp
 msgid "Manage subkeys"
 msgstr "管理子密钥"
+
+#: src/subkey_dialog.cpp
+#, c-format
+msgid ""
+"Primary key fingerprint\n"
+"%s"
+msgstr ""
+"主密钥指纹\n"
+"%s"
 
 #: src/subkey_dialog.cpp
 #, c-format
@@ -3192,6 +3205,10 @@ msgstr "私钥存放在别处"
 #: src/subkey_dialog.cpp
 msgid "Reason for revocation"
 msgstr "吊销原因"
+
+#: src/subkey_dialog.cpp
+msgid "Replaced by another subkey"
+msgstr "已被另一把子密钥取代"
 
 #: src/subkey_dialog.cpp
 msgid "Revoke subkey"
@@ -3226,8 +3243,12 @@ msgid "Signing"
 msgstr "签名"
 
 #: src/subkey_dialog.cpp
+msgid "Subkey usage"
+msgstr "子密钥用途"
+
+#: src/subkey_dialog.cpp
 #, c-format
-msgid "The old subkey %s will be kept. You can change its expiration date or revoke it separately."
+msgid "The old subkey %s will remain in the vault. You can change its expiration date or revoke it separately."
 msgstr "将保留旧的子密钥 %s。你可以另行更改其到期日或吊销它。"
 
 #: src/subkey_dialog.cpp
@@ -3253,10 +3274,6 @@ msgstr "这是最后一把可用的签名密钥。"
 #: src/subkey_dialog.cpp
 msgid "Unknown"
 msgstr "未知"
-
-#: src/subkey_dialog.cpp
-msgid "Without a separate date, the subkey ends with the primary key. Share the updated public key. Senders may still use an older subkey."
-msgstr "不另设日期时，子密钥随主密钥到期。请分发更新后的公钥。发件人可能仍会使用旧子密钥。"
 
 #: src/tree_pane.cpp
 msgid "Expires within three months"
