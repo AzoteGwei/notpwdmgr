@@ -305,9 +305,13 @@ void test_age(NoteWork &work, const Vault &v, const Made &k, const fs::path &dir
     CHECK(failure([&] { work.open(file(dir / "nothing"), bunch); }) == say(NoteProblem::CannotRead) && failure([&] { work.open(file(dir), bunch); }) == say(NoteProblem::NotFile));
 
     if (!have("age")) { std::cout << "no age command: skipped\n"; return; }
+    // age 1.4 warns on stderr for classic keys even on successful operations.
+    const auto age_ok = [](const std::string &output) {
+        return output.empty() || output == "age: warning: the encrypted file could be decrypted by a future quantum computer, see https://age-encryption.org/pq-warning\n";
+    };
     spit(dir / "alice.key", k.alice_file.view());
-    CHECK(sh("age -d -i " + (dir / "alice.key").string() + " " + (dir / "in.bin.age").string() + " | cmp - " + (dir / "in.bin").string()).empty());
-    CHECK(sh("echo from the command | age -a -r " + k.bob + " -r " + k.alice + " -o " + (dir / "cli.age").string()).empty());
+    CHECK(age_ok(sh("age -d -i " + (dir / "alice.key").string() + " " + (dir / "in.bin.age").string() + " | cmp - " + (dir / "in.bin").string())));
+    CHECK(age_ok(sh("echo from the command | age -a -r " + k.bob + " -r " + k.alice + " -o " + (dir / "cli.age").string())));
     CHECK(work.open(text(slurp(dir / "cli.age")), bunch).data == "from the command\n");
 }
 
