@@ -19,6 +19,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bin=$(realpath "${1:-build/notpwdmgr}")
 build=$(dirname "$bin")
+# GTK can prefer the desktop Wayland socket over the virtual display.
+unset WAYLAND_DISPLAY
+export GDK_BACKEND=x11
 export DISPLAY=${NPW_DISPLAY:-:94} NO_AT_BRIDGE=1 LANG=C.UTF-8 GTK_IM_MODULE=gtk-im-context-simple
 if [ -n "${NPW_SCAN_DIR:-}" ]; then mkdir "$NPW_SCAN_DIR"; dir=$(realpath "$NPW_SCAN_DIR"); else dir=$(mktemp -d); fi
 mkdir "$dir/config" "$dir/home"

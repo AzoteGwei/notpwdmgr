@@ -9,6 +9,9 @@
 # Several can run at a time, each with its own NPW_DISPLAY=:<number>.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# GTK can prefer the desktop Wayland socket over the virtual display.
+unset WAYLAND_DISPLAY
+export GDK_BACKEND=x11
 export DISPLAY=${NPW_DISPLAY:-:93}
 state=/tmp/npw-ui-${DISPLAY#:} vault=/dev/shm/npw-ui-${DISPLAY#:}.npw
 export NO_AT_BRIDGE=1 XDG_CONFIG_HOME=$state/config LANG=C.UTF-8
