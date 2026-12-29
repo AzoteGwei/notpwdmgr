@@ -22,60 +22,60 @@ msgid "Close"
 msgstr "關閉"
 
 #: src/about.cpp
-msgid "Continue anyway"
-msgstr "仍然繼續"
+msgid "Component"
+msgstr "組件"
 
 #: src/about.cpp
-msgid "If you quit now, what you typed in the open window and did not save is lost."
-msgstr "現在退出的話，在打開的視窗裏輸入而沒有保存的內容就沒有了。"
+msgid "Continue anyway"
+msgstr "仍然繼續"
 
 #: src/about.cpp
 msgid "License"
 msgstr "許可證"
 
 #: src/about.cpp
-msgid "Part"
-msgstr "組件"
-
-#: src/about.cpp
 msgid "Quit"
 msgstr "退出"
 
 #: src/about.cpp
-msgid "So the program may be damaged, or it is not an official release. If you are not sure, download it again on another machine and check it there with cosign."
-msgstr "所以程式可能已經損壞，或者不是正式發佈的版本。如果不確定，請在另一台機器上重新下載，並在那裏用 cosign 驗證。"
+msgid "Quitting now will discard unsaved changes in open windows."
+msgstr "現在退出的話，在打開的視窗裏輸入而沒有保存的內容就沒有了。"
 
 #: src/about.cpp
-msgid "The program consists of these parts. Choose one to read its license:"
+msgid "Select a component to read its license."
 msgstr "程式由這些部分組成。選一項，可以讀它的許可證："
 
 #: src/about.cpp
-msgid "The program is still checking its own file. Open this window again in a moment."
+msgid "The integrity check is still running. Reopen this window in a moment."
 msgstr "程式還在檢查自己的文件。請過一會兒再打開這個視窗。"
 
 #: src/about.cpp
-msgid "The text of this license is missing from this copy of the program. You find it in the folder “licenses” of the source code."
+msgid "The license text is missing. You can find it in the “licenses” folder in the source code."
 msgstr "這一份程式裏沒有這個許可證的全文。請到源碼的 licenses 文件夾裏看。"
 
 #: src/about.cpp
-msgid "This check finds a damaged file. It does not prove that the program is genuine: whoever can replace the program can also replace the check. For that, run “cosign verify-blob” on another machine."
+msgid "This check can detect file damage. Anyone who replaces the app could also replace the check. To verify authenticity, run “cosign verify-blob” on another computer."
 msgstr "這項檢查只能發現文件損壞，不能證明程式是真的：能換掉程式的人，也能換掉這項檢查。要確認真假，請在另一台機器上跑 cosign verify-blob。"
+
+#: src/about.cpp
+msgid "This copy may be damaged or unofficial. If in doubt, download it again on another computer and verify it there with cosign."
+msgstr "所以程式可能已經損壞，或者不是正式發佈的版本。如果不確定，請在另一台機器上重新下載，並在那裏用 cosign 驗證。"
 
 #: src/about.cpp
 msgid "Version"
 msgstr "版本"
 
 #: src/app.cpp
-msgid "The network block does not work."
+msgid "Network access could not be blocked."
 msgstr "斷網限制沒有生效。"
 
 #: src/app.cpp
-msgid "The network block works."
+msgid "Network access is blocked."
 msgstr "斷網限制有效。"
 
 #: src/app.cpp
 #, c-format
-msgid "There is no language “%s”. Choose one of these:"
+msgid "Unknown language “%s”. Available languages:"
 msgstr "沒有「%s」這種語言。請從這些裏面選："
 
 #: src/app.cpp
@@ -83,10 +83,10 @@ msgstr "沒有「%s」這種語言。請從這些裏面選："
 msgid ""
 "Usage: notpwdmgr [--lang LANGUAGE] [VAULT.npw]\n"
 "\n"
-"  --lang LANGUAGE   language of the window: %s.\n"
-"                    A vault that has a language of its own changes it.\n"
-"  --network-test    check that the program cannot use the network\n"
-"  --check-signature check that the file of this program is not damaged\n"
+"  --lang LANGUAGE   choose an interface language (%s)\n"
+"                    A vault’s language setting takes precedence.\n"
+"  --network-test    check that network access is blocked\n"
+"  --check-signature check the AppImage against its signature\n"
 "  --version         print the version\n"
 msgstr ""
 "用法：notpwdmgr [--lang 語言] [庫.npw]\n"
@@ -1697,6 +1697,10 @@ msgid "A selected key is no longer available. Select your keys again."
 msgstr "選中的密鑰裏有一把已經不能用了。請重新選擇密鑰。"
 
 #: src/messages.cpp
+msgid "An internal error interrupted the signature check."
+msgstr "檢查本身出錯了。"
+
+#: src/messages.cpp
 msgid "An unexpected error interrupted the operation. Try again."
 msgstr "操作因未預期的錯誤而中斷。請再試一次。"
 
@@ -1729,6 +1733,10 @@ msgid "Choose an SVG image."
 msgstr "這個文件不是 SVG 圖片。請選別的文件。"
 
 #: src/messages.cpp
+msgid "Couldn’t check the integrity of this app."
+msgstr "沒有檢查程式是否完好。"
+
+#: src/messages.cpp
 msgid "Couldn’t create the file. Check your write permissions or choose another folder."
 msgstr "不能建立這個文件。請確認文件夾可以寫入，或者換一個位置。"
 
@@ -1747,6 +1755,10 @@ msgstr "無法讀寫磁碟。請檢查磁碟並確認磁碟區已掛載後再試
 #: src/messages.cpp
 msgid "Couldn’t read pack.json. Download the icon pack again or choose another one."
 msgstr "圖標包的 pack.json 讀不懂。請重新下載，或者選別的圖標包。"
+
+#: src/messages.cpp
+msgid "Couldn’t read the entire AppImage. Check the disk for errors."
+msgstr "程式的文件讀不完整，介質可能壞了。"
 
 #: src/messages.cpp
 msgid "Couldn’t read the file. Check that it still exists and that you can read it."
@@ -1855,6 +1867,10 @@ msgid "Install OpenSSH to sign or verify SSH signatures. The ssh-keygen command 
 msgstr "這台電腦沒有 ssh-keygen，所以不能簽名，也檢查不了 SSH 簽名。請先安裝 OpenSSH。"
 
 #: src/messages.cpp
+msgid "Integrity checks require the AppImage version of notpwdmgr."
+msgstr "程式不是從 AppImage 啟動的，沒有可以核對的文件。"
+
+#: src/messages.cpp
 msgid "Invalid SSH private key. Copy it again, including the first and last lines."
 msgstr "這不是能用的 SSH 私鑰。請連同首尾兩行重新複製。"
 
@@ -1885,6 +1901,10 @@ msgstr "這不是能用的公鑰，可能抄錯了字。age 的公鑰是 age1 �
 #: src/messages.cpp
 msgid "Keep the name on one line. Use the description for longer text."
 msgstr "名稱不能換行。長的說明可以寫在描述裏。"
+
+#: src/messages.cpp
+msgid "Missing proof that the signing certificate was recorded in the public log."
+msgstr "簽名用的證書沒有公開日誌的憑據。"
 
 #: src/messages.cpp
 msgid "No OpenPGP private key in this vault can decrypt the message. Import the matching private key first."
@@ -1940,13 +1960,17 @@ msgid "Shorten the SSH key comment and remove any control characters, or leave i
 msgstr "SSH 密鑰的註解太長，或者含有控制字元。請寫短一點，或者留空。"
 
 #: src/messages.cpp
-msgid "Somebody else signed it, not the publisher of this program."
-msgstr "簽名的是別人，不是這個程式的發佈者。"
-
-#: src/messages.cpp
 #, c-format
 msgid "Technical details: %s"
 msgstr "技術細節：%s"
+
+#: src/messages.cpp
+msgid "The .sigstore.json signature file is missing. Place it in the same folder as the AppImage."
+msgstr "在程式旁邊找不到 .sigstore.json 簽名文件。請把它和 AppImage 放在同一個文件夾。"
+
+#: src/messages.cpp
+msgid "The AppImage differs from the signed file. It may have been damaged during download or copying."
+msgstr "程式的文件和簽名時的不一樣，多半是下載或燒錄時損壞了。"
 
 #: src/messages.cpp
 msgid "The OpenPGP content may have changed or be incomplete. Nothing was displayed. Ask for a new copy."
@@ -1962,24 +1986,16 @@ msgid "The SVG exceeds the %zu KiB limit. Choose a smaller icon."
 msgstr "SVG 太大：最多 %zu KB。請選簡單一點的圖標。"
 
 #: src/messages.cpp
+msgid "The built-in trust root is unusable. Get a newer version of notpwdmgr."
+msgstr "程式內置的信任根用不了，請換一個新版本。"
+
+#: src/messages.cpp
 msgid "The bundled age program is missing. Reinstall notpwdmgr."
 msgstr "找不到隨包附帶的 age 程式。請重新取一份完整的 notpwdmgr。"
 
 #: src/messages.cpp
 msgid "The bundled sq program is missing. Reinstall notpwdmgr."
 msgstr "找不到隨包附帶的 sq 程式。請重新取一份完整的 notpwdmgr。"
-
-#: src/messages.cpp
-msgid "The certificate of the signature has no proof that it is in the public log."
-msgstr "簽名用的證書沒有公開日誌的憑據。"
-
-#: src/messages.cpp
-msgid "The certificate of the signature is wrong, or had expired when it was used."
-msgstr "簽名用的證書不對，或者簽名時已經過期。"
-
-#: src/messages.cpp
-msgid "The check itself failed."
-msgstr "檢查本身出錯了。"
 
 #: src/messages.cpp
 msgid "The clock is incorrect. Adjust the time before generating a code."
@@ -2008,10 +2024,6 @@ msgid "The encrypted content may have changed or be incomplete. Nothing was disp
 msgstr "密文被改動過，或者不完整，所以沒有給出任何內容。請重新取一份。"
 
 #: src/messages.cpp
-msgid "The entry in the public log is about another file."
-msgstr "公開日誌裏的記錄說的不是這個文件。"
-
-#: src/messages.cpp
 msgid "The expiration date has passed or predates the key. Check your computer’s clock and choose a later date."
 msgstr "這個到期日不能用：它已經過去，或者早於密鑰的建立時間。請選以後的日子，並檢查這台電腦的時鐘。"
 
@@ -2027,25 +2039,13 @@ msgstr "檔案超過這項操作的大小限制。分離式簽章不可超過 1 
 #: src/messages.cpp
 #, c-format
 msgid ""
-"The file is intact, the same as when it was signed.\n"
+"The file matches the signed version.\n"
 "Signed by: %s\n"
 "Signed at: %s"
 msgstr ""
 "文件完好，和簽名時的一樣。\n"
 "簽名者：%s\n"
 "簽名時間：%s"
-
-#: src/messages.cpp
-msgid "The file of the program cannot be read to its end. The disk may be broken."
-msgstr "程式的文件讀不完整，介質可能壞了。"
-
-#: src/messages.cpp
-msgid "The file of the program is not the one that was signed. Most likely it was damaged while downloading or burning."
-msgstr "程式的文件和簽名時的不一樣，多半是下載或燒錄時損壞了。"
-
-#: src/messages.cpp
-msgid "The format of the signature file is newer than this program, which does not know it."
-msgstr "簽名文件的格式比這個程式新，它不認識。"
 
 #: src/messages.cpp
 msgid "The icon pack has no usable icons. Choose another one."
@@ -2060,10 +2060,6 @@ msgid "The icon pack is damaged. Download it again."
 msgstr "圖標包已損壞。請重新下載。"
 
 #: src/messages.cpp
-msgid "The identity of the signer is vouched for by another organisation than the expected one."
-msgstr "簽名者的身份由另一個機構擔保，不是預期的那一個。"
-
-#: src/messages.cpp
 #, c-format
 msgid "The key exceeds the %zu MiB limit. Choose a smaller file."
 msgstr "這個文件太大，不會是密鑰：最多 %zu MB。請選擇別的文件。"
@@ -2073,20 +2069,12 @@ msgid "The message is incomplete. Copy it again, including the final line that s
 msgstr "這則訊息少了結尾。請再複製一次，一直複製到以 -----END 開頭的那一行。"
 
 #: src/messages.cpp
-msgid "The program was not checked for damage."
-msgstr "沒有檢查程式是否完好。"
-
-#: src/messages.cpp
-msgid "The program was not started from an AppImage, so there is no file to check."
-msgstr "程式不是從 AppImage 啟動的，沒有可以核對的文件。"
-
-#: src/messages.cpp
-msgid "The proof of the public log is wrong."
+msgid "The proof from the public log is invalid."
 msgstr "公開日誌的證明不對。"
 
 #: src/messages.cpp
-msgid "The reason is unknown."
-msgstr "原因不明。"
+msgid "The public log entry refers to a different file."
+msgstr "公開日誌裏的記錄說的不是這個文件。"
 
 #: src/messages.cpp
 msgid "The setup link is missing the secret key. Copy the full link again."
@@ -2097,16 +2085,28 @@ msgid "The setup link is too long. Paste only the otpauth:// or steam:// link, o
 msgstr "這段文字太長，不是一次性密碼的網址。請只貼上 otpauth:// 開頭的那一行，或者只貼密鑰。"
 
 #: src/messages.cpp
-msgid "The signature file cannot be read, or it is damaged."
+msgid "The signature file is unreadable or damaged."
 msgstr "簽名文件讀不出來，或者內容已損壞。"
 
 #: src/messages.cpp
-msgid "The signature has no trusted time."
+msgid "The signature has no trusted timestamp."
 msgstr "簽名沒有可信的時間。"
 
 #: src/messages.cpp
-msgid "The signature is wrong."
+msgid "The signature is invalid."
 msgstr "簽名不對。"
+
+#: src/messages.cpp
+msgid "The signer doesn’t match the expected publisher."
+msgstr "簽名的是別人，不是這個程式的發佈者。"
+
+#: src/messages.cpp
+msgid "The signer’s identity was verified by an unexpected provider."
+msgstr "簽名者的身份由另一個機構擔保，不是預期的那一個。"
+
+#: src/messages.cpp
+msgid "The signing certificate is invalid or had expired when the file was signed."
+msgstr "簽名用的證書不對，或者簽名時已經過期。"
 
 #: src/messages.cpp
 msgid "The subkey would expire after its primary key. Choose an earlier date or extend the primary key’s expiration date."
@@ -2134,10 +2134,6 @@ msgid "The tree supports up to %d levels. Select a location higher in the tree."
 msgstr "最多嵌套 %d 層，再往下放不了。請放到淺一點的地方。"
 
 #: src/messages.cpp
-msgid "The trusted root inside the program cannot be used. Get a newer version."
-msgstr "程式內置的信任根用不了，請換一個新版本。"
-
-#: src/messages.cpp
 msgid "The vault couldn’t be opened because its structure is invalid. Another program may have changed it, or the file may be damaged. Use a backup."
 msgstr "庫的結構不對，可能已損壞，或者被別的程式改過。為了安全沒有打開它，請用備份。"
 
@@ -2152,10 +2148,6 @@ msgstr "保險庫檔案無法使用。檔案可能已移動、刪除或替換，
 #: src/messages.cpp
 msgid "The vault tree is damaged. A node has an invalid parent. Use a backup."
 msgstr "庫裏的樹結構已損壞：有節點的上級不對。請用備份。"
-
-#: src/messages.cpp
-msgid "There is no .sigstore.json signature file beside the program. Put it into the same folder as the AppImage."
-msgstr "在程式旁邊找不到 .sigstore.json 簽名文件。請把它和 AppImage 放在同一個文件夾。"
 
 #: src/messages.cpp
 msgid "This SQLite database doesn’t contain a notpwdmgr vault. Choose another file."
@@ -2198,8 +2190,12 @@ msgid "This app can’t sign with a hardware-backed SSH key. Choose another key.
 msgstr "這把 SSH 密鑰在硬體安全金鑰裏，這裏用不了。請選另一把。"
 
 #: src/messages.cpp
-msgid "This build was made without a signature check."
+msgid "This build doesn’t include signature verification."
 msgstr "這個構建沒有設定簽名驗證。"
+
+#: src/messages.cpp
+msgid "This copy may be damaged or unofficial. Download it again on a computer with internet access and verify it with cosign."
+msgstr "這個程式可能已損壞，或者不是正式發佈的版本。請在聯網的機器上重新下載，並用 cosign 驗證。"
 
 #: src/messages.cpp src/ui_common.cpp
 msgid "This file is an open vault. Choose another file name."
@@ -2250,10 +2246,6 @@ msgid "This operation requires the primary private key. Use a copy that includes
 msgstr "這件事要用主密鑰的私鑰來做，而這裏只有子密鑰。請用完整的那一份私鑰。"
 
 #: src/messages.cpp
-msgid "This program may be damaged, or it is not an official release. Download it again on a machine that is online, and verify it with cosign."
-msgstr "這個程式可能已損壞，或者不是正式發佈的版本。請在聯網的機器上重新下載，並用 cosign 驗證。"
-
-#: src/messages.cpp
 msgid "This read-only vault has pending changes in a -wal or -journal file next to it. Copy both files to a writable folder and open the vault there."
 msgstr "庫旁邊的 -wal 或 -journal 文件裏還有沒寫完的修改，而庫是唯讀的，沒法補上。請把這兩個文件一起複製到可以寫入的位置，再打開。"
 
@@ -2276,6 +2268,10 @@ msgstr "這個庫沒有加密，沒有口令。如果你記得它是加密的，
 #: src/messages.cpp
 msgid "This version is no longer available. It may have been deleted."
 msgstr "這個舊版本已經不存在，它可能剛被清除。"
+
+#: src/messages.cpp
+msgid "Unknown error."
+msgstr "原因不明。"
 
 #: src/messages.cpp
 msgid "Unlock this private key with its passphrase first."
@@ -2313,6 +2309,10 @@ msgstr "不支援這一種一次性密碼。能用的是 TOTP、HOTP 和 Steam�
 #: src/messages.cpp
 msgid "Unsupported public key type. Ask the owner for an age, ssh-ed25519 or ssh-rsa public key."
 msgstr "不支援這種公鑰。請對方給你一把 age 公鑰，或者 ssh-ed25519、ssh-rsa 公鑰。"
+
+#: src/messages.cpp
+msgid "Unsupported signature file format. Try a newer version of notpwdmgr."
+msgstr "簽名文件的格式比這個程式新，它不認識。"
 
 #: src/messages.cpp
 #, c-format

@@ -73,10 +73,10 @@ wxString help() {
     for (const npw::Language &l : npw::languages()) codes += (codes.empty() ? "" : ", ") + npw::U(l.code);
     return wxString::Format(tr("Usage: notpwdmgr [--lang LANGUAGE] [VAULT.npw]\n"
                                "\n"
-                               "  --lang LANGUAGE   language of the window: %s.\n"
-                               "                    A vault that has a language of its own changes it.\n"
-                               "  --network-test    check that the program cannot use the network\n"
-                               "  --check-signature check that the file of this program is not damaged\n"
+                               "  --lang LANGUAGE   choose an interface language (%s)\n"
+                               "                    A vault’s language setting takes precedence.\n"
+                               "  --network-test    check that network access is blocked\n"
+                               "  --check-signature check the AppImage against its signature\n"
                                "  --version         print the version\n"), codes);
 }
 } // namespace
@@ -87,14 +87,14 @@ int main(int argc, char **argv) {
     const bool sandboxed = npw::forbid_network() && npw::network_is_forbidden();
     const Wishes wishes = read_arguments({argv + 1, argv + argc});
     if (!npw::use_language(wishes.language)) {
-        std::cerr << S(wxString::Format(tr("There is no language “%s”. Choose one of these:"), npw::U(wishes.language)));
+        std::cerr << S(wxString::Format(tr("Unknown language “%s”. Available languages:"), npw::U(wishes.language)));
         for (const npw::Language &l : npw::languages()) std::cerr << ' ' << l.code;
         std::cerr << '\n';
         return 2;
     }
     if (wishes.what == Wishes::Version) { std::cout << "notpwdmgr " NPW_VERSION "\n"; return 0; }
     if (wishes.what == Wishes::NetworkTest) {
-        std::cout << S(sandboxed ? tr("The network block works.") : tr("The network block does not work.")) << '\n';
+        std::cout << S(sandboxed ? tr("Network access is blocked.") : tr("Network access could not be blocked.")) << '\n';
         return sandboxed ? 0 : 1;
     }
     if (wishes.what == Wishes::CheckSignature) return npw::print_signature_check();

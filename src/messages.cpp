@@ -149,23 +149,23 @@ wxString sentence(const AgeError &e) {
 
 wxString broken_signature(SignatureReason why) {
     switch (why) {
-    case SignatureReason::None: return tr("The reason is unknown.");
-    case SignatureReason::NotAppImage: return tr("The program was not started from an AppImage, so there is no file to check.");
-    case SignatureReason::NoBundle: return tr("There is no .sigstore.json signature file beside the program. Put it into the same folder as the AppImage.");
-    case SignatureReason::FileUnreadable: return tr("The file of the program cannot be read to its end. The disk may be broken.");
-    case SignatureReason::BundleUnreadable: return tr("The signature file cannot be read, or it is damaged.");
-    case SignatureReason::UnsupportedFormat: return tr("The format of the signature file is newer than this program, which does not know it.");
-    case SignatureReason::Digest: return tr("The file of the program is not the one that was signed. Most likely it was damaged while downloading or burning.");
-    case SignatureReason::Signature: return tr("The signature is wrong.");
-    case SignatureReason::Certificate: return tr("The certificate of the signature is wrong, or had expired when it was used.");
-    case SignatureReason::CertificateLog: return tr("The certificate of the signature has no proof that it is in the public log.");
-    case SignatureReason::Identity: return tr("Somebody else signed it, not the publisher of this program.");
-    case SignatureReason::Issuer: return tr("The identity of the signer is vouched for by another organisation than the expected one.");
-    case SignatureReason::LogEntry: return tr("The entry in the public log is about another file.");
-    case SignatureReason::LogProof: return tr("The proof of the public log is wrong.");
-    case SignatureReason::Timestamp: return tr("The signature has no trusted time.");
-    case SignatureReason::TrustedRoot: return tr("The trusted root inside the program cannot be used. Get a newer version.");
-    case SignatureReason::Internal: return tr("The check itself failed.");
+    case SignatureReason::None: return tr("Unknown error.");
+    case SignatureReason::NotAppImage: return tr("Integrity checks require the AppImage version of notpwdmgr.");
+    case SignatureReason::NoBundle: return tr("The .sigstore.json signature file is missing. Place it in the same folder as the AppImage.");
+    case SignatureReason::FileUnreadable: return tr("Couldn’t read the entire AppImage. Check the disk for errors.");
+    case SignatureReason::BundleUnreadable: return tr("The signature file is unreadable or damaged.");
+    case SignatureReason::UnsupportedFormat: return tr("Unsupported signature file format. Try a newer version of notpwdmgr.");
+    case SignatureReason::Digest: return tr("The AppImage differs from the signed file. It may have been damaged during download or copying.");
+    case SignatureReason::Signature: return tr("The signature is invalid.");
+    case SignatureReason::Certificate: return tr("The signing certificate is invalid or had expired when the file was signed.");
+    case SignatureReason::CertificateLog: return tr("Missing proof that the signing certificate was recorded in the public log.");
+    case SignatureReason::Identity: return tr("The signer doesn’t match the expected publisher.");
+    case SignatureReason::Issuer: return tr("The signer’s identity was verified by an unexpected provider.");
+    case SignatureReason::LogEntry: return tr("The public log entry refers to a different file.");
+    case SignatureReason::LogProof: return tr("The proof from the public log is invalid.");
+    case SignatureReason::Timestamp: return tr("The signature has no trusted timestamp.");
+    case SignatureReason::TrustedRoot: return tr("The built-in trust root is unusable. Get a newer version of notpwdmgr.");
+    case SignatureReason::Internal: return tr("An internal error interrupted the signature check.");
     }
     return {};
 }
@@ -254,14 +254,14 @@ wxString explain(SvgProblem p) {
 // remove this check. See signature.hpp.
 wxString explain(const SignatureResult &r) {
     switch (r.state) {
-    case SignatureState::NotConfigured: return tr("This build was made without a signature check.");
+    case SignatureState::NotConfigured: return tr("This build doesn’t include signature verification.");
     case SignatureState::Valid:
-        return wxString::Format(tr("The file is intact, the same as when it was signed.\nSigned by: %s\nSigned at: %s"), U(r.identity),
+        return wxString::Format(tr("The file matches the signed version.\nSigned by: %s\nSigned at: %s"), U(r.identity),
                                 wxDateTime(static_cast<time_t>(r.signed_at)).Format("%Y-%m-%d %H:%M"));
     case SignatureState::Missing:
-        return tr("The program was not checked for damage.") + "\n" + broken_signature(r.reason);
+        return tr("Couldn’t check the integrity of this app.") + "\n" + broken_signature(r.reason);
     case SignatureState::Invalid:
-        return tr("This program may be damaged, or it is not an official release. Download it again on a machine that is online, and verify it with cosign.") + "\n" + broken_signature(r.reason);
+        return tr("This copy may be damaged or unofficial. Download it again on a computer with internet access and verify it with cosign.") + "\n" + broken_signature(r.reason);
     }
     return {};
 }
