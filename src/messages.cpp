@@ -21,44 +21,44 @@ wxString node_name(const Error &e) { return e.name.empty() ? tr("this node") : w
 
 wxString sentence(const Error &e) {
     switch (e.problem) {
-    case Problem::NameEmpty: return tr("The name is empty. Please enter a name.");
-    case Problem::NameTooLong: return wxString::Format(tr("The name is too long. The limit is %zu bytes, about %zu Chinese characters. A long explanation can go into the description."), kMaxNameBytes, kMaxNameBytes / 3);
-    case Problem::NameLineBreak: return tr("A name cannot have line breaks. A long explanation can go into the description.");
-    case Problem::BadDay: return tr("This expiry date is not clear. Please write it like 2027-03-01.");
-    case Problem::ContentTooBig: return wxString::Format(tr("The content is too big. The limit is %zu MB for each node. Split the file first, or keep it somewhere else."), kMaxContent >> 20);
-    case Problem::TooDeep: return wxString::Format(tr("Nodes can be nested %d levels deep, and this would be deeper. Choose a place higher up."), kMaxDepth);
-    case Problem::IntoItself: return tr("A node cannot move into itself. Choose another place.");
-    case Problem::NoSuchNode: return tr("This node no longer exists. Choose another one in the tree on the left.");
-    case Problem::NoSuchVersion: return tr("This old version no longer exists. It may have been erased just now.");
-    case Problem::FileExists: return tr("A file with this name already exists, and it will not be overwritten. Choose another file name.");
-    case Problem::CannotCreate: return tr("The file could not be created. Check that the folder is writable, or choose another place.");
-    case Problem::CannotOpen: return tr("The file could not be opened. Check that the encrypted volume is still mounted and that you are allowed to read the file.");
-    case Problem::NotVault: return tr("This is not a notpwdmgr vault. It may be the wrong file, or the file is damaged.");
-    case Problem::NeedsPassphrase: return tr("This file is not a plain vault. If it is an encrypted vault, enter its passphrase.");
-    case Problem::WrongPassphrase: return tr("The vault does not open. The passphrase is wrong, or this file is not an encrypted vault, or its beginning is damaged. Encryption makes these three look the same. Check capital letters and the input method, then try again.");
-    case Problem::BadPassphrase: return wxString::Format(tr("The passphrase cannot be empty or longer than %zu bytes."), kMaxPassphrase);
-    case Problem::NotEncrypted: return tr("This vault is not encrypted and has no passphrase. If you remember it as encrypted, somebody has replaced the file. Do not use it.");
-    case Problem::OtherDatabase: return tr("This is an SQLite file, but not a notpwdmgr vault. Choose another file.");
+    case Problem::NameEmpty: return tr("Enter a name.");
+    case Problem::NameTooLong: return wxString::Format(tr("Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."), kMaxNameBytes, kMaxNameBytes / 3);
+    case Problem::NameLineBreak: return tr("Keep the name on one line. Use the description for longer text.");
+    case Problem::BadDay: return tr("Enter an expiration date in YYYY-MM-DD format, such as 2027-03-01.");
+    case Problem::ContentTooBig: return wxString::Format(tr("Each node can hold up to %zu MiB. Split the file or store it elsewhere."), kMaxContent >> 20);
+    case Problem::TooDeep: return wxString::Format(tr("The tree supports up to %d levels. Select a location higher in the tree."), kMaxDepth);
+    case Problem::IntoItself: return tr("A node can’t contain itself. Choose another location.");
+    case Problem::NoSuchNode: return tr("This node no longer exists. Select another node in the tree.");
+    case Problem::NoSuchVersion: return tr("This version is no longer available. It may have been deleted.");
+    case Problem::FileExists: return tr("A file with this name already exists. Choose another name to keep the existing file.");
+    case Problem::CannotCreate: return tr("Couldn’t create the file. Check your write permissions or choose another folder.");
+    case Problem::CannotOpen: return tr("Couldn’t open the file. Check that the volume is mounted and you have permission to read the file.");
+    case Problem::NotVault: return tr("Couldn’t recognize a notpwdmgr vault. Check that you selected the right file. It may be damaged.");
+    case Problem::NeedsPassphrase: return tr("If this is an encrypted vault, enter its passphrase. Otherwise, check that you selected the right file.");
+    case Problem::WrongPassphrase: return tr("Couldn’t open the vault. The passphrase may be incorrect, the file may be damaged or it may not be an encrypted vault. Check the file, Caps Lock and your input method, then try again.");
+    case Problem::BadPassphrase: return wxString::Format(tr("Enter a passphrase of up to %zu bytes."), kMaxPassphrase);
+    case Problem::NotEncrypted: return tr("This vault is unencrypted. If you expected an encrypted vault, don’t use this file. It may have been replaced.");
+    case Problem::OtherDatabase: return tr("This SQLite database doesn’t contain a notpwdmgr vault. Choose another file.");
     case Problem::OtherVersion:
-        return wxString::Format(tr("The vault has format version %lld, which this program does not know. Open it with a newer notpwdmgr."), static_cast<long long>(e.number));
-    case Problem::OtherSchema: return tr("The structure of the vault is wrong. It may be damaged, or another program has changed it. To be safe, it was not opened. Use a backup.");
+        return wxString::Format(tr("Unsupported vault format (version %lld). Try a newer version of notpwdmgr."), static_cast<long long>(e.number));
+    case Problem::OtherSchema: return tr("The vault couldn’t be opened because its structure is invalid. Another program may have changed it, or the file may be damaged. Use a backup.");
     case Problem::UnfinishedChanges:
-        return tr("The -wal or -journal file beside the vault still holds changes that were not finished, and the vault is read-only, so they cannot be added. Copy both files to a writable place and open the vault there.");
-    case Problem::AlreadyOpen: return tr("This vault is already open in another window. Use that window, or close it first.");
+        return tr("This read-only vault has pending changes in a -wal or -journal file next to it. Copy both files to a writable folder and open the vault there.");
+    case Problem::AlreadyOpen: return tr("This vault is open in another window. Switch to that window or close it first.");
     case Problem::FileGone:
-        return tr("Nothing was saved: the vault file is no longer in its place. It was moved, deleted or replaced, or its volume was unmounted. If this window has something that you typed, copy it to a safe place before you close the window. If you put the same file back, you can save again.");
-    case Problem::ReadOnly: return tr("The vault is read-only and cannot be changed. To change it, copy it to a writable place and open the copy.");
-    case Problem::UnknownKind: return wxString::Format(tr("The type of the content of %s is unknown. A newer version may have written it: open the vault with a newer notpwdmgr. Otherwise the vault is damaged: use a backup."), node_name(e));
-    case Problem::DamagedContent: return wxString::Format(tr("The content of %s is damaged and cannot be read. Get it back from a backup."), node_name(e));
-    case Problem::DamagedOldVersion: return wxString::Format(tr("An old version of %s is damaged and cannot be read. The present content is not affected. You can erase the damaged version in the history."), node_name(e));
-    case Problem::DamagedTree: return tr("The tree in the vault is damaged: a node has a wrong parent. Use a backup.");
-    case Problem::DamagedFile: return tr("The vault file is damaged. Do not write to it any more, and use a backup.");
-    case Problem::DiskFull: return tr("The disk is full, and this change was not saved. Free some space and try again.");
-    case Problem::Disk: return tr("Reading or writing the disk failed, and nothing was completed. Check that the encrypted volume is still mounted and the disk is not broken, then try again.");
-    case Problem::Busy: return tr("Another program is using this vault file, and nothing was completed. Close that program and try again.");
-    case Problem::Database: return tr("The database reported an error, and nothing was completed. Use “Check the vault for damage” to find out more.");
-    case Problem::NoRandom: return tr("The random numbers of the system are not available, so nothing was done. Restart this machine and try again.");
-    case Problem::NoMemory: return tr("There is not enough memory, and nothing was completed. Close other programs and try again.");
+        return tr("The vault file is unavailable. It may have moved, been deleted or been replaced, or its volume may be unmounted. Copy any unsaved work to a safe place before closing. To retry, restore the original file to its previous location.");
+    case Problem::ReadOnly: return tr("This vault is read-only. To make changes, copy it to a writable folder and open the copy.");
+    case Problem::UnknownKind: return wxString::Format(tr("Unrecognized content type in %s. Try a newer version of notpwdmgr. If the problem persists, restore the vault from a backup."), node_name(e));
+    case Problem::DamagedContent: return wxString::Format(tr("The content of %s is damaged and can’t be read. Restore it from a backup."), node_name(e));
+    case Problem::DamagedOldVersion: return wxString::Format(tr("A previous version of %s is damaged and can’t be read. The current content is unaffected. You can delete the damaged version in History."), node_name(e));
+    case Problem::DamagedTree: return tr("The vault tree is damaged. A node has an invalid parent. Use a backup.");
+    case Problem::DamagedFile: return tr("The vault file is damaged. Stop writing to it and use a backup.");
+    case Problem::DiskFull: return tr("The disk is full. Free up space and try again.");
+    case Problem::Disk: return tr("Couldn’t read from or write to the disk. Check the disk and make sure the volume is mounted before trying again.");
+    case Problem::Busy: return tr("Another program is using this vault. Close it and try again.");
+    case Problem::Database: return tr("A database error interrupted the operation. Choose “Check the vault for damage” for details.");
+    case Problem::NoRandom: return tr("The system couldn’t generate random numbers. Restart the computer and try again.");
+    case Problem::NoMemory: return tr("Out of memory. Close other apps and try again.");
     }
     return {};
 }
@@ -268,14 +268,14 @@ wxString explain(const SignatureResult &r) {
 
 wxString describe(const Location &l) {
     switch (l.medium) {
-    case Medium::VeraCrypt: return tr("in a VeraCrypt volume");
-    case Medium::Luks: return tr("in a LUKS encrypted volume");
-    case Medium::OtherCrypt: return tr("in an encrypted volume");
-    case Medium::Memory: return tr("in memory, lost at shutdown");
-    case Medium::PlainDisk: return tr("on a disk without encryption");
+    case Medium::VeraCrypt: return tr("on a VeraCrypt volume");
+    case Medium::Luks: return tr("on a LUKS-encrypted volume");
+    case Medium::OtherCrypt: return tr("on an encrypted volume");
+    case Medium::Memory: return tr("in memory, lost on shutdown");
+    case Medium::PlainDisk: return tr("on an unencrypted disk");
     case Medium::FileSystem: return wxString::Format(tr("on %s, encryption unknown"), U(l.type));
-    case Medium::UnknownDisk: return tr("encryption of the disk unknown");
-    case Medium::NotFound: return tr("place of the file unknown");
+    case Medium::UnknownDisk: return tr("disk encryption unknown");
+    case Medium::NotFound: return tr("file location unknown");
     }
     return {};
 }
@@ -291,7 +291,7 @@ wxString explain(const std::exception &e) {
     if (const auto *known = dynamic_cast<const OtpError *>(&e)) return explain(known->problem);
     if (const auto *known = dynamic_cast<const PackError *>(&e)) return explain(known->problem);
     if (dynamic_cast<const std::bad_alloc *>(&e)) return explain(Error(Problem::NoMemory));
-    return with_detail(tr("The program made an error, and nothing was completed. Try again."), e.what());
+    return with_detail(tr("An unexpected error interrupted the operation. Try again."), e.what());
 }
 
 } // namespace npw
