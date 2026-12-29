@@ -3140,16 +3140,8 @@ msgid "Add subkey…"
 msgstr "添加子密钥…"
 
 #: src/subkey_dialog.cpp
-msgid "Adding an RSA subkey means you’ll have to export all private subkeys together."
-msgstr "添加 RSA 子密钥后，只能一次性导出全部子私钥。"
-
-#: src/subkey_dialog.cpp
 msgid "Adding the subkey…"
 msgstr "正在添加子密钥…"
-
-#: src/subkey_dialog.cpp
-msgid "By default, the subkey expires with the primary key. Share the updated public key. If you rotate an encryption subkey, senders may still use the old one."
-msgstr "不另设日期时，子密钥随主密钥到期。请分发更新后的公钥。发件人可能仍会使用旧子密钥。"
 
 #: src/subkey_dialog.cpp
 msgid "Copy fingerprint"
@@ -3210,6 +3202,10 @@ msgid "Rotate subkey…"
 msgstr "轮换子密钥…"
 
 #: src/subkey_dialog.cpp
+msgid "Senders may continue to encrypt messages with the old subkey."
+msgstr "发件人可能仍会使用旧子密钥加密消息。"
+
+#: src/subkey_dialog.cpp
 msgid "Share the updated public key so others stop using this subkey. Restoring an older copy cannot undo a published revocation."
 msgstr "请把更新后的公钥发给对方，让他们停止使用这把子密钥。恢复旧副本也无法撤回已公开的吊销记录。"
 
@@ -3243,8 +3239,20 @@ msgid "This is the last usable signing key."
 msgstr "这是最后一把可用的签名密钥。"
 
 #: src/subkey_dialog.cpp
+msgid "This subkey won’t expire unless you set a date."
+msgstr "如果不设置到期日，这把子密钥将永不过期。"
+
+#: src/subkey_dialog.cpp
 msgid "Unknown"
 msgstr "未知"
+
+#: src/subkey_dialog.cpp
+msgid "With an RSA subkey, you can only export all private subkeys together."
+msgstr "添加 RSA 子密钥后，只能一次性导出全部子私钥。"
+
+#: src/subkey_dialog.cpp
+msgid "Without a separate date, this subkey expires with the primary key."
+msgstr "不另设日期时，子密钥随主密钥到期。"
 
 #: src/tree_pane.cpp
 msgid "Expires within three months"

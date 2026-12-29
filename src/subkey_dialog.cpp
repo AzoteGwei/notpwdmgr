@@ -49,18 +49,29 @@ public:
             purpose_->SetSelection(static_cast<int>(*purpose));
             purpose_->Disable();
             rows()->Add(text(wxString::Format(tr("The old subkey %s will remain in the vault. You can change its expiration date or revoke it separately."), U(grouped(old.fingerprint)))), 0, wxTOP, FromDIP(10));
+            if (old.encrypts)
+                rows()->Add(text(tr("Senders may continue to encrypt messages with the old subkey.")), 0, wxTOP, FromDIP(4));
         }
         rows()->Add(text(tr("Algorithm")), 0, wxTOP, FromDIP(10));
         algorithm_ = new wxChoice(form(), wxID_ANY);
         rows()->Add(algorithm_, 0, wxEXPAND | wxTOP, FromDIP(4));
         algorithms();
         purpose_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { algorithms(); });
-        if (can_export_subkeys(choice.identity))
-            rows()->Add(text(tr("Adding an RSA subkey means you’ll have to export all private subkeys together.")), 0, wxTOP, FromDIP(8));
+        if (can_export_subkeys(choice.identity)) {
+            auto *warning = text(tr("With an RSA subkey, you can only export all private subkeys together."));
+            rows()->Add(warning, 0, wxTOP, FromDIP(8));
+            const auto update = [this, warning] {
+                const int index = algorithm_->GetSelection();
+                warning->Show(index >= 0 && suites_.at(static_cast<std::size_t>(index)).name.starts_with("rsa"));
+            };
+            update();
+            algorithm_->Bind(wxEVT_CHOICE, [this, update](wxCommandEvent &) { update(); lay_out(); });
+        }
         day_ = new DayField(form(), primary.expires ? last_day(*primary.expires) : "");
         rows()->Add(day_, 0, wxTOP, FromDIP(10));
-        rows()->Add(text(tr("By default, the subkey expires with the primary key. Share the updated public key. If you rotate an encryption subkey, senders may still use the old one.")), 0, wxTOP, FromDIP(10));
-        finish(tr("Add subkey"));
+        rows()->Add(text(primary.expires ? tr("Without a separate date, this subkey expires with the primary key.")
+                                         : tr("This subkey won’t expire unless you set a date.")), 0, wxTOP, FromDIP(4));
+        finish(choice.action == SubkeyAction::Rotate ? tr("Rotate subkey") : tr("Add subkey"));
     }
 
     KeyDraft take() { return std::move(made_); }
