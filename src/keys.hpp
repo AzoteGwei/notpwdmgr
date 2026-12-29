@@ -22,6 +22,16 @@ constexpr std::size_t kMaxKeyText = 4u << 20;        // more is no key; a certif
 constexpr bool holds_private_key(Kind k) { return k == Kind::Age || k == Kind::Pgp || k == Kind::Ssh; }
 constexpr bool holds_key(Kind k) { return holds_private_key(k) || k == Kind::Recipient; }
 
+struct SubkeySuite {
+    std::string_view name, signing, encryption;
+    std::string_view algorithm(SubkeyPurpose purpose) const {
+        return purpose == SubkeyPurpose::Encrypt ? encryption : signing;
+    }
+};
+
+// The first entry is the default for this primary key.
+std::vector<SubkeySuite> subkey_suites(const PgpKey &primary);
+
 enum class KeyProblem : std::uint8_t {
     Nothing,            // empty
     Unknown,            // no key of any type that we know
@@ -123,7 +133,8 @@ public:
     KeyDraft renew(std::string_view content, std::optional<PgpTime> expires, const std::vector<std::string> &only = {}, const std::stop_token & = {}) const;
 
     // Rotation starts with the same operation. No existing key is retired or deleted.
-    KeyDraft add_subkey(std::string_view content, SubkeyPurpose, std::optional<PgpTime> expires, const std::stop_token & = {}) const;
+    KeyDraft add_subkey(std::string_view content, SubkeyPurpose, std::optional<PgpTime> expires,
+                        std::string_view suite = {}, const std::stop_token & = {}) const;
 
     KeyDraft revoke_subkey(std::string_view content, std::string_view fingerprint, SubkeyReason, const std::stop_token & = {}) const;
 

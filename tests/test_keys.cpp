@@ -195,6 +195,42 @@ void test_text(const Keys &keys) {
     CHECK(grouped("ABCDEF") == "ABCD EF" && join_pgp("", "").empty());
 }
 
+void test_suites(const Keys &keys, const KeyDraft &initial) {
+    const Pgp &pgp = keys.pgp();
+    const auto &id = initial.info.identity();
+    const auto suites = subkey_suites(id.primary());
+    const bool v4 = id.primary().version == 4;
+    CHECK(suites.size() == (v4 ? 4u : 7u));
+    CHECK(suites.at(0).name == (v4 ? "cv25519" : "mldsa65-ed25519"));
+    CHECK(problem<PgpError>(PgpProblem::Unsupported, [&] {
+        keys.add_subkey(initial.content.view(), SubkeyPurpose::Sign, {}, v4 ? "cv448" : "unknown");
+    }));
+    // Make sq use the new key. A round trip with a second usable key could
+    // pass without exercising the algorithm under test.
+    for (const SubkeyPurpose purpose : {SubkeyPurpose::Sign, SubkeyPurpose::Encrypt, SubkeyPurpose::Authenticate}) {
+        const auto flag = purpose == SubkeyPurpose::Sign ? &PgpKey::signs :
+                          purpose == SubkeyPurpose::Encrypt ? &PgpKey::encrypts : &PgpKey::authenticates;
+        const auto old = std::ranges::find_if(id.keys, flag);
+        const auto base = keys.revoke_subkey(initial.content.view(), old->fingerprint, SubkeyReason::Retired);
+        for (const auto &suite : suites) {
+            const auto made = keys.add_subkey(base.content.view(), purpose, end_of_day(kDay), suite.name);
+            const auto &after = made.info.identity();
+            CHECK(std::ranges::count_if(after.keys, [&](const PgpKey &k) {
+                return k.*flag && !k.revoked && k.algorithm == suite.algorithm(purpose) && k.version == id.primary().version;
+            }) == 1);
+            const auto key = split_pgp(made.content.view()).key;
+            const std::string cert = pgp.public_certificate(key);
+            if (purpose == SubkeyPurpose::Sign) {
+                CHECK(pgp.verify(pgp.sign_message("test", key, true).view(), {cert}).good());
+            } else if (purpose == SubkeyPurpose::Encrypt) {
+                const auto message = pgp.encrypt("test", {cert}, {}, false);
+                CHECK(pgp.decrypt(message.view(), {key}, {}).plain == "test");
+                CHECK(problem<PgpError>(PgpProblem::WrongKey, [&] { pgp.decrypt(message.view(), {split_pgp(initial.content.view()).key}, {}); }));
+            } else CHECK(pgp.inspect(cert).status().authentication.available());
+        }
+    }
+}
+
 void test_rotation(const Keys &keys, const KeyDraft &initial) {
     const Pgp &pgp = keys.pgp();
     const PgpText original = split_pgp(initial.content.view());
@@ -336,6 +372,7 @@ void test_pgp(const Keys &keys) {
         }));
         CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { keys.renew(made.content.view(), end_of_day(kDay), {signer, signer}); }));
 
+        test_suites(keys, longer);
         test_rotation(keys, longer);
 
         // What a node holds can be imported again and is the same.

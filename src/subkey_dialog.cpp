@@ -31,7 +31,8 @@ std::optional<SubkeyPurpose> single_use(const PgpKey &k) {
 class AddDialog final : public KeyDialog {
 public:
     AddDialog(wxWindow *parent, const SubkeyChoice &choice, Secret content)
-        : KeyDialog(parent, tr("Add subkey")), content_(std::make_shared<Secret>(std::move(content))) {
+        : KeyDialog(parent, choice.action == SubkeyAction::Rotate ? tr("Rotate subkey") : tr("Add subkey")),
+          suites_(subkey_suites(choice.identity.primary())), content_(std::make_shared<Secret>(std::move(content))) {
         const PgpKey &primary = choice.identity.primary();
         rows()->Add(text(U(grouped(primary.fingerprint))));
         purpose_ = new wxChoice(form(), wxID_ANY);
@@ -46,6 +47,11 @@ public:
             purpose_->Disable();
             rows()->Add(text(wxString::Format(tr("The old subkey %s will be kept. You can change its expiration date or revoke it separately."), U(grouped(old.fingerprint)))), 0, wxTOP, FromDIP(10));
         }
+        rows()->Add(text(tr("Algorithm")), 0, wxTOP, FromDIP(10));
+        algorithm_ = new wxChoice(form(), wxID_ANY);
+        rows()->Add(algorithm_, 0, wxEXPAND | wxTOP, FromDIP(4));
+        algorithms();
+        purpose_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { algorithms(); });
         day_ = new DayField(form(), primary.expires ? last_day(*primary.expires) : "");
         rows()->Add(day_, 0, wxTOP, FromDIP(10));
         rows()->Add(text(tr("Without a separate date, the subkey ends with the primary key. Share the updated public key. Senders may still use an older subkey.")), 0, wxTOP, FromDIP(10));
@@ -55,17 +61,30 @@ public:
     KeyDraft take() { return std::move(made_); }
 
 private:
+    void algorithms() {
+        const int index = std::max(0, algorithm_->GetSelection());
+        const auto purpose = static_cast<SubkeyPurpose>(purpose_->GetSelection());
+        algorithm_->Clear();
+        for (const auto &suite : suites_) {
+            algorithm_->Append(U(std::string(suite.algorithm(purpose))) + " (" + U(std::string(suite.name)) + ")");
+        }
+        algorithm_->SetSelection(index);
+    }
+
     void accept() override {
+        const auto suite = suites_.at(static_cast<std::size_t>(algorithm_->GetSelection())).name;
         const auto purpose = static_cast<SubkeyPurpose>(purpose_->GetSelection());
         const auto end = day_->value();
         working(tr("Adding the subkey…"));
-        job().run([keys = keys(), content = content_, purpose, end](const std::stop_token &stop) {
-            return keys.add_subkey(content->view(), purpose, end, stop);
+        job().run([keys = keys(), content = content_, purpose, end, suite](const std::stop_token &stop) {
+            return keys.add_subkey(content->view(), purpose, end, suite, stop);
         }, [this](KeyDraft &&d) { made_ = std::move(d); EndModal(wxID_OK); },
            [this](const std::exception &e) { failed(e); });
     }
 
+    const std::vector<SubkeySuite> suites_;
     std::shared_ptr<Secret> content_;
+    wxChoice *algorithm_ = nullptr;
     wxChoice *purpose_ = nullptr;
     DayField *day_ = nullptr;
     KeyDraft made_;
@@ -140,7 +159,7 @@ private:
         if (node_.kind == Kind::Pgp) {
             expire_ = action(tr("Change expiration date…"), SubkeyAction::Expire);
             const bool add = !read_only_ && primary.certifies && primary.secret == PgpSecret::Open &&
-                id.status().primary == KeyState::Good && (primary.version == 4 || (primary.version == 6 && primary.algorithm == "ML-DSA-65+Ed25519"));
+                id.status().primary == KeyState::Good && !subkey_suites(primary).empty();
             action(tr("Add subkey…"), SubkeyAction::Add)->Enable(add);
             if (add) rotate_ = action(tr("Rotate subkey…"), SubkeyAction::Rotate);
             if (primary.secret != PgpSecret::Open)

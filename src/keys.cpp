@@ -477,13 +477,36 @@ KeyDraft Keys::renew(std::string_view content, std::optional<PgpTime> expires, c
     return updated(parts, longer, std::move(info));
 }
 
-KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::optional<PgpTime> expires, const std::stop_token &stop) const {
+std::vector<SubkeySuite> subkey_suites(const PgpKey &primary) {
+    // Match the exact output of the bundled sq. GnuPG ignores v4 cv448 subkeys.
+    std::vector<SubkeySuite> suites;
+    if (primary.version == 4) {
+        suites.push_back({"cv25519", "EdDSA Ed25519", "ECDH Curve25519"});
+    } else if (primary.version == 6) {
+        suites = {{"mldsa65-ed25519", "ML-DSA-65+Ed25519", "ML-KEM-768+X25519"},
+                  {"mldsa87-ed448", "ML-DSA-87+Ed448", "ML-KEM-1024+X448"},
+                  {"cv25519", "Ed25519", "X25519"}, {"cv448", "Ed448", "X448"}};
+    } else return {};
+    suites.push_back({"rsa2k", "RSA, 2048 bits", "RSA, 2048 bits"});
+    suites.push_back({"rsa3k", "RSA, 3072 bits", "RSA, 3072 bits"});
+    suites.push_back({"rsa4k", "RSA, 4096 bits", "RSA, 4096 bits"});
+    if (primary.version == 6) {
+        const auto match = std::ranges::find(suites, primary.algorithm, &SubkeySuite::signing);
+        if (match != suites.end()) std::rotate(suites.begin(), match, match + 1);
+    }
+    return suites;
+}
+
+KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::optional<PgpTime> expires,
+                          std::string_view suite, const std::stop_token &stop) const {
     const PgpText parts = checked_pgp(content);
     const PgpIdentity before = original(pgp_, parts, stop);
     const PgpKey &primary = before.primary();
     if (primary.secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
     if (!primary.certifies || before.status().primary != KeyState::Good) throw PgpError(PgpProblem::BadKey);
-    if (primary.version != 4 && !(primary.version == 6 && primary.algorithm == "ML-DSA-65+Ed25519")) throw PgpError(PgpProblem::Unsupported);
+    const auto suites = subkey_suites(primary);
+    const auto selected = suite.empty() ? suites.begin() : std::ranges::find(suites, suite, &SubkeySuite::name);
+    if (selected == suites.end()) throw PgpError(PgpProblem::Unsupported);
     if (expires && primary.expires && *expires > *primary.expires) {
         if (last_day(*expires) != last_day(*primary.expires)) throw KeyError(KeyProblem::OutlivesPrimary);
         expires = primary.expires;
@@ -491,9 +514,7 @@ KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::
     if (primary.expires && (!expires || *expires > *primary.expires)) expires = primary.expires;
     const PgpTime start = pgp_now();
     if (expires && *expires <= start) throw PgpError(PgpProblem::BadDate);
-    const bool classic = primary.version == 4;
-    const PgpProfile profile = classic ? PgpProfile::V4 : PgpProfile::V6PostQuantum;
-    const Secret made = pgp_.add_subkey(parts.key, profile, purpose, expires, stop);
+    const Secret made = pgp_.add_subkey(parts.key, selected->name, purpose, expires, stop);
     KeyInfo info = describe_pgp(made.view(), stop);
     const PgpIdentity &after = info.identity();
     check_update(pgp_, parts.key, before, made.view(), after, stop, 1);
@@ -501,7 +522,7 @@ KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::
         return std::ranges::find(before.keys, k.fingerprint, &PgpKey::fingerprint) == before.keys.end();
     });
     const bool encrypt = purpose == SubkeyPurpose::Encrypt;
-    const std::string_view algorithm = classic ? (encrypt ? "ECDH Curve25519" : "EdDSA Ed25519") : (encrypt ? "ML-KEM-768+X25519" : "ML-DSA-65+Ed25519");
+    const std::string_view algorithm = selected->algorithm(purpose);
     const PgpTime now = pgp_now();
     if (fresh == after.keys.end() || fresh->primary || fresh->version != primary.version || fresh->secret != PgpSecret::Open ||
         fresh->algorithm != algorithm || fresh->created < start || state_of(after, *fresh, now) != KeyState::Good || fresh->certifies ||

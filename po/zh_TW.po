@@ -2953,7 +2953,7 @@ msgstr "類型：%s。大小：%s。"
 msgid "Account"
 msgstr "帳號"
 
-#: src/otp_editor.cpp
+#: src/otp_editor.cpp src/subkey_dialog.cpp
 msgid "Algorithm"
 msgstr "演算法"
 
@@ -3160,6 +3160,10 @@ msgstr "主金鑰 · OpenPGP v%d"
 #: src/subkey_dialog.cpp
 msgid "Private key kept elsewhere"
 msgstr "私鑰存放在其他位置"
+
+#: src/subkey_dialog.cpp
+msgid "Rotate subkey"
+msgstr "輪替子金鑰"
 
 #: src/subkey_dialog.cpp
 msgid "Rotate subkey…"

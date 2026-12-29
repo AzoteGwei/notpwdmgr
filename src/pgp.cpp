@@ -231,8 +231,8 @@ Secret Pgp::set_expiry(std::string_view key, std::optional<PgpTime> expires, con
     throw PgpError(PgpProblem::Failed, "the date did not change");
 }
 
-Secret Pgp::add_subkey(std::string_view key, PgpProfile profile, SubkeyPurpose purpose, std::optional<PgpTime> expires, const std::stop_token &stop) const {
-    Args args{"key", "subkey", "add", file("--cert-file", 0), suite_name(profile), "--without-password", std::string(kStdout)};
+Secret Pgp::add_subkey(std::string_view key, std::string_view suite, SubkeyPurpose purpose, std::optional<PgpTime> expires, const std::stop_token &stop) const {
+    Args args{"key", "subkey", "add", file("--cert-file", 0), "--cipher-suite=" + std::string(suite), "--without-password", std::string(kStdout)};
     switch (purpose) {
     case SubkeyPurpose::Sign: args.emplace_back("--can-sign"); break;
     case SubkeyPurpose::Encrypt: args.emplace_back("--can-encrypt=universal"); break;
