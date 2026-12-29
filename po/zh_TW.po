@@ -528,7 +528,7 @@ msgstr "取代後的內容"
 
 #: src/key_change_dialog.cpp
 msgid "Restoring an older copy cannot undo a published revocation."
-msgstr "還原舊版本無法取消已公開的撤銷。"
+msgstr "還原舊版本也無法收回已公開的撤銷紀錄。"
 
 #: src/key_change_dialog.cpp
 msgid "Review key changes"
@@ -554,7 +554,7 @@ msgstr "目前的撤銷憑證將只保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
 msgid "The node or its history changed. Review the changes again."
-msgstr "節點或歷史紀錄已變更。請重新確認變更。"
+msgstr "節點或歷史紀錄已變更。請重新確認。"
 
 #: src/key_change_dialog.cpp
 msgid "This is a different key. Verify the new fingerprint with its owner through another channel."
@@ -566,20 +566,20 @@ msgstr "要還原的版本"
 
 #: src/key_dialogs.cpp
 msgid "Add recipient"
-msgstr "添加收件人"
+msgstr "新增收件人"
 
 #: src/key_dialogs.cpp
 #, c-format
 msgid "And %zu more."
-msgstr "還有 %zu 把。"
+msgstr "另有 %zu 把金鑰。"
 
 #: src/key_dialogs.cpp
 msgid "Anyone with the exported file can use these private subkeys without a passphrase."
-msgstr "任何取得這個套件的人都能直接使用，無需口令。"
+msgstr "匯出的檔案未設密碼。任何取得檔案的人都能直接使用這些子私鑰。"
 
 #: src/key_dialogs.cpp
 msgid "By type"
-msgstr "依種類"
+msgstr "依類型"
 
 #: src/key_dialogs.cpp
 msgid "Change expiration date"
@@ -591,15 +591,15 @@ msgstr "正在變更到期日…"
 
 #: src/key_dialogs.cpp
 msgid "Choose a key file"
-msgstr "選擇密鑰文件"
+msgstr "選擇金鑰檔案"
 
 #: src/key_dialogs.cpp
 msgid "Choose an icon"
-msgstr "選擇圖標"
+msgstr "選擇圖示"
 
 #: src/key_dialogs.cpp
 msgid "Choose one key of the same type to replace this key. To add other keys, import them as new nodes."
-msgstr "這是另一種密鑰，或者不止一把。請只給一把同類的密鑰，或者把它匯入成新節點。"
+msgstr "請選擇一把相同類型的金鑰來取代目前的金鑰。若要新增其他金鑰，請分別匯入為新節點。"
 
 #: src/key_dialogs.cpp
 msgid "Comment"
@@ -607,7 +607,7 @@ msgstr "註解"
 
 #: src/key_dialogs.cpp
 msgid "Confirm passphrase"
-msgstr "再輸入一次"
+msgstr "確認匯出密碼"
 
 #: src/key_dialogs.cpp src/key_panel.cpp src/node_page.cpp src/notepad_page.cpp
 #: src/otp_view.cpp
@@ -620,39 +620,39 @@ msgstr "複製"
 
 #: src/key_dialogs.cpp
 msgid "Each key will be stored in a separate node."
-msgstr "每把密鑰成為一個獨立的節點。"
+msgstr "每把金鑰都會存入獨立的節點。"
 
 #: src/key_dialogs.cpp
 msgid "Encrypt and sign for long-term use. GnuPG and YubiKeys don’t support this key format yet."
-msgstr "用來長期加密和簽名。GnuPG 和 YubiKey 目前還讀不了。"
+msgstr "適合長期加密與簽署。GnuPG 和 YubiKey 目前不支援此格式。"
 
 #: src/key_dialogs.cpp
 msgid "Encrypt text and files with post-quantum protection. Recipients need age 1.3 or later."
-msgstr "為文字和檔案提供後量子加密保護。收件人需要使用 age 1.3 或更新版本。"
+msgstr "使用後量子加密保護文字和檔案。收件人需使用 age 1.3 或更新版本。"
 
 #: src/key_dialogs.cpp
 msgid "Encrypt, sign and authenticate with most OpenPGP tools. This format doesn’t offer post-quantum protection."
-msgstr "用來加密、簽名和登入，幾乎所有其他 OpenPGP 程式都能用。將來的量子電腦也許能打開加密給它的內容。"
+msgstr "支援加密、簽署和身分驗證，適用於大多數 OpenPGP 工具。不支援後量子加密。"
 
 #: src/key_dialogs.cpp
 msgid "Enter a name, an email address or both for this OpenPGP key."
-msgstr "OpenPGP 密鑰需要主人的名字或郵件地址，也可以兩樣都有。請至少填一項。"
+msgstr "請填寫姓名或電子郵件地址，至少需填寫其中一項。"
 
 #: src/key_dialogs.cpp
 msgid "Enter a valid email address or leave this field blank."
-msgstr "這不像郵件地址。請寫成 alice@example.org 這樣，或者把這一欄留空。"
+msgstr "請輸入有效的電子郵件地址，或將此欄留空。"
 
 #: src/key_dialogs.cpp
 msgid "Enter an expiration date in YYYY-MM-DD format, such as 2030-12-31."
-msgstr "看不懂這個最後一天。請寫成 2030-12-31 這樣。"
+msgstr "請以 YYYY-MM-DD 格式輸入到期日，例如 2030-12-31。"
 
 #: src/key_dialogs.cpp
 msgid "Enter the key’s passphrase. The imported copy will have no passphrase."
-msgstr "輸入口令以解鎖私鑰。匯入的副本將不再受此口令保護。"
+msgstr "請輸入金鑰密碼以解鎖私鑰。匯入的副本不會保留密碼。"
 
 #: src/key_dialogs.cpp
 msgid "Expiration date"
-msgstr "最後一天"
+msgstr "到期日"
 
 #: src/key_dialogs.cpp
 msgid "Expires on"
@@ -669,7 +669,7 @@ msgstr "匯出「%s」的所有子私鑰，供其他電腦或 YubiKey 使用。�
 
 #: src/key_dialogs.cpp
 msgid "Export passphrase (optional)"
-msgstr "口令（可以留空）"
+msgstr "匯出密碼（選填）"
 
 #: src/key_dialogs.cpp
 msgid "Export private subkeys"
@@ -689,15 +689,15 @@ msgstr "正在匯出子私鑰…"
 
 #: src/key_dialogs.cpp
 msgid "For recipients using older versions of age. Encrypt separately for classic and post-quantum keys."
-msgstr "給還在用舊版 age 的人。同一則訊息不能同時加密給傳統密鑰和抗量子密鑰。"
+msgstr "適用於使用舊版 age 的收件人。傳統金鑰和後量子金鑰需分開加密。"
 
 #: src/key_dialogs.cpp
 msgid "Generate key"
-msgstr "製作密鑰"
+msgstr "產生金鑰"
 
 #: src/key_dialogs.cpp
 msgid "Generating key…"
-msgstr "正在製作密鑰…"
+msgstr "正在產生金鑰…"
 
 #: src/key_dialogs.cpp
 msgid "Import private key"
@@ -709,16 +709,16 @@ msgstr "3 年後"
 
 #: src/key_dialogs.cpp
 msgid "Key unlocked. The imported copy won’t have a passphrase. The original file won’t change."
-msgstr "私鑰已解鎖。匯入的副本將不再有口令。原始檔案不會變更。"
+msgstr "私鑰已解鎖。匯入的副本不會保留密碼，原始檔案不受影響。"
 
 #: src/key_dialogs.cpp
 msgid "Limited by primary key expiration"
-msgstr "受主金鑰影響"
+msgstr "受主金鑰到期日限制"
 
 #: src/key_dialogs.cpp
 #, c-format
 msgid "Location: %s"
-msgstr "密鑰會存到：%s"
+msgstr "儲存位置：%s"
 
 #: src/key_dialogs.cpp src/key_words.cpp
 msgid "Never expires"
@@ -726,48 +726,48 @@ msgstr "永不到期"
 
 #: src/key_dialogs.cpp
 msgid "New key"
-msgstr "新密鑰"
+msgstr "新增金鑰"
 
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "No passphrase"
-msgstr "無口令"
+msgstr "未設密碼"
 
 #: src/key_dialogs.cpp
 msgid "Node name"
-msgstr "在樹裏的名稱"
+msgstr "節點名稱"
 
 #: src/key_dialogs.cpp src/notepad_people.cpp
 msgid "OpenPGP key"
-msgstr "OpenPGP 密鑰"
+msgstr "OpenPGP 金鑰"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP key, version 6"
-msgstr "OpenPGP 密鑰，第 6 版"
+msgstr "OpenPGP v6 金鑰"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP v4 (GnuPG and YubiKey)"
-msgstr "給 GnuPG 和 YubiKey 用的 OpenPGP（第 4 版）"
+msgstr "OpenPGP v4（GnuPG 和 YubiKey）"
 
 #: src/key_dialogs.cpp
 msgid "OpenPGP v6 (post-quantum)"
-msgstr "OpenPGP，抗量子（第 6 版）"
+msgstr "OpenPGP v6（後量子加密）"
 
 #: src/key_dialogs.cpp
 msgid "Optional"
-msgstr "可以留空"
+msgstr "選填"
 
 #: src/key_dialogs.cpp
 msgid "Paste the recipient’s age public key (age1…), SSH public key (one line from a .pub file) or OpenPGP public key, or choose a key file."
-msgstr "貼上你想寫信給他的人的公鑰：age1…、SSH .pub 文件裏的一行，或者 OpenPGP 公鑰。也可以選擇它的文件。"
+msgstr "請貼上收件人的 age 公鑰（age1…）、SSH 公鑰（.pub 檔中的一行）或 OpenPGP 公鑰，也可以選擇金鑰檔案。"
 
 #: src/key_dialogs.cpp
 #, c-format
 msgid "Paste the replacement key for “%s” or choose a key file. The current key will move to History."
-msgstr "貼上「%s」裏那把密鑰的較新版本，或者選擇它的文件。現在這一份會移到節點的歷史裏。"
+msgstr "請貼上要取代「%s」的金鑰，或選擇金鑰檔案。目前的金鑰會移至「歷史紀錄」。"
 
 #: src/key_dialogs.cpp
 msgid "Paste your age, OpenPGP or OpenSSH private key, or choose a key file."
-msgstr "貼上你的私鑰：age、OpenPGP 或 OpenSSH 的。也可以選擇它的文件。"
+msgstr "請貼上 age、OpenPGP 或 OpenSSH 私鑰，或選擇金鑰檔案。"
 
 #: src/key_dialogs.cpp
 msgid "Primary key and all subkeys"
@@ -775,11 +775,11 @@ msgstr "主金鑰和所有子金鑰"
 
 #: src/key_dialogs.cpp
 msgid "Recipient’s name"
-msgstr "這是誰的密鑰？"
+msgstr "收件人姓名"
 
 #: src/key_dialogs.cpp
 msgid "Remove < and > from the name. Enter the email address in its own field."
-msgstr "名字裏不能有 < 或 >。請把郵件地址寫在它自己的欄位裏。"
+msgstr "請移除姓名中的 < 和 >，並將電子郵件地址填入專用欄位。"
 
 #: src/key_dialogs.cpp
 msgid "Replace private key"
@@ -795,11 +795,11 @@ msgstr "SSH（Ed25519）"
 
 #: src/key_dialogs.cpp
 msgid "SSH key"
-msgstr "SSH 密鑰"
+msgstr "SSH 金鑰"
 
 #: src/key_dialogs.cpp
 msgid "SSH keys keep their passphrases. You’ll need the passphrase each time you sign with a protected key."
-msgstr "匯入 SSH 私鑰時會保留原有的口令。每次使用受口令保護的私鑰簽章時，都需要輸入該口令。"
+msgstr "匯入 SSH 私鑰時會保留原有的密碼。每次使用受密碼保護的私鑰簽署時，都需要輸入密碼。"
 
 #: src/key_dialogs.cpp src/node_page.cpp src/notepad_page.cpp src/ui_common.cpp
 msgid "Save as…"
@@ -811,11 +811,11 @@ msgstr "請至少選取一把金鑰。"
 
 #: src/key_dialogs.cpp
 msgid "Select the private subkeys to export. The export excludes the primary private key and revocation certificate."
-msgstr "選擇要匯出的子私鑰。主私鑰和撤銷憑證會留在保險庫中。"
+msgstr "請選取要匯出的子私鑰。匯出內容不含主私鑰和撤銷憑證。"
 
 #: src/key_dialogs.cpp
 msgid "Selected keys only"
-msgstr "只有這些："
+msgstr "僅限選取的金鑰"
 
 #: src/key_dialogs.cpp
 msgid "Set a passphrase to protect the exported subkeys. GnuPG will ask for it. If you leave both fields blank, anyone with the file can use the subkeys."
@@ -831,7 +831,7 @@ msgstr "用於簽署檔案及登入伺服器。notpwdmgr 不使用 SSH 金鑰解
 
 #: src/key_dialogs.cpp src/main_frame.cpp src/notepad_store.cpp
 msgid "Store"
-msgstr "存進去"
+msgstr "存入保險庫"
 
 #: src/key_dialogs.cpp
 msgid "Store private key"
@@ -840,7 +840,7 @@ msgstr[0] "儲存私鑰"
 
 #: src/key_dialogs.cpp
 msgid "Subkeys can’t expire later than the primary key. Changing the date won’t invalidate the revocation certificate."
-msgstr "子金鑰的有效期不能超過主金鑰。變更到期日後，撤銷憑證仍然有效。"
+msgstr "子金鑰的到期日不得晚於主金鑰。變更到期日後，撤銷憑證仍然有效。"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -849,7 +849,7 @@ msgstr "「%s」的到期提醒日期為 %s。"
 
 #: src/key_dialogs.cpp
 msgid "The passphrases don’t match. Enter both again."
-msgstr "兩次輸入的口令不一樣。請重新輸入。"
+msgstr "兩次輸入的密碼不符，請重新輸入。"
 
 #: src/key_dialogs.cpp
 msgid "This copy has no revocation certificate."
@@ -857,16 +857,16 @@ msgstr "此副本不含撤銷憑證。"
 
 #: src/key_dialogs.cpp
 msgid "This public key will be stored as a recipient."
-msgstr "這是公鑰，所以會存成收件人。"
+msgstr "這是公鑰，將存為收件人。"
 
 #: src/key_dialogs.cpp
 msgid "This vault is unencrypted. Anyone with the file can copy the SSH private key. Its passphrase still protects it."
 msgid_plural "This vault is unencrypted. Anyone with the file can copy the SSH private keys. Their passphrases still protect them."
-msgstr[0] "此保險庫未加密。取得檔案的人都能複製 SSH 私鑰。私鑰仍受原有口令保護。"
+msgstr[0] "此保險庫未加密。取得檔案的人都能複製 SSH 私鑰。私鑰仍受原有的密碼保護。"
 
 #: src/key_dialogs.cpp
 msgid "This vault is unencrypted. Anyone with the file can read every private key that has no passphrase."
-msgstr "此保險庫未加密。取得檔案的人都能讀取所有未設口令的私鑰。"
+msgstr "此保險庫未加密。取得檔案的人都能讀取所有未設密碼的私鑰。"
 
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "This vault is unencrypted. Anyone with the file can read the private key."
@@ -878,39 +878,39 @@ msgstr "解鎖"
 
 #: src/key_dialogs.cpp
 msgid "Visible to anyone with the public key"
-msgstr "拿到公鑰的人都看得到"
+msgstr "任何取得公鑰的人都能看到此資訊"
 
 #: src/key_dialogs.cpp
 msgid "With passphrase"
-msgstr "有口令"
+msgstr "已設定密碼"
 
 #: src/key_dialogs.cpp
 msgid "You can keep both versions in this vault. For example, keep your v6 key offline and export your v4 private subkeys for daily use."
-msgstr "兩種 OpenPGP 密鑰可以並存：第 6 版的密鑰只留在這個冷庫裏，第 4 版的子密鑰則做成熱包帶出去。"
+msgstr "兩種版本可存放在同一個保險庫中。例如，將 v6 金鑰離線保存，並匯出 v4 子私鑰供日常使用。"
 
 #: src/key_dialogs.cpp
 msgid "Your email address"
-msgstr "你的郵件地址"
+msgstr "電子郵件地址"
 
 #: src/key_dialogs.cpp
 msgid "Your name"
-msgstr "你的名字"
+msgstr "姓名"
 
 #: src/key_dialogs.cpp src/notepad_people.cpp
 msgid "age key"
-msgstr "age 密鑰"
+msgstr "age 金鑰"
 
 #: src/key_dialogs.cpp src/key_words.cpp
 msgid "age key, classic"
-msgstr "age 密鑰，傳統"
+msgstr "傳統 age 金鑰"
 
 #: src/key_dialogs.cpp
 msgid "age, classic (X25519)"
-msgstr "age，傳統（X25519）"
+msgstr "age 傳統加密（X25519）"
 
 #: src/key_dialogs.cpp
 msgid "age, post-quantum (recommended)"
-msgstr "age，抗量子（建議）"
+msgstr "age 後量子加密（建議）"
 
 #: src/key_dialogs.cpp
 #, c-format
@@ -941,11 +941,11 @@ msgstr "複製公鑰"
 
 #: src/key_panel.cpp
 msgid "Couldn’t export the public key. Retry the export from this card."
-msgstr "無法匯出公鑰。請在此卡片上再試一次。"
+msgstr "無法匯出公鑰。請按「重新匯出公鑰」再試一次。"
 
 #: src/key_panel.cpp
 msgid "Enter the key’s passphrase each time you sign."
-msgstr "這把私鑰有自己的口令，每次簽名都要用到。"
+msgstr "每次簽署時都需要輸入這把金鑰的密碼。"
 
 #: src/key_panel.cpp
 msgid "Export all private subkeys…"
@@ -969,7 +969,7 @@ msgstr "管理子金鑰…"
 
 #: src/key_panel.cpp
 msgid "Passphrase"
-msgstr "口令"
+msgstr "金鑰密碼"
 
 #: src/key_panel.cpp
 msgid "Private key"
@@ -981,7 +981,7 @@ msgstr "公鑰"
 
 #: src/key_panel.cpp src/subkey_dialog.cpp
 msgid "Replace…"
-msgstr "替換…"
+msgstr "取代…"
 
 #: src/key_panel.cpp
 msgid "Retry public key export"
@@ -993,7 +993,7 @@ msgstr "撤銷憑證…"
 
 #: src/key_panel.cpp
 msgid "Save public key…"
-msgstr "保存公鑰…"
+msgstr "儲存公鑰…"
 
 #: src/key_panel.cpp
 msgid "Show private key"
@@ -1001,7 +1001,7 @@ msgstr "顯示私鑰"
 
 #: src/key_panel.cpp
 msgid "Showing or copying this key includes any attached revocation certificate. Anyone with the certificate can revoke the entire key."
-msgstr "顯示或複製私鑰時會一併顯示或複製隨附的撤銷憑證。任何取得憑證的人都能撤銷整把金鑰。"
+msgstr "顯示或複製此私鑰時，會一併包含隨附的撤銷憑證。任何取得憑證的人都能撤銷整把金鑰。"
 
 #: src/key_panel.cpp
 msgid "Subkeys"
@@ -1009,7 +1009,7 @@ msgstr "子金鑰"
 
 #: src/key_panel.cpp src/notepad_page.cpp src/subkey_dialog.cpp
 msgid "The clipboard is busy. Try again in a moment."
-msgstr "剪貼簿正被另一個程式使用。請過一會兒再試。"
+msgstr "剪貼簿使用中，請稍後再試。"
 
 #: src/key_panel.cpp src/subkey_dialog.cpp
 msgid "To change expiration dates, use a copy that includes the primary private key."
@@ -1022,7 +1022,7 @@ msgstr "使用者 ID"
 #: src/key_panel.cpp src/subkey_dialog.cpp
 #, c-format
 msgid "created on %s"
-msgstr "製作於 %s"
+msgstr "建立於 %s"
 
 #: src/key_panel.cpp
 msgid "none"
@@ -1043,7 +1043,7 @@ msgstr "可用"
 
 #: src/key_words.cpp src/notepad_people.cpp
 msgid "Cannot be used"
-msgstr "不能使用"
+msgstr "無法使用"
 
 #: src/key_words.cpp
 msgid "Certification"
@@ -1051,7 +1051,7 @@ msgstr "認證"
 
 #: src/key_words.cpp
 msgid "Couldn’t read this key. Open the node for details."
-msgstr "程式讀不懂這把密鑰。打開它可以看到原因。"
+msgstr "無法讀取金鑰。請開啟節點查看詳細資訊。"
 
 #: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Encryption"
@@ -1064,28 +1064,28 @@ msgstr "加密：%s"
 
 #: src/key_words.cpp
 msgid "Expired"
-msgstr "已到期"
+msgstr "已過期"
 
 #: src/key_words.cpp
 #, c-format
 msgid "Expired after %s"
-msgstr "%s 之後到期"
+msgstr "已於 %s 後過期"
 
 #: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Expires with the primary key"
-msgstr "和主密鑰同時到期"
+msgstr "與主金鑰同時到期"
 
 #: src/key_words.cpp
 msgid "Hardware-backed SSH key"
-msgstr "硬體安全金鑰裏的 SSH 密鑰"
+msgstr "硬體保護的 SSH 金鑰"
 
 #: src/key_words.cpp
 msgid "No supported uses"
-msgstr "沒有用途"
+msgstr "無支援的用途"
 
 #: src/key_words.cpp
 msgid "OpenPGP private key. Open the node to view its fingerprint and expiration dates."
-msgstr "OpenPGP 私鑰。打開它可以看到指紋和日期。"
+msgstr "OpenPGP 私鑰。開啟節點即可查看指紋和到期日。"
 
 #: src/key_words.cpp
 msgid "OpenPGP public key"
@@ -1094,7 +1094,7 @@ msgstr "OpenPGP 公鑰"
 #: src/key_words.cpp
 #, c-format
 msgid "OpenPGP v%d"
-msgstr "OpenPGP 密鑰 v%d"
+msgstr "OpenPGP v%d"
 
 #: src/key_words.cpp
 #, c-format
@@ -1117,15 +1117,15 @@ msgstr "已撤銷"
 
 #: src/key_words.cpp
 msgid "SSH key, ECDSA"
-msgstr "SSH 密鑰，ECDSA"
+msgstr "SSH 金鑰（ECDSA）"
 
 #: src/key_words.cpp
 msgid "SSH key, Ed25519"
-msgstr "SSH 密鑰，Ed25519"
+msgstr "SSH 金鑰（Ed25519）"
 
 #: src/key_words.cpp
 msgid "SSH key, RSA"
-msgstr "SSH 密鑰，RSA"
+msgstr "SSH 金鑰（RSA）"
 
 #: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Signing"
@@ -1146,7 +1146,7 @@ msgstr "簽章金鑰已過期。仍可加密。"
 
 #: src/key_words.cpp
 msgid "This hardware security key supports signing only. You can verify SSH signatures with its public key. For encryption, ask the owner for an age public key."
-msgstr "這把密鑰的私鑰從不離開硬體安全金鑰，而它只能簽名。所以 age 不能加密給它。你可以用這把密鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 密鑰。"
+msgstr "此硬體安全金鑰僅支援簽署。你可以用公鑰驗證 SSH 簽章。若要加密，請向持有人索取 age 公鑰。"
 
 #: src/key_words.cpp
 msgid "This key cannot receive new encrypted messages. Choose another encryption key."
@@ -1154,11 +1154,11 @@ msgstr "此金鑰無法接收新的加密訊息。請選擇其他加密金鑰。
 
 #: src/key_words.cpp
 msgid "This key has been revoked. Ask the owner for a replacement."
-msgstr "這把密鑰已經撤銷：主人說誰都不該再用它。請向對方要新的密鑰。"
+msgstr "這把金鑰已撤銷。請向持有人索取替代金鑰。"
 
 #: src/key_words.cpp
 msgid "This key uses an unsupported algorithm or has invalid signatures. Replace it."
-msgstr "這把密鑰不能使用：現在的程式不接受它的簽名或演算法。請換一把。"
+msgstr "這把金鑰使用不支援的演算法，或含有無效的簽章。請更換金鑰。"
 
 #: src/key_words.cpp
 #, c-format
@@ -1167,11 +1167,11 @@ msgstr "有效至 %s"
 
 #: src/key_words.cpp
 msgid "You can verify SSH signatures with this key. To encrypt with age, ask the owner for an age public key. ECDSA keys aren’t supported."
-msgstr "age 不能加密給 ECDSA 密鑰。你可以用這把密鑰檢查 SSH 簽名。要把機密的東西交給它的主人，請向對方要一把 age 密鑰。"
+msgstr "這把金鑰可用於驗證 SSH 簽章。age 不支援 ECDSA 金鑰。若要加密，請向持有人索取 age 公鑰。"
 
 #: src/key_words.cpp src/notepad_people.cpp
 msgid "age key, post-quantum"
-msgstr "age 密鑰，抗量子"
+msgstr "後量子 age 金鑰"
 
 #: src/keys_page.cpp
 #, c-format
@@ -1181,11 +1181,11 @@ msgstr "%zu / %zu"
 #: src/keys_page.cpp
 #, c-format
 msgid "%zu still being read"
-msgstr "還有 %zu 把在讀取"
+msgstr "正在讀取剩餘的 %zu 把金鑰"
 
 #: src/keys_page.cpp
 msgid "Add recipient…"
-msgstr "添加收件人…"
+msgstr "新增收件人…"
 
 #: src/keys_page.cpp
 msgid "All"
@@ -1197,11 +1197,11 @@ msgstr "到期提醒"
 
 #: src/keys_page.cpp
 msgid "Expired, revoked or expiring soon"
-msgstr "已到期、已撤銷或快到期"
+msgstr "已過期、已撤銷或即將到期"
 
 #: src/keys_page.cpp
 msgid "Filter keys and recipients"
-msgstr "篩選這張表"
+msgstr "篩選金鑰和收件人"
 
 #: src/keys_page.cpp
 msgid "Fingerprint or public key"
@@ -1213,19 +1213,19 @@ msgstr "匯入私鑰…"
 
 #: src/keys_page.cpp src/main_frame.cpp
 msgid "Keys and recipients"
-msgstr "密鑰和收件人"
+msgstr "金鑰和收件人"
 
 #: src/keys_page.cpp
 msgid "Location"
-msgstr "在樹裏的位置"
+msgstr "位置"
 
 #: src/keys_page.cpp
 msgid "New key…"
-msgstr "新密鑰…"
+msgstr "新增金鑰…"
 
 #: src/keys_page.cpp
 msgid "No keys yet. Generate or import a key."
-msgstr "還沒有密鑰。請製作一把，或者匯入一把。"
+msgstr "尚無金鑰。請先產生或匯入金鑰。"
 
 #: src/keys_page.cpp
 msgid "Private keys"
@@ -1245,7 +1245,7 @@ msgstr "最上層"
 
 #: src/keys_page.cpp
 msgid "unreadable"
-msgstr "讀不出來"
+msgstr "無法讀取"
 
 #. TRANSLATORS: the name of your language, as its speakers write it. It is shown in the menu.
 #: src/language.cpp
@@ -1254,11 +1254,11 @@ msgstr "繁體中文"
 
 #: src/lock_page.cpp
 msgid "Close vault"
-msgstr "關閉庫"
+msgstr "關閉保險庫"
 
 #: src/lock_page.cpp src/main_frame.cpp
 msgid "The vault is locked."
-msgstr "庫已經鎖上。"
+msgstr "保險庫已鎖定。"
 
 #: src/lock_page.cpp
 msgid "Unlock…"
@@ -1268,7 +1268,7 @@ msgstr "解鎖…"
 #, c-format
 msgid "%zu file"
 msgid_plural "%zu files"
-msgstr[0] "%zu 個文件"
+msgstr[0] "%zu 個檔案"
 
 #: src/main_frame.cpp
 msgid "&Help"
@@ -1280,7 +1280,7 @@ msgstr "節點(&N)"
 
 #: src/main_frame.cpp
 msgid "&Vault"
-msgstr "庫(&V)"
+msgstr "保險庫(&V)"
 
 #: src/main_frame.cpp
 msgid "About"
@@ -1289,76 +1289,74 @@ msgstr "關於"
 #: src/main_frame.cpp
 #, c-format
 msgid "Active network interfaces: %s"
-msgstr "網卡在線：%s"
+msgstr "使用中的網路介面：%s"
 
 #: src/main_frame.cpp
 #, c-format
 msgid ""
 "Active network interfaces: %s\n"
 "Use unencrypted vaults only on an offline computer."
-msgstr ""
-"這台機器有網卡在線：%s\n"
-"裸庫沒有加密，只該在斷網的機器上使用。"
+msgstr "使用中的網路介面：%s\n請僅在離線電腦上使用未加密的保險庫。"
 
 #: src/main_frame.cpp
 msgid "Add a folder"
-msgstr "添加文件夾"
+msgstr "新增資料夾"
 
 #: src/main_frame.cpp
 msgid "Add a memo"
-msgstr "添加備忘"
+msgstr "新增備忘錄"
 
 #: src/main_frame.cpp
 msgid "Add a password"
-msgstr "添加口令"
+msgstr "新增密碼"
 
 #: src/main_frame.cpp
 msgid "Add an attachment"
-msgstr "添加附件"
+msgstr "新增附件"
 
 #: src/main_frame.cpp
 msgid "Add at the top level…"
-msgstr "在最上層添加…"
+msgstr "在最上層新增…"
 
 #: src/main_frame.cpp
 msgid "Add attachment…\tCtrl+Shift+A"
-msgstr "添加附件…\tCtrl+Shift+A"
+msgstr "新增附件…\tCtrl+Shift+A"
 
 #: src/main_frame.cpp
 msgid "Add folder…\tCtrl+Shift+N"
-msgstr "添加文件夾…\tCtrl+Shift+N"
+msgstr "新增資料夾…\tCtrl+Shift+N"
 
 #: src/main_frame.cpp
 msgid "Add memo…\tCtrl+Shift+M"
-msgstr "添加備忘…\tCtrl+Shift+M"
+msgstr "新增備忘錄…\tCtrl+Shift+M"
 
 #: src/main_frame.cpp
 msgid "Add one-time password…\tCtrl+Shift+O"
-msgstr "添加一次性密碼…\tCtrl+Shift+O"
+msgstr "新增一次性密碼…\tCtrl+Shift+O"
 
 #: src/main_frame.cpp
 msgid "Add password…\tCtrl+Shift+P"
-msgstr "添加口令…\tCtrl+Shift+P"
+msgstr "新增密碼…\tCtrl+Shift+P"
 
 #: src/main_frame.cpp
 msgid "Add recipient…\tCtrl+Shift+R"
-msgstr "添加收件人…\tCtrl+Shift+R"
+msgstr "新增收件人…\tCtrl+Shift+R"
 
 #: src/main_frame.cpp
 msgid "Change passphrase…"
-msgstr "更改口令…"
+msgstr "變更保險庫密碼…"
 
 #: src/main_frame.cpp
 msgid "Check the vault for damage"
-msgstr "檢查庫是否完好"
+msgstr "檢查保險庫完整性"
 
 #: src/main_frame.cpp
 msgid "Close vault\tCtrl+W"
-msgstr "關閉庫\tCtrl+W"
+msgstr "關閉保險庫\tCtrl+W"
 
 #: src/main_frame.cpp
 msgid "Collapse all"
-msgstr "全部收起"
+msgstr "全部收合"
 
 #: src/main_frame.cpp
 msgid "Continuing will discard unsaved text in Notepad. To keep it, cancel and copy the text to a safe place first."
@@ -1367,7 +1365,7 @@ msgstr "繼續將捨棄便箋中未儲存的文字。若要保留，請取消並
 #: src/main_frame.cpp
 #, c-format
 msgid "Couldn’t find %s. Check that the volume is mounted."
-msgstr "找不到 %s。請確認加密卷已經掛載。"
+msgstr "找不到 %s。請確認磁碟區已掛載。"
 
 #: src/main_frame.cpp
 msgid "Create unencrypted vault"
@@ -1385,12 +1383,12 @@ msgstr "刪除節點"
 #, c-format
 msgid "Delete “%s” and the %zu node below it?"
 msgid_plural "Delete “%s” and the %zu nodes below it?"
-msgstr[0] "刪除「%s」和它下面的 %zu 個節點？"
+msgstr[0] "要刪除「%s」及其下的 %zu 個節點嗎？"
 
 #: src/main_frame.cpp
 #, c-format
 msgid "Delete “%s”?"
-msgstr "刪除「%s」？"
+msgstr "要刪除「%s」嗎？"
 
 #: src/main_frame.cpp
 msgid "Delete…"
@@ -1414,7 +1412,7 @@ msgstr "全部展開"
 
 #: src/main_frame.cpp
 msgid "Icon style"
-msgstr "圖標樣式"
+msgstr "圖示樣式"
 
 #: src/main_frame.cpp
 msgid "Import private key…\tCtrl+Shift+I"
@@ -1422,7 +1420,7 @@ msgstr "匯入私鑰…\tCtrl+Shift+I"
 
 #: src/main_frame.cpp
 msgid "Keys and recipients\tCtrl+K"
-msgstr "密鑰和收件人\tCtrl+K"
+msgstr "金鑰和收件人\tCtrl+K"
 
 #: src/main_frame.cpp
 msgid "Language"
@@ -1430,12 +1428,12 @@ msgstr "語言"
 
 #: src/main_frame.cpp
 msgid "Lock\tCtrl+L"
-msgstr "鎖上\tCtrl+L"
+msgstr "鎖定保險庫\tCtrl+L"
 
 #: src/main_frame.cpp
 #, c-format
 msgid "Locking the vault discarded unsaved changes in “%s”."
-msgstr "鎖上時「%s」視窗還開著。在那裏輸入而沒有保存的內容已經沒有了。"
+msgstr "鎖定保險庫時，已捨棄「%s」中未儲存的變更。"
 
 #: src/main_frame.cpp
 msgid "Locking the vault discarded unsaved text in Notepad."
@@ -1447,7 +1445,7 @@ msgstr "下移\tAlt+Down"
 
 #: src/main_frame.cpp
 msgid "Move to the top level"
-msgstr "移到最上層"
+msgstr "移至最上層"
 
 #: src/main_frame.cpp
 msgid "Move up\tAlt+Up"
@@ -1455,27 +1453,27 @@ msgstr "上移\tAlt+Up"
 
 #: src/main_frame.cpp
 msgid "Network access could not be blocked"
-msgstr "本程式的斷網限制沒有生效"
+msgstr "無法封鎖網路存取"
 
 #: src/main_frame.cpp
 msgid "New key…\tCtrl+Shift+K"
-msgstr "新密鑰…\tCtrl+Shift+K"
+msgstr "新增金鑰…\tCtrl+Shift+K"
 
 #: src/main_frame.cpp src/vault_dialogs.cpp
 msgid "New vault"
-msgstr "新建庫"
+msgstr "新增保險庫"
 
 #: src/main_frame.cpp
 msgid "New vault…\tCtrl+N"
-msgstr "新建庫…\tCtrl+N"
+msgstr "新增保險庫…\tCtrl+N"
 
 #: src/main_frame.cpp
 msgid "No active network interfaces"
-msgstr "沒有網卡在線"
+msgstr "沒有使用中的網路介面"
 
 #: src/main_frame.cpp
 msgid "No vault is open"
-msgstr "沒有打開庫"
+msgstr "尚未開啟保險庫"
 
 #: src/main_frame.cpp
 msgid "Notepad\tCtrl+E"
@@ -1483,11 +1481,11 @@ msgstr "便箋\tCtrl+E"
 
 #: src/main_frame.cpp
 msgid "Open a vault"
-msgstr "打開庫"
+msgstr "開啟保險庫"
 
 #: src/main_frame.cpp
 msgid "Open a vault before adding files."
-msgstr "先打開一個庫，才能把文件存進去。"
+msgstr "請先開啟保險庫，再加入檔案。"
 
 #: src/main_frame.cpp
 msgid "Open unencrypted vault"
@@ -1495,19 +1493,19 @@ msgstr "開啟未加密的保險庫"
 
 #: src/main_frame.cpp
 msgid "Open vault…\tCtrl+O"
-msgstr "打開庫…\tCtrl+O"
+msgstr "開啟保險庫…\tCtrl+O"
 
 #: src/main_frame.cpp
 msgid "Quit\tCtrl+Q"
-msgstr "退出\tCtrl+Q"
+msgstr "結束\tCtrl+Q"
 
 #: src/main_frame.cpp
 msgid "Save encrypted copy…"
-msgstr "另存加密的一份…"
+msgstr "另存加密的副本…"
 
 #: src/main_frame.cpp
 msgid "Save unencrypted copy…"
-msgstr "另存裸庫的一份…"
+msgstr "另存未加密的副本…"
 
 #: src/main_frame.cpp
 msgid "Search\tCtrl+F"
@@ -1515,7 +1513,7 @@ msgstr "搜尋\tCtrl+F"
 
 #: src/main_frame.cpp
 msgid "Search names, descriptions and tags (Ctrl+F)"
-msgstr "搜尋名稱、描述、標籤（Ctrl+F）"
+msgstr "搜尋名稱、描述或標籤（Ctrl+F）"
 
 #: src/main_frame.cpp
 #, c-format
@@ -1523,26 +1521,23 @@ msgid ""
 "Store %s in %s?\n"
 "\n"
 "Original files will stay where they are."
-msgstr ""
-"把 %s 存到%s？\n"
-"\n"
-"原文件不會被刪除。"
+msgstr "要將 %s 存入 %s 嗎？\n\n原始檔案會保留在原來的位置。"
 
 #: src/main_frame.cpp
 msgid "System emoji font"
-msgstr "系統的 emoji 字體"
+msgstr "系統表情符號字型"
 
 #: src/main_frame.cpp
 msgid "The vault closed because its file is unavailable. The volume may have been unmounted."
-msgstr "庫文件不見了，可能是加密卷已經卸載。庫已關閉。"
+msgstr "無法存取保險庫檔案，已關閉保險庫。磁碟區可能已卸載。"
 
 #: src/main_frame.cpp
 msgid "The vault file is unavailable. Its volume may have been unmounted. The vault is still open because Notepad has unsaved text. Copy the text to a safe place, then close the vault."
-msgstr "庫文件不見了，可能是加密卷已經卸載。便箋裏還有你寫的文字，所以庫沒有關閉。請把文字複製到安全的地方，再關閉庫。"
+msgstr "無法存取保險庫檔案，磁碟區可能已卸載。便箋中仍有未儲存的文字，因此保險庫尚未關閉。請將文字複製到安全的位置，再關閉保險庫。"
 
 #: src/main_frame.cpp
 msgid "The vault passed all checks. All content is readable."
-msgstr "庫是完好的，每一份內容都讀得出來。"
+msgstr "保險庫通過完整性檢查，所有內容均可讀取。"
 
 #: src/main_frame.cpp
 msgid "This also deletes all history for these items. You can’t undo this."
@@ -1550,7 +1545,7 @@ msgstr "這些節點的所有歷史版本也會刪除。此操作無法復原。
 
 #: src/main_frame.cpp
 msgid "This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS."
-msgstr "這個文件夾在未加密的磁碟上。裸庫要放進 VeraCrypt 或 LUKS 卷才安全。"
+msgstr "此磁碟未加密。請將未加密的保險庫存放在 VeraCrypt 或 LUKS 等加密磁碟區中。"
 
 #: src/main_frame.cpp
 msgid "This vault is read-only. You can’t add files."
@@ -1562,19 +1557,19 @@ msgstr "檢視(&I)"
 
 #: src/main_frame.cpp
 msgid "Vault check failed."
-msgstr "發現問題："
+msgstr "保險庫完整性檢查失敗。"
 
 #: src/main_frame.cpp
 msgid "encrypted vault"
-msgstr "加密庫"
+msgstr "已加密的保險庫"
 
 #: src/main_frame.cpp src/vault_dialogs.cpp
 msgid "notpwdmgr vaults (*.npw)|*.npw"
-msgstr "notpwdmgr 庫 (*.npw)|*.npw"
+msgstr "notpwdmgr 保險庫 (*.npw)|*.npw"
 
 #: src/main_frame.cpp
 msgid "notpwdmgr vaults (*.npw)|*.npw|All files|*"
-msgstr "notpwdmgr 庫 (*.npw)|*.npw|所有文件|*"
+msgstr "notpwdmgr 保險庫 (*.npw)|*.npw|所有檔案|*"
 
 #: src/main_frame.cpp
 msgid "read-only"
@@ -1586,11 +1581,11 @@ msgstr "最上層"
 
 #: src/main_frame.cpp
 msgid "unencrypted vault"
-msgstr "裸庫"
+msgstr "未加密的保險庫"
 
 #: src/main_frame.cpp
 msgid "vault file unavailable"
-msgstr "庫文件不見了"
+msgstr "無法存取保險庫檔案"
 
 #: src/main_frame.cpp
 msgid "vault.npw"
@@ -1626,11 +1621,11 @@ msgstr "已匯出的子私鑰"
 
 #: src/main_frame_keys.cpp
 msgid "GnuPG will ask for your export passphrase. Delete the file after importing it."
-msgstr "GnuPG 會問你選的口令。匯入之後請刪除這個文件。"
+msgstr "GnuPG 會要求輸入匯出密碼。匯入後請刪除這個檔案。"
 
 #: src/main_frame_keys.cpp
 msgid "On the key card, copy or save the updated public key and send it to everyone who has a copy. notpwdmgr won’t send it for you."
-msgstr "請從金鑰卡片複製或儲存更新後的公鑰，並傳送給所有持有副本的人。程式不會自動散發公鑰。"
+msgstr "請在金鑰卡片上複製或儲存更新後的公鑰，再傳給所有持有副本的人。notpwdmgr 不會自動傳送公鑰。"
 
 #: src/main_frame_keys.cpp
 #, c-format
@@ -1655,7 +1650,7 @@ msgstr "操作期間金鑰已變更。請檢查目前的金鑰，然後再試一
 
 #: src/main_frame_keys.cpp
 msgid "These subkeys have no passphrase. Anyone with the file can use them. Delete the file after importing it."
-msgstr "它沒有口令，誰找到都能用。匯入之後請刪除這個文件。"
+msgstr "這些子私鑰未設密碼，取得檔案的人都能使用。匯入後請刪除這個檔案。"
 
 #: src/main_frame_keys.cpp
 msgid "This node has no revocation certificate. If you have a separate copy, keep it in a safe place."
