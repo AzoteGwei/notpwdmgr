@@ -60,13 +60,13 @@ SlowDialog::SlowDialog(wxWindow *parent, const SlowWork &w) : wxDialog(parent, w
         all->Add(t, 0, wxLEFT | wxRIGHT | wxTOP, m);
     }
     if (w.ask == Passphrase) old_ = field(all, tr("Passphrase:"));
-    if (w.ask == OldAndNew) old_ = field(all, tr("Present passphrase:"));
+    if (w.ask == OldAndNew) old_ = field(all, tr("Current passphrase:"));
     if (w.ask == NewPassphrase || w.ask == OldAndNew) {
         fresh_ = field(all, tr("New passphrase:"));
-        again_ = field(all, tr("The same passphrase again:"));
+        again_ = field(all, tr("Confirm new passphrase:"));
     }
     if (w.ask != Nothing) {
-        show_ = new wxCheckBox(this, wxID_ANY, tr("Show what I type"));
+        show_ = new wxCheckBox(this, wxID_ANY, tr("Show passphrase"));
         show_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) {
             for (wxTextCtrl *f : {old_, fresh_, again_}) if (f) hide_text(f, !e.IsChecked());
         });
@@ -147,14 +147,14 @@ void SlowDialog::start() {
     if (running_) return;
     Secret old = old_ ? get_secret(old_) : Secret(), fresh = fresh_ ? get_secret(fresh_) : Secret();
     if (fresh_ && fresh != get_secret(again_)) {
-        tell(tr("The two new passphrases are not the same. Type both again."));
+        tell(tr("The new passphrases don’t match. Enter both again."));
         for (wxTextCtrl *f : {fresh_, again_}) clear_secret(f);
         fresh_->SetFocus();
         return;
     }
     // Known before the slow part.
     if ((old_ && old.empty()) || (fresh_ && fresh.empty())) {
-        tell(tr("Type a passphrase first."));
+        tell(tr("Enter a passphrase."));
         (old_ && old.empty() ? old_ : fresh_)->SetFocus();
         return;
     }
@@ -175,7 +175,7 @@ void SlowDialog::finished(const std::exception_ptr &error) {
     if (!error) { EndModal(wxID_OK); return; }
     if (work_.ask == SlowWork::Ask::Nothing) { ok_->Show(); ok_->SetLabel(tr("Try again")); }
     try { std::rethrow_exception(error); }
-    catch (const WrongOld &) { tell(tr("The present passphrase is wrong. Check capital letters and the input method, and type it again.")); }
+    catch (const WrongOld &) { tell(tr("Incorrect current passphrase. Check Caps Lock and your input method, then try again.")); }
     catch (const Error &e) {
         tell(explain(e));
         if (e.problem != Problem::WrongPassphrase) return;
@@ -192,7 +192,7 @@ void SlowDialog::cancel() {
 }
 
 wxString advice() {
-    return tr("Take at least five random words, or sixteen random characters. Nobody can open the vault without the passphrase, so keep a copy of it on paper in a safe place.");
+    return tr("Use at least five random words or 16 random characters. You’ll need the passphrase to reopen this vault. Keep a paper copy in a safe place.");
 }
 
 wxString same_name(const Vault &v, const wxString &addition) {
@@ -233,8 +233,8 @@ std::optional<bool> ask_kind_of_vault(wxWindow *parent) {
         all->GetItem(t)->SetFlag(wxLEFT | wxRIGHT);
         return r;
     };
-    auto *encrypted = choice(tr("Encrypted vault"), tr("A passphrase locks the file, so you can keep it on a machine that you use every day."), wxRB_GROUP);
-    choice(tr("Bare vault"), tr("The file has no lock of its own and any SQLite program can read it, so keep it in an encrypted volume and open it only on a machine without a network."), 0);
+    auto *encrypted = choice(tr("Encrypted vault"), tr("Protects the vault file with a passphrase. Recommended for everyday use."), wxRB_GROUP);
+    choice(tr("Unencrypted vault"), tr("Anyone with the file can read it with SQLite. Keep it on an encrypted volume and open it only on an offline computer."), 0);
     auto *row = new wxBoxSizer(wxHORIZONTAL);
     row->AddStretchSpacer();
     row->Add(new wxButton(&d, wxID_CANCEL, tr("Cancel")), 0, wxRIGHT, d.FromDIP(8));
@@ -256,7 +256,7 @@ std::unique_ptr<Vault> create_encrypted(wxWindow *parent, const wxString &path) 
     w.title = tr("Passphrase for the new vault");
     w.text = advice();
     if (!online_interfaces().empty())
-        w.text += "\n\n" + tr("This machine is online. The file is safe here, but a program on this machine could read the vault while it is open. Root keys and recovery codes belong in a bare vault on a machine without a network.");
+        w.text += "\n\n" + tr("This computer is online. The vault file will be encrypted, but other programs may be able to read its contents while it’s open. Keep root keys and recovery codes on an encrypted volume on an offline computer.");
     w.button = tr("Create vault");
     w.doing = tr("Creating the vault…");
     w.ask = SlowWork::Ask::NewPassphrase;
@@ -299,26 +299,26 @@ std::unique_ptr<Vault> save_encrypted_copy(wxWindow *parent, const Vault &v, Ope
     w.stop = [&v] { v.stop_saving(); };
     w.uses_vault = &dialogs;
     if (!do_slow_work(parent, w)) return nullptr;
-    say(parent, wxString::Format(tr("The encrypted copy is saved and is open now:\n%s\n\nThe old file is still there, and it is not encrypted:\n%s\n\nWhether you delete it is up to you. First make sure that you can open the encrypted copy again."),
+    say(parent, wxString::Format(tr("Encrypted copy saved and opened\n%s\n\nThe original file is still unencrypted\n%s\n\nBefore deleting the original, make sure you can reopen the encrypted copy."),
                                  path, U(v.path())));
     return copy;
 }
 
 void save_bare_copy(wxWindow *parent, const Vault &v, OpenDialogs &dialogs) {
-    if (!ask(parent, tr("The copy will not be encrypted. Everybody who gets the file can read everything in it, also what you deleted from this vault later. Save it only inside an encrypted volume, on a machine without a network."),
+    if (!ask(parent, tr("The copy will be unencrypted. Anyone with it can read its contents, even after you delete items from the original. The original stays encrypted. Save the copy only on an encrypted volume on an offline computer."),
              tr("Continue"), true)) return;
-    const wxString path = ask_place(parent, tr("Save bare copy"), v, same_name(v, tr("-bare")));
+    const wxString path = ask_place(parent, tr("Save unencrypted copy"), v, same_name(v, tr("-bare")));
     if (path.empty()) return;
     if (locate(S(wxFileName(path).GetPath())).place() == Place::Plain &&
-        !ask(parent, tr("This folder is on a disk without encryption. A file on it can often be recovered even after you delete it. Save the bare copy here anyway?"), tr("Save anyway"), true)) return;
+        !ask(parent, tr("This disk is unencrypted. Someone may be able to recover the file even after you delete it. Save the unencrypted copy here anyway?"), tr("Save anyway"), true)) return;
     SlowWork w;
-    w.title = tr("Save bare copy");
+    w.title = tr("Save unencrypted copy");
     w.doing = tr("Saving and checking the copy…");
     w.run = [&](const Secret &, const Secret &) { v.save_bare_copy(S(path)); };
     w.stop = [&v] { v.stop_saving(); };
     w.uses_vault = &dialogs;
     if (do_slow_work(parent, w))
-        say(parent, wxString::Format(tr("The bare copy is saved:\n%s\n\nThe encrypted vault is still the one that is open. Changes in one do not reach the other."), path));
+        say(parent, wxString::Format(tr("Unencrypted copy saved to\n%s\n\nThe encrypted vault is still open. Changes to either file won’t affect the other."), path));
 }
 
 void change_passphrase(wxWindow *parent, Vault &v, OpenDialogs &dialogs) {
@@ -326,7 +326,7 @@ void change_passphrase(wxWindow *parent, Vault &v, OpenDialogs &dialogs) {
     w.title = tr("Change passphrase");
     w.text = advice();
     w.button = tr("Change passphrase");
-    w.doing = tr("Encrypting the vault again…");
+    w.doing = tr("Re-encrypting the vault…");
     w.ask = SlowWork::Ask::OldAndNew;
     w.run = [&](const Secret &old, const Secret &fresh) {
         if (!v.passphrase_is(old.view())) throw WrongOld();
@@ -334,7 +334,7 @@ void change_passphrase(wxWindow *parent, Vault &v, OpenDialogs &dialogs) {
     };
     w.uses_vault = &dialogs;
     if (do_slow_work(parent, w))
-        say(parent, tr("The passphrase is changed. Copies of the file that you made before still open with the old one."));
+        say(parent, tr("Passphrase changed. Use your old passphrase to open earlier copies of this vault."));
 }
 
 } // namespace npw

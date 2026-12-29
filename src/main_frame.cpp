@@ -81,10 +81,10 @@ void MainFrame::build_tools() {
     tool(ID_Edit, "✏️", tr("Edit node"));
     tool(ID_Delete, "🗑️", tr("Delete node"));
     bar->AddSeparator();
-    tool(ID_Notepad, "🗒️", tr("Notepad: encrypt, decrypt and sign"));
+    tool(ID_Notepad, "🗒️", tr("Encrypt, decrypt, sign and verify in Notepad"));
     bar->AddSeparator();
     search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(370, -1)));
-    search_box_->SetDescriptiveText(tr("Search names, descriptions, tags (Ctrl+F)"));
+    search_box_->SetDescriptiveText(tr("Search names, descriptions and tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
     bar->AddControl(search_box_);
     bar->Realize();
@@ -185,7 +185,7 @@ void MainFrame::build_menu() {
     file->Append(ID_Lock, tr("Lock\tCtrl+L"));
     file->AppendSeparator();
     file->Append(ID_SaveEncrypted, tr("Save encrypted copy…"));
-    file->Append(ID_SaveBare, tr("Save bare copy…"));
+    file->Append(ID_SaveBare, tr("Save unencrypted copy…"));
     file->Append(ID_Passphrase, tr("Change passphrase…"));
     file->AppendSeparator();
     file->Append(ID_Check, tr("Check the vault for damage"));
@@ -217,7 +217,7 @@ void MainFrame::build_menu() {
     auto *icons = new wxMenu;
     icons->AppendRadioItem(ID_Twemoji, "Twemoji");
     icons->AppendRadioItem(ID_Lucide, "Lucide");
-    icons->AppendRadioItem(ID_System, tr("Emoji font of the system"));
+    icons->AppendRadioItem(ID_System, tr("System emoji font"));
     view->AppendSubMenu(icons, tr("Icon style"));
     view->AppendSubMenu(language_menu(), tr("Language"));
     help->Append(wxID_ABOUT, tr("About"));
@@ -257,7 +257,7 @@ void MainFrame::bind_menu() {
     on(ID_Check, [this] {
         const wxBusyCursor busy;
         const std::optional<Error> bad = vault_->check();
-        say(this, bad ? tr("A problem was found:") + "\n" + explain(*bad) : tr("The vault is intact, and all of its content can be read."),
+        say(this, bad ? tr("Vault check failed.") + "\n" + explain(*bad) : tr("The vault passed all checks. All content is readable."),
             bad ? wxICON_ERROR : wxICON_INFORMATION);
     });
     on(wxID_EXIT, [this] { Close(); });
@@ -347,11 +347,11 @@ bool MainFrame::accept_place(const wxString &path, bool creating) {
     if (auto nics = online_interfaces(); !nics.empty()) {
         wxString names;
         for (auto &n : nics) names += U(n) + " ";
-        why = wxString::Format(tr("This machine has network interfaces online: %s\nA plain vault is not encrypted. Use it only on a machine that is offline."), names);
+        why = wxString::Format(tr("Active network interfaces: %s\nUse unencrypted vaults only on an offline computer."), names);
     }
     if (creating) {
         if (locate(S(wxFileName(path).GetPath())).place() == Place::Plain)
-            why += (why.empty() ? "" : "\n\n") + tr("This folder is on a disk without encryption. A plain vault is only safe inside a VeraCrypt or LUKS volume.");
+            why += (why.empty() ? "" : "\n\n") + tr("This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS.");
     }
     if (why.empty()) return true;
     return ask(this, why, creating ? tr("Create unencrypted vault") : tr("Open unencrypted vault"), true);
@@ -378,7 +378,7 @@ void MainFrame::ask_open() {
 
 void MainFrame::open_vault(const wxString &path) {
     attempt(this, [&] {
-        if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("%s was not found. Check that the volume is mounted."), path));
+        if (!wxFileExists(path)) throw Complaint(wxString::Format(tr("Couldn’t find %s. Check that the volume is mounted."), path));
         if (may_be_encrypted(S(path))) {
             if (!may_drop_note()) return;
             if (auto v = open_encrypted(this, path)) use(std::move(v));
@@ -423,8 +423,8 @@ void MainFrame::locked() {
     const std::string later = std::exchange(without_vault_, language());
     lost_.clear();
     for (const wxString &title : session_.dialogs().interrupted())
-        lost_.push_back(wxString::Format(tr("The window “%s” was open. What you typed there and did not save is gone."), title));
-    if (notepad_->unsaved()) lost_.push_back(tr("The unsaved text in the Notepad was discarded when the vault locked."));
+        lost_.push_back(wxString::Format(tr("Locking the vault discarded unsaved changes in “%s”."), title));
+    if (notepad_->unsaved()) lost_.push_back(tr("Locking the vault discarded unsaved text in Notepad."));
     close_vault();
     without_vault_ = later;
     locked_path_ = path;
@@ -452,11 +452,11 @@ void MainFrame::watch() {
         session_.dialogs().close_then([this] {
             told_gone_ = notepad_->unsaved();
             if (told_gone_) {
-                say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The Notepad still holds a text that you wrote, so the vault stays open. Copy the text to a safe place, then close the vault."), wxICON_WARNING);
+                say(this, tr("The vault file is unavailable. Its volume may have been unmounted. The vault is still open because Notepad has unsaved text. Copy the text to a safe place, then close the vault."), wxICON_WARNING);
                 return;
             }
             close_vault();
-            say(this, tr("The vault file is gone. The encrypted volume may have been unmounted. The vault was closed."), wxICON_WARNING);
+            say(this, tr("The vault closed because its file is unavailable. The volume may have been unmounted."), wxICON_WARNING);
         });
     if (!gone) told_gone_ = false;
     wxString where = locked_path_.empty() ? tr("No vault is open") : U("🔒 ") + tr("The vault is locked.");
@@ -465,15 +465,15 @@ void MainFrame::watch() {
         const wxString light = safety == Place::Encrypted ? U("🟢 ") : safety == Place::Plain ? U("🔴 ") : U("🟡 ");
         const wxString name = wxFileName(U(vault_->path())).GetFullName() + U(" · ");
         if (vault_->encrypted()) where = U("🟢 ") + name + tr("encrypted vault");     // wherever the file is
-        else where = light + name + tr("bare vault") + U(" · ") + describe(place_);
+        else where = light + name + tr("unencrypted vault") + U(" · ") + describe(place_);
         if (vault_->read_only()) where += U(" · ") + tr("read-only");
-        if (gone) where = U("🔴 ") + name + tr("the vault file is gone");
+        if (gone) where = U("🔴 ") + name + tr("vault file unavailable");
     }
     auto nics = online_interfaces();
     wxString names;
     for (auto &n : nics) names += U(n) + " ";
-    wxString net = nics.empty() ? U("🟢 ") + tr("No network interface is online") : U(vault_ && !vault_->encrypted() ? "🔴 " : "🟡 ") + wxString::Format(tr("Network interfaces online: %s"), names);
-    if (!sandboxed_) net += U("⚠️ ") + tr("The network block of this program does not work");
+    wxString net = nics.empty() ? U("🟢 ") + tr("No active network interfaces") : U(vault_ && !vault_->encrypted() ? "🔴 " : "🟡 ") + wxString::Format(tr("Active network interfaces: %s"), names);
+    if (!sandboxed_) net += U("⚠️ ") + tr("Network access could not be blocked");
     const wxString count = vault_ ? wxString::Format(trn("%zu node", "%zu nodes", tree_->size()), tree_->size()) : wxString();
     int field = 0;
     for (const wxString &now : {where, net, count}) {
@@ -526,11 +526,11 @@ void MainFrame::dropped(const wxArrayString &paths, Id onto) {
     if (paths.size() == 1 && paths[0].Lower().EndsWith(".npw")) {
         if (!vault_) { open_vault(paths[0]); return; }
     }
-    if (!vault_) { say(this, tr("Open a vault first. Then files can be stored in it.")); return; }
-    if (vault_->read_only()) { say(this, tr("The vault is read-only and cannot be changed.")); return; }
+    if (!vault_) { say(this, tr("Open a vault before adding files.")); return; }
+    if (vault_->read_only()) { say(this, tr("This vault is read-only. You can’t add files.")); return; }
     const wxString into = onto != kRoot ? wxString::Format(tr("“%s”"), U(vault_->get(onto).name)) : tr("the top level");
     const wxString what = paths.size() == 1 ? wxFileName(paths[0]).GetFullName() : wxString::Format(trn("%zu file", "%zu files", paths.size()), paths.size());
-    if (ask(this, wxString::Format(tr("Store %s in %s?\n\nThe original will not be deleted."), what, into), tr("Store")))
+    if (ask(this, wxString::Format(tr("Store %s in %s?\n\nOriginal files will stay where they are."), what, into), tr("Store")))
         store_files(paths, onto);
 }
 
@@ -558,7 +558,7 @@ void MainFrame::remove_selected() {
     const auto below = static_cast<std::size_t>(vault_->subtree_count(selected_) - 1);
     const wxString q = below ? wxString::Format(trn("Delete “%s” and the %zu node below it?", "Delete “%s” and the %zu nodes below it?", below), U(n.name), below)
                              : wxString::Format(tr("Delete “%s”?"), U(n.name));
-    if (!ask(this, q + "\n\n" + tr("Its history is deleted too. This cannot be undone."), tr("Delete"), true)) return;
+    if (!ask(this, q + "\n\n" + tr("This also deletes all history for these items. You can’t undo this."), tr("Delete"), true)) return;
     vault_->remove(n.id);                // the one that the question was about
     selected_ = n.parent;
     refresh_all();
@@ -600,7 +600,7 @@ void MainFrame::open_notepad() {
 
 bool MainFrame::may_drop_note() {
     if (!notepad_->unsaved()) return true;
-    return ask(this, tr("Closing the vault will discard the unsaved text in the Notepad. To keep it, cancel and copy the text to a safe place first."), tr("Discard unsaved text"), true);
+    return ask(this, tr("Continuing will discard unsaved text in Notepad. To keep it, cancel and copy the text to a safe place first."), tr("Discard unsaved text"), true);
 }
 
 void MainFrame::clear_search() {
