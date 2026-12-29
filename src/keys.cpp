@@ -531,7 +531,7 @@ KeyDraft Keys::add_subkey(std::string_view content, SubkeyPurpose purpose, std::
         throw PgpError(PgpProblem::Failed, "unexpected new subkey");
     // The pinned sq rounds an absolute expiration down by up to a second.
     const auto end = expires ? expires : primary.expires;
-    if (fresh->expires != end && !(end && fresh->expires && *fresh->expires == *end - 1))
+    if (fresh->expires != end && (!end || fresh->expires != *end - 1))
         throw PgpError(PgpProblem::Failed, "unexpected subkey expiration");
     return updated(parts, made, std::move(info));
 }
