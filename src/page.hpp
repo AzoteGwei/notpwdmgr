@@ -62,7 +62,7 @@ protected:
     // The margin is what the page needs beside the label.
     void wrap(wxStaticText *, const wxString &whole_text, int margin);
     void wrap(wxStaticText *, const Secret &, int margin);
-    void wrap_all();
+    virtual void wrap_all();
 
     const PageLinks &links() const { return links_; }
 
@@ -82,6 +82,8 @@ public:
 
 private:
     void fill(wxSizer *) override;
+    void wrap_all() override;
+    wxBoxSizer *intro_ = nullptr, *actions_ = nullptr;
     Icons &icons_;
 };
 

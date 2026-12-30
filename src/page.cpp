@@ -64,7 +64,9 @@ void Page::wrap_all() {
 }
 
 void WelcomePage::fill(wxSizer *s) {
-    const auto centred = [&](wxWindow *w, int above) { s->Add(w, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(above)); };
+    actions_ = nullptr; // A failed rebuild must not reuse the previous sizer.
+    intro_ = new wxBoxSizer(wxVERTICAL);
+    const auto centred = [&](wxWindow *w, int above) { intro_->Add(w, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(above)); };
     s->AddStretchSpacer(1);
     centred(new wxStaticBitmap(this, wxID_ANY, icons_.emoji(this, "🗄️", FromDIP(96))), 0);
     centred(label(this, "notpwdmgr", 10, true), 12);
@@ -72,16 +74,34 @@ void WelcomePage::fill(wxSizer *s) {
     auto *line = label(this, motto, 0, false, true);
     centred(line, 6);
     wrap(line, motto, FromDIP(24));
-    auto *h = new wxBoxSizer(wxHORIZONTAL);
+    s->Add(intro_, 0, wxALIGN_CENTER_HORIZONTAL);
     auto *create = button(this, tr("New vault…"));
     auto *open = button(this, tr("Open vault…"));
     create->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().new_vault(); });
     open->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().open_vault(); });
-    h->Add(create, 0, wxRIGHT, FromDIP(10));
-    h->Add(open);
-    s->Add(h, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(22));
-    centred(label(this, tr("Or drop a .npw file here to open it"), -1, false, true), 14);
+    actions_ = new wxBoxSizer(wxHORIZONTAL);
+    actions_->Add(create, 0, wxRIGHT, FromDIP(10));
+    actions_->Add(open);
+    s->Add(actions_, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(12));
+    const wxString hint = tr("Or drop a .npw file here to open it");
+    auto *drop = label(this, hint, -1, false, true);
+    s->Add(drop, 0, wxALIGN_CENTER_HORIZONTAL | wxTOP, FromDIP(14));
+    wrap(drop, hint, FromDIP(24));
     s->AddStretchSpacer(2);
+}
+
+void WelcomePage::wrap_all() {
+    if (!actions_ || GetChildren().empty()) return Page::wrap_all();
+    const wxSize room = GetClientSize();
+    auto *first = actions_->GetItem(std::size_t{0});
+    actions_->SetOrientation(wxHORIZONTAL);
+    first->SetFlag(wxRIGHT);
+    if (actions_->GetMinSize().x > room.x) {
+        actions_->SetOrientation(wxVERTICAL);
+        first->SetFlag(wxBOTTOM);
+    }
+    GetSizer()->Show(intro_, room.y >= FromDIP(260) + 5 * GetCharHeight());
+    Page::wrap_all();
 }
 
 } // namespace npw
