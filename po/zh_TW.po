@@ -661,10 +661,6 @@ msgid "Enter the key’s passphrase. The imported copy will have no passphrase."
 msgstr "請輸入金鑰密碼以解鎖私鑰。匯入的副本不會保留密碼。"
 
 #: src/key_dialogs.cpp
-msgid "Expiration date"
-msgstr "到期日"
-
-#: src/key_dialogs.cpp
 msgid "Expires on"
 msgstr "到期日"
 

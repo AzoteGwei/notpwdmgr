@@ -171,7 +171,10 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
         r->Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &) { chose(); });
         choices_.push_back(r);
         rows()->Add(r, 0, wxTOP, FromDIP(6));
-        rows()->Add(text(o.about, true), 0, wxTOP, FromDIP(1));
+        auto *detail = text(o.about, true);
+        details_.push_back(detail);
+        rows()->Add(detail, 0, wxTOP, FromDIP(1));
+        detail->Show(choices_.size() == 1);
     }
     auto *both = text(tr("You can keep both versions in this vault. For example, keep your v6 key offline and export your v4 private subkeys for daily use."));
     rows()->Add(both, 0, wxTOP, FromDIP(kGap));
@@ -188,7 +191,6 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
     row(tr("Your name"), owner_ = new wxTextCtrl(form(), wxID_ANY, ""), true);
     row(tr("Your email address"), mail_ = new wxTextCtrl(form(), wxID_ANY, ""), true);
     mail_->SetHint(tr("Optional"));
-    row(tr("Expiration date"), day_ = new DayField(form(), S(today_plus(2))), true);
     auto *remark_name = label(form(), tr("Comment"));
     g->Add(remark_name, 0, wxALIGN_CENTER_VERTICAL);
     g->Add(remark_ = new wxTextCtrl(form(), wxID_ANY, ""), 1, wxEXPAND);
@@ -196,9 +198,13 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
     for_ssh_ = {remark_name, remark_};
     row(tr("Node name"), name_ = new wxTextCtrl(form(), wxID_ANY, ""), false);
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
+    day_ = new DayField(form(), S(today_plus(2)));
+    rows()->Add(day_, 0, wxTOP, FromDIP(kGap));
+    for_pgp_.push_back(day_);
     name_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { name_typed_ = true; });
     for (wxTextCtrl *t : {owner_, remark_}) t->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { chose(); });
     choices_.front()->SetValue(true);
+    show_all(for_ssh_, false);
     finish(tr("Generate key"));
     chose();
     CentreOnParent();
@@ -218,7 +224,8 @@ void NewKeyDialog::chose() {
         const std::array by_type{tr("age key"), tr("age key, classic"), tr("OpenPGP key"), tr("OpenPGP key, version 6"), tr("SSH key")};
         name_->ChangeValue(owner.empty() ? by_type.at(c) : owner);
     }
-    if (day_->IsShown() == pgp && remark_->IsShown() == (c == Ssh) && IsShownOnScreen()) return;
+    if (details_.at(c)->IsShown() && day_->IsShown() == pgp && remark_->IsShown() == (c == Ssh)) return;
+    for (std::size_t i = 0; i < details_.size(); ++i) details_.at(i)->Show(i == c);
     show_all(for_pgp_, pgp);
     show_all(for_ssh_, c == Ssh);
     lay_out();

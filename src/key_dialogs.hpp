@@ -85,6 +85,7 @@ private:
     void accept() override;
 
     std::vector<wxRadioButton *> choices_;
+    std::vector<wxStaticText *> details_;
     std::vector<wxWindow *> for_pgp_, for_ssh_;
     wxTextCtrl *name_ = nullptr, *owner_ = nullptr, *mail_ = nullptr, *remark_ = nullptr;
     DayField *day_ = nullptr;
