@@ -111,6 +111,7 @@ struct Version {
     Id id = 0;
     Kind kind = Kind::None;
     std::int64_t size = 0, written = 0, replaced = 0;
+    bool known_kind = true;   // Unknown types can still be saved as files.
 };
 
 class Vault {

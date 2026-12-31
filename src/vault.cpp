@@ -716,7 +716,7 @@ std::vector<Version> Vault::history(Id id) const {
     std::vector<Version> out;
     while (s.step()) {
         auto k = kind_from(s.bytes(1));
-        out.push_back({s.integer(0), k ? *k : Kind::File, s.integer(2), s.integer(3), s.integer(4)});
+        out.push_back({s.integer(0), k.value_or(Kind::File), s.integer(2), s.integer(3), s.integer(4), k.has_value()});
     }
     return out;
 }
@@ -732,9 +732,11 @@ void Vault::restore(Id v) {
     const TraceWipe after;
     check_writable();
     Transaction t(db_.get());
-    Stmt s(db_.get(), "SELECT node FROM history WHERE id=?");
+    Stmt s(db_.get(), "SELECT node,kind FROM history WHERE id=?");
     if (!s.bind(v).step()) throw Error(Problem::NoSuchVersion);
     const Id id = s.integer(0);
+    // An unknown type in node would prevent the whole vault from reopening.
+    if (!kind_from(s.bytes(1))) throw Error(Problem::UnknownKind, get(id).name);
     keep_old_content(id);
     const std::int64_t now = std::time(nullptr);
     Stmt(db_.get(), "UPDATE node SET (kind,content,sz)=(SELECT kind,content,sz FROM history WHERE id=?), modified=?, written=? WHERE id=?")

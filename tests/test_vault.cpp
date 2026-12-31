@@ -265,6 +265,22 @@ int main() {
     }
     CHECK(Vault::open(dir + "/set.npw")->setting("icons") == "2");
 
+    {   // A future content type is still exportable, but must not become a live node.
+        const std::string path = dir + "/future.npw";
+        auto v = Vault::create(path);
+        const Id id = v->add(kRoot, F("memo"), Kind::Memo, "old");
+        v->set_content(id, Kind::Memo, "current");
+        v.reset();
+        sh("sqlite3 " + path + " \"UPDATE history SET kind='future_type'\"");
+        v = Vault::open(path);
+        const Version old = v->history(id).at(0);
+        CHECK(!old.known_kind && old.kind == Kind::File && v->version_content(old.id) == "old");
+        CHECK(refuses([&] { v->restore(old.id); }, Problem::UnknownKind));
+        v.reset();
+        v = Vault::open(path);
+        CHECK(v->content(id) == "current" && v->history(id).size() == 1 && v->version_content(old.id) == "old");
+    }
+
     {   // damage is found, named, and can be repaired
         const std::string bad = dir + "/bad.npw";
         { auto v = Vault::create(bad); const Id a = v->add(kRoot, F("a"), Kind::Memo, "old"); v->set_content(a, Kind::Memo, "new"); v->add(a, F("b"), Kind::Memo, "b"); }

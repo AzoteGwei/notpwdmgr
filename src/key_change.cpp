@@ -62,6 +62,7 @@ KeyChange::KeyChange(const Vault &v, const Node &node, Secret replacement) : nod
 
 KeyChange::KeyChange(const Vault &v, const Node &node, const Version &version)
     : KeyChange(v, node, v.version_content(version.id)) {
+    if (!version.known_kind) throw Error(Problem::UnknownKind, node.name);
     version_ = version.id;
     after_.kind = version.kind;
 }
@@ -83,7 +84,7 @@ bool KeyChange::commit(Vault &v) {
     if (restoring()) {
         const auto versions = v.history(node_.id);
         const auto found = std::ranges::find(versions, version_, &Version::id);
-        if (found == versions.end() || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
+        if (found == versions.end() || !found->known_kind || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
     }
     std::optional<std::string> expires;
     if (before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
