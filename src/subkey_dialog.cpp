@@ -177,6 +177,11 @@ public:
         close->SetDefault();
         heading_ = label(page_, tr("Reading the key…"), 1, true);
         page_->GetSizer()->Add(heading_, 0, wxEXPAND);
+        page_->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
+            e.Skip();
+            if (list_) select();
+            else wrap_heading();
+        });
         CentreOnParent();
         job_.run([kind = node.kind, data = std::move(content)](const std::stop_token &stop) {
             return Keys().describe(kind, data.view(), stop);
@@ -187,13 +192,7 @@ public:
             });
         }, [this](const std::exception &e) {
             heading_->SetLabelText(explain(e));
-            const auto fit = [this] {
-                wrap_secret(heading_, std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(16)));
-                page_->Layout();
-                page_->FitInside();
-            };
-            page_->Bind(wxEVT_SIZE, [fit](wxSizeEvent &event) { event.Skip(); fit(); });
-            fit();
+            wrap_heading();
         });
     }
 
@@ -247,13 +246,16 @@ private:
         action(tr("Replace…"), SubkeyAction::Replace)->Enable(!read_only_);
         box->Add(actions, 0, wxEXPAND | wxTOP, gap);
         list_->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { select(); });
-        page_->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
-            e.Skip();
-            select();
-        });
         list_->SetSelection(id.keys.size() > 1 ? 1 : 0);
         select();
         list_->SetFocus();
+    }
+
+    void wrap_heading() {
+        if (heading_->GetLabel().empty()) return;
+        wrap_secret(heading_, std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(16)));
+        page_->Layout();
+        page_->FitInside();
     }
 
     void select() {

@@ -330,7 +330,8 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     editor_->Bind(wxEVT_SIZE, [this, width = 0](wxSizeEvent &e) mutable {
         e.Skip();
         if (std::exchange(width, e.GetSize().x) == e.GetSize().x) return;
-        if (!notice_->GetLabel().empty() || !key_info_->GetLabel().empty()) CallAfter([this] { wrap_hints(); });
+        if (!notice_->GetLabel().empty() || !key_info_->GetLabel().empty())
+            CallAfter([this] { if (IsBeingDeleted()) return; wrap_hints(); });
     });
     g->Add(content, 1, wxEXPAND);
     g->AddGrowableRow(5);

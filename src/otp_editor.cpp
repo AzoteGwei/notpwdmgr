@@ -85,7 +85,8 @@ OtpEditor::OtpEditor(wxWindow *parent, bool read_only)
     show->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { hide_text(key_, !e.IsChecked()); });
     Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
         e.Skip();
-        if (std::exchange(width_, e.GetSize().x) != e.GetSize().x) CallAfter([this] { preview(); });
+        if (std::exchange(width_, e.GetSize().x) != e.GetSize().x)
+            CallAfter([this] { if (IsBeingDeleted()) return; preview(); });
     });
     if (read_only_) {
         for (auto *field : {issuer_, account_, period_, counter_, key_}) field->SetEditable(false);

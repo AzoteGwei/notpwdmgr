@@ -246,7 +246,7 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
         e.Skip();
         const int now = GetClientSize().x - FromDIP(14);
         if (now <= 0 || std::exchange(width, now) == now) return;
-        CallAfter([this, law, now] { wrap_secret(law, now); Layout(); });
+        CallAfter([this, law, now] { if (IsBeingDeleted()) return; wrap_secret(law, now); Layout(); });
     });
 
     auto_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_automatic(); });
