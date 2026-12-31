@@ -19,16 +19,16 @@ struct Words {
 
 static Words words(const std::string &language) {
     if (language == "zh_TW")
-        return {.pgp_descr = "根密鑰，只在冷機使用", .alice = "Alice 主鑰", .root_tag = "根密鑰", .revocation = "吊銷證書", .revocation_descr = "另有一份在保險箱",
-                .accounts = "帳號", .microsoft_descr = "個人帳號，用戶名 alice@example.org。\n恢復密鑰同時存了文字版和 PDF 原件。", .personal = "個人", .recovery = "恢復密鑰",
+        return {.pgp_descr = "主金鑰只在離線電腦上使用", .alice = "Alice 的主金鑰", .root_tag = "主金鑰", .revocation = "撤銷憑證", .revocation_descr = "另有一份在保險箱",
+                .accounts = "帳號", .microsoft_descr = "個人帳號，使用者名稱為 alice@example.org。\n復原金鑰已儲存為文字，並保留原始 PDF。", .personal = "個人", .recovery = "復原金鑰",
                 .password = "密碼", .old_device = "舊裝置", .laptop = "筆電", .serial = "序號 123", .codes = "驗證碼", .backup = "備份", .daily = "日常密碼",
                 .recipients = "收件人", .bob_descr = "2026-12 當面核對過指紋", .family = "家人"};
     if (language == "zh_CN")
-        return {.pgp_descr = "根密钥，只在冷机上使用", .alice = "Alice 主密钥", .root_tag = "根密钥", .revocation = "吊销证书", .revocation_descr = "另有一份在保险箱",
+        return {.pgp_descr = "主密钥只在离线电脑上使用", .alice = "Alice 的主密钥", .root_tag = "主密钥", .revocation = "撤销证书", .revocation_descr = "另有一份在保险箱",
                 .accounts = "账号", .microsoft_descr = "个人账号，用户名 alice@example.org。\n恢复密钥同时存了文字版和 PDF 原件。", .personal = "个人", .recovery = "恢复密钥",
                 .password = "密码", .old_device = "旧设备", .laptop = "笔记本电脑", .serial = "序列号 123", .codes = "验证码", .backup = "备份", .daily = "日常密码",
                 .recipients = "收件人", .bob_descr = "2026-12 当面核对过指纹", .family = "家人"};
-    return {.pgp_descr = "Root keys, used only on the cold machine", .alice = "Alice's primary key", .root_tag = "root key", .revocation = "Revocation certificate",
+    return {.pgp_descr = "Primary keys for use on the offline computer only", .alice = "Alice's primary key", .root_tag = "primary key", .revocation = "Revocation certificate",
             .revocation_descr = "Another copy is in the safe", .accounts = "Accounts",
             .microsoft_descr = "Personal account, user name alice@example.org.\nThe recovery key is stored as text and as the original PDF.", .personal = "personal",
             .recovery = "Recovery key", .password = "Password", .old_device = "Old devices", .laptop = "Laptop", .serial = "Serial number 123", .codes = "Codes",
