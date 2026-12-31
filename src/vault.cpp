@@ -358,7 +358,9 @@ void Vault::open_db(const std::string &path, bool create, std::string_view passp
     std::error_code none;
     const std::string real = std::filesystem::canonical(path, none).string();
     const bool journal = std::filesystem::file_size((none ? path : real) + "-wal", none) > 0 && !none;
-    if (read_only_ && wal && journal) throw Error(Problem::UnfinishedChanges);
+    // With SQLCipher the header's WAL flag is encrypted too. Do not ignore
+    // a nonempty sidecar or try to open it on a read-only volume.
+    if (read_only_ && (wal || !passphrase.empty()) && journal) throw Error(Problem::UnfinishedChanges);
     const std::string address = file_address(path) + (read_only_ && wal ? "?immutable=1" : "");
 
     connect(address);

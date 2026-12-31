@@ -235,11 +235,11 @@ int main() {
 
     // reopen, read-only, foreign files
     { auto v = Vault::open(file); CHECK(v->search("Microsoft").size() == 1 && !v->read_only()); }
-    if (geteuid() == 0) {
+    {
         sh("mkdir " + dir + "/ro && cp " + file + " " + dir + "/ro/ && chmod 755 " + dir + " && chmod 444 " + dir + "/ro/a.npw && chmod 555 " + dir + "/ro");
         const pid_t c = fork();
         if (!c) {
-            if (setgid(65534) || setuid(65534)) _exit(9);
+            if (geteuid() == 0 && (setgid(65534) || setuid(65534))) _exit(9);
             try { auto v = Vault::open(dir + "/ro/a.npw"); const bool ok = v->read_only() && v->count() > 5 && refuses([&] { v->add(kRoot, F("x")); }, Problem::ReadOnly); _exit(ok ? 0 : 1); }
             catch (const std::exception &e) { std::cerr << e.what() << "\n"; _exit(2); }
         }
@@ -306,33 +306,38 @@ int main() {
         { auto v = Vault::open(wal); v->add(kRoot, F("two")); CHECK(v->count() == 2 && sh("ls '" + odd + "'") == "ro\nw.npw\n"); }
         CHECK(sh("sqlite3 " + q + " 'PRAGMA journal_mode'") == "delete\n");
         const std::string ro = odd + "/ro/w.npw";
-        if (geteuid() == 0) {
-            const auto as_nobody = [&](const std::function<bool()> &f) {
-                sh("chmod 755 " + dir + " '" + odd + "'; chmod 444 '" + odd + "/ro/'*; chmod 555 '" + odd + "/ro'");
-                const pid_t c = fork();
-                if (!c) { bool ok = false; try { ok = !setgid(65534) && !setuid(65534) && f(); } catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; } _exit(ok ? 0 : 1); }
-                int st = 0; waitpid(c, &st, 0); return WIFEXITED(st) && WEXITSTATUS(st) == 0;
-            };
-            CHECK(as_nobody([&] { auto v = Vault::open(ro); return v->read_only() && v->count() == 1 && !v->check(); }));
-            std::ofstream(ro + "-wal") << "something";
-            CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
-            // the journal is not beside a link, but beside the file
-            sh("ln -s '" + ro + "' '" + odd + "/link.npw'");
-            CHECK(as_nobody([&] { return refuses([&] { Vault::open(odd + "/link.npw"); }, Problem::UnfinishedChanges); }));
-            // stopped in the middle of a change: without its journal this file is damaged
-            sh("chmod 755 '" + odd + "/ro'; rm -f '" + odd + "/ro/'*");
-            { auto v = Vault::create(odd + "/hot.npw"); v->add(kRoot, F("big"), Kind::File, binary + binary); }
+        const auto as_nobody = [&](const std::function<bool()> &f) {
+            sh("chmod 755 " + dir + " '" + odd + "'; chmod 444 '" + odd + "/ro/'*; chmod 555 '" + odd + "/ro'");
             const pid_t c = fork();
             if (!c) {
-                sqlite3 *db = nullptr;
-                sqlite3_open((odd + "/hot.npw").c_str(), &db);
-                sqlite3_exec(db, "PRAGMA cache_size=2; BEGIN; UPDATE node SET content=randomblob(140000)", nullptr, nullptr, nullptr);
-                sh("cp '" + odd + "/hot.npw' '" + ro + "'; cp '" + odd + "/hot.npw-journal' '" + ro + "-journal'");
-                _exit(0);
+                bool ok = false;
+                try { ok = (geteuid() != 0 || (!setgid(65534) && !setuid(65534))) && f(); }
+                catch (const Error &e) { std::cerr << "  problem " << static_cast<int>(e.problem) << " " << e.detail << "\n"; }
+                _exit(ok ? 0 : 1);
             }
-            waitpid(c, nullptr, 0);
-            CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
+            int st = 0; waitpid(c, &st, 0);
+            sh("chmod 755 '" + odd + "/ro'");
+            return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+        };
+        CHECK(as_nobody([&] { auto v = Vault::open(ro); return v->read_only() && v->count() == 1 && !v->check(); }));
+        std::ofstream(ro + "-wal") << "something";
+        CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
+        // the journal is not beside a link, but beside the file
+        sh("ln -s '" + ro + "' '" + odd + "/link.npw'");
+        CHECK(as_nobody([&] { return refuses([&] { Vault::open(odd + "/link.npw"); }, Problem::UnfinishedChanges); }));
+        // stopped in the middle of a change: without its journal this file is damaged
+        sh("chmod 755 '" + odd + "/ro'; rm -f '" + odd + "/ro/'*");
+        { auto v = Vault::create(odd + "/hot.npw"); v->add(kRoot, F("big"), Kind::File, binary + binary); }
+        const pid_t c = fork();
+        if (!c) {
+            sqlite3 *db = nullptr;
+            sqlite3_open((odd + "/hot.npw").c_str(), &db);
+            sqlite3_exec(db, "PRAGMA cache_size=2; BEGIN; UPDATE node SET content=randomblob(140000)", nullptr, nullptr, nullptr);
+            sh("cp '" + odd + "/hot.npw' '" + ro + "'; cp '" + odd + "/hot.npw-journal' '" + ro + "-journal'");
+            _exit(0);
         }
+        waitpid(c, nullptr, 0);
+        CHECK(as_nobody([&] { return refuses([&] { Vault::open(ro); }, Problem::UnfinishedChanges); }));
     }
 
     CHECK(Vault::open("/" + dir + "/set.npw")->setting("icons") == "2");      // two slashes at the front
@@ -375,6 +380,8 @@ int main() {
             v = Vault::open(small + "/v", "old");
             return v->setting("after") == "1" && !v->check();
         }));
+    } else {
+        std::cerr << "skipped: disk-full tests require root\n";
     }
 
     // killed in the middle of many writes: the file opens and is sound

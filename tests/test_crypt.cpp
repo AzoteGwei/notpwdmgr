@@ -203,19 +203,24 @@ void convert(bool with_setting) {
 
 // Neither the file nor its folder can be written: a CD-R.
 void read_only() {
-    if (geteuid() != 0) return;
     const std::string ro = g_dir + "/ro", rw = g_dir + "/rw";
     fs::create_directory(ro);
     fs::create_directory(rw);
     fs::permissions(g_dir, fs::perms(0755));
     fs::permissions(rw, fs::perms(0777));
     { auto v = Vault::create(ro + "/a", kPass); fill(*v); }
+    fs::copy_file(ro + "/a", ro + "/pending");
+    spit(ro + "/pending-wal", "pending changes");
+    fs::create_symlink(ro + "/pending", rw + "/link");
+    fs::permissions(ro + "/pending", fs::perms(0444));
     fs::permissions(ro + "/a", fs::perms(0444));
     fs::permissions(ro, fs::perms(0555));
     const pid_t child = fork();
     if (!child) {
-        if (setgid(65534) || setuid(65534)) _exit(9);
+        if (geteuid() == 0 && (setgid(65534) || setuid(65534))) _exit(9);
         try {
+            for (const auto &path : {ro + "/pending", rw + "/link"})
+                if (!refuses([&] { Vault::open(path, kPass); }, Problem::UnfinishedChanges)) _exit(4);
             auto v = Vault::open(ro + "/a", kPass);
             if (!v->read_only() || !refuses([&] { v->change_passphrase("x"); }, Problem::ReadOnly) ||
                 !refuses([&] { v->add(kRoot, named("x")); }, Problem::ReadOnly)) _exit(1);
