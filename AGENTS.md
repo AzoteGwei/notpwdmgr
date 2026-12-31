@@ -1,6 +1,6 @@
 # notpwdmgr
 
-離線的「密碼」管理器：一棵樹、一個 SQLite 文件。裸庫放在加密卷裏，在斷網的機器上打開；加密庫是默認設置的 SQLCipher 4 文件。C++23、wxWidgets（GTK 3）、Meson，發佈成 AppImage。
+離線管理密碼、金鑰和檔案。每個保險庫儲存為一個 `.npw` 檔案，預設使用 SQLCipher 4 加密。未加密的保險庫使用 SQLite，應放在加密磁碟區中，僅在離線電腦上開啟。介面和使用說明稱樹中的資料為「項目」，程式碼和資料庫沿用 `Node` 和 `node`。C++23、wxWidgets（GTK 3）、Meson，發佈成 AppImage。
 
 進度和發佈清單看 [GOALS.md](GOALS.md)。重構、三語文案和 OpenPGP 子密鑰管理的提案與驗收方法看 [REFACTORING.md](REFACTORING.md)。面向用戶的說明在 `README.md`。
 
@@ -54,7 +54,7 @@ packaging/reproduce.sh                        # 發佈用的 AppImage，在容�
 - 這些模塊只給錯誤碼，不寫句子。句子在界面和 `src/messages.cpp` 裏，用英文寫成整句的字面量，包在 `tr()` 或 `trn()` 裏，不拼接半句。翻譯只在 `po/`。源碼裏屬於數據的中文，那一行加 `/*data*/`。
 - 內容、口令、私鑰和管道緩衝一律放 `npw::Secret`，不進 `std::string` 或 `wxString`；C 接口的緩衝用 `secure_zero`，不用 `memset`。經過 SQLite、zlib 或別的共享庫處理內容的函數，第一行聲明 `TraceWipe`。分配器的清零只是第二層，不能依賴它。
 - 界面用 `set_secret`／`get_secret`／`clear_secret` 讀寫祕密，用 `use_mono()` 顯示。多行輸入框凍結時不能做這三件事，因為 wxGTK 會換掉緩衝。
-- PGP 節點是私鑰後面接吊銷證書，用 `split_pgp()` 讀。密鑰的內容只經 `Keys` 和 `set_content(..., expires)` 修改，否則樹裏的到期日會不對。
+- PGP 私鑰後方可附上整把金鑰的撤銷憑證，用 `split_pgp()` 讀。密鑰的內容只經 `Keys` 和 `set_content(..., expires)` 修改，否則樹裏的到期日會不對。
 - 外來的 SVG 先過 `check_svg()` 才能交給 wx。
 - 事件處理函數裏的錯誤用 `attempt()` 接住；拋出的異常不能穿過 wx 的事件循環。
 - 打開窗口之前先離開當前的拖放或樹事件，用 `CallAfter`。
