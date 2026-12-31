@@ -12,7 +12,7 @@ namespace npw {
 
 class OtpEditor : public wxScrolledWindow {
 public:
-    explicit OtpEditor(wxWindow *parent);
+    OtpEditor(wxWindow *parent, bool read_only);
     ~OtpEditor() override;
     OtpEditor(const OtpEditor &) = delete;
     OtpEditor &operator=(const OtpEditor &) = delete;
@@ -39,6 +39,7 @@ private:
     void preview();
     void rebuild_bar();
 
+    const bool read_only_;
     std::function<void()> change_told_;
     std::optional<Otp> base_;              // where the settings came from that no field shows
     Secret stored_;                        // as load() got it

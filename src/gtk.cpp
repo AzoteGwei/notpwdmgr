@@ -173,6 +173,15 @@ void allocate(wxTopLevelWindow *w) {
     gtk_widget_set_allocation(w->m_widget, &room);
 }
 
+// wxToolBar wraps controls in a GtkToolItem whose size request is not updated
+// by SetSize() alone when the window grows back from a narrow layout.
+void fit_tool_control(wxWindow *w, int width) {
+    w->SetMinSize(wxSize(width, -1));
+    w->SetSize(wxSize(width, -1));
+    gtk_widget_set_size_request(w->m_widget, width, -1);
+    gtk_widget_queue_resize(w->m_widget);
+}
+
 // GTK looks up its texts with gettext, which asks the variable LANGUAGE each
 // time. A buffer that stays in the environment, instead of setenv(), because
 // that moves the whole environment while another thread may start a program.

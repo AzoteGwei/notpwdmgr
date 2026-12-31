@@ -17,7 +17,8 @@ msgstr "完全離線的密碼管理器。"
 msgid "About notpwdmgr"
 msgstr "關於 notpwdmgr"
 
-#: src/about.cpp src/key_dialogs.cpp src/subkey_dialog.cpp src/ui_common.cpp
+#: src/about.cpp src/edit_dialog.cpp src/key_dialogs.cpp src/subkey_dialog.cpp
+#: src/ui_common.cpp
 msgid "Close"
 msgstr "關閉"
 
@@ -224,6 +225,10 @@ msgstr "6 個月後"
 msgid "Item"
 msgstr "項目"
 
+#: src/edit_dialog.cpp src/main_frame.cpp
+msgid "Item details"
+msgstr "項目詳細資料"
+
 #: src/edit_dialog.cpp
 msgid "Items below"
 msgstr "下層項目"
@@ -343,12 +348,24 @@ msgid "The key determines its expiration date. You can’t change it here."
 msgstr "到期日由金鑰決定，無法在此變更。"
 
 #: src/edit_dialog.cpp
+msgid "This vault is read-only."
+msgstr "此保險庫為唯讀。"
+
+#: src/edit_dialog.cpp
+msgid "To view or copy this key, close this window and use the key card."
+msgstr "若要檢視或複製這把金鑰，請關閉此視窗，再到金鑰卡片操作。"
+
+#: src/edit_dialog.cpp
 msgid "To view, copy or replace this key, or change its expiration date, close this window and use the key card."
 msgstr "若要查看、複製或取代金鑰，或變更到期日，請關閉此視窗並使用金鑰卡片。"
 
 #: src/edit_dialog.cpp src/key_panel.cpp src/keys_page.cpp
 msgid "Type"
 msgstr "類型"
+
+#: src/edit_dialog.cpp
+msgid "Unrecognized"
+msgstr "無法識別"
 
 #: src/edit_dialog.cpp src/main_frame_keys.cpp src/node_page.cpp
 msgid "Vault"
@@ -1410,6 +1427,10 @@ msgstr "要刪除「%s」嗎？"
 msgid "Delete…"
 msgstr "刪除…"
 
+#: src/main_frame.cpp
+msgid "Details…\tF2"
+msgstr "詳細資料…\tF2"
+
 #: src/main_frame.cpp src/notepad_page.cpp
 msgid "Discard unsaved text"
 msgstr "捨棄未儲存的文字"
@@ -2424,6 +2445,10 @@ msgid "Copy stored text"
 msgstr "複製已儲存的文字"
 
 #: src/node_page.cpp
+msgid "Details…"
+msgstr "詳細資料…"
+
+#: src/node_page.cpp
 msgid "Edit…"
 msgstr "編輯…"
 
@@ -2481,7 +2506,7 @@ msgstr "無法以文字顯示這份備忘錄。請另存為檔案，再用其他
 msgid "This vault is read-only and contains no items."
 msgstr "此保險庫為唯讀，目前沒有任何項目。"
 
-#: src/node_page.cpp
+#: src/node_page.cpp src/otp_editor.cpp
 msgid "This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."
 msgstr "此保險庫為唯讀，無法儲存產生驗證碼所需的新計數值。請以可寫入模式重新開啟保險庫。"
 

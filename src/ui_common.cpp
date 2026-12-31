@@ -15,6 +15,7 @@
 #include <wx/settings.h>
 #include <wx/weakref.h>
 
+#include <algorithm>
 #include <cstring>
 #include <system_error>
 #include <unistd.h>
@@ -85,7 +86,8 @@ wxButton *button(wxWindow *p, const wxString &text) {
 
 void relabel(wxButton *b, const wxString &text) {
     b->SetLabel(text);
-    b->SetMinSize(wxSize(b->GetTextExtent(text).x + b->FromDIP(30), b->FromDIP(32)));
+    const wxSize size = b->GetTextExtent(text);
+    b->SetMinSize(wxSize(size.x + b->FromDIP(30), std::max(b->FromDIP(32), size.y + b->FromDIP(12))));
 }
 
 void clickable(wxWindow *w, std::function<void()> f) {

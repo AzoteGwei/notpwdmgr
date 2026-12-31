@@ -242,11 +242,11 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     SetSizer(o);
     // By the width of the page, not of the label: breaking the lines changes
     // that one, and the two would chase each other for ever.
-    Bind(wxEVT_SIZE, [this, law, text = law->GetLabelText(), width = 0](wxSizeEvent &e) mutable {
+    Bind(wxEVT_SIZE, [this, law, width = 0](wxSizeEvent &e) mutable {
         e.Skip();
         const int now = GetClientSize().x - FromDIP(14);
         if (now <= 0 || std::exchange(width, now) == now) return;
-        CallAfter([this, law, text, now] { law->SetLabelText(text); law->Wrap(now); Layout(); });
+        CallAfter([this, law, now] { if (IsBeingDeleted()) return; wrap_secret(law, now); Layout(); });
     });
 
     auto_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_automatic(); });
@@ -428,8 +428,7 @@ void IconSuggestion::refresh() {
     if (offer_) {
         text_->SetLabelText(wxString::Format(used_ ? tr("Selected icon: %s") : tr("Suggested icon: %s"), U(offer_->title)));
         const wxString action = used_ ? tr("Use automatic icon") : tr("Use this icon");
-        use_->SetLabel(action);
-        use_->SetMinSize(wxSize(use_->GetTextExtent(action).x + FromDIP(30), FromDIP(32)));
+        relabel(use_, action);
     }
     Show(offer_.has_value());
     Layout();

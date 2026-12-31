@@ -33,6 +33,7 @@ private:
         bool unreadable = false;
     };
     void fill(wxSizer *) override;
+    void fit_columns();
     void inspect_all();
     void arrange();                      // filters, sorts and shows the rows again
     void show_row(long at, const Row &);

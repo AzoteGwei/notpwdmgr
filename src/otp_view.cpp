@@ -219,7 +219,7 @@ bool ask_offset(wxWindow *parent) {
     auto *v = new wxBoxSizer(wxVERTICAL);
     const auto text = [&](const wxString &s) {
         auto *t = label(&d, s);
-        t->Wrap(d.FromDIP(540));
+        wrap_secret(t, d.FromDIP(540));
         v->Add(t, 0, wxLEFT | wxRIGHT | wxTOP, m);
     };
     text(tr("If your computer’s clock is off by even 30 seconds, a website may reject your codes."));

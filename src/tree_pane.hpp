@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <wx/panel.h>
+#include <wx/scrolwin.h>
 #include <wx/treebase.h>
 
 class wxTreeCtrl;
@@ -51,6 +52,7 @@ public:
 
 private:
     void bind();
+    void fit_tags();
     struct Drop { Id parent = kRoot, before = kRoot; wxTreeItemId onto; int line = -1; };      // onto: the item that takes it, or a line at that height
     std::optional<Drop> drop_at(wxPoint) const;
     void show_drop(const std::optional<Drop> &);
@@ -61,7 +63,7 @@ private:
     Icons &icons_;
     const TreeEvents events_;
     wxTreeCtrl *tree_ = nullptr;
-    wxPanel *tags_ = nullptr;
+    wxScrolledWindow *tags_ = nullptr;
     std::map<Id, wxTreeItemId> items_;
     Id dragged_ = kRoot;
     wxTreeItemId lit_;                  // would take the dragged node

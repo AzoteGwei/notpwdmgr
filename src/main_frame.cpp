@@ -94,6 +94,7 @@ void MainFrame::build_tools() {
     search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(370, -1)));
     search_box_->SetDescriptiveText(tr("Search names, descriptions and tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
+    search_box_->Enable(vault_ != nullptr);
     bar->AddControl(search_box_);
     bar->Realize();
     fit_search();
@@ -116,7 +117,7 @@ void MainFrame::build_content() {
     split_->SetMinimumPaneSize(FromDIP(120));
     split_->Bind(wxEVT_SPLITTER_SASH_POS_CHANGED, [this](wxSplitterEvent &e) { tree_width_ = e.GetSashPosition(); e.Skip(); });
     split_->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_tree(); e.Skip(); });
-    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_search(); e.Skip(); });
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_search(e.GetSize().x); e.Skip(); });
 }
 
 // In a narrow window the tree leaves most of the room to the page. It gets its
@@ -127,12 +128,12 @@ void MainFrame::fit_tree() {
 }
 
 // A tool bar hides what does not fit, so the search box shrinks first.
-void MainFrame::fit_search() {
+void MainFrame::fit_search(int room) {
     if (!search_box_) return;
-    const int buttons = FromDIP(400), width = std::clamp(GetClientSize().x - buttons, FromDIP(90), FromDIP(370));
+    if (room < 0) room = GetClientSize().x;
+    const int buttons = FromDIP(400), width = std::clamp(room - buttons, FromDIP(90), FromDIP(370));
     if (search_box_->GetMinSize().x == width) return;
-    search_box_->SetMinSize(wxSize(width, -1));
-    search_box_->SetSize(wxSize(width, -1));
+    fit_tool_control(search_box_, width);
 }
 
 TreeEvents MainFrame::tree_events() {
@@ -357,8 +358,15 @@ bool MainFrame::switch_language(const std::string &code) {
 void MainFrame::use_icons(IconStyle style) {
     icons_.set_style(style);
     GetMenuBar()->Check(ID_Twemoji + static_cast<int>(style), true);
+    // Both opening a vault and rebuilding the toolbar in another language come through here.
+    const bool details = vault_ && vault_->read_only();
+    GetMenuBar()->SetLabel(ID_Edit, details ? tr("Details…\tF2") : tr("Edit…\tF2"));
+    GetToolBar()->SetToolShortHelp(ID_Edit, details ? tr("Item details") : tr("Edit item"));
     const int size = FromDIP(22);
-    for (auto &[id, emoji] : tools_) GetToolBar()->SetToolNormalBitmap(id, icons_.emoji(this, emoji, size));
+    for (auto &[id, emoji] : tools_) {
+        if (id == ID_Edit) emoji = details ? "ℹ️" : "✏️";
+        GetToolBar()->SetToolNormalBitmap(id, icons_.emoji(this, emoji, size));
+    }
 }
 
 // ---- vault ----
@@ -634,6 +642,7 @@ void MainFrame::clear_search() {
 }
 
 void MainFrame::refresh_all() {
+    if (search_box_) search_box_->Enable(vault_ != nullptr);
     tree_->fill(vault_.get());
     if (!tree_->contains(selected_)) selected_ = kRoot;
     if (vault_ && selected_ != kRoot && search_.empty()) tree_->select(selected_);

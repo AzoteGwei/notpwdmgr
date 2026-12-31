@@ -7,7 +7,6 @@
 #include <utility>
 #include <wx/settings.h>
 #include <wx/treectrl.h>
-#include <wx/wrapsizer.h>
 #include <wx/wupdlock.h>
 
 namespace npw {
@@ -46,9 +45,12 @@ TreePane::TreePane(wxWindow *parent, Icons &icons, TreeEvents events) : wxPanel(
     line_->SetBackgroundColour(wxSystemSettings::GetColour(wxSYS_COLOUR_HIGHLIGHT));
     line_->Hide();
     s->Add(tree_, 1, wxEXPAND);
-    tags_ = new wxPanel(this);
+    tags_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
+    tags_->SetScrollRate(0, FromDIP(12));
+    tags_->Hide();
     s->Add(tags_, 0, wxEXPAND);
     SetSizer(s);
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { e.Skip(); fit_tags(); });
     bind();
 }
 
@@ -230,18 +232,56 @@ void TreePane::fill_tags(const Vault *vault) {
     constexpr std::size_t kMost = 24;
     const std::vector<std::string> all = vault ? vault->all_tags() : std::vector<std::string>();
     const bool soon = vault && !expiring_soon(*vault).empty();
+    tags_->Scroll(0, 0);
     tags_->DestroyChildren();
-    auto *v = new wxBoxSizer(wxVERTICAL);
     if (!all.empty() || soon) {
-        v->Add(label(tags_, tr("Tags"), 0, true), 0, wxLEFT | wxTOP, FromDIP(10));
-        auto *w = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
-        const auto add = [&](const wxString &text, std::function<void()> f) { w->Add(chip(tags_, text, std::move(f)), 0, wxRIGHT | wxBOTTOM, FromDIP(6)); };
-        for (std::size_t i = 0; i < std::min(all.size(), kMost); ++i) add(U(all[i]), [this, t = all[i]] { events_.tag(t); });
-        if (soon) add(U("⏰ ") + tr("Expires within three months"), events_.expiring);
-        v->Add(w, 0, wxEXPAND | wxALL, FromDIP(10));
+        label(tags_, tr("Tags"), 0, true);
+        for (std::size_t i = 0; i < std::min(all.size(), kMost); ++i) {
+            auto *c = chip(tags_, U(all[i]), [this, t = all[i]] { events_.tag(t); });
+            c->SetWindowStyle(wxST_ELLIPSIZE_END);
+            c->SetToolTip(U(all[i]));
+        }
+        if (soon) chip(tags_, U("⏰ ") + tr("Expires within three months"), events_.expiring);
     }
-    tags_->SetSizer(v, true);
+    tags_->Show(!all.empty() || soon);
+    fit_tags();
+}
+
+void TreePane::fit_tags() {
+    if (!tags_->IsShown()) { Layout(); return; }
+    // Measure against the pane so a scrollbar appearing or disappearing cannot change the line breaks.
+    const int edge = FromDIP(10), gap = FromDIP(6);
+    const wxSize pane = GetClientSize();
+    const int width = std::max(1, pane.x - 2 * edge - wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, tags_));
+    tags_->SetSizer(nullptr);
+    auto *v = new wxBoxSizer(wxVERTICAL);
+    wxBoxSizer *row = nullptr;
+    int used = 0;
+    for (auto *child : tags_->GetChildren()) {
+        auto *tag = dynamic_cast<wxStaticText *>(child);
+        if (!tag) continue;
+        if (tag->HasFlag(wxST_ELLIPSIZE_END)) {
+            const wxSize size = tag->GetTextExtent(tag->GetLabelText());
+            tag->SetMinSize(wxSize(std::min(width, size.x), size.y));
+        } else wrap_secret(tag, width);
+        if (v->IsEmpty()) {
+            v->Add(tag, 0, wxLEFT | wxTOP, edge);
+            continue;
+        }
+        const int length = tag->GetMinSize().x;
+        if (!row || used + gap + length > width) {
+            row = new wxBoxSizer(wxHORIZONTAL);
+            v->Add(row, 0, wxLEFT | wxTOP, edge);
+            used = 0;
+        }
+        row->Add(tag, 0, wxLEFT, used ? gap : 0);
+        used += (used ? gap : 0) + length;
+    }
+    v->AddSpacer(edge);
+    tags_->SetSizer(v);
+    tags_->SetMinSize(wxSize(1, std::min(v->GetMinSize().y, pane.y * 2 / 5)));
     Layout();
+    tags_->FitInside();
 }
 
 } // namespace npw
