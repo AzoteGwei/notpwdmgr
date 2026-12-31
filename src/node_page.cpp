@@ -219,13 +219,14 @@ void NodePage::fill_head(wxSizer *s, const std::vector<Node> &way) {
     }
     v->Add(t, 0, wxTOP, FromDIP(4));
     h->Add(v, 1, wxALIGN_CENTER_VERTICAL);
-    auto *edit = button(this, tr("Edit…"));
-    auto *add = button(this, tr("Add…"));
+    auto *edit = button(this, vault().read_only() ? tr("Details…") : tr("Edit…"));
     edit->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { links().edit(); });
-    add->Bind(wxEVT_BUTTON, [this, add](wxCommandEvent &) { links().add_menu(add); });
-    add->Enable(!vault().read_only());
-    h->Add(edit, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
-    h->Add(add, 0, wxALIGN_CENTER_VERTICAL);
+    h->Add(edit, 0, wxALIGN_CENTER_VERTICAL);
+    if (!vault().read_only()) {
+        auto *add = button(this, tr("Add…"));
+        add->Bind(wxEVT_BUTTON, [this, add](wxCommandEvent &) { links().add_menu(add); });
+        h->Add(add, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
+    }
     s->Add(h, 0, wxEXPAND | wxALL, m);
     if (!n.descr.empty()) {
         auto *d = label(this, U(n.descr));

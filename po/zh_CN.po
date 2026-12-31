@@ -225,7 +225,7 @@ msgstr "6 个月后"
 msgid "Item"
 msgstr "项目"
 
-#: src/edit_dialog.cpp
+#: src/edit_dialog.cpp src/main_frame.cpp
 msgid "Item details"
 msgstr "项目详情"
 
@@ -1423,6 +1423,10 @@ msgstr "要删除“%s”吗？"
 msgid "Delete…"
 msgstr "删除…"
 
+#: src/main_frame.cpp
+msgid "Details…\tF2"
+msgstr "详情…\tF2"
+
 #: src/main_frame.cpp src/notepad_page.cpp
 msgid "Discard unsaved text"
 msgstr "丢弃未保存的文本"
@@ -2435,6 +2439,10 @@ msgstr "清除"
 #: src/node_page.cpp
 msgid "Copy stored text"
 msgstr "复制已保存的文本"
+
+#: src/node_page.cpp
+msgid "Details…"
+msgstr "详情…"
 
 #: src/node_page.cpp
 msgid "Edit…"

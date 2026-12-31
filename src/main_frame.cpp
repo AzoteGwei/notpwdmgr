@@ -357,8 +357,15 @@ bool MainFrame::switch_language(const std::string &code) {
 void MainFrame::use_icons(IconStyle style) {
     icons_.set_style(style);
     GetMenuBar()->Check(ID_Twemoji + static_cast<int>(style), true);
+    // Both opening a vault and rebuilding the toolbar in another language come through here.
+    const bool details = vault_ && vault_->read_only();
+    GetMenuBar()->SetLabel(ID_Edit, details ? tr("Details…\tF2") : tr("Edit…\tF2"));
+    GetToolBar()->SetToolShortHelp(ID_Edit, details ? tr("Item details") : tr("Edit item"));
     const int size = FromDIP(22);
-    for (auto &[id, emoji] : tools_) GetToolBar()->SetToolNormalBitmap(id, icons_.emoji(this, emoji, size));
+    for (auto &[id, emoji] : tools_) {
+        if (id == ID_Edit) emoji = details ? "ℹ️" : "✏️";
+        GetToolBar()->SetToolNormalBitmap(id, icons_.emoji(this, emoji, size));
+    }
 }
 
 // ---- vault ----
