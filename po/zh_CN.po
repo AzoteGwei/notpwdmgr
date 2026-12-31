@@ -17,7 +17,8 @@ msgstr "一款完全离线的密码管理器。"
 msgid "About notpwdmgr"
 msgstr "关于 notpwdmgr"
 
-#: src/about.cpp src/key_dialogs.cpp src/subkey_dialog.cpp src/ui_common.cpp
+#: src/about.cpp src/edit_dialog.cpp src/key_dialogs.cpp src/subkey_dialog.cpp
+#: src/ui_common.cpp
 msgid "Close"
 msgstr "关闭"
 
@@ -225,6 +226,10 @@ msgid "Item"
 msgstr "项目"
 
 #: src/edit_dialog.cpp
+msgid "Item details"
+msgstr "项目详情"
+
+#: src/edit_dialog.cpp
 msgid "Items below"
 msgstr "下级项目"
 
@@ -341,6 +346,14 @@ msgstr "当前内容过长或不是文本，无法显示。"
 #: src/edit_dialog.cpp
 msgid "The key determines its expiration date. You can’t change it here."
 msgstr "到期日由密钥决定，无法在此处更改。"
+
+#: src/edit_dialog.cpp
+msgid "This vault is read-only."
+msgstr "此保险库为只读。"
+
+#: src/edit_dialog.cpp
+msgid "To view or copy this key, close this window and use the key card."
+msgstr "要查看或复制此密钥，请关闭此窗口，然后在密钥卡片上操作。"
 
 #: src/edit_dialog.cpp
 msgid "To view, copy or replace this key, or change its expiration date, close this window and use the key card."
@@ -2481,7 +2494,7 @@ msgstr "此备注无法显示为文本。可以另存为文件，再用其他程
 msgid "This vault is read-only and contains no items."
 msgstr "此保险库为只读，目前没有任何项目。"
 
-#: src/node_page.cpp
+#: src/node_page.cpp src/otp_editor.cpp
 msgid "This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."
 msgstr "此保险库为只读，无法保存生成验证码所需的新计数值。请以可写模式重新打开保险库。"
 

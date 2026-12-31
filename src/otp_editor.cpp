@@ -12,7 +12,8 @@
 
 namespace npw {
 
-OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL) {
+OtpEditor::OtpEditor(wxWindow *parent, bool read_only)
+    : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL), read_only_(read_only) {
     SetScrollRate(0, FromDIP(10));
     ticker_ = std::make_shared<OtpTicker>(this);
     const int gap = FromDIP(8);
@@ -21,7 +22,7 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     auto *key_row = new wxBoxSizer(wxHORIZONTAL);
     key_ = new wxTextCtrl(this, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
     use_mono(key_);
-    key_->SetHint(tr("Paste the secret key or an otpauth:// or steam:// link"));
+    if (!read_only_) key_->SetHint(tr("Paste the secret key or an otpauth:// or steam:// link"));
     auto *show = new wxCheckBox(this, wxID_ANY, tr("Show"));
     key_row->Add(label(this, tr("Secret key")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     key_row->Add(key_, 1, wxALIGN_CENTER_VERTICAL);
@@ -82,6 +83,15 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
     rebuild_bar();
 
     show->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { hide_text(key_, !e.IsChecked()); });
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
+        e.Skip();
+        if (std::exchange(width_, e.GetSize().x) != e.GetSize().x) CallAfter([this] { preview(); });
+    });
+    if (read_only_) {
+        for (auto *field : {issuer_, account_, period_, counter_, key_}) field->SetEditable(false);
+        for (auto *choice : {method_, hash_, digits_}) choice->Disable();
+        return;
+    }
     key_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) {
         // Somebody who types an address wants to finish it; a pasted one is complete.
         const std::size_t before = std::exchange(key_length_, get_secret(key_).size());
@@ -97,10 +107,6 @@ OtpEditor::OtpEditor(wxWindow *parent) : wxScrolledWindow(parent, wxID_ANY, wxDe
         if (method_->GetSelection() == Steam && issuer_->IsEmpty()) issuer_->ChangeValue("Steam");
         method_changed();
         changed();
-    });
-    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) {
-        e.Skip();
-        if (std::exchange(width_, e.GetSize().x) != e.GetSize().x) CallAfter([this] { preview(); });
     });
 }
 
@@ -213,7 +219,9 @@ void OtpEditor::preview() {
     preview_->DestroyChildren();
     wxString wrong;
     bool timed = false;
-    if (!empty()) {
+    if (read_only_ && method_->GetSelection() == ByCounter)
+        wrong = tr("This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access.");
+    else if (!empty()) {
         try {
             Otp o = read();
             timed = o.type() == Otp::Type::Totp;

@@ -80,12 +80,13 @@ private:
 };
 
 EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_node, Kind preset)
-    : wxDialog(parent, wxID_ANY, id ? tr("Edit item") : tr("New item"), wxDefaultPosition, wxDefaultSize,
+    : wxDialog(parent, wxID_ANY, v.read_only() ? tr("Item details") : id ? tr("Edit item") : tr("New item"), wxDefaultPosition, wxDefaultSize,
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       vault_(v), icons_(ic), id_(id), parent_(parent_node) {
     if (id_) { node_ = v.get(id_); parent_ = node_.parent; }
     else node_.kind = preset;
 
+    const bool details = v.read_only();
     auto *all = new wxBoxSizer(wxVERTICAL);
     wxString where = tr("Vault");
     for (auto &n : v.path_to(id_ ? id_ : parent_)) where += U("  ›  ") + U(n.name);
@@ -93,15 +94,17 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     auto *head = label(this, where, 1, true);
     head->SetWindowStyle(wxST_ELLIPSIZE_MIDDLE);
     all->Add(head, 0, wxEXPAND | wxALL, FromDIP(14));
+    if (details) all->Add(label(this, tr("This vault is read-only."), 0, true), 0, wxLEFT | wxBOTTOM, FromDIP(14));
 
     auto *body = new wxBoxSizer(wxHORIZONTAL);
     auto *side = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME);
     side->SetBackgroundColour(card_colour());
     auto *ss = new wxBoxSizer(wxVERTICAL);
-    const std::array titles{tr("Item"), tr("Icon"), tr("History"), tr("Properties")};
-    constexpr std::array pics{"✏️", "🙂", "🕘", "ℹ️"};
-    for (int i = 0; i < (id_ ? 4 : 2); ++i) {
-        auto *c = new SideTab(side, icons_.emoji(this, pics[i], FromDIP(28)), titles[i], [this, i] { select_page(i); });
+    book_ = new wxSimplebook(this);
+    const auto tab = [&](const wxBitmap &picture, const wxString &title, wxWindow *page) {
+        const int i = static_cast<int>(side_.size());
+        book_->AddPage(page, "");
+        auto *c = new SideTab(side, picture, title, [this, i] { select_page(i); });
         c->Bind(wxEVT_KEY_DOWN, [this, i](wxKeyEvent &e) { tab_key(e, i); });
         // A panel gives the focus to its first child, not to the chosen one. Not from within the event: GTK is still at it.
         c->Bind(wxEVT_SET_FOCUS, [this, c](wxFocusEvent &e) {
@@ -110,26 +113,34 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
         });
         ss->Add(c, 0, wxEXPAND);
         side_.push_back(c);
+    };
+    const int size = FromDIP(28);
+    tab(details ? icons_.get(this, node_, size) : icons_.emoji(this, "✏️", size), tr("Item"), page_node(book_));
+    if (!details) {
+        icon_ = new IconPicker(book_, icons_, node_.icon, node_.kind);
+        tab(icons_.emoji(this, "🙂", size), tr("Icon"), icon_);
+        if (!id_) suggest_icons();
+    }
+    if (id_) {
+        tab(icons_.emoji(this, "🕘", size), tr("History"), page_history(book_));
+        tab(icons_.emoji(this, "ℹ️", size), tr("Properties"), page_properties(book_));
     }
     side->SetSizer(ss);
-    side->SetMinSize(FromDIP(wxSize(92, -1)));
+    side->SetMinSize(wxSize(std::max(FromDIP(92), ss->GetMinSize().x + FromDIP(12)), -1));
     body->Add(side, 0, wxEXPAND);
-    book_ = new wxSimplebook(this);
-    book_->AddPage(page_node(book_), "");
-    book_->AddPage(icon_ = new IconPicker(book_, icons_, node_.icon, node_.kind), "");
-    if (!id_) suggest_icons();
-    if (id_) {
-        book_->AddPage(page_history(book_), "");
-        book_->AddPage(page_properties(book_), "");
-    }
     body->Add(book_, 1, wxEXPAND);
     all->Add(body, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(14));
 
-    auto *buttons = CreateButtonSizer(wxOK | wxCANCEL);
-    all->Add(buttons, 0, wxEXPAND | wxALL, FromDIP(12));
-    if (auto *ok = FindWindow(wxID_OK)) { ok->SetLabel(tr("OK")); ok->Enable(!vault_.read_only()); }
-    if (auto *no = FindWindow(wxID_CANCEL)) no->SetLabel(tr("Cancel"));
-    Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { if (save()) EndModal(wxID_OK); }, wxID_OK);
+    if (details) {
+        auto *close = new wxButton(this, wxID_CANCEL, tr("Close"));
+        close->SetDefault();
+        all->Add(close, 0, wxALIGN_RIGHT | wxALL, FromDIP(12));
+    } else {
+        all->Add(CreateButtonSizer(wxOK | wxCANCEL), 0, wxEXPAND | wxALL, FromDIP(12));
+        if (auto *ok = FindWindow(wxID_OK)) ok->SetLabel(tr("OK"));
+        if (auto *no = FindWindow(wxID_CANCEL)) no->SetLabel(tr("Cancel"));
+        Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { if (save()) EndModal(wxID_OK); }, wxID_OK);
+    }
 
     SetSizer(all);
     SetSize(FromDIP(wxSize(880, 660)));
@@ -137,8 +148,8 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     select_page(0);
     load_content();
     CentreOnParent();
-    name_->SetFocus();
-    name_->SelectAll();
+    if (details) side_.front()->SetFocus();
+    else { name_->SetFocus(); name_->SelectAll(); }
 }
 
 EditDialog::~EditDialog() {
@@ -169,6 +180,7 @@ void EditDialog::tab_key(wxKeyEvent &e, int i) {
 // ---- page 1: the node ----
 
 wxWindow *EditDialog::page_node(wxWindow *book) {
+    const bool details = vault_.read_only();
     auto *p = new wxPanel(book);
     auto *g = new wxFlexGridSizer(2, FromDIP(10), FromDIP(12));
     g->AddGrowableCol(1);
@@ -188,18 +200,22 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
     if (id_) for (auto &t : vault_.tags(id_)) tags += (tags.empty() ? "" : ", ") + U(t);
     row(tr("Tags"), tags_ = new wxTextCtrl(p, wxID_ANY, tags));
     shown_tags_ = S(tags_->GetValue());
-    tags_->SetHint(tr("Separate tags with commas"));
+    if (!details) tags_->SetHint(tr("Separate tags with commas"));
 
     auto *ex = new wxPanel(p);
     auto *es = new wxBoxSizer(wxHORIZONTAL);
     has_expiry_ = new wxCheckBox(ex, wxID_ANY, "");
     has_expiry_->SetValue(!node_.expires.empty());
-    expires_ = new wxTextCtrl(ex, wxID_ANY, node_.expires.empty() ? today_plus(1) : U(node_.expires));
+    expires_ = new wxTextCtrl(ex, wxID_ANY, !details && node_.expires.empty() ? today_plus(1) : U(node_.expires));
     expires_->Enable(!node_.expires.empty());
     auto *later = button(ex, tr("Presets ▾"));
     es->Add(has_expiry_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
     es->Add(expires_, 1, wxALIGN_CENTER_VERTICAL);
     es->Add(later, 0, wxLEFT, FromDIP(8));
+    if (details) {
+        has_expiry_->Hide();
+        later->Hide();
+    }
     ex->SetSizer(es);
     has_expiry_->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) { expires_->Enable(e.IsChecked()); });
     later->Bind(wxEVT_BUTTON, [this, later](wxCommandEvent &) {
@@ -218,6 +234,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
 
     kind_ = new wxChoice(p, wxID_ANY);
     offer_kinds();
+    kind_->Enable(!details);
     g->Add(label(p, tr("Content")), 0, wxALIGN_RIGHT | wxTOP, FromDIP(7));
     g->Add(kind_);
     kind_->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
@@ -246,16 +263,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         v->Add(password_open_, 0, wxEXPAND);
         auto *h = new wxBoxSizer(wxHORIZONTAL);
         auto *show = new wxCheckBox(q, wxID_ANY, tr("Show"));
-        auto *len = new wxSpinCtrl(q, wxID_ANY, "24", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 8, 128, 24);
-        auto *sym = new wxCheckBox(q, wxID_ANY, tr("Symbols"));
-        sym->SetValue(true);
-        auto *gen = button(q, tr("Generate"));
         h->Add(show, 0, wxALIGN_CENTER_VERTICAL);
-        h->AddStretchSpacer();
-        h->Add(label(q, tr("Length")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-        h->Add(len, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
-        h->Add(sym, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
-        h->Add(gen, 0, wxALIGN_CENTER_VERTICAL);
         v->Add(h, 0, wxEXPAND | wxTOP, FromDIP(8));
         q->SetSizer(v);
         auto reveal = [this, q](bool open) {
@@ -268,11 +276,22 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
             q->Layout();
         };
         show->Bind(wxEVT_CHECKBOX, [reveal](wxCommandEvent &e) { reveal(e.IsChecked()); });
-        gen->Bind(wxEVT_BUTTON, [this, len, sym, show, reveal](wxCommandEvent &) {
-            show->SetValue(true);
-            reveal(true);
-            set_secret(password_open_, random_password(len->GetValue(), sym->GetValue()));
-        });
+        if (!details) {
+            auto *len = new wxSpinCtrl(q, wxID_ANY, "24", wxDefaultPosition, wxDefaultSize, wxSP_ARROW_KEYS, 8, 128, 24);
+            auto *sym = new wxCheckBox(q, wxID_ANY, tr("Symbols"));
+            sym->SetValue(true);
+            auto *gen = button(q, tr("Generate"));
+            h->AddStretchSpacer();
+            h->Add(label(q, tr("Length")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+            h->Add(len, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+            h->Add(sym, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+            h->Add(gen, 0, wxALIGN_CENTER_VERTICAL);
+            gen->Bind(wxEVT_BUTTON, [this, len, sym, show, reveal](wxCommandEvent &) {
+                show->SetValue(true);
+                reveal(true);
+                set_secret(password_open_, random_password(len->GetValue(), sym->GetValue()));
+            });
+        }
         editor_->AddPage(q, "");
     }
     {   // memo
@@ -288,6 +307,7 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         auto *h = new wxBoxSizer(wxHORIZONTAL);
         auto *pick = button(q, tr("Choose file…"));
         file_info_ = label(q, tr("No file selected"), 0, false, true);
+        pick->Show(!details);
         h->Add(pick, 0, wxALIGN_CENTER_VERTICAL);
         h->Add(file_info_, 1, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(12));
         auto *v = new wxBoxSizer(wxVERTICAL);
@@ -304,7 +324,9 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         q->SetSizer(v);
         editor_->AddPage(q, "");
     }
-    editor_->AddPage(otp_ = new OtpEditor(editor_), "");
+    if (details)
+        for (auto *field : {name_, descr_, tags_, expires_, password_, password_open_, memo_}) field->SetEditable(false);
+    editor_->AddPage(otp_ = new OtpEditor(editor_, details), "");
     editor_->Bind(wxEVT_SIZE, [this, width = 0](wxSizeEvent &e) mutable {
         e.Skip();
         if (std::exchange(width, e.GetSize().x) == e.GetSize().x) return;
@@ -382,7 +404,7 @@ void EditDialog::load_content() {
         const auto refuse = [&](const wxString &why) {
             untouchable_ = true;
             if (field) clear_secret(field);
-            notice_->SetLabelText(why + "\n" + tr("Leave this field blank to keep the current content. If you enter new content, the current version moves to History."));
+            notice_->SetLabelText(vault_.read_only() ? why : why + "\n" + tr("Leave this field blank to keep the current content. If you enter new content, the current version moves to History."));
             wrap_hints();
         };
         try {
@@ -396,7 +418,10 @@ void EditDialog::load_content() {
         show_notice();
         make_room();
     }
-    if (id_ && node_.kind == Kind::File) file_info_->SetLabel(wxString::Format(tr("Current file size: %s. Choosing another file will replace it."), nice_size(node_.size)));
+    if (id_ && node_.kind == Kind::File) {
+        const wxString size = nice_size(node_.size);
+        file_info_->SetLabelText(vault_.read_only() ? size : wxString::Format(tr("Current file size: %s. Choosing another file will replace it."), size));
+    }
     file_loaded_ = false;
     if (holds_key(node_.kind)) load_key();
 }
@@ -417,6 +442,11 @@ bool EditDialog::content_typed() const {
 
 // The key itself is not shown. Its date belongs to it: only the key can change it.
 void EditDialog::load_key() {
+    if (vault_.read_only()) {
+        key_info_->SetLabelText(tr("To view or copy this key, close this window and use the key card."));
+        wrap_hints();
+        return;
+    }
     wxString about = tr("To view, copy or replace this key, or change its expiration date, close this window and use the key card.");
     bool dated = node_.kind == Kind::Pgp;
     try { dated = dated || pgp_armor(vault_.content(id_).view()) != PgpArmor::None; }
@@ -459,7 +489,7 @@ void EditDialog::suggest_icons() {
 wxWindow *EditDialog::page_history(wxWindow *book) {
     auto *p = new wxPanel(book);
     auto *v = new wxBoxSizer(wxVERTICAL);
-    v->Add(label(p, tr("View text or save attachments. Restores and deletions take effect immediately."), 0, false, true), 0, wxBOTTOM, FromDIP(10));
+    if (!vault_.read_only()) v->Add(label(p, tr("View text or save attachments. Restores and deletions take effect immediately."), 0, false, true), 0, wxBOTTOM, FromDIP(10));
     versions_ = new wxListCtrl(p, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
     versions_->AppendColumn(tr("Saved"), wxLIST_FORMAT_LEFT, FromDIP(180));
     versions_->AppendColumn(tr("Replaced"), wxLIST_FORMAT_LEFT, FromDIP(180));
@@ -469,6 +499,10 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
     auto *h = new wxBoxSizer(wxHORIZONTAL);
     auto *view = button(p, tr("View or save…")), *back = button(p, tr("Restore this version")), *gone = button(p, tr("Delete permanently…"));
     for (auto *b : {view, back, gone}) h->Add(b, 0, wxRIGHT, FromDIP(8));
+    if (vault_.read_only()) {
+        back->Hide();
+        gone->Hide();
+    }
     v->Add(h, 0, wxTOP, FromDIP(10));
     auto *o = new wxBoxSizer(wxVERTICAL);
     o->Add(v, 1, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
