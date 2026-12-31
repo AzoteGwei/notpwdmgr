@@ -307,7 +307,7 @@ std::unique_ptr<Vault> save_encrypted_copy(wxWindow *parent, const Vault &v, Ope
 void save_bare_copy(wxWindow *parent, const Vault &v, OpenDialogs &dialogs) {
     if (!ask(parent, tr("The copy will be unencrypted. Anyone with it can read its contents, even after you delete items from the original. The original stays encrypted. Save the copy only on an encrypted volume on an offline computer."),
              tr("Continue"), true)) return;
-    const wxString path = ask_place(parent, tr("Save unencrypted copy"), v, same_name(v, tr("-bare")));
+    const wxString path = ask_place(parent, tr("Save unencrypted copy"), v, same_name(v, tr("-unencrypted")));
     if (path.empty()) return;
     if (locate(S(wxFileName(path).GetPath())).place() == Place::Plain &&
         !ask(parent, tr("This disk is unencrypted. Someone may be able to recover the file even after you delete it. Save the unencrypted copy here anyway?"), tr("Save anyway"), true)) return;

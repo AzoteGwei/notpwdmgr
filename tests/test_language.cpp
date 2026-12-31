@@ -32,22 +32,26 @@ int main(int argc, char **argv) {
         CHECK(tr("No such sentence, 100%.") == "No such sentence, 100%.");
         CHECK(S(wxString::Format(tr("“%s”"), U("銀行 100%s"))).find("銀行 100%s") != std::string::npos);
         for (const std::size_t n : {0UZ, 1UZ, 2UZ, 5000000000UZ})
-            CHECK(wxString::Format(trn("%zu node", "%zu nodes", n), n).Contains(std::to_string(n)));
+            CHECK(wxString::Format(trn("%zu item", "%zu items", n), n).Contains(std::to_string(n)));
     }
     CHECK(found == expected);
     CHECK(names.size() == found.size());
 
     CHECK(use_language("zh_TW") && S(tr("Cancel")) == "取消" && S(tr("Icon")) == "圖示");
-    CHECK(S(wxString::Format(trn("%zu node", "%zu nodes", 1), std::size_t{1})) == "1 個節點");
+    CHECK(S(tr("Item")) == "項目" && S(tr("I&tem")) == "項目(&N)");
+    CHECK(S(wxString::Format(trn("%zu item", "%zu items", 1), std::size_t{1})) == "1 個項目");
     // what wxWidgets says by itself, which asks no catalogue by name
     CHECK(S(wxGetTranslation("&Cancel")) == "取消(&C)");
     CHECK(use_language("zh_CN") && S(tr("Icon")) == "图标" && S(tr("Memo")) == "备注");
+    CHECK(S(tr("Item")) == "项目" && S(tr("I&tem")) == "项目(&N)");
+    CHECK(S(wxString::Format(trn("%zu item", "%zu items", 2), std::size_t{2})) == "2 个项目");
     for (const char *wrong : {"", "fr", "zh", "../zh_TW", "zh_TW/", "ZH_TW"}) CHECK(!use_language(wrong) && language() == "zh_CN");
     CHECK(S(tr("Icon")) == "图标");
 
     CHECK(use_language(kEnglish) && tr("Icon") == "Icon" && wxGetTranslation("&Cancel") == "&Cancel");
-    CHECK(wxString::Format(trn("%zu node", "%zu nodes", 1), std::size_t{1}) == "1 node");
-    CHECK(wxString::Format(trn("%zu node", "%zu nodes", 0), std::size_t{0}) == "0 nodes");
+    CHECK(tr("I&tem") == "I&tem");
+    CHECK(wxString::Format(trn("%zu item", "%zu items", 1), std::size_t{1}) == "1 item");
+    CHECK(wxString::Format(trn("%zu item", "%zu items", 0), std::size_t{0}) == "0 items");
     CHECK(wxString::Format("%2$s %1$s", wxString("a"), wxString("b")) == "b a");      // a translation may need another order
 
     std::cout << passed << " passed, " << failed << " failed\n";

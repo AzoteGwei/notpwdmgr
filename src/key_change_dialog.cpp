@@ -109,7 +109,7 @@ bool review_key_change(wxWindow *parent, Vault &vault, KeyChange change) {
     });
     if (dialog.ShowModal() != wxID_OK || !apply->IsEnabled()) return false;
     job.stop();
-    if (!change.commit(vault)) throw Complaint(tr("The node or its history changed. Review the changes again."));
+    if (!change.commit(vault)) throw Complaint(tr("The item or its history changed. Review the changes again."));
     return true;
 }
 

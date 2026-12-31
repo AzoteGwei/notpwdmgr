@@ -196,7 +196,7 @@ NewKeyDialog::NewKeyDialog(wxWindow *parent, const wxString &place) : KeyDialog(
     g->Add(remark_ = new wxTextCtrl(form(), wxID_ANY, ""), 1, wxEXPAND);
     remark_->SetHint(tr("Visible to anyone with the public key"));
     for_ssh_ = {remark_name, remark_};
-    row(tr("Node name"), name_ = new wxTextCtrl(form(), wxID_ANY, ""), false);
+    row(tr("Item name"), name_ = new wxTextCtrl(form(), wxID_ANY, ""), false);
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
     day_ = new DayField(form(), S(today_plus(2)));
     rows()->Add(day_, 0, wxTOP, FromDIP(kGap));
@@ -318,7 +318,7 @@ void ImportKeyDialog::build(const wxString &intro) {
     icon_->SetToolTip(tr("Choose an icon"));
     icon_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { pick_icon(); });
     name_ = new wxTextCtrl(node_, wxID_ANY, "");
-    n->Add(label(node_, tr("Node name")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
+    n->Add(label(node_, tr("Item name")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     n->Add(icon_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(kGap));
     n->Add(name_, 1, wxALIGN_CENTER_VERTICAL);
     node_->SetSizer(n);
@@ -412,7 +412,7 @@ wxString ImportKeyDialog::bare_warning() const {
 void ImportKeyDialog::show_found() {
     if (replaced_ && (found_.size() != 1 || found_.front().kind != *replaced_)) {
         found_.clear();
-        show_problem(Complaint(tr("Choose one key of the same type to replace this key. To add other keys, import them as new nodes.")));
+        show_problem(Complaint(tr("Choose one key of the same type to replace this key. Import other keys as separate items.")));
         return;
     }
     constexpr std::size_t most = 5;
@@ -427,7 +427,7 @@ void ImportKeyDialog::show_found() {
         if (info.pgp) lines += U(" · ") + usage_status(info.pgp->status(), found_.at(i).kind == Kind::Pgp);
     }
     if (found_.size() > most) lines += "\n" + wxString::Format(tr("And %zu more."), found_.size() - most);
-    if (found_.size() > 1) lines += "\n" + tr("Each key will be stored in a separate node.");
+    if (found_.size() > 1) lines += "\n" + tr("Each key will be saved as a separate item.");
     const KeyDraft &one = found_.front();
     if (const wxString warning = key_warning(one.kind, one.info); !warning.empty()) lines += "\n" + U("⚠️ ") + warning;
     if (one.unlocked) lines += "\n" + tr("Key unlocked. The imported copy won’t have a passphrase. The original file won’t change.");

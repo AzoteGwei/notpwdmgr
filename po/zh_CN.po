@@ -109,9 +109,9 @@ msgstr "%s，%s"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 #, c-format
-msgid "%zu node"
-msgid_plural "%zu nodes"
-msgstr[0] "%zu 个节点"
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "%zu 个项目"
 
 #: src/edit_dialog.cpp src/main_frame.cpp src/ui_common.cpp
 msgid "All files|*"
@@ -148,10 +148,6 @@ msgid "Continue"
 msgstr "继续"
 
 #: src/edit_dialog.cpp
-msgid "Converting this node to a folder will move its current content to History. Continue?"
-msgstr "将节点转换为文件夹后，当前内容会移至“历史版本”。是否继续？"
-
-#: src/edit_dialog.cpp
 msgid "Created"
 msgstr "创建时间"
 
@@ -177,8 +173,8 @@ msgid "Discard unsaved content"
 msgstr "丢弃未保存的内容"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
-msgid "Edit node"
-msgstr "编辑节点"
+msgid "Edit item"
+msgstr "编辑项目"
 
 #: src/edit_dialog.cpp
 msgid "Enter an expiration date or clear the Expires checkbox."
@@ -225,6 +221,14 @@ msgid "In 6 months"
 msgstr "6 个月后"
 
 #: src/edit_dialog.cpp
+msgid "Item"
+msgstr "项目"
+
+#: src/edit_dialog.cpp
+msgid "Items below"
+msgstr "下级项目"
+
+#: src/edit_dialog.cpp
 msgid "Leave this field blank to keep the current content. If you enter new content, the current version moves to History."
 msgstr "留空可保留当前内容。输入新内容后，当前内容会移至“历史版本”。"
 
@@ -240,13 +244,17 @@ msgstr "层级"
 msgid "Modified"
 msgstr "修改时间"
 
+#: src/edit_dialog.cpp
+msgid "Move the current content to History and turn this item into a folder?"
+msgstr "改为文件夹后，当前内容会移至“历史版本”。是否继续？"
+
 #: src/edit_dialog.cpp src/keys_page.cpp
 msgid "Name"
 msgstr "名称"
 
 #: src/edit_dialog.cpp
-msgid "New node"
-msgstr "新建节点"
+msgid "New item"
+msgstr "新建项目"
 
 #: src/edit_dialog.cpp
 msgid "No content"
@@ -255,14 +263,6 @@ msgstr "无内容"
 #: src/edit_dialog.cpp
 msgid "No file selected"
 msgstr "未选择文件"
-
-#: src/edit_dialog.cpp
-msgid "Node"
-msgstr "节点"
-
-#: src/edit_dialog.cpp
-msgid "Nodes below"
-msgstr "下级节点"
 
 #: src/edit_dialog.cpp src/ui_common.cpp
 msgid "OK"
@@ -307,8 +307,8 @@ msgid "Restore this version"
 msgstr "恢复此版本"
 
 #: src/edit_dialog.cpp
-msgid "Restoring this version will replace the unsaved content on the Node tab."
-msgstr "恢复此版本将替换“节点”选项卡中未保存的内容。"
+msgid "Restoring this version will replace the unsaved content on the Item tab."
+msgstr "恢复此版本会替换“项目”选项卡中未保存的内容。"
 
 #: src/edit_dialog.cpp
 msgid "Saved"
@@ -563,8 +563,8 @@ msgid "The current revocation certificate will only be available in History."
 msgstr "当前的撤销证书将仅保留在“历史版本”中。"
 
 #: src/key_change_dialog.cpp
-msgid "The node or its history changed. Review the changes again."
-msgstr "节点或其历史版本已更改。请重新核对。"
+msgid "The item or its history changed. Review the changes again."
+msgstr "此项目或其历史版本已更改。请重新核对。"
 
 #: src/key_change_dialog.cpp
 msgid "This is a different key. Verify the new fingerprint with its owner through another channel."
@@ -608,8 +608,8 @@ msgid "Choose an icon"
 msgstr "选择图标"
 
 #: src/key_dialogs.cpp
-msgid "Choose one key of the same type to replace this key. To add other keys, import them as new nodes."
-msgstr "请选择一个同类型的密钥进行替换。如需添加其他密钥，请将其导入为新节点。"
+msgid "Choose one key of the same type to replace this key. Import other keys as separate items."
+msgstr "请选择一把同类型的密钥进行替换。其他密钥请分别导入为新项目。"
 
 #: src/key_dialogs.cpp
 msgid "Comment"
@@ -629,8 +629,8 @@ msgid "Copy"
 msgstr "复制"
 
 #: src/key_dialogs.cpp
-msgid "Each key will be stored in a separate node."
-msgstr "每个密钥都将存入独立的节点。"
+msgid "Each key will be saved as a separate item."
+msgstr "每把密钥会单独保存为一个项目。"
 
 #: src/key_dialogs.cpp
 msgid "Encrypt and sign for long-term use. GnuPG and YubiKeys don’t support this key format yet."
@@ -714,6 +714,10 @@ msgid "In 3 years"
 msgstr "3 年后"
 
 #: src/key_dialogs.cpp
+msgid "Item name"
+msgstr "项目名称"
+
+#: src/key_dialogs.cpp
 msgid "Key unlocked. The imported copy won’t have a passphrase. The original file won’t change."
 msgstr "私钥已解锁。导入的副本将不再有密码保护，原文件保持不变。"
 
@@ -737,10 +741,6 @@ msgstr "新建密钥"
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "No passphrase"
 msgstr "未设置密码"
-
-#: src/key_dialogs.cpp
-msgid "Node name"
-msgstr "节点名称"
 
 #: src/key_dialogs.cpp src/notepad_people.cpp
 msgid "OpenPGP key"
@@ -1056,8 +1056,8 @@ msgid "Certification"
 msgstr "密钥认证"
 
 #: src/key_words.cpp
-msgid "Couldn’t read this key. Open the node for details."
-msgstr "无法读取此密钥。请打开节点查看详情。"
+msgid "Couldn’t read this key. Open the item for details."
+msgstr "无法读取密钥。请打开此项目查看详情。"
 
 #: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Encryption"
@@ -1086,12 +1086,16 @@ msgid "Hardware-backed SSH key"
 msgstr "硬件保护的 SSH 密钥"
 
 #: src/key_words.cpp
-msgid "No supported uses"
-msgstr "暂无可用功能"
+msgid "No listed uses for encryption, signing or authentication"
+msgstr "未列出加密、签名或身份验证用途"
 
 #: src/key_words.cpp
-msgid "OpenPGP private key. Open the node to view its fingerprint and expiration dates."
-msgstr "OpenPGP 私钥。打开节点可查看指纹和到期日。"
+msgid "No recognized uses"
+msgstr "未识别出支持的用途"
+
+#: src/key_words.cpp
+msgid "OpenPGP private key. Open the item to view its fingerprint and expiration dates."
+msgstr "OpenPGP 私钥。打开此项目可查看指纹和到期日。"
 
 #: src/key_words.cpp
 msgid "OpenPGP public key"
@@ -1281,10 +1285,6 @@ msgid "&Help"
 msgstr "帮助(&H)"
 
 #: src/main_frame.cpp
-msgid "&Node"
-msgstr "节点(&N)"
-
-#: src/main_frame.cpp
 msgid "&Vault"
 msgstr "保险库(&V)"
 
@@ -1384,14 +1384,14 @@ msgid "Delete"
 msgstr "删除"
 
 #: src/main_frame.cpp
-msgid "Delete node"
-msgstr "删除节点"
+msgid "Delete item"
+msgstr "删除项目"
 
 #: src/main_frame.cpp
 #, c-format
-msgid "Delete “%s” and the %zu node below it?"
-msgid_plural "Delete “%s” and the %zu nodes below it?"
-msgstr[0] "要删除“%s”及其下的 %zu 个节点吗？"
+msgid "Delete “%s” and the %zu item below it?"
+msgid_plural "Delete “%s” and the %zu items below it?"
+msgstr[0] "要删除“%s”及其下的 %zu 个项目吗？"
 
 #: src/main_frame.cpp
 #, c-format
@@ -1417,6 +1417,10 @@ msgstr "在便笺中加密、解密、签名或验证签名"
 #: src/main_frame.cpp
 msgid "Expand all"
 msgstr "全部展开"
+
+#: src/main_frame.cpp
+msgid "I&tem"
+msgstr "项目(&N)"
 
 #: src/main_frame.cpp
 msgid "Icon style"
@@ -1552,7 +1556,7 @@ msgstr "保险库已通过所有检查，全部内容均可读取。"
 
 #: src/main_frame.cpp
 msgid "This also deletes all history for these items. You can’t undo this."
-msgstr "所有相关节点的历史版本也将被删除。此操作无法撤销。"
+msgstr "这些项目的所有历史版本也会被删除。此操作无法撤销。"
 
 #: src/main_frame.cpp
 msgid "This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS."
@@ -1606,6 +1610,10 @@ msgstr "保险库.npw"
 #, c-format
 msgid "“%s”"
 msgstr "“%s”"
+
+#: src/main_frame_keys.cpp
+msgid "-private-subkeys"
+msgstr "-子私钥"
 
 #: src/main_frame_keys.cpp
 msgid ""
@@ -1664,8 +1672,8 @@ msgid "These subkeys have no passphrase. Anyone with the file can use them. Dele
 msgstr "这些子私钥没有密码保护，任何拿到文件的人都能使用。导入后请删除此文件。"
 
 #: src/main_frame_keys.cpp
-msgid "This node has no revocation certificate. If you have a separate copy, keep it in a safe place."
-msgstr "此节点没有撤销证书。如有单独的证书副本，请妥善保管。"
+msgid "This key has no attached revocation certificate. Keep any separate copy in a safe place."
+msgstr "这把密钥未附带撤销证书。如果另有证书副本，请妥善保管。"
 
 #: src/messages.cpp
 msgid "A database error interrupted the operation. Choose “Check the vault for damage” for details."
@@ -1674,10 +1682,6 @@ msgstr "数据库出错，操作中断。请选择“检查保险库完整性”
 #: src/messages.cpp
 msgid "A file with this name already exists. Choose another name to keep the existing file."
 msgstr "同名文件已存在。请使用其他文件名，以保留原文件。"
-
-#: src/messages.cpp
-msgid "A node can’t contain itself. Choose another location."
-msgstr "节点不能包含自身。请选择其他位置。"
 
 #: src/messages.cpp
 #, c-format
@@ -1778,8 +1782,8 @@ msgstr "无法保存文件。请检查剩余磁盘空间和写入权限，或选
 
 #: src/messages.cpp
 #, c-format
-msgid "Each node can hold up to %zu MiB. Split the file or store it elsewhere."
-msgstr "每个节点最多可存储 %zu MiB。请拆分文件或将其保存到其他位置。"
+msgid "Each item can hold up to %zu MiB. Split the file or store it elsewhere."
+msgstr "每个项目最多可保存 %zu MiB。请拆分文件或将文件保存在其他位置。"
 
 #: src/messages.cpp
 msgid "Encrypt separately for post-quantum and classic keys. Mixing them would weaken protection for all recipients."
@@ -1893,6 +1897,11 @@ msgstr "ZIP 文件无效或不完整。请重新下载图标包，直接选择 Z
 #: src/messages.cpp
 msgid "Invalid public key. For an age key, copy the entire line starting with age1."
 msgstr "公钥无效。如果是 age 公钥，请复制以 age1 开头的整行内容。"
+
+#: src/messages.cpp
+#, c-format
+msgid "Items can be nested up to %d levels deep. Choose a location closer to the top."
+msgstr "最多支持 %d 层。请选择更上层的位置。"
 
 #: src/messages.cpp
 msgid "Keep the name on one line. Use the description for longer text."
@@ -2116,11 +2125,6 @@ msgid "The text after the private key isn’t a matching revocation certificate.
 msgstr "私钥后面的内容与该密钥的撤销证书不符。请只粘贴私钥。"
 
 #: src/messages.cpp
-#, c-format
-msgid "The tree supports up to %d levels. Select a location higher in the tree."
-msgstr "节点树最多支持 %d 层。请选择更上层的位置。"
-
-#: src/messages.cpp
 msgid "The vault couldn’t be opened because its structure is invalid. Another program may have changed it, or the file may be damaged. Use a backup."
 msgstr "保险库结构无效，无法打开。文件可能已被其他程序修改或已损坏。请使用备份。"
 
@@ -2133,8 +2137,8 @@ msgid "The vault file is unavailable. It may have moved, been deleted or been re
 msgstr "无法访问保险库文件。文件可能已被移动、删除或替换，也可能是所在的卷已卸载。关闭窗口前，请将未保存的内容复制到安全的位置。如需重试，请将原文件放回原处。"
 
 #: src/messages.cpp
-msgid "The vault tree is damaged. A node has an invalid parent. Use a backup."
-msgstr "保险库的节点树已损坏，存在无效的父节点。请使用备份。"
+msgid "The vault is damaged. Some items have an invalid location. Use a backup."
+msgstr "保险库的层级结构已损坏，无法确定部分项目的位置。请使用备份。"
 
 #: src/messages.cpp
 msgid "This SQLite database doesn’t contain a notpwdmgr vault. Choose another file."
@@ -2218,6 +2222,10 @@ msgid "This is a private key. Nothing was stored. Add the recipient’s public k
 msgstr "检测到私钥，未保存任何内容。请改用收件人的公钥。如果有人向你发送了私钥，请通知对方私钥已泄露，必须更换。如果是你自己的私钥，请选择“导入私钥…”。"
 
 #: src/messages.cpp
+msgid "This item no longer exists. Select another item in the list on the left."
+msgstr "此项目已不存在。请从左侧列表中选择其他项目。"
+
+#: src/messages.cpp
 msgid "This key’s version or algorithm doesn’t support this operation. Choose a different key."
 msgstr "此密钥的版本或算法不支持该操作。请选择其他密钥。"
 
@@ -2228,10 +2236,6 @@ msgstr "此消息使用密码加密。便笺仅支持使用私钥解密。请让
 #: src/messages.cpp
 msgid "This message was encrypted with a passphrase. Use age on the command line or ask the sender to encrypt it with your public key."
 msgstr "此消息使用密码加密。请在命令行中使用 age 解密，或让发件人改用你的公钥加密消息。"
-
-#: src/messages.cpp
-msgid "This node no longer exists. Select another node in the tree."
-msgstr "此节点已不存在。请在节点树中选择其他节点。"
 
 #: src/messages.cpp
 msgid "This operation requires the primary private key. Use a copy that includes it."
@@ -2317,6 +2321,10 @@ msgid "Use a shorter name. The limit is %zu bytes (about %zu Chinese characters)
 msgstr "名称不能超过 %zu 字节（约 %zu 个汉字）。请缩短名称，将较长的文本填入“描述”。"
 
 #: src/messages.cpp
+msgid "You can’t move an item into itself or any item inside it. Choose another location."
+msgstr "无法将项目移到自身或其下级项目中。请选择其他位置。"
+
+#: src/messages.cpp
 msgid "Zip64 isn’t supported for icon packs. Use a standard ZIP archive."
 msgstr "图标包不支持 Zip64 格式。请使用标准 ZIP 格式。"
 
@@ -2378,8 +2386,8 @@ msgid "ssh-keygen timed out and was stopped. Try again."
 msgstr "ssh-keygen 已超时并停止运行。请重试。"
 
 #: src/messages.cpp
-msgid "this node"
-msgstr "此节点"
+msgid "this item"
+msgstr "此项目"
 
 #: src/node_page.cpp
 #, c-format
@@ -2447,9 +2455,9 @@ msgstr[0] "搜索“%s”：%zu 项"
 
 #: src/node_page.cpp
 #, c-format
-msgid "See the tree for %zu more item."
-msgid_plural "See the tree for %zu more items."
-msgstr[0] "另有 %zu 项，请在左侧的节点树中查看。"
+msgid "See the list on the left for %zu more item."
+msgid_plural "See the list on the left for %zu more items."
+msgstr[0] "另有 %zu 个项目，请在左侧列表中查看。"
 
 #: src/node_page.cpp
 #, c-format
@@ -2462,12 +2470,16 @@ msgid "This memo can’t be displayed as text. Save it as a file to open it in a
 msgstr "此备注无法显示为文本。可以另存为文件，再用其他程序打开。"
 
 #: src/node_page.cpp
+msgid "This vault is read-only and contains no items."
+msgstr "此保险库为只读，目前没有任何项目。"
+
+#: src/node_page.cpp
 msgid "This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."
 msgstr "此保险库为只读，无法保存生成验证码所需的新计数值。请以可写模式重新打开保险库。"
 
 #: src/node_page.cpp
-msgid "Your vault is empty. Add a node to get started."
-msgstr "保险库为空。请添加第一个节点。"
+msgid "Your vault is empty. Choose “Add…” to add a password, key or attachment."
+msgstr "保险库为空。点击“添加…”即可添加密码、密钥或附件。"
 
 #: src/node_page.cpp
 #, c-format
@@ -2858,8 +2870,8 @@ msgid "Cannot encrypt"
 msgstr "无法加密"
 
 #: src/notepad_people.cpp
-msgid "Couldn’t recognize a key in this node. Copy the complete key and save it again."
-msgstr "无法识别此节点中的密钥。请重新复制完整的密钥并保存。"
+msgid "Couldn’t recognize this key. Copy the complete key and save it again."
+msgstr "无法识别这把密钥。请复制完整的密钥并重新保存。"
 
 #: src/notepad_people.cpp
 msgid "My OpenPGP key"
@@ -2910,21 +2922,21 @@ msgid "Some recipients with this tag are excluded. Different key type (send sepa
 msgstr "此标签下有 %zu 个收件人的密钥类型不同，需要另行加密。另有 %zu 个收件人没有可用的加密密钥。这些收件人均未包含在内。"
 
 #: src/notepad_people.cpp
-msgid "These keys can’t be used in the same message. Store each key in a separate node."
-msgstr "这些密钥不能用于同一条消息。请为每个密钥单独创建节点。"
-
-#: src/notepad_people.cpp
-msgid "This node is damaged. Restore the key from a backup."
-msgstr "此节点已损坏。请从备份中恢复密钥。"
-
-#: src/notepad_people.cpp
 #, c-format
-msgid "This node lists %s as the expiration date. Ask the owner for an updated key before using it."
-msgstr "此节点记录的到期日为 %s。请先向密钥持有人索取更新后的密钥。"
+msgid "The expiration date saved for this key is %s. Ask the owner for an updated key before using it."
+msgstr "保险库中记录的密钥到期日为 %s。请先向持有人索取更新后的密钥。"
 
 #: src/notepad_people.cpp
-msgid "This recipient’s node contains a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately."
-msgstr "此收件人的节点包含私钥，无法为该收件人加密消息。如果私钥来自他人，请立即通知对方更换密钥。"
+msgid "These keys can’t be used in the same message. Save each key as a separate item."
+msgstr "这些密钥不能用于同一条消息。请将每把密钥保存为单独的项目。"
+
+#: src/notepad_people.cpp
+msgid "This item is damaged. Restore the key from a backup."
+msgstr "此项目已损坏。请从备份恢复密钥。"
+
+#: src/notepad_people.cpp
+msgid "This recipient’s details include a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately."
+msgstr "收件人资料中含有私钥，已停用向此收件人加密的功能。若私钥来自对方，请通知对方立即更换。"
 
 #: src/notepad_people.cpp
 #, c-format
@@ -2941,8 +2953,8 @@ msgid "Name:"
 msgstr "名称："
 
 #: src/notepad_store.cpp
-msgid "Parent node:"
-msgstr "父节点："
+msgid "Save in:"
+msgstr "保存位置："
 
 #: src/notepad_store.cpp
 msgid "Store in the vault"
@@ -3357,12 +3369,12 @@ msgid "age private key"
 msgstr "age 私钥"
 
 #: src/vault_dialogs.cpp
-msgid "-bare"
-msgstr "-未加密"
-
-#: src/vault_dialogs.cpp
 msgid "-encrypted"
 msgstr "-加密"
+
+#: src/vault_dialogs.cpp
+msgid "-unencrypted"
+msgstr "-未加密"
 
 #: src/vault_dialogs.cpp
 msgid "Anyone with the file can read it with SQLite. Keep it on an encrypted volume and open it only on an offline computer."

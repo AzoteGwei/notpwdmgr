@@ -236,6 +236,11 @@ void NodePage::fill_head(wxSizer *s, const std::vector<Node> &way) {
 
 void NodePage::fill(wxSizer *s) {
     const int m = FromDIP(18);
+    const auto hint = [&](const wxString &message, int borders = wxLEFT | wxRIGHT) {
+        auto *line = label(this, message, 0, false, true);
+        wrap(line, message, 2 * m + FromDIP(8));
+        s->Add(line, 0, borders, m);
+    };
     const std::vector<Node> kids = vault().children(id_);
     if (id_ != kRoot) {
         const auto way = vault().path_to(id_);
@@ -244,7 +249,7 @@ void NodePage::fill(wxSizer *s) {
         time_bar(s);
         if (holds_key(n.kind)) s->Add(new KeyPanel(this, vault(), n, links()), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
         else if (n.kind != Kind::None) s->Add(card(n, Card::Self), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
-        else if (kids.empty()) s->Add(label(this, tr("Choose “Add…” or drop files here."), 0, false, true), 0, wxLEFT, m);
+        else if (kids.empty()) hint(vault().read_only() ? tr("Empty folder") : tr("Choose “Add…” or drop files here."));
     } else {
         auto *h = new wxBoxSizer(wxHORIZONTAL);
         h->Add(label(this, tr("Vault"), 7, true), 1, wxALIGN_CENTER_VERTICAL);
@@ -254,13 +259,15 @@ void NodePage::fill(wxSizer *s) {
         h->Add(a, 0, wxALIGN_CENTER_VERTICAL);
         s->Add(h, 0, wxEXPAND | wxALL, m);
         time_bar(s);
-        if (kids.empty()) s->Add(label(this, tr("Your vault is empty. Add a node to get started."), 0, false, true), 0, wxLEFT, m);
+        if (kids.empty())
+            hint(vault().read_only() ? tr("This vault is read-only and contains no items.")
+                                     : tr("Your vault is empty. Choose “Add…” to add a password, key or attachment."));
     }
     for (std::size_t i = 0; i < std::min(kids.size(), kMostCards); ++i)
         s->Add(card(kids[i], Card::Child), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
     if (kids.size() > kMostCards) {
         const std::size_t more = kids.size() - kMostCards;
-        s->Add(label(this, wxString::Format(trn("See the tree for %zu more item.", "See the tree for %zu more items.", more), more), 0, false, true), 0, wxALL, m);
+        hint(wxString::Format(trn("See the list on the left for %zu more item.", "See the list on the left for %zu more items.", more), more), wxALL);
     }
 }
 
