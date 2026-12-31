@@ -1,5 +1,7 @@
 # 驗證 AppImage 與簽署發行版本
 
+[English](DEVELOPMENT_SIGNING.en.md) · 繁體中文
+
 ## 下載之後怎麼驗證
 
 **第一次執行 AppImage 前，請先用 cosign 驗證下載來源。** 在連網的電腦上，從 Linux 發行版的套件庫或 [cosign 官方發行頁](https://github.com/sigstore/cosign/releases) 安裝 cosign 3。下載同一版本的兩個檔案，放在同一個資料夾。
