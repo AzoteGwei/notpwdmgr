@@ -35,8 +35,10 @@ void relabel(wxButton *, const wxString &text);         // for one of these: it 
 // Runs f after the click event is over, so it may open windows or delete this one.
 void clickable(wxWindow *, std::function<void()> f);
 wxWindow *chip(wxWindow *, const wxString &, std::function<void()> f);      // a tag that can be clicked
-// Files dropped on the window, and where. Also after the event.
-void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)> f);
+// Files dropped on the window, and where. A long-lived window supplies the
+// vault's queue so a delayed drop cannot land in a different vault.
+using Defer = std::function<void(std::function<void()>)>;
+void accept_files(wxWindow *, std::function<void(const wxArrayString &, wxPoint)> f, Defer = {});
 // For a field with several lines on such a window: files dropped on the field
 // count as dropped on the window. Text can no longer be dropped on it.
 void leave_drops_to_parent(wxTextCtrl *);

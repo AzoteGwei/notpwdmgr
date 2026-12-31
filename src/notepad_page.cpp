@@ -12,6 +12,7 @@
 #include <wx/filename.h>
 #include <wx/gauge.h>
 #include <wx/radiobut.h>
+#include <wx/weakref.h>
 #include <wx/wrapsizer.h>
 #include <wx/wupdlock.h>
 
@@ -60,7 +61,7 @@ wxString explain_note(const std::exception &e) {
 }
 
 NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons) : Page(parent, links), icons_(icons) {
-    accept_files(this, [this](const wxArrayString &files, wxPoint) { take_files(files); });     // in place of the page's own: nothing enters the vault
+    accept_files(this, [this](const wxArrayString &files, wxPoint) { take_files(files); }, links.defer);
     look_.SetOwner(this, wxWindow::NewControlId());
     pulse_.SetOwner(this, wxWindow::NewControlId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (text_ && !busy_) look_at_text(true); }, look_.GetId());
@@ -352,15 +353,17 @@ void NotepadPage::look_at_text(bool may_start) {
 // What f() asks in a dialog has to be answered first: the second of two quick
 // clicks would otherwise open the same dialog inside the first one.
 void NotepadPage::soon(const std::function<void()> &f) {
-    CallAfter([this, f] {
-        if (!text_ || !vault_ || asking_) return;
+    links().defer([this, f, input = wxWeakRef<wxWindow>(text_)] {
+        if (!input || !text_ || !vault_ || asking_) return;
         asking_ = true;
         attempt(this, f);
         asking_ = false;
     });
 }
 
-void NotepadPage::lower_later() { CallAfter([this] { if (text_ && vault_) show_lower(); }); }
+void NotepadPage::lower_later() {
+    CallAfter([this, input = wxWeakRef<wxWindow>(text_)] { if (input && vault_) show_lower(); });
+}
 
 void NotepadPage::empty_lower() {
     if (shown_) clear_secret(shown_);

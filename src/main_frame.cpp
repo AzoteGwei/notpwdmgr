@@ -132,10 +132,11 @@ void MainFrame::fit_search() {
 }
 
 TreeEvents MainFrame::tree_events() {
-    const auto guarded = [this](auto f) { return [this, f](auto... a) { unless_asking([&] { f(a...); }); }; };
+    const auto guarded = [this](auto f) { return [this, f](const auto &...a) { unless_asking([&] { f(a...); }); }; };
     return {
-        .selected = [this](Id id) { selected_ = id; at_notepad_ = false; clear_search(); show_page(); },
-        .menu = [this](Id id) {
+        .defer = [this](std::function<void()> f) { later(std::move(f))(); },
+        .selected = guarded([this](Id id) { selected_ = id; at_notepad_ = false; clear_search(); show_page(); }),
+        .menu = guarded([this](Id id) {
             open(id);
             wxMenu m;
             const auto add = [&](std::initializer_list<int> ids) {
@@ -151,19 +152,20 @@ TreeEvents MainFrame::tree_events() {
             if (id != kRoot) add({ID_Edit, ID_Up, ID_Down, ID_ToTop, ID_Delete});
             else add({ID_Expand, ID_Collapse});
             tree_->PopupMenu(&m);
-        },
-        .activated = guarded([this] { edit(); }),
-        .remove = guarded([this] { remove_selected(); }),
-        .shift = guarded([this](int by) { shift(by); }),
-        .move = guarded([this](Id id, Id to, Id before) { vault_->place(id, to, before); selected_ = id; refresh_all(); }),
-        .files = guarded([this](const wxArrayString &f, Id onto) { dropped(f, onto); }),
-        .tag = [this](const std::string &t) { find({.text = {}, .tag = t}); },
-        .expiring = [this] { find({.text = {}, .tag = {}, .expiring = true}); },
+        }),
+        .activated = [this] { edit(); },
+        .remove = [this] { remove_selected(); },
+        .shift = [this](int by) { shift(by); },
+        .move = [this](Id id, Id to, Id before) { vault_->place(id, to, before); selected_ = id; refresh_all(); },
+        .files = [this](const wxArrayString &f, Id onto) { dropped(f, onto); },
+        .tag = guarded([this](const std::string &t) { find({.text = {}, .tag = t}); }),
+        .expiring = guarded([this] { find({.text = {}, .tag = {}, .expiring = true}); }),
     };
 }
 
 PageLinks MainFrame::page_links() {
     PageLinks to;
+    to.defer = [this](std::function<void()> f) { later(std::move(f))(); };
     to.open = [this](Id id) { later([this, id] { open(id); })(); };
     to.show_tag = [this](const std::string &t) { later([this, t] { find({.text = {}, .tag = t}); })(); };
     to.back = later([this] { open(selected_); });
@@ -172,7 +174,7 @@ PageLinks MainFrame::page_links() {
     to.open_vault = later([this] { ask_open(); });
     to.add_menu = [this](wxButton *b) { add_menu(b); };
     to.changed = later([this] { refresh_all(); });
-    to.files = [this](const wxArrayString &f) { later([this, f] { dropped(f, selected_); })(); };
+    to.files = [this](const wxArrayString &f) { dropped(f, selected_); };
     to.next_code = [this](Id id) { return take_next_code(*vault_, id); };
     to.new_key = later([this] { new_key(selected_); });
     to.import_key = [this](KeyPurpose p) { later([this, p] { import_key(selected_, p); })(); };

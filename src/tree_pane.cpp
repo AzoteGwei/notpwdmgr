@@ -62,18 +62,18 @@ void TreePane::bind() {
     accept_files(tree_, [this](const wxArrayString &f, wxPoint at) {
         int where = 0;
         events_.files(f, id_of(tree_->HitTest(at, where)));
-    });
+    }, events_.defer);
     tree_->Bind(wxEVT_TREE_SEL_CHANGED, [this](wxTreeEvent &e) {
         if (!quiet_ && e.GetItem().IsOk()) events_.selected(id_of(e.GetItem()));
     });
-    tree_->Bind(wxEVT_TREE_ITEM_ACTIVATED, [this](wxTreeEvent &) { CallAfter(events_.activated); });
+    tree_->Bind(wxEVT_TREE_ITEM_ACTIVATED, [this](wxTreeEvent &) { events_.defer(events_.activated); });
     tree_->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &e) {
         const int key = e.GetKeyCode();
         const bool can = writable_ && id_of(tree_->GetSelection()) != kRoot;
         if (dragged_ != kRoot) { if (key == WXK_ESCAPE) end_drag(); }      // nothing else may happen now
-        else if (can && key == WXK_DELETE) CallAfter(events_.remove);
+        else if (can && key == WXK_DELETE) events_.defer(events_.remove);
         // Without this the tree takes Alt+arrow as plain arrow and only moves the selection.
-        else if (can && e.AltDown() && (key == WXK_UP || key == WXK_DOWN)) CallAfter([this, by = key == WXK_UP ? -1 : 1] { events_.shift(by); });
+        else if (can && e.AltDown() && (key == WXK_UP || key == WXK_DOWN)) events_.defer([this, by = key == WXK_UP ? -1 : 1] { events_.shift(by); });
         else e.Skip();
     });
     tree_->Bind(wxEVT_TREE_ITEM_MENU, [this](wxTreeEvent &e) {
@@ -106,7 +106,7 @@ void TreePane::bind() {
         if (moving == kRoot) return;
         const auto drop = drop_at(e.GetPosition());
         end_drag();
-        if (drop) CallAfter([this, moving, to = drop->parent, before = drop->before] { events_.move(moving, to, before); });
+        if (drop) events_.defer([this, moving, to = drop->parent, before = drop->before] { events_.move(moving, to, before); });
     });
     tree_->Bind(wxEVT_MOUSE_CAPTURE_LOST, [this](wxMouseCaptureLostEvent &) { end_drag(); });
 }

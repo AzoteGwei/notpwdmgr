@@ -18,6 +18,7 @@ namespace npw {
 // selected and menu arrives after the tree's own event is over, so the receiver
 // may open windows and fill the tree again.
 struct TreeEvents {
+    Defer defer;
     std::function<void(Id)> selected;
     std::function<void(Id)> menu;                               // wanted for that node, or the root, at the pointer
     std::function<void()> activated, remove;                    // the selected node

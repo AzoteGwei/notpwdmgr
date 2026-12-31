@@ -10,7 +10,7 @@ namespace npw {
 Page::Page(wxWindow *parent, const PageLinks &links)
     : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL), links_(links) {
     SetScrollRate(0, FromDIP(12));
-    accept_files(this, [this](const wxArrayString &files, wxPoint) { links_.files(files); });
+    accept_files(this, [this](const wxArrayString &files, wxPoint) { links_.files(files); }, links_.defer);
     Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { e.Skip(); wrap_all(); });
 }
 

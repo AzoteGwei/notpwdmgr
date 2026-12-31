@@ -105,19 +105,25 @@ wxWindow *chip(wxWindow *p, const wxString &text, std::function<void()> f) {
 
 namespace {
 struct Drop : wxFileDropTarget {
-    Drop(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) : owner(w), take(std::move(f)) {}
+    Drop(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f, Defer later)
+        : owner(w), take(std::move(f)), defer(std::move(later)) {}
     bool OnDropFiles(wxCoord x, wxCoord y, const wxArrayString &files) override {
-        wxApp::GetInstance()->CallAfter([w = owner, f = take, files, at = wxPoint(x, y)] {
+        const auto run = [w = owner, f = take, files, at = wxPoint(x, y)] {
             if (w && !w->IsBeingDeleted()) f(files, at);
-        });
+        };
+        if (defer) defer(run);
+        else wxApp::GetInstance()->CallAfter(run);
         return true;
     }
     wxWeakRef<wxWindow> owner;
     std::function<void(const wxArrayString &, wxPoint)> take;
+    Defer defer;
 };
 } // namespace
 
-void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) { w->SetDropTarget(new Drop(w, std::move(f))); }
+void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f, Defer defer) {
+    w->SetDropTarget(new Drop(w, std::move(f), std::move(defer)));
+}
 
 void renew_tab_order(wxWindow *w) {
     if (wxWindow *before = w->GetPrevSibling()) w->MoveAfterInTabOrder(before);
