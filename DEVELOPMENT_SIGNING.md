@@ -88,7 +88,9 @@ chmod +x "$f"
 
 自行編譯時可以不設定簽署者身分。程式會略過啟動時的完整性檢查，不會顯示警告。「關於」會顯示「此版本不含簽章驗證功能。」
 
-一般開發環境可使用系統的 `libssl-dev`。若指定 `-Dstatic_deps=true`，請先執行 `DEPS=~/npw-deps tools/build-openssl.sh`。即使沒有設定簽署者身分，已加密的保險庫仍需要靜態連結的 libcrypto。
+無論是否啟用簽章驗證，SQLCipher 都會用到 libcrypto。一般開發環境可使用系統的 OpenSSL 開發套件，例如 Debian 的 `libssl-dev`。
+
+製作 AppImage 時，[打包腳本](packaging/build-appimage.sh)會設定 `-Dstatic_deps=true`，並透過 `PKG_CONFIG_PATH` 選用靜態 libcrypto。[容器建置腳本](packaging/container-build.sh)會自動準備這個程式庫。若要在容器外自行準備，請執行 `DEPS=~/npw-deps tools/build-openssl.sh`，並在打包時使用相同的 `DEPS` 目錄。
 
 ### 重現已簽署的 AppImage
 
