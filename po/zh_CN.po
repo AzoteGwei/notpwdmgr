@@ -10,10 +10,6 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: src/about.cpp
-msgid "A password manager that never uses the network."
-msgstr "一款完全离线的密码管理器。"
-
-#: src/about.cpp
 msgid "About notpwdmgr"
 msgstr "关于 notpwdmgr"
 
@@ -33,6 +29,10 @@ msgstr "仍然继续"
 #: src/about.cpp
 msgid "License"
 msgstr "许可证"
+
+#: src/about.cpp src/page.cpp
+msgid "Manage passwords, keys and files offline."
+msgstr "离线管理密码、密钥和文件。"
 
 #: src/about.cpp
 msgid "Quit"
@@ -856,6 +856,10 @@ msgstr "可设置密码保护导出的子私钥。GnuPG 会提示输入此密码
 msgid "Share the updated public key with everyone who has a copy. Existing copies keep the old dates."
 msgstr "请将更新后的公钥发给所有持有公钥副本的人。现有副本的到期日不会自动更新。"
 
+#: src/key_dialogs.cpp src/vault_dialogs.cpp
+msgid "Show passphrase"
+msgstr "显示密码"
+
 #: src/key_dialogs.cpp
 msgid "Sign files and log in to servers. notpwdmgr doesn’t use SSH keys for decryption."
 msgstr "可用于文件签名和服务器登录。notpwdmgr 不使用 SSH 密钥解密。"
@@ -1586,6 +1590,10 @@ msgstr "保险库已通过所有检查，全部内容均可读取。"
 #: src/main_frame.cpp
 msgid "This also deletes all history for these items. You can’t undo this."
 msgstr "这些项目的所有历史版本也会被删除。此操作无法撤销。"
+
+#: src/main_frame.cpp
+msgid "This also deletes its history. You can’t undo this."
+msgstr "此项目的历史版本也会被删除。此操作无法撤销。"
 
 #: src/main_frame.cpp
 msgid "This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS."
@@ -2346,8 +2354,8 @@ msgstr "不支持此保险库格式（版本 %lld）。请使用较新版本的 
 
 #: src/messages.cpp
 #, c-format
-msgid "Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."
-msgstr "名称不能超过 %zu 字节（约 %zu 个汉字）。请缩短名称，将较长的文本填入“描述”。"
+msgid "Use a shorter name. The limit is %zu bytes. Put longer text in the description."
+msgstr "名称过长（上限 %zu 字节，每个汉字约占 3 字节）。请缩短名称，将较长的文本填入“描述”。"
 
 #: src/messages.cpp
 msgid "You can’t move an item into itself or any item inside it. Choose another location."
@@ -3157,10 +3165,6 @@ msgid "Turn off"
 msgstr "关闭校准"
 
 #: src/page.cpp
-msgid "Manage passwords, keys and files offline."
-msgstr "离线管理密码、密钥和文件。"
-
-#: src/page.cpp
 msgid "New vault…"
 msgstr "新建保险库…"
 
@@ -3515,10 +3519,6 @@ msgstr "另存为未加密副本"
 #: src/vault_dialogs.cpp
 msgid "Saving and checking the copy…"
 msgstr "正在保存并检查副本…"
-
-#: src/vault_dialogs.cpp
-msgid "Show passphrase"
-msgstr "显示密码"
 
 #: src/vault_dialogs.cpp
 msgid "Stopping…"

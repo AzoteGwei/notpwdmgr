@@ -502,9 +502,12 @@ void MainFrame::watch() {
     }
     auto nics = online_interfaces();
     wxString names;
-    for (auto &n : nics) names += U(n) + " ";
+    for (auto &n : nics) {
+        if (!names.empty()) names += " ";
+        names += U(n);
+    }
     wxString net = nics.empty() ? U("🟢 ") + tr("No active network interfaces") : U(vault_ && !vault_->encrypted() ? "🔴 " : "🟡 ") + wxString::Format(tr("Active network interfaces: %s"), names);
-    if (!sandboxed_) net += U("⚠️ ") + tr("Network access could not be blocked");
+    if (!sandboxed_) net += U(" · ⚠️ ") + tr("Network access could not be blocked");
     const wxString count = vault_ ? wxString::Format(trn("%zu item", "%zu items", tree_->size()), tree_->size()) : wxString();
     int field = 0;
     for (const wxString &now : {where, net, count}) {
@@ -589,7 +592,9 @@ void MainFrame::remove_selected() {
     const auto below = static_cast<std::size_t>(vault_->subtree_count(selected_) - 1);
     const wxString q = below ? wxString::Format(trn("Delete “%s” and the %zu item below it?", "Delete “%s” and the %zu items below it?", below), U(n.name), below)
                              : wxString::Format(tr("Delete “%s”?"), U(n.name));
-    if (!ask(this, q + "\n\n" + tr("This also deletes all history for these items. You can’t undo this."), tr("Delete"), true)) return;
+    const wxString warn = below ? tr("This also deletes all history for these items. You can’t undo this.")
+                                : tr("This also deletes its history. You can’t undo this.");
+    if (!ask(this, q + "\n\n" + warn, tr("Delete"), true)) return;
     vault_->remove(n.id);                // the one that the question was about
     selected_ = n.parent;
     refresh_all();

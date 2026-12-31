@@ -10,10 +10,6 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: src/about.cpp
-msgid "A password manager that never uses the network."
-msgstr "完全離線的密碼管理器。"
-
-#: src/about.cpp
 msgid "About notpwdmgr"
 msgstr "關於 notpwdmgr"
 
@@ -33,6 +29,10 @@ msgstr "仍要繼續"
 #: src/about.cpp
 msgid "License"
 msgstr "授權條款"
+
+#: src/about.cpp src/page.cpp
+msgid "Manage passwords, keys and files offline."
+msgstr "離線管理密碼、金鑰和檔案。"
 
 #: src/about.cpp
 msgid "Quit"
@@ -856,6 +856,10 @@ msgstr "設定密碼可保護匯出的子私鑰。GnuPG 會要求輸入該密碼
 msgid "Share the updated public key with everyone who has a copy. Existing copies keep the old dates."
 msgstr "請將更新後的公鑰傳給所有持有公鑰的人。他們手上的副本仍沿用原本的到期日。"
 
+#: src/key_dialogs.cpp src/vault_dialogs.cpp
+msgid "Show passphrase"
+msgstr "顯示密碼"
+
 #: src/key_dialogs.cpp
 msgid "Sign files and log in to servers. notpwdmgr doesn’t use SSH keys for decryption."
 msgstr "用於簽署檔案及登入伺服器。notpwdmgr 不使用 SSH 金鑰解密。"
@@ -1588,6 +1592,10 @@ msgid "This also deletes all history for these items. You can’t undo this."
 msgstr "所有相關項目的歷史紀錄也會一併刪除。此操作無法復原。"
 
 #: src/main_frame.cpp
+msgid "This also deletes its history. You can’t undo this."
+msgstr "此項目的歷史紀錄也會一併刪除。此操作無法復原。"
+
+#: src/main_frame.cpp
 msgid "This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS."
 msgstr "此磁碟未加密。請將未加密的保險庫存放在 VeraCrypt 或 LUKS 等加密磁碟區中。"
 
@@ -1678,7 +1686,7 @@ msgstr "請在金鑰卡片上複製或儲存更新後的公鑰，再傳給所有
 #: src/main_frame_keys.cpp
 #, c-format
 msgid "Publishing this certificate permanently revokes the entire key in “%s”. Keep it in a safe place."
-msgstr "公開此憑證將撤銷「%s」的整把金鑰。請妥善保管憑證。"
+msgstr "公開此憑證將永久撤銷「%s」的整把金鑰。請妥善保管憑證。"
 
 #: src/main_frame_keys.cpp
 msgid "Revocation certificate"
@@ -2346,8 +2354,8 @@ msgstr "不支援此保險庫格式（版本 %lld）。請更新 notpwdmgr。"
 
 #: src/messages.cpp
 #, c-format
-msgid "Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."
-msgstr "名稱不得超過 %zu 位元組（約 %zu 個中文字）。請將較長的文字填入「描述」。"
+msgid "Use a shorter name. The limit is %zu bytes. Put longer text in the description."
+msgstr "名稱過長（上限 %zu 位元組，中文字約占 3 位元組）。請將較長的文字填入「描述」。"
 
 #: src/messages.cpp
 msgid "You can’t move an item into itself or any item inside it. Choose another location."
@@ -3157,10 +3165,6 @@ msgid "Turn off"
 msgstr "停用"
 
 #: src/page.cpp
-msgid "Manage passwords, keys and files offline."
-msgstr "離線管理密碼、金鑰和檔案。"
-
-#: src/page.cpp
 msgid "New vault…"
 msgstr "新增保險庫…"
 
@@ -3515,10 +3519,6 @@ msgstr "另存未加密的副本"
 #: src/vault_dialogs.cpp
 msgid "Saving and checking the copy…"
 msgstr "正在儲存並檢查副本…"
-
-#: src/vault_dialogs.cpp
-msgid "Show passphrase"
-msgstr "顯示密碼"
 
 #: src/vault_dialogs.cpp
 msgid "Stopping…"
