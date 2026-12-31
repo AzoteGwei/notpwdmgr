@@ -39,7 +39,10 @@ wxString preview(const KeyChange &change) {
     const auto &before = change.before(), &after = change.after();
     wxString text;
     const auto line = [&](const wxString &s) { text += s + "\n"; };
-    if (holds_key(before.kind) && holds_key(after.kind) && before.info.id() != after.info.id())
+    if (change.unreadable()) {
+        line(tr("The current key can’t be read. You can’t compare fingerprints or see which private keys, subkeys or revocation records you may lose. Check the new content against a trusted copy before continuing."));
+        line(tr("History will keep the current data, but it may still be unreadable."));
+    } else if (holds_key(before.kind) && holds_key(after.kind) && before.info.id() != after.info.id())
         line(tr("This is a different key. Verify the new fingerprint with its owner through another channel."));
     if (before.info.pgp) {
         std::map<std::string_view, const PgpKey *> next;
@@ -59,12 +62,13 @@ wxString preview(const KeyChange &change) {
                 line(tr("The current revocation certificate will only be available in History."));
         }
     }
-    if (change.restoring() && (before.info.pgp || after.info.pgp))
+    if (change.restoring() && (before.kind == Kind::Pgp || before.info.pgp || after.info.pgp))
         line(tr("Restoring an older copy cannot undo a published revocation."));
-    if (before.kind != Kind::None && (before.kind != after.kind || before.content != after.content)) line(tr("The current content will remain in History."));
+    if (!change.unreadable() && before.kind != Kind::None && (before.kind != after.kind || before.content != after.content))
+        line(tr("The current content will remain in History."));
     line("");
     line(tr("Current content"));
-    line(describe_copy(before));
+    line(change.unreadable() ? kind_name(before.kind) : describe_copy(before));
     line("");
     line(change.restoring() ? tr("Version to restore") : tr("Replacement"));
     line(describe_copy(after));

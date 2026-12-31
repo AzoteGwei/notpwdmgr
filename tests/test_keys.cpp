@@ -19,6 +19,7 @@
 #include <functional>
 #include <iostream>
 #include <sstream>
+#include <sqlite3.h>
 
 using namespace npw;
 namespace fs = std::filesystem;
@@ -95,10 +96,103 @@ private:
 
 constexpr const char *kDay = "2031-05-06", *kLater = "2033-07-08";
 
+void test_recovery(const Keys &keys, Kind kind, const Secret &good, const std::string &expires = {}) {
+    const Folder dir;
+    auto v = Vault::create((dir / "recovery.npw").string());
+    const Id id = v->add(kRoot, {.name = "Damaged", .descr = {}, .icon = {}, .expires = {}, .tags = {"team"}}, kind, "broken");
+    const Node node = v->get(id);
+    KeyChange replace(*v, node, good.clone());
+    replace.check(keys);
+    CHECK(replace.unreadable() && replace.after().info.expires == expires && replace.commit(*v));
+    CHECK(v->content(id) == good && v->get(id).expires == expires && v->version_content(v->history(id).front().id) == "broken");
+
+    v->set_content(id, kind, "damaged", "");
+    const Version old = v->history(id).front();
+    KeyChange stale(*v, v->get(id), old);
+    stale.check(keys);
+    v->replace_content(id, "changed");
+    CHECK(stale.unreadable() && !stale.commit(*v) && v->content(id) == "changed");
+    KeyChange restore(*v, v->get(id), old);
+    restore.check(keys);
+    CHECK(restore.unreadable() && restore.commit(*v) && !restore.commit(*v));
+    CHECK(v->get(id).uuid == node.uuid && v->tags(id) == std::vector<std::string>{"team"});
+    CHECK(v->content(id) == good && v->get(id).expires == expires && v->version_content(v->history(id).front().id) == "changed");
+}
+
+void test_damaged_storage(const Keys &keys, const KeyDraft &good) {
+    const Folder dir;
+    const auto path = (dir / "storage.npw").string();
+    auto v = Vault::create(path);
+    const Id id = v->add(kRoot, {.name = "Damaged", .descr = {}, .icon = {}, .expires = {}, .tags = {}}, good.kind, good.content.view());
+    v->set_content(id, good.kind, "broken");
+    const Version saved = v->history(id).front();
+    const auto alter = [&](const char *sql) {
+        v.reset();
+        sqlite3 *db = nullptr;
+        const int rc = sqlite3_open(path.c_str(), &db);
+        const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> close(db, sqlite3_close);
+        if (rc != SQLITE_OK || sqlite3_exec(db, sql, nullptr, nullptr, nullptr) != SQLITE_OK) throw Error(Problem::Database);
+        v = Vault::open(path);
+    };
+    alter("UPDATE node SET content=x'0102', sz=100");
+    CHECK(problem<Error>(Problem::DamagedContent, [&] { v->content(id); }));
+    KeyChange invalid(*v, v->get(id), Secret("damaged"));
+    CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { invalid.check(keys); }));
+    CHECK(!invalid.commit(*v));
+    KeyChange stale(*v, v->get(id), saved);
+    stale.check(keys);
+    // Same IDs, timestamps, declared size and decompression error.
+    alter("UPDATE node SET content=x'0103'");
+    CHECK(stale.unreadable() && !stale.commit(*v) && v->history(id).size() == 1);
+    KeyChange resize(*v, v->get(id), good.content.clone());
+    resize.check(keys);
+    alter("UPDATE node SET sz=101");
+    CHECK(!resize.commit(*v));
+
+    KeyChange restore(*v, v->get(id), saved);
+    restore.check(keys);
+    CHECK(restore.unreadable() && restore.commit(*v) && v->content(id) == good.content);
+    const Version broken = v->history(id).front();
+    CHECK(broken.size == 101 && problem<Error>(Problem::DamagedContent, [&] { KeyChange bad(*v, v->get(id), broken); }));
+    alter("UPDATE node SET content=x'0104', sz=99");
+    KeyChange replace(*v, v->get(id), good.content.clone());
+    replace.check(keys);
+    CHECK(replace.unreadable() && replace.commit(*v) && v->content(id) == good.content);
+
+    // Unknown versions are exposed as files for export. The type check is
+    // needed even when the preview already showed a file.
+    alter("UPDATE history SET kind='file' WHERE id=(SELECT min(id) FROM history)");
+    KeyChange changed(*v, v->get(id), v->history(id).back());
+    changed.check(keys);
+    alter("UPDATE history SET kind='future' WHERE id=(SELECT min(id) FROM history)");
+    CHECK(!changed.commit(*v));
+    CHECK(problem<Error>(Problem::UnknownKind, [&] { KeyChange unknown(*v, v->get(id), v->history(id).back()); }));
+    CHECK(v->content(id) == good.content && v->history(id).size() == 3);
+
+    // Oversized key nodes can be replaced, while oversized replacements are still rejected.
+    const Secret huge(std::string(kMaxKeyText + 1, 'x'));
+    v->set_content(id, good.kind, huge.view());
+    CHECK(v->get(id).size == static_cast<std::int64_t>(kMaxKeyText + 1));
+    KeyChange too_big(*v, v->get(id), huge.clone());
+    CHECK(problem<KeyError>(KeyProblem::TooBig, [&] { too_big.check(keys); }));
+    CHECK(!too_big.commit(*v));
+    KeyChange stale_big(*v, v->get(id), good.content.clone());
+    stale_big.check(keys);
+    v->replace_content(id, std::string(kMaxKeyText + 1, 'y'));
+    CHECK(stale_big.unreadable() && !stale_big.commit(*v));
+    KeyChange replace_big(*v, v->get(id), good.content.clone());
+    replace_big.check(keys);
+    CHECK(replace_big.unreadable() && replace_big.commit(*v) && v->content(id) == good.content);
+}
+
 void test_age(const Keys &keys) {
     const Age age;
     for (const AgeKeyType type : {AgeKeyType::Hybrid, AgeKeyType::X25519}) {
         const KeyDraft made = keys.new_age(type);
+        if (type == AgeKeyType::X25519) {
+            test_recovery(keys, made.kind, made.content);
+            test_damaged_storage(keys, made);
+        }
         CHECK(made.kind == Kind::Age && made.info.can_encrypt() && made.info.post_quantum() == (type == AgeKeyType::Hybrid));
         CHECK(made.info.expires.empty() && made.name.empty() && !made.unlocked && !made.info.pgp);
         CHECK(age.decrypt(age.encrypt("x", {made.info.public_key}, AgeFormat::Armor).view(), {made.content.view()}).plain.view() == "x");
@@ -174,6 +268,7 @@ void test_ssh(const Keys &keys, const Folder &dir) {
     CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { keys.recognise(putty, KeyPurpose::Recipient); }));
     // A new one, and ssh-keygen agrees about its public half.
     const KeyDraft made = keys.new_ssh("eve@desk");
+    test_recovery(keys, made.kind, made.content);
     const std::string mine = (dir / "made").string();
     { std::ofstream(mine) << made.content.view(); }
     CHECK(!sh("chmod 600 " + mine).contains("[status") && sh("ssh-keygen -y -f " + mine) == made.info.public_key + "\n");
@@ -294,6 +389,7 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
         auto v = Vault::create(path + kind_code(kind));
         Secret original = content(first);
         const Secret changed = content(later);
+        test_recovery(keys, kind, changed, kLater);
         if (kind == Kind::Pgp) {
             const PgpText parts = split_pgp(first.content.view());
             original = Secret(parts.key);
@@ -318,10 +414,8 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
         v->set_content(id, kind, "damaged");
         CHECK(!stale.commit(*v) && v->content(id) == "damaged" && v->history(id).size() == 3);
         KeyChange damaged(*v, v->get(id), version);
-        if (kind == Kind::Pgp) CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { damaged.check(keys); }));
-        else CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { damaged.check(keys); }));
-        CHECK(!damaged.commit(*v) && v->version_content(version.id) == original);
-        v->set_content(id, kind, original.view());
+        damaged.check(keys);
+        CHECK(damaged.unreadable() && damaged.commit(*v) && v->version_content(version.id) == original);
         KeyChange bad_history(*v, v->get(id), v->history(id).front());
         if (kind == Kind::Pgp) CHECK(problem<PgpError>(PgpProblem::BadKey, [&] { bad_history.check(keys); }));
         else CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { bad_history.check(keys); }));
@@ -335,6 +429,19 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
             CHECK(problem<KeyError>(KeyProblem::PrivateNotPublic, [&] { secret.check(keys); }));
         }
         CHECK(v->get(id).expires == kDay && v->content(id) == original && v->history(id).size() == 4);
+
+        // The target needs no sq. A failure to start or finish inspecting the
+        // current key must never be mistaken for permission to overwrite it.
+        const Id second = v->add(kRoot, {.name = "Other", .descr = {}, .icon = {}, .expires = {}, .tags = {}}, Kind::Memo, "memo");
+        v->set_content(second, kind, original.view());
+        KeyChange unavailable(*v, v->get(second), v->history(second).front());
+        const Keys missing(Age(), Pgp("/nonexistent"), SshSig());
+        CHECK(problem<PgpError>(PgpProblem::ProgramMissing, [&] { unavailable.check(missing); }));
+        CHECK(!unavailable.commit(*v));
+        std::stop_source stop;
+        stop.request_stop();
+        CHECK(problem<PgpError>(PgpProblem::Cancelled, [&] { unavailable.check(keys, stop.get_token()); }));
+        CHECK(!unavailable.commit(*v) && v->content(second) == original);
     }
 }
 

@@ -18,11 +18,14 @@ public:
     const KeyDraft &before() const { return before_; }
     const KeyDraft &after() const { return after_; }
     bool restoring() const { return version_ != 0; }
+    bool unreadable() const { return unreadable_; }
 
 private:
     Node node_;
     KeyDraft before_, after_;
+    std::optional<Secret> damaged_;
     Id version_ = 0;
+    bool unreadable_ = false;
     bool checked_ = false;
 };
 

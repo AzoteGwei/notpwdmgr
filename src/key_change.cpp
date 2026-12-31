@@ -50,13 +50,45 @@ void inspect(const Keys &keys, KeyDraft &d, const std::stop_token &stop) {
     if (!rev.primary().revoked || rev.primary().fingerprint != d.info.fingerprint) throw KeyError(KeyProblem::NotItsRevocation);
 }
 
+// Only a content error on the current copy permits recovery. Missing tools,
+// timeouts and unexpected failures must still block the change.
+bool inspect_current(const Keys &keys, KeyDraft &current, const std::stop_token &stop) {
+    try {
+        inspect(keys, current, stop);
+        return true;
+    } catch (const KeyError &e) {
+        if (e.problem != KeyProblem::Unknown && e.problem != KeyProblem::PrivateNotPublic &&
+            e.problem != KeyProblem::NotItsRevocation && e.problem != KeyProblem::TooBig)
+            throw;
+    } catch (const PgpError &e) {
+        if (e.problem != PgpProblem::BadKey && e.problem != PgpProblem::Damaged) throw;
+    } catch (const AgeError &e) {
+        if (e.problem != AgeProblem::BadIdentity) throw;
+    } catch (const SshError &e) {
+        if (e.problem != SshProblem::BadPrivateKey && e.problem != SshProblem::BadKey) throw;
+    }
+    // A later check (e.g. the attached revocation certificate) can fail
+    // after describe() has already supplied a plausible fingerprint.
+    current.info = {};
+    return false;
+}
+
 } // namespace
 
 KeyChange::KeyChange(const Vault &v, const Node &node, Secret replacement) : node_(node) {
     const TraceWipe wipe;
     if (v.read_only()) throw Error(Problem::ReadOnly);
     before_.kind = after_.kind = node.kind;
-    before_.content = v.content(node.id);
+    if (holds_key(node.kind) && (node.size < 0 || static_cast<std::size_t>(node.size) > kMaxKeyText)) {
+        damaged_ = v.stored_content(node.id);
+    } else {
+        try {
+            before_.content = v.content(node.id);
+        } catch (const Error &e) {
+            if ((e.problem != Problem::DamagedContent && e.problem != Problem::ContentTooBig) || !holds_key(node.kind)) throw;
+            damaged_ = v.stored_content(node.id);
+        }
+    }
     after_.content = std::move(replacement);
 }
 
@@ -69,7 +101,7 @@ KeyChange::KeyChange(const Vault &v, const Node &node, const Version &version)
 
 void KeyChange::check(const Keys &keys, const std::stop_token &stop) {
     checked_ = false;
-    inspect(keys, before_, stop);
+    unreadable_ = damaged_.has_value() || !inspect_current(keys, before_, stop);
     inspect(keys, after_, stop);
     checked_ = !stop.stop_requested();
 }
@@ -80,14 +112,15 @@ bool KeyChange::commit(Vault &v) {
     v.check_in_place();
     const Node now = v.get(node_.id);
     // Several edits in the same second can share a timestamp.
-    if (now.uuid != node_.uuid || now.kind != before_.kind || v.content(node_.id) != before_.content) return false;
+    if (now.uuid != node_.uuid || now.kind != before_.kind || now.size != node_.size || now.expires != node_.expires) return false;
+    if (damaged_ ? v.stored_content(now.id) != *damaged_ : v.content(now.id) != before_.content) return false;
     if (restoring()) {
         const auto versions = v.history(node_.id);
         const auto found = std::ranges::find(versions, version_, &Version::id);
         if (found == versions.end() || !found->known_kind || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
     }
     std::optional<std::string> expires;
-    if (before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
+    if (before_.kind == Kind::Pgp || before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
     v.set_content(node_.id, after_.kind, after_.content.view(), expires);
     return true;
 }

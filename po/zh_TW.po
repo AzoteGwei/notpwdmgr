@@ -494,6 +494,10 @@ msgid "Expiration reminder: %s"
 msgstr "到期提醒：%s"
 
 #: src/key_change_dialog.cpp
+msgid "History will keep the current data, but it may still be unreadable."
+msgstr "目前的資料將保留在歷史紀錄中，但仍可能無法讀取。"
+
+#: src/key_change_dialog.cpp
 msgid "No expiration reminder"
 msgstr "沒有到期提醒"
 
@@ -557,6 +561,10 @@ msgstr "將移除子金鑰：%s"
 #: src/key_change_dialog.cpp
 msgid "The current content will remain in History."
 msgstr "目前的內容將保留在歷史紀錄中。"
+
+#: src/key_change_dialog.cpp
+msgid "The current key can’t be read. You can’t compare fingerprints or see which private keys, subkeys or revocation records you may lose. Check the new content against a trusted copy before continuing."
+msgstr "無法讀取目前的金鑰，因此無法比對指紋，也無法確認會失去哪些私鑰、子金鑰或撤銷紀錄。請先用可信任的副本核對新內容，再繼續操作。"
 
 #: src/key_change_dialog.cpp
 msgid "The current revocation certificate will only be available in History."
