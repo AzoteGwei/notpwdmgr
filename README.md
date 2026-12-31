@@ -44,7 +44,7 @@ chmod +x notpwdmgr-*-x86_64.AppImage
 
 卸載磁碟區前，先按 Ctrl+W 關閉保險庫，否則系統可能顯示磁碟區仍在使用中。
 
-**使用舊版保險庫時**，請先備份原檔。新版可以開啟 0.1.0 的保險庫，但 0.1.0 無法辨識新版寫入的金鑰、收件人和一次性密碼，也無法開啟含有這些項目的那一層。
+**使用舊版保險庫時**，請先[備份原檔](#備份與還原保險庫)。新版可以開啟 0.1.0 的保險庫，但 0.1.0 無法辨識新版寫入的金鑰、收件人和一次性密碼，也無法開啟含有這些項目的那一層。
 
 ## 把同一個帳號的資料放在一起
 
@@ -120,16 +120,44 @@ chmod +x notpwdmgr-*-x86_64.AppImage
 | v6 | cv448 | Ed448 | X448 |
 | v4、v6 | rsa2k、rsa3k、rsa4k | RSA 2048、3072、4096 位元 | RSA 2048、3072、4096 位元 |
 
-## 沒有 notpwdmgr 也能取出一切
+## 備份與還原保險庫
 
-裸庫是普通的 SQLite 文件。用官方的 `sqlite3` 命令，在一個空文件夾裏運行（這會寫出明文）：
+要備份完整保險庫，請按 **Ctrl+W** 關閉保險庫，再複製整個 `.npw` 檔案。未加密的保險庫請備份到加密磁碟區。**變更保險庫密碼前建立的備份仍需使用舊密碼開啟。**
 
+要還原時，先把備份複製到另一個位置，保留原檔。按 **Ctrl+O** 開啟副本，選「保險庫 → 檢查保險庫完整性」。確認檢查通過、需要的資料都還在之後，再決定是否取代原檔。
+
+若要變更副本的加密方式，請在保險庫開啟時操作。
+
+- 「保險庫 → 另存加密的副本…」會建立並開啟已加密的副本。原檔仍未加密。
+- 「保險庫 → 另存未加密的副本…」會建立任何人都能讀取的檔案。程式會繼續開啟原本已加密的保險庫。
+
+<a name="沒有-notpwdmgr-也能取出一切"></a>
+
+### 沒有 notpwdmgr 時，如何匯出目前的內容和描述？
+
+以下指令透過 `files` 檢視表把每個項目的目前內容和描述寫成**未加密的檔案**。輸出不含歷史版本、標籤、圖示或到期日。若需要完整備份，請保留原始 `.npw` 檔案。
+
+只對自己信任的保險庫執行這些指令。請將已關閉的保險庫複製到加密磁碟區中的空資料夾，將副本命名為 `vault.npw`。在該資料夾開啟 Bash，依保險庫類型選用下列其中一組指令。每次匯出請使用新的資料夾，避免覆寫既有檔案。
+
+**未加密的保險庫**是一般的 SQLite 檔案。請用官方的 `sqlite3` 命令列工具。
+
+```sh
+mkdir -m 700 out && cd out &&
+sqlite3 -readonly ../vault.npw "SELECT writefile(path, sqlar_uncompress(content, sz)) FROM files;"
 ```
-mkdir out && cd out
-sqlite3 ../庫.npw "SELECT writefile(path, sqlar_uncompress(content, sz)) FROM files"
+
+**已加密的保險庫**使用標準的 SQLCipher 4 格式。請用官方的 `sqlcipher` 命令列工具。以下指令會提示你輸入保險庫密碼，再以 `PRAGMA key` 開啟副本。輸入時畫面不會顯示密碼。
+
+```bash
+mkdir -m 700 out && cd out && (
+    IFS= read -rs -p '保險庫密碼：' passphrase || exit 1
+    printf '\n' >&2
+    printf "PRAGMA key='%s';\n" "${passphrase//\'/\'\'}"
+    printf '%s\n' 'SELECT writefile(path, sqlar_uncompress(content, sz)) FROM files;'
+) | sqlcipher -batch -bail -readonly ../vault.npw
 ```
 
-加密庫用官方的 `sqlcipher` 命令打開。先輸入 `PRAGMA key='口令';`，之後和裸庫一樣，是同一個 `files` 視圖。
+完成後，請在 `out` 資料夾核對匯出結果。若項目有描述，描述會存入 `description.txt`。遇到過長或重複的路徑時，部分檔案可能無法寫入或互相覆蓋。
 
 ## 它保證什麼，不保證什麼
 
