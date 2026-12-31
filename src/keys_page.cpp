@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 #include <wx/imaglist.h>
 #include <wx/listctrl.h>
 #include <wx/srchctrl.h>
@@ -10,6 +11,10 @@
 #include <wx/wupdlock.h>
 
 namespace npw {
+namespace {
+// Minimum column widths in DIP; their sum (840) fits the default 1180x760 window.
+constexpr std::array kMinColumnWidths{120, 130, 150, 155, 185, 100};
+} // namespace
 
 void KeysPage::show(const Vault &v) {
     job_.stop();
@@ -69,7 +74,13 @@ void KeysPage::fill(wxSizer *s) {
     s->Add(h, 0, wxEXPAND | wxLEFT | wxRIGHT, m);
 
     list_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, 200)), wxLC_REPORT | wxLC_SINGLE_SEL);
-    for (const int width : {170, 215, 215, 140, 330, 200}) list_->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(width));
+    for (const int width : kMinColumnWidths) list_->AppendColumn("", wxLIST_FORMAT_LEFT, FromDIP(width));
+    list_->Bind(wxEVT_SIZE, [this, width = 0](wxSizeEvent &e) mutable {
+        e.Skip();
+        const int now = list_->GetClientSize().x;
+        if (now <= 0 || std::exchange(width, now) == now) return;
+        CallAfter([this] { if (IsBeingDeleted() || !list_) return; fit_columns(); });
+    });
     s->Add(list_, 1, wxEXPAND | wxALL, m);
     list_->Bind(wxEVT_LIST_COL_CLICK, [this](wxListEvent &e) {
         if (e.GetColumn() < 0) return;
@@ -94,6 +105,29 @@ void KeysPage::fill(wxSizer *s) {
     for (const Row &r : rows_) pictures->Add(icons_.get(this, r.node, FromDIP(20)));
     list_->AssignImageList(pictures, wxIMAGE_LIST_SMALL);
     language_changed();
+}
+
+void KeysPage::fit_columns() {
+    if (!list_) return;
+    const int available = list_->GetClientSize().x;
+    if (available <= 0) return;
+    std::array<int, kMinColumnWidths.size()> mins{};
+    int min_total = 0;
+    for (std::size_t i = 0; i < kMinColumnWidths.size(); ++i) {
+        mins[i] = FromDIP(kMinColumnWidths[i]);
+        min_total += mins[i];
+    }
+    if (available <= min_total) {
+        for (std::size_t i = 0; i < mins.size(); ++i) list_->SetColumnWidth(static_cast<int>(i), mins[i]);
+        return;
+    }
+    const int extra = available - min_total;
+    int used = 0;
+    for (std::size_t i = 0; i < mins.size(); ++i) {
+        const int share = i + 1 == mins.size() ? extra - used : extra * mins[i] / min_total;
+        used += share;
+        list_->SetColumnWidth(static_cast<int>(i), mins[i] + share);
+    }
 }
 
 void KeysPage::language_changed() {

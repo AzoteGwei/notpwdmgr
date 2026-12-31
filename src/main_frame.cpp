@@ -94,6 +94,7 @@ void MainFrame::build_tools() {
     search_box_ = new wxSearchCtrl(bar, wxID_ANY, "", wxDefaultPosition, FromDIP(wxSize(370, -1)));
     search_box_->SetDescriptiveText(tr("Search names, descriptions and tags (Ctrl+F)"));
     search_box_->ShowCancelButton(true);
+    search_box_->Enable(vault_ != nullptr);
     bar->AddControl(search_box_);
     bar->Realize();
     fit_search();
@@ -133,6 +134,10 @@ void MainFrame::fit_search() {
     if (search_box_->GetMinSize().x == width) return;
     search_box_->SetMinSize(wxSize(width, -1));
     search_box_->SetSize(wxSize(width, -1));
+    if (auto *bar = GetToolBar()) {
+        bar->Realize();
+        bar->Layout();
+    }
 }
 
 TreeEvents MainFrame::tree_events() {
@@ -641,6 +646,7 @@ void MainFrame::clear_search() {
 }
 
 void MainFrame::refresh_all() {
+    if (search_box_) search_box_->Enable(vault_ != nullptr);
     tree_->fill(vault_.get());
     if (!tree_->contains(selected_)) selected_ = kRoot;
     if (vault_ && selected_ != kRoot && search_.empty()) tree_->select(selected_);
