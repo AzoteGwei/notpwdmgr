@@ -120,7 +120,7 @@ void MainFrame::replace_key(const Node &n) {
 void MainFrame::show_revocation(const Node &n) {
     // The private key is not kept while the question waits: the vault may close meanwhile.
     if (split_pgp(vault_->content(n.id).view()).revocation.empty())
-        throw Complaint(tr("This node has no revocation certificate. If you have a separate copy, keep it in a safe place."));
+        throw Complaint(tr("This key has no attached revocation certificate. Keep any separate copy in a safe place."));
     if (!ask(this, tr("Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n\nKeep a copy in a separate, safe place. Only publish it if you need to revoke the key, for example if the private key is lost or stolen."), tr("Show revocation certificate"), true))
         return;
     if (!vault_) return;

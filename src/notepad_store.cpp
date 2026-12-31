@@ -23,7 +23,7 @@ NoteStoreDialog::NoteStoreDialog(wxWindow *parent, Vault &vault, Icons &icons, c
     s->Add(label(this, tr("Name:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
     name_ = new wxTextCtrl(this, wxID_ANY, name);
     s->Add(name_, 0, wxEXPAND | wxLEFT | wxRIGHT, m);
-    s->Add(label(this, tr("Parent node:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
+    s->Add(label(this, tr("Save in:")), 0, wxLEFT | wxRIGHT | wxTOP, m);
     tree_ = new wxTreeCtrl(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(440, 280)),
                            wxTR_HAS_BUTTONS | wxTR_TWIST_BUTTONS | wxTR_NO_LINES | wxTR_FULL_ROW_HIGHLIGHT | wxTR_SINGLE | wxBORDER_THEME);
     tree_->SetSpacing(FromDIP(12));

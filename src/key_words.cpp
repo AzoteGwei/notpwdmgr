@@ -101,8 +101,8 @@ KeyGlance glance_words(Kind kind, const Secret &content) {
     if (const std::optional<KeyInfo> info = glance(kind, content.view()))
         return {type_name(*info) + U(" · ") + U(short_form(*info)), Secret(info->public_key)};
     if (kind == Kind::Recipient && pgp_armor(content.view()) == PgpArmor::PublicKey) return {tr("OpenPGP public key"), content.clone()};
-    if (kind == Kind::Pgp) return {tr("OpenPGP private key. Open the node to view its fingerprint and expiration dates."), {}};
-    return {tr("Couldn’t read this key. Open the node for details."), {}};
+    if (kind == Kind::Pgp) return {tr("OpenPGP private key. Open the item to view its fingerprint and expiration dates."), {}};
+    return {tr("Couldn’t read this key. Open the item for details."), {}};
 }
 
 } // namespace npw

@@ -18,12 +18,12 @@ enum Column : std::uint8_t { kChosen, kName, kWhere, kRemark, kColumns };
 wxString explain(const NoteKey &k) {
     switch (k.trouble) {
     case KeyTrouble::None: return {};
-    case KeyTrouble::Unreadable: return tr("This node is damaged. Restore the key from a backup.");
+    case KeyTrouble::Unreadable: return tr("This item is damaged. Restore the key from a backup.");
     case KeyTrouble::HardwareKey: return explain(AgeError(AgeProblem::HardwareKey));
     case KeyTrouble::Unsupported: return explain(AgeError(AgeProblem::UnsupportedKey));
-    case KeyTrouble::PrivateKey: return tr("This recipient’s node contains a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately.");
-    case KeyTrouble::NotKey: return tr("Couldn’t recognize a key in this node. Copy the complete key and save it again.");
-    case KeyTrouble::Mixed: return tr("These keys can’t be used in the same message. Store each key in a separate node.");
+    case KeyTrouble::PrivateKey: return tr("This recipient’s details include a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately.");
+    case KeyTrouble::NotKey: return tr("Couldn’t recognize this key. Copy the complete key and save it again.");
+    case KeyTrouble::Mixed: return tr("These keys can’t be used in the same message. Save each key as a separate item.");
     case KeyTrouble::CannotEncrypt: return k.info ? key_warning(k.kind, *k.info) : wxString();
     }
     return {};
@@ -171,7 +171,7 @@ void PeopleList::explain_row() {
         const Row &r = rows_[row];
         if (r.key && !r.key->can_receive()) text = explain(*r.key);
         else if (r.key && r.key->info && r.key->info->pgp) text = usage_status(r.key->info->pgp->status(), r.key->own());
-        else if (r.key && r.key->family != KeyFamily::Pgp && expired(r.key->expires)) text = wxString::Format(tr("This node lists %s as the expiration date. Ask the owner for an updated key before using it."), U(r.key->expires));
+        else if (r.key && r.key->family != KeyFamily::Pgp && expired(r.key->expires)) text = wxString::Format(tr("The expiration date saved for this key is %s. Ask the owner for an updated key before using it."), U(r.key->expires));
         else if (r.group && r.group->elsewhere + r.group->unusable > 0)
             text = wxString::Format(tr("Some recipients with this tag are excluded. Different key type (send separately): %zu. No usable encryption key: %zu."), r.group->elsewhere, r.group->unusable);
     }

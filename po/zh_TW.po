@@ -563,8 +563,8 @@ msgid "The current revocation certificate will only be available in History."
 msgstr "目前的撤銷憑證將只保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
-msgid "The node or its history changed. Review the changes again."
-msgstr "節點或歷史紀錄已變更。請重新確認。"
+msgid "The item or its history changed. Review the changes again."
+msgstr "這個項目或其歷史紀錄已變更。請重新確認。"
 
 #: src/key_change_dialog.cpp
 msgid "This is a different key. Verify the new fingerprint with its owner through another channel."
@@ -608,8 +608,8 @@ msgid "Choose an icon"
 msgstr "選擇圖示"
 
 #: src/key_dialogs.cpp
-msgid "Choose one key of the same type to replace this key. To add other keys, import them as new nodes."
-msgstr "請選擇一把相同類型的金鑰來取代目前的金鑰。若要新增其他金鑰，請分別匯入為新節點。"
+msgid "Choose one key of the same type to replace this key. Import other keys as separate items."
+msgstr "請選擇一把相同類型的金鑰來取代目前的金鑰。其他金鑰請分別匯入為新項目。"
 
 #: src/key_dialogs.cpp
 msgid "Comment"
@@ -629,8 +629,8 @@ msgid "Copy"
 msgstr "複製"
 
 #: src/key_dialogs.cpp
-msgid "Each key will be stored in a separate node."
-msgstr "每把金鑰都會存入獨立的節點。"
+msgid "Each key will be saved as a separate item."
+msgstr "每把金鑰會分別儲存為一個項目。"
 
 #: src/key_dialogs.cpp
 msgid "Encrypt and sign for long-term use. GnuPG and YubiKeys don’t support this key format yet."
@@ -714,6 +714,10 @@ msgid "In 3 years"
 msgstr "3 年後"
 
 #: src/key_dialogs.cpp
+msgid "Item name"
+msgstr "項目名稱"
+
+#: src/key_dialogs.cpp
 msgid "Key unlocked. The imported copy won’t have a passphrase. The original file won’t change."
 msgstr "私鑰已解鎖。匯入的副本不會保留密碼，原始檔案不受影響。"
 
@@ -737,10 +741,6 @@ msgstr "新增金鑰"
 #: src/key_dialogs.cpp src/key_panel.cpp
 msgid "No passphrase"
 msgstr "未設密碼"
-
-#: src/key_dialogs.cpp
-msgid "Node name"
-msgstr "節點名稱"
 
 #: src/key_dialogs.cpp src/notepad_people.cpp
 msgid "OpenPGP key"
@@ -1056,8 +1056,8 @@ msgid "Certification"
 msgstr "認證"
 
 #: src/key_words.cpp
-msgid "Couldn’t read this key. Open the node for details."
-msgstr "無法讀取金鑰。請開啟節點查看詳細資訊。"
+msgid "Couldn’t read this key. Open the item for details."
+msgstr "無法讀取金鑰。請開啟此項目查看詳細資訊。"
 
 #: src/key_words.cpp src/subkey_dialog.cpp
 msgid "Encryption"
@@ -1090,8 +1090,8 @@ msgid "No supported uses"
 msgstr "無支援的用途"
 
 #: src/key_words.cpp
-msgid "OpenPGP private key. Open the node to view its fingerprint and expiration dates."
-msgstr "OpenPGP 私鑰。開啟節點即可查看指紋和到期日。"
+msgid "OpenPGP private key. Open the item to view its fingerprint and expiration dates."
+msgstr "OpenPGP 私鑰。開啟此項目即可查看指紋和到期日。"
 
 #: src/key_words.cpp
 msgid "OpenPGP public key"
@@ -1664,8 +1664,8 @@ msgid "These subkeys have no passphrase. Anyone with the file can use them. Dele
 msgstr "這些子私鑰未設密碼，取得檔案的人都能使用。匯入後請刪除這個檔案。"
 
 #: src/main_frame_keys.cpp
-msgid "This node has no revocation certificate. If you have a separate copy, keep it in a safe place."
-msgstr "此節點沒有撤銷憑證。若另有憑證副本，請妥善保管。"
+msgid "This key has no attached revocation certificate. Keep any separate copy in a safe place."
+msgstr "這把金鑰未附撤銷憑證。若另有憑證副本，請妥善保管。"
 
 #: src/messages.cpp
 msgid "A database error interrupted the operation. Choose “Check the vault for damage” for details."
@@ -2858,8 +2858,8 @@ msgid "Cannot encrypt"
 msgstr "無法加密"
 
 #: src/notepad_people.cpp
-msgid "Couldn’t recognize a key in this node. Copy the complete key and save it again."
-msgstr "無法辨識此節點中的金鑰。請複製完整的金鑰並重新儲存。"
+msgid "Couldn’t recognize this key. Copy the complete key and save it again."
+msgstr "無法辨識這把金鑰。請複製完整的金鑰並重新儲存。"
 
 #: src/notepad_people.cpp
 msgid "My OpenPGP key"
@@ -2910,21 +2910,21 @@ msgid "Some recipients with this tag are excluded. Different key type (send sepa
 msgstr "已略過此標籤下的部分收件人。其中 %zu 位使用其他類型的金鑰，需另行傳送，另有 %zu 位沒有可用的加密金鑰。"
 
 #: src/notepad_people.cpp
-msgid "These keys can’t be used in the same message. Store each key in a separate node."
-msgstr "這些金鑰無法用於同一則訊息。請將每把金鑰分別存入不同節點。"
-
-#: src/notepad_people.cpp
-msgid "This node is damaged. Restore the key from a backup."
-msgstr "此節點已損毀。請從備份還原金鑰。"
-
-#: src/notepad_people.cpp
 #, c-format
-msgid "This node lists %s as the expiration date. Ask the owner for an updated key before using it."
-msgstr "此節點的到期日為 %s。使用前請先向持有人索取更新後的金鑰。"
+msgid "The expiration date saved for this key is %s. Ask the owner for an updated key before using it."
+msgstr "這把金鑰在保險庫中記錄的到期日為 %s。請先向持有人索取更新的金鑰。"
 
 #: src/notepad_people.cpp
-msgid "This recipient’s node contains a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately."
-msgstr "此收件人的節點含有私鑰，已停用對此收件人的加密功能。若私鑰是對方傳來的，請通知對方立即更換。"
+msgid "These keys can’t be used in the same message. Save each key as a separate item."
+msgstr "這些金鑰無法用於同一則訊息。請將每把金鑰分別存入不同項目。"
+
+#: src/notepad_people.cpp
+msgid "This item is damaged. Restore the key from a backup."
+msgstr "此項目已損毀。請從備份還原金鑰。"
+
+#: src/notepad_people.cpp
+msgid "This recipient’s details include a private key. Encryption is disabled for this recipient. If someone sent you this key, tell them to replace it immediately."
+msgstr "這位收件人的資料含有私鑰，已停用對此收件人的加密功能。若私鑰是對方傳來的，請通知對方立即更換。"
 
 #: src/notepad_people.cpp
 #, c-format
@@ -2941,8 +2941,8 @@ msgid "Name:"
 msgstr "名稱："
 
 #: src/notepad_store.cpp
-msgid "Parent node:"
-msgstr "上層節點："
+msgid "Save in:"
+msgstr "儲存位置："
 
 #: src/notepad_store.cpp
 msgid "Store in the vault"
