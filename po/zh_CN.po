@@ -1086,8 +1086,12 @@ msgid "Hardware-backed SSH key"
 msgstr "硬件保护的 SSH 密钥"
 
 #: src/key_words.cpp
-msgid "No supported uses"
-msgstr "暂无可用功能"
+msgid "No listed uses for encryption, signing or authentication"
+msgstr "未列出加密、签名或身份验证用途"
+
+#: src/key_words.cpp
+msgid "No recognized uses"
+msgstr "未识别出支持的用途"
 
 #: src/key_words.cpp
 msgid "OpenPGP private key. Open the item to view its fingerprint and expiration dates."

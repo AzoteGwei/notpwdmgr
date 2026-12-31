@@ -28,7 +28,7 @@ wxString abilities(const PgpKey &k) {
     add(k.signs, tr("Signing"));
     add(k.encrypts, tr("Encryption"));
     add(k.authenticates, tr("Authentication"));
-    return all.empty() ? tr("No supported uses") : all;
+    return all.empty() ? tr("No recognized uses") : all;
 }
 
 wxString state_words(KeyState state, const std::string &day) {
@@ -75,7 +75,7 @@ wxString usage_status(const PgpStatus &status, bool own) {
         if (!result.empty()) result += U(" · ");
         result += part;
     }
-    return result.empty() ? tr("No supported uses") : result;
+    return result.empty() ? tr("No listed uses for encryption, signing or authentication") : result;
 }
 
 wxString key_warning(Kind kind, const KeyInfo &info) {
