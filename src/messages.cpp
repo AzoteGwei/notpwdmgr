@@ -22,7 +22,7 @@ wxString node_name(const Error &e) { return e.name.empty() ? tr("this item") : w
 wxString sentence(const Error &e) {
     switch (e.problem) {
     case Problem::NameEmpty: return tr("Enter a name.");
-    case Problem::NameTooLong: return wxString::Format(tr("Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."), kMaxNameBytes, kMaxNameBytes / 3);
+    case Problem::NameTooLong: return wxString::Format(tr("Use a shorter name. The limit is %zu bytes. Put longer text in the description."), kMaxNameBytes);
     case Problem::NameLineBreak: return tr("Keep the name on one line. Use the description for longer text.");
     case Problem::BadDay: return tr("Enter an expiration date in YYYY-MM-DD format, such as 2027-03-01.");
     case Problem::ContentTooBig: return wxString::Format(tr("Each item can hold up to %zu MiB. Split the file or store it elsewhere."), kMaxContent >> 20);

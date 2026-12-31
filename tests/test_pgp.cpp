@@ -175,6 +175,9 @@ void test_selection(const Pgp &pgp, const Person &a, const PgpIdentity &id) {
     const std::string signer = std::ranges::find_if(id.keys, &PgpKey::signs)->fingerprint;
     const std::string login = std::ranges::find_if(id.keys, &PgpKey::authenticates)->fingerprint;
     CHECK(can_export_subkeys(id) == (id.primary().version == 4));
+    PgpIdentity revoked = id;
+    revoked.keys.front().revoked = true;
+    CHECK(!can_export_subkeys(revoked));
     if (id.primary().version != 4) {
         CHECK(problem(PgpProblem::Unsupported, [&] { pgp.export_subkeys(a.key(), {}, {signer}); }));
         return;

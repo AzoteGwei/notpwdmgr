@@ -60,7 +60,7 @@ AboutDialog::AboutDialog(wxWindow *parent, const std::optional<SignatureResult> 
         if (above == 0) all->GetItem(l)->SetFlag(wxLEFT | wxRIGHT);
     };
     all->Add(label(this, "notpwdmgr " NPW_VERSION, 6, true), 0, wxLEFT | wxRIGHT | wxTOP, m);
-    line(tr("A password manager that never uses the network."), 0);
+    line(tr("Manage passwords, keys and files offline."), 0);
     line(check ? explain(*check) : tr("The integrity check is still running. Reopen this window in a moment."), 1);
     if (check && check->state != SignatureState::NotConfigured) line(limits_of_the_check(), 0, true);
 

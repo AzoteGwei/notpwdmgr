@@ -145,7 +145,7 @@ bool metadata(const PgpPacket &p, std::string_view body) {
 } // namespace
 
 bool can_export_subkeys(const PgpIdentity &id) {
-    return id.keys.size() > 1 && std::ranges::all_of(id.keys, [](const PgpKey &k) { return supported(k) && k.secret == PgpSecret::Open; });
+    return id.keys.size() > 1 && !id.primary().revoked && std::ranges::all_of(id.keys, [](const PgpKey &k) { return supported(k) && k.secret == PgpSecret::Open; });
 }
 
 Secret selected_secrets(std::string_view binary, const PgpIdentity &id, const std::vector<std::string> &only) {
