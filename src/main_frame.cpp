@@ -117,7 +117,7 @@ void MainFrame::build_content() {
     split_->SetMinimumPaneSize(FromDIP(120));
     split_->Bind(wxEVT_SPLITTER_SASH_POS_CHANGED, [this](wxSplitterEvent &e) { tree_width_ = e.GetSashPosition(); e.Skip(); });
     split_->Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_tree(); e.Skip(); });
-    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_search(); e.Skip(); });
+    Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { fit_search(e.GetSize().x); e.Skip(); });
 }
 
 // In a narrow window the tree leaves most of the room to the page. It gets its
@@ -128,16 +128,12 @@ void MainFrame::fit_tree() {
 }
 
 // A tool bar hides what does not fit, so the search box shrinks first.
-void MainFrame::fit_search() {
+void MainFrame::fit_search(int room) {
     if (!search_box_) return;
-    const int buttons = FromDIP(400), width = std::clamp(GetClientSize().x - buttons, FromDIP(90), FromDIP(370));
+    if (room < 0) room = GetClientSize().x;
+    const int buttons = FromDIP(400), width = std::clamp(room - buttons, FromDIP(90), FromDIP(370));
     if (search_box_->GetMinSize().x == width) return;
-    search_box_->SetMinSize(wxSize(width, -1));
-    search_box_->SetSize(wxSize(width, -1));
-    if (auto *bar = GetToolBar()) {
-        bar->Realize();
-        bar->Layout();
-    }
+    fit_tool_control(search_box_, width);
 }
 
 TreeEvents MainFrame::tree_events() {

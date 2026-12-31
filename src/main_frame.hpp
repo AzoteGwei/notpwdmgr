@@ -34,7 +34,7 @@ private:
     void build_tools();
     void build_content();
     void fit_tree();
-    void fit_search();
+    void fit_search(int room = -1);
     TreeEvents tree_events();
     PageLinks page_links();
     std::function<void()> later(std::function<void()>);     // runs it after the current event, see unless_asking()

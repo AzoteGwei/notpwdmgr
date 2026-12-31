@@ -13,7 +13,7 @@
 namespace npw {
 namespace {
 // Minimum column widths in DIP; their sum (840) fits the default 1180x760 window.
-constexpr std::array kMinColumnWidths{120, 130, 150, 155, 185, 100};
+constexpr std::array kMinColumnWidths{115, 120, 168, 155, 182, 100};
 } // namespace
 
 void KeysPage::show(const Vault &v) {

@@ -133,6 +133,7 @@ public:
 void name_program();
 void add_fonts();      // before GTK starts
 void allocate(wxTopLevelWindow *);     // before Show(), or tools and buttons get no room for a moment and GTK complains
+void fit_tool_control(wxWindow *, int width);     // updates GTK's size request inside a GtkToolItem
 void use_mono(wxWindow *);     // for passwords and keys: 0 and O, 1, l and I look different. Keeps the size
 wxImage system_emoji(const std::string &, int size);     // drawn with the system's font, not ours. Not Ok() when that lacks it
 void use_our_fonts();  // after GTK has started, and again when the language changes
