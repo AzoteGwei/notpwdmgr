@@ -363,6 +363,10 @@ msgstr "如需查看、复制、替换密钥或更改到期日，请关闭此窗
 msgid "Type"
 msgstr "类型"
 
+#: src/edit_dialog.cpp
+msgid "Unrecognized"
+msgstr "无法识别"
+
 #: src/edit_dialog.cpp src/main_frame_keys.cpp src/node_page.cpp
 msgid "Vault"
 msgstr "保险库"

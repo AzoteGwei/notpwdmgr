@@ -510,9 +510,11 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
     p->SetSizer(o);
 
     auto enable = [this, view, back, gone] {
-        const bool some = chosen_version() != 0;
+        const long at = versions_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
+        const bool some = at >= 0 && at < static_cast<long>(history_.size());
+        const bool known = some && history_[static_cast<std::size_t>(at)].known_kind;
         view->Enable(some);
-        back->Enable(some && !vault_.read_only());
+        back->Enable(some && !vault_.read_only() && known);
         gone->Enable(some && !vault_.read_only());
     };
     versions_->Bind(wxEVT_LIST_ITEM_SELECTED, [enable](wxListEvent &) { enable(); });
@@ -570,7 +572,7 @@ void EditDialog::load_history() {
     for (std::size_t i = 0; i < history_.size(); ++i) {
         const long at = versions_->InsertItem(static_cast<long>(i), nice_time(history_[i].written));
         versions_->SetItem(at, 1, nice_time(history_[i].replaced));
-        versions_->SetItem(at, 2, kind_name(history_[i].kind));
+        versions_->SetItem(at, 2, history_[i].known_kind ? kind_name(history_[i].kind) : tr("Unrecognized"));
         versions_->SetItem(at, 3, nice_size(history_[i].size));
     }
 }
