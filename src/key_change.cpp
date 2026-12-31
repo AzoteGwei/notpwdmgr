@@ -50,6 +50,27 @@ void inspect(const Keys &keys, KeyDraft &d, const std::stop_token &stop) {
     if (!rev.primary().revoked || rev.primary().fingerprint != d.info.fingerprint) throw KeyError(KeyProblem::NotItsRevocation);
 }
 
+// Only a content error on the current copy permits recovery. Missing tools,
+// timeouts, size limits and unexpected failures must still block the change.
+bool inspect_current(const Keys &keys, KeyDraft &current, const std::stop_token &stop) {
+    try {
+        inspect(keys, current, stop);
+        return true;
+    } catch (const KeyError &e) {
+        if (e.problem != KeyProblem::Unknown && e.problem != KeyProblem::PrivateNotPublic && e.problem != KeyProblem::NotItsRevocation) throw;
+    } catch (const PgpError &e) {
+        if (e.problem != PgpProblem::BadKey && e.problem != PgpProblem::Damaged) throw;
+    } catch (const AgeError &e) {
+        if (e.problem != AgeProblem::BadIdentity) throw;
+    } catch (const SshError &e) {
+        if (e.problem != SshProblem::BadPrivateKey && e.problem != SshProblem::BadKey) throw;
+    }
+    // A later check (e.g. the attached revocation certificate) can fail
+    // after describe() has already supplied a plausible fingerprint.
+    current.info = {};
+    return false;
+}
+
 } // namespace
 
 KeyChange::KeyChange(const Vault &v, const Node &node, Secret replacement) : node_(node) {
@@ -69,7 +90,7 @@ KeyChange::KeyChange(const Vault &v, const Node &node, const Version &version)
 
 void KeyChange::check(const Keys &keys, const std::stop_token &stop) {
     checked_ = false;
-    inspect(keys, before_, stop);
+    unreadable_ = !inspect_current(keys, before_, stop);
     inspect(keys, after_, stop);
     checked_ = !stop.stop_requested();
 }
@@ -87,7 +108,7 @@ bool KeyChange::commit(Vault &v) {
         if (found == versions.end() || !found->known_kind || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
     }
     std::optional<std::string> expires;
-    if (before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
+    if (before_.kind == Kind::Pgp || before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
     v.set_content(node_.id, after_.kind, after_.content.view(), expires);
     return true;
 }
