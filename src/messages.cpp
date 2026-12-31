@@ -17,7 +17,7 @@ wxString with_detail(const wxString &sentence, const std::string &detail) {
     return detail.empty() ? sentence : sentence + "\n\n" + wxString::Format(tr("Technical details: %s"), U(detail));
 }
 
-wxString node_name(const Error &e) { return e.name.empty() ? tr("this node") : wxString::Format(tr("“%s”"), U(e.name)); }
+wxString node_name(const Error &e) { return e.name.empty() ? tr("this item") : wxString::Format(tr("“%s”"), U(e.name)); }
 
 wxString sentence(const Error &e) {
     switch (e.problem) {
@@ -25,10 +25,10 @@ wxString sentence(const Error &e) {
     case Problem::NameTooLong: return wxString::Format(tr("Use a shorter name. The limit is %zu bytes (about %zu Chinese characters). Put longer text in the description."), kMaxNameBytes, kMaxNameBytes / 3);
     case Problem::NameLineBreak: return tr("Keep the name on one line. Use the description for longer text.");
     case Problem::BadDay: return tr("Enter an expiration date in YYYY-MM-DD format, such as 2027-03-01.");
-    case Problem::ContentTooBig: return wxString::Format(tr("Each node can hold up to %zu MiB. Split the file or store it elsewhere."), kMaxContent >> 20);
-    case Problem::TooDeep: return wxString::Format(tr("The tree supports up to %d levels. Select a location higher in the tree."), kMaxDepth);
-    case Problem::IntoItself: return tr("A node can’t contain itself. Choose another location.");
-    case Problem::NoSuchNode: return tr("This node no longer exists. Select another node in the tree.");
+    case Problem::ContentTooBig: return wxString::Format(tr("Each item can hold up to %zu MiB. Split the file or store it elsewhere."), kMaxContent >> 20);
+    case Problem::TooDeep: return wxString::Format(tr("Items can be nested up to %d levels deep. Choose a location closer to the top."), kMaxDepth);
+    case Problem::IntoItself: return tr("You can’t move an item into itself or any item inside it. Choose another location.");
+    case Problem::NoSuchNode: return tr("This item no longer exists. Select another item in the list on the left.");
     case Problem::NoSuchVersion: return tr("This version is no longer available. It may have been deleted.");
     case Problem::FileExists: return tr("A file with this name already exists. Choose another name to keep the existing file.");
     case Problem::CannotCreate: return tr("Couldn’t create the file. Check your write permissions or choose another folder.");
@@ -51,7 +51,7 @@ wxString sentence(const Error &e) {
     case Problem::UnknownKind: return wxString::Format(tr("Unrecognized content type in %s. Try a newer version of notpwdmgr. If the problem persists, restore the vault from a backup."), node_name(e));
     case Problem::DamagedContent: return wxString::Format(tr("The content of %s is damaged and can’t be read. Restore it from a backup."), node_name(e));
     case Problem::DamagedOldVersion: return wxString::Format(tr("A previous version of %s is damaged and can’t be read. The current content is unaffected. You can delete the damaged version in History."), node_name(e));
-    case Problem::DamagedTree: return tr("The vault tree is damaged. A node has an invalid parent. Use a backup.");
+    case Problem::DamagedTree: return tr("The vault is damaged. Some items have an invalid location. Use a backup.");
     case Problem::DamagedFile: return tr("The vault file is damaged. Stop writing to it and use a backup.");
     case Problem::DiskFull: return tr("The disk is full. Free up space and try again.");
     case Problem::Disk: return tr("Couldn’t read from or write to the disk. Check the disk and make sure the volume is mounted before trying again.");

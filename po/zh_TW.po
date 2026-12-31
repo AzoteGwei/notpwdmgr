@@ -1680,10 +1680,6 @@ msgid "A file with this name already exists. Choose another name to keep the exi
 msgstr "同名檔案已存在。若要保留原始檔案，請使用其他檔名。"
 
 #: src/messages.cpp
-msgid "A node can’t contain itself. Choose another location."
-msgstr "無法將節點移到自身或其下層節點。請選擇其他位置。"
-
-#: src/messages.cpp
 #, c-format
 msgid "A previous version of %s is damaged and can’t be read. The current content is unaffected. You can delete the damaged version in History."
 msgstr "%s 的舊版本已損毀，無法讀取。目前的內容不受影響。可在「歷史紀錄」中刪除損毀的版本。"
@@ -1782,8 +1778,8 @@ msgstr "無法儲存檔案。請確認磁碟空間和寫入權限，或選擇其
 
 #: src/messages.cpp
 #, c-format
-msgid "Each node can hold up to %zu MiB. Split the file or store it elsewhere."
-msgstr "每個節點最多可儲存 %zu MiB。請分割檔案或將檔案存放在其他位置。"
+msgid "Each item can hold up to %zu MiB. Split the file or store it elsewhere."
+msgstr "每個項目最多可儲存 %zu MiB。請分割檔案或將檔案存放在其他位置。"
 
 #: src/messages.cpp
 msgid "Encrypt separately for post-quantum and classic keys. Mixing them would weaken protection for all recipients."
@@ -1897,6 +1893,11 @@ msgstr "ZIP 檔無效或不完整。請重新下載圖示套件，直接選擇 Z
 #: src/messages.cpp
 msgid "Invalid public key. For an age key, copy the entire line starting with age1."
 msgstr "公鑰無效。若使用 age 公鑰，請複製以 age1 開頭的完整一行。"
+
+#: src/messages.cpp
+#, c-format
+msgid "Items can be nested up to %d levels deep. Choose a location closer to the top."
+msgstr "最多可分 %d 層。請選擇較上層的位置。"
 
 #: src/messages.cpp
 msgid "Keep the name on one line. Use the description for longer text."
@@ -2120,11 +2121,6 @@ msgid "The text after the private key isn’t a matching revocation certificate.
 msgstr "私鑰後方的文字並非對應的撤銷憑證。請只貼上私鑰。"
 
 #: src/messages.cpp
-#, c-format
-msgid "The tree supports up to %d levels. Select a location higher in the tree."
-msgstr "樹狀結構最多支援 %d 層。請選擇較上層的位置。"
-
-#: src/messages.cpp
 msgid "The vault couldn’t be opened because its structure is invalid. Another program may have changed it, or the file may be damaged. Use a backup."
 msgstr "保險庫結構異常，無法開啟。檔案可能已損毀或遭其他程式修改。請使用備份。"
 
@@ -2137,8 +2133,8 @@ msgid "The vault file is unavailable. It may have moved, been deleted or been re
 msgstr "無法存取保險庫檔案。檔案可能已移動、刪除或遭取代，也可能是磁碟區已卸載。關閉前請將未儲存的內容複製到安全的位置。若要重試，請將原始檔案還原至原來的位置。"
 
 #: src/messages.cpp
-msgid "The vault tree is damaged. A node has an invalid parent. Use a backup."
-msgstr "保險庫的樹狀結構已損毀，有節點的上層節點無效。請使用備份。"
+msgid "The vault is damaged. Some items have an invalid location. Use a backup."
+msgstr "保險庫的階層結構已損毀，無法確認部分項目的位置。請使用備份。"
 
 #: src/messages.cpp
 msgid "This SQLite database doesn’t contain a notpwdmgr vault. Choose another file."
@@ -2222,6 +2218,10 @@ msgid "This is a private key. Nothing was stored. Add the recipient’s public k
 msgstr "這是私鑰，尚未儲存。請改用收件人的公鑰。若對方傳來的是私鑰，請通知對方私鑰已外洩，必須更換。若這是你自己的私鑰，請選擇「匯入私鑰…」。"
 
 #: src/messages.cpp
+msgid "This item no longer exists. Select another item in the list on the left."
+msgstr "此項目已不存在。請在左側清單選取其他項目。"
+
+#: src/messages.cpp
 msgid "This key’s version or algorithm doesn’t support this operation. Choose a different key."
 msgstr "這把金鑰的版本或演算法不支援此操作。請選擇其他金鑰。"
 
@@ -2232,10 +2232,6 @@ msgstr "這則訊息使用密碼加密。便箋需要私鑰才能解密。請寄
 #: src/messages.cpp
 msgid "This message was encrypted with a passphrase. Use age on the command line or ask the sender to encrypt it with your public key."
 msgstr "這則訊息使用密碼加密。請在命令列使用 age 解密，或請寄件人改用你的公鑰加密。"
-
-#: src/messages.cpp
-msgid "This node no longer exists. Select another node in the tree."
-msgstr "此節點已不存在。請在樹狀檢視中選取其他節點。"
 
 #: src/messages.cpp
 msgid "This operation requires the primary private key. Use a copy that includes it."
@@ -2321,6 +2317,10 @@ msgid "Use a shorter name. The limit is %zu bytes (about %zu Chinese characters)
 msgstr "名稱不得超過 %zu 位元組（約 %zu 個中文字）。請將較長的文字填入「描述」。"
 
 #: src/messages.cpp
+msgid "You can’t move an item into itself or any item inside it. Choose another location."
+msgstr "無法將項目移到自己或自己的下層項目中。請選擇其他位置。"
+
+#: src/messages.cpp
 msgid "Zip64 isn’t supported for icon packs. Use a standard ZIP archive."
 msgstr "圖示套件不支援 Zip64。請使用標準 ZIP 檔。"
 
@@ -2382,8 +2382,8 @@ msgid "ssh-keygen timed out and was stopped. Try again."
 msgstr "ssh-keygen 執行逾時，已停止。請再試一次。"
 
 #: src/messages.cpp
-msgid "this node"
-msgstr "此節點"
+msgid "this item"
+msgstr "此項目"
 
 #: src/node_page.cpp
 #, c-format
@@ -2451,9 +2451,9 @@ msgstr[0] "搜尋「%s」：%zu 個項目"
 
 #: src/node_page.cpp
 #, c-format
-msgid "See the tree for %zu more item."
-msgid_plural "See the tree for %zu more items."
-msgstr[0] "另有 %zu 個項目，請在樹狀檢視中查看。"
+msgid "See the list on the left for %zu more item."
+msgid_plural "See the list on the left for %zu more items."
+msgstr[0] "另有 %zu 個項目，請在左側清單查看。"
 
 #: src/node_page.cpp
 #, c-format
@@ -2466,12 +2466,16 @@ msgid "This memo can’t be displayed as text. Save it as a file to open it in a
 msgstr "無法以文字顯示這份備忘錄。請另存為檔案，再用其他應用程式開啟。"
 
 #: src/node_page.cpp
+msgid "This vault is read-only and contains no items."
+msgstr "此保險庫為唯讀，目前沒有任何項目。"
+
+#: src/node_page.cpp
 msgid "This vault is read-only. Generating a code requires saving the new counter value. Reopen the vault with write access."
 msgstr "此保險庫為唯讀，無法儲存產生驗證碼所需的新計數值。請以可寫入模式重新開啟保險庫。"
 
 #: src/node_page.cpp
-msgid "Your vault is empty. Add a node to get started."
-msgstr "保險庫目前是空的。請先新增節點。"
+msgid "Your vault is empty. Choose “Add…” to add a password, key or attachment."
+msgstr "保險庫目前是空的。按「新增…」即可加入密碼、金鑰或附件。"
 
 #: src/node_page.cpp
 #, c-format
