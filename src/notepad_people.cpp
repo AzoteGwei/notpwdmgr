@@ -175,11 +175,11 @@ void PeopleList::explain_row() {
         else if (r.group && r.group->elsewhere + r.group->unusable > 0)
             text = wxString::Format(tr("Some recipients with this tag are excluded. Different key type (send separately): %zu. No usable encryption key: %zu."), r.group->elsewhere, r.group->unusable);
     }
-    about_->SetLabelText(text);
-    about_->Wrap(std::max(FromDIP(160), GetClientSize().x));
     const int before = about_->IsShown() ? about_->GetMinSize().y : 0;
-    const int now = text.empty() ? 0 : about_->GetBestSize().y;
-    about_->SetMinSize(wxSize(-1, now));
+    about_->SetLabelText(text);
+    if (!text.empty()) wrap_secret(about_, std::max(FromDIP(160), GetClientSize().x));
+    const int now = text.empty() ? 0 : about_->GetMinSize().y;
+    about_->SetMinSize(wxSize(1, now));
     about_->Show(!text.empty());
     Layout();
     if (now != before) CallAfter(resized_);

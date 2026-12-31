@@ -85,6 +85,7 @@ private:
     void show_editor(Kind);
     void make_room();
     void show_notice();
+    void wrap_hints();
     void load_content();
     bool content_typed() const;
     void load_key();

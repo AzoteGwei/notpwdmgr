@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 #include <wx/dcclient.h>
 #include <wx/display.h>
 #include <wx/filedlg.h>
@@ -304,6 +305,11 @@ wxWindow *EditDialog::page_node(wxWindow *book) {
         editor_->AddPage(q, "");
     }
     editor_->AddPage(otp_ = new OtpEditor(editor_), "");
+    editor_->Bind(wxEVT_SIZE, [this, width = 0](wxSizeEvent &e) mutable {
+        e.Skip();
+        if (std::exchange(width, e.GetSize().x) == e.GetSize().x) return;
+        if (!notice_->GetLabel().empty() || !key_info_->GetLabel().empty()) CallAfter([this] { wrap_hints(); });
+    });
     g->Add(content, 1, wxEXPAND);
     g->AddGrowableRow(5);
     auto *o = new wxBoxSizer(wxVERTICAL);
@@ -339,6 +345,18 @@ void EditDialog::make_room() {
     if (const wxSize now = GetSize(); missing > 0 && now.y < most) SetSize(now.x, std::min(now.y + missing, most));
 }
 
+void EditDialog::wrap_hints() {
+    // Only the height should constrain the next layout when the window shrinks.
+    const int room = std::max(FromDIP(150), editor_->GetClientSize().x);
+    for (auto *line : {notice_, key_info_}) {
+        if (line->GetLabel().empty()) continue;
+        wrap_secret(line, room);
+        line->SetMinSize(wxSize(1, line->GetMinSize().y));
+    }
+    notice_->GetParent()->Layout();
+    key_info_->GetParent()->Layout();
+}
+
 void EditDialog::show_notice() {
     notice_->Show(untouchable_ && chosen_kind() == node_.kind);
     notice_->GetParent()->Layout();
@@ -365,7 +383,7 @@ void EditDialog::load_content() {
             untouchable_ = true;
             if (field) clear_secret(field);
             notice_->SetLabelText(why + "\n" + tr("Leave this field blank to keep the current content. If you enter new content, the current version moves to History."));
-            notice_->Wrap(FromDIP(620));
+            wrap_hints();
         };
         try {
             const Secret data = vault_.content(id_);
@@ -410,8 +428,7 @@ void EditDialog::load_key() {
         expires_->ChangeValue(U(node_.expires));
     }
     key_info_->SetLabelText(about);
-    key_info_->Wrap(FromDIP(560));
-    key_info_->GetParent()->Layout();
+    wrap_hints();
 }
 
 void EditDialog::choose_file() {

@@ -187,8 +187,13 @@ public:
             });
         }, [this](const std::exception &e) {
             heading_->SetLabelText(explain(e));
-            heading_->Wrap(page_->GetClientSize().x);
-            page_->FitInside();
+            const auto fit = [this] {
+                wrap_secret(heading_, std::max(FromDIP(150), page_->GetClientSize().x - FromDIP(16)));
+                page_->Layout();
+                page_->FitInside();
+            };
+            page_->Bind(wxEVT_SIZE, [fit](wxSizeEvent &event) { event.Skip(); fit(); });
+            fit();
         });
     }
 

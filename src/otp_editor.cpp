@@ -228,11 +228,11 @@ void OtpEditor::preview() {
     }
     preview_->Show(!empty() && wrong.empty());
     problem_->SetLabelText(wrong);
-    problem_->Wrap(room);
+    if (!wrong.empty()) wrap_secret(problem_, room);
     problem_->Show(!wrong.empty());
     bar_->Show(timed);
     bar_->hint()->SetLabelText(OtpTimeBar::hint_text());
-    bar_->hint()->Wrap(room - FromDIP(24));
+    wrap_secret(bar_->hint(), room - FromDIP(24));
     GetSizer()->Layout();
     FitInside();
 }

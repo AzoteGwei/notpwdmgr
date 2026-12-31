@@ -242,11 +242,11 @@ IconPicker::IconPicker(wxWindow *parent, Icons &icons, std::string icon, Kind ki
     SetSizer(o);
     // By the width of the page, not of the label: breaking the lines changes
     // that one, and the two would chase each other for ever.
-    Bind(wxEVT_SIZE, [this, law, text = law->GetLabelText(), width = 0](wxSizeEvent &e) mutable {
+    Bind(wxEVT_SIZE, [this, law, width = 0](wxSizeEvent &e) mutable {
         e.Skip();
         const int now = GetClientSize().x - FromDIP(14);
         if (now <= 0 || std::exchange(width, now) == now) return;
-        CallAfter([this, law, text, now] { law->SetLabelText(text); law->Wrap(now); Layout(); });
+        CallAfter([this, law, now] { wrap_secret(law, now); Layout(); });
     });
 
     auto_->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { choose_automatic(); });
