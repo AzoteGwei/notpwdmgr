@@ -149,7 +149,7 @@ components = configure_file(input: 'src/components.hpp.in', output: 'components.
 # The texts for the About window, for a program that is started from here.
 subdir('licenses')
 pkgdata = get_option('datadir') / 'notpwdmgr'
-executable('notpwdmgr',
+notpwdmgr = executable('notpwdmgr',
   'src/app.cpp', 'src/assets.cpp', 'src/main_frame.cpp', 'src/tree_pane.cpp', 'src/page.cpp', 'src/node_page.cpp', 'src/notepad_page.cpp', 'src/notepad_people.cpp', 'src/notepad_store.cpp', 'src/edit_dialog.cpp', 'src/ui_common.cpp', 'src/gtk.cpp', 'src/fonts.cpp', 'src/messages.cpp', 'src/language.cpp',
   'src/session.cpp', 'src/vault_dialogs.cpp', 'src/lock_page.cpp', 'src/about.cpp', components,
   'src/otp_view.cpp', 'src/otp_editor.cpp', 'src/icon_catalogue.cpp', 'src/icon_picker.cpp',
@@ -190,6 +190,8 @@ else
   warning('No sq in the programs folder: run tools/build-sq.sh. This build cannot use PGP.')
 endif
 
+test('cli-version', notpwdmgr, args: '--version')
+test('cli-network', notpwdmgr, args: '--network-test')
 test_age = executable('test_age', 'tests/test_age.cpp', dependencies: [core_dep, age_dep])
 # Meson makes glibc overwrite freed memory, which would hide what we forgot to wipe.
 test('age', test_age, depends: bundled, env: {'MALLOC_PERTURB_': '0'}, timeout: 120)
