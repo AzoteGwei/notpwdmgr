@@ -428,8 +428,7 @@ void IconSuggestion::refresh() {
     if (offer_) {
         text_->SetLabelText(wxString::Format(used_ ? tr("Selected icon: %s") : tr("Suggested icon: %s"), U(offer_->title)));
         const wxString action = used_ ? tr("Use automatic icon") : tr("Use this icon");
-        use_->SetLabel(action);
-        use_->SetMinSize(wxSize(use_->GetTextExtent(action).x + FromDIP(30), FromDIP(32)));
+        relabel(use_, action);
     }
     Show(offer_.has_value());
     Layout();
