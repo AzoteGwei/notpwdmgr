@@ -109,9 +109,9 @@ msgstr "%s，%s"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
 #, c-format
-msgid "%zu node"
-msgid_plural "%zu nodes"
-msgstr[0] "%zu 個節點"
+msgid "%zu item"
+msgid_plural "%zu items"
+msgstr[0] "%zu 個項目"
 
 #: src/edit_dialog.cpp src/main_frame.cpp src/ui_common.cpp
 msgid "All files|*"
@@ -148,10 +148,6 @@ msgid "Continue"
 msgstr "繼續"
 
 #: src/edit_dialog.cpp
-msgid "Converting this node to a folder will move its current content to History. Continue?"
-msgstr "將節點改為資料夾後，目前的內容會移至「歷史紀錄」。要繼續嗎？"
-
-#: src/edit_dialog.cpp
 msgid "Created"
 msgstr "建立時間"
 
@@ -177,8 +173,8 @@ msgid "Discard unsaved content"
 msgstr "捨棄未儲存的內容"
 
 #: src/edit_dialog.cpp src/main_frame.cpp
-msgid "Edit node"
-msgstr "編輯節點"
+msgid "Edit item"
+msgstr "編輯項目"
 
 #: src/edit_dialog.cpp
 msgid "Enter an expiration date or clear the Expires checkbox."
@@ -225,6 +221,14 @@ msgid "In 6 months"
 msgstr "6 個月後"
 
 #: src/edit_dialog.cpp
+msgid "Item"
+msgstr "項目"
+
+#: src/edit_dialog.cpp
+msgid "Items below"
+msgstr "下層項目"
+
+#: src/edit_dialog.cpp
 msgid "Leave this field blank to keep the current content. If you enter new content, the current version moves to History."
 msgstr "留空可保留目前的內容。輸入新內容後，原有內容會移至「歷史紀錄」。"
 
@@ -240,13 +244,17 @@ msgstr "所在層數"
 msgid "Modified"
 msgstr "修改時間"
 
+#: src/edit_dialog.cpp
+msgid "Move the current content to History and turn this item into a folder?"
+msgstr "改為資料夾後，目前的內容會移至「歷史紀錄」。要繼續嗎？"
+
 #: src/edit_dialog.cpp src/keys_page.cpp
 msgid "Name"
 msgstr "名稱"
 
 #: src/edit_dialog.cpp
-msgid "New node"
-msgstr "新節點"
+msgid "New item"
+msgstr "新增項目"
 
 #: src/edit_dialog.cpp
 msgid "No content"
@@ -255,14 +263,6 @@ msgstr "無內容"
 #: src/edit_dialog.cpp
 msgid "No file selected"
 msgstr "尚未選擇檔案"
-
-#: src/edit_dialog.cpp
-msgid "Node"
-msgstr "節點"
-
-#: src/edit_dialog.cpp
-msgid "Nodes below"
-msgstr "下層節點"
 
 #: src/edit_dialog.cpp src/ui_common.cpp
 msgid "OK"
@@ -307,8 +307,8 @@ msgid "Restore this version"
 msgstr "還原此版本"
 
 #: src/edit_dialog.cpp
-msgid "Restoring this version will replace the unsaved content on the Node tab."
-msgstr "還原此版本將取代「節點」分頁中尚未儲存的內容。"
+msgid "Restoring this version will replace the unsaved content on the Item tab."
+msgstr "還原此版本會取代「項目」分頁中尚未儲存的內容。"
 
 #: src/edit_dialog.cpp
 msgid "Saved"
@@ -1285,10 +1285,6 @@ msgid "&Help"
 msgstr "說明(&H)"
 
 #: src/main_frame.cpp
-msgid "&Node"
-msgstr "節點(&N)"
-
-#: src/main_frame.cpp
 msgid "&Vault"
 msgstr "保險庫(&V)"
 
@@ -1388,14 +1384,14 @@ msgid "Delete"
 msgstr "刪除"
 
 #: src/main_frame.cpp
-msgid "Delete node"
-msgstr "刪除節點"
+msgid "Delete item"
+msgstr "刪除項目"
 
 #: src/main_frame.cpp
 #, c-format
-msgid "Delete “%s” and the %zu node below it?"
-msgid_plural "Delete “%s” and the %zu nodes below it?"
-msgstr[0] "要刪除「%s」及其下的 %zu 個節點嗎？"
+msgid "Delete “%s” and the %zu item below it?"
+msgid_plural "Delete “%s” and the %zu items below it?"
+msgstr[0] "要刪除「%s」和底下的 %zu 個項目嗎？"
 
 #: src/main_frame.cpp
 #, c-format
@@ -1421,6 +1417,10 @@ msgstr "在便箋中加密、解密、簽署及驗證簽章"
 #: src/main_frame.cpp
 msgid "Expand all"
 msgstr "全部展開"
+
+#: src/main_frame.cpp
+msgid "I&tem"
+msgstr "項目(&N)"
 
 #: src/main_frame.cpp
 msgid "Icon style"
@@ -1556,7 +1556,7 @@ msgstr "保險庫通過完整性檢查，所有內容均可讀取。"
 
 #: src/main_frame.cpp
 msgid "This also deletes all history for these items. You can’t undo this."
-msgstr "這些節點的所有歷史版本也會刪除。此操作無法復原。"
+msgstr "所有相關項目的歷史紀錄也會一併刪除。此操作無法復原。"
 
 #: src/main_frame.cpp
 msgid "This disk is unencrypted. Keep unencrypted vaults on an encrypted volume such as VeraCrypt or LUKS."

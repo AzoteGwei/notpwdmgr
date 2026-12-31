@@ -78,8 +78,8 @@ void MainFrame::build_tools() {
     tool(ID_AddFile, "📎", tr("Add an attachment"));
     tool(ID_Keys, "🔑", tr("Keys and recipients"));
     bar->AddSeparator();
-    tool(ID_Edit, "✏️", tr("Edit node"));
-    tool(ID_Delete, "🗑️", tr("Delete node"));
+    tool(ID_Edit, "✏️", tr("Edit item"));
+    tool(ID_Delete, "🗑️", tr("Delete item"));
     bar->AddSeparator();
     tool(ID_Notepad, "🗒️", tr("Encrypt, decrypt, sign and verify in Notepad"));
     bar->AddSeparator();
@@ -223,7 +223,7 @@ void MainFrame::build_menu() {
     help->Append(wxID_ABOUT, tr("About"));
     auto *bar = new wxMenuBar;
     bar->Append(file, tr("&Vault"));
-    bar->Append(node, tr("&Node"));
+    bar->Append(node, tr("I&tem"));
     bar->Append(view, tr("V&iew"));
     bar->Append(help, tr("&Help"));
     SetMenuBar(bar);
@@ -474,7 +474,7 @@ void MainFrame::watch() {
     for (auto &n : nics) names += U(n) + " ";
     wxString net = nics.empty() ? U("🟢 ") + tr("No active network interfaces") : U(vault_ && !vault_->encrypted() ? "🔴 " : "🟡 ") + wxString::Format(tr("Active network interfaces: %s"), names);
     if (!sandboxed_) net += U("⚠️ ") + tr("Network access could not be blocked");
-    const wxString count = vault_ ? wxString::Format(trn("%zu node", "%zu nodes", tree_->size()), tree_->size()) : wxString();
+    const wxString count = vault_ ? wxString::Format(trn("%zu item", "%zu items", tree_->size()), tree_->size()) : wxString();
     int field = 0;
     for (const wxString &now : {where, net, count}) {
         if (GetStatusBar()->GetStatusText(field) != now) SetStatusText(now, field);
@@ -556,7 +556,7 @@ void MainFrame::remove_selected() {
     if (selected_ == kRoot) return;
     const Node n = vault_->get(selected_);
     const auto below = static_cast<std::size_t>(vault_->subtree_count(selected_) - 1);
-    const wxString q = below ? wxString::Format(trn("Delete “%s” and the %zu node below it?", "Delete “%s” and the %zu nodes below it?", below), U(n.name), below)
+    const wxString q = below ? wxString::Format(trn("Delete “%s” and the %zu item below it?", "Delete “%s” and the %zu items below it?", below), U(n.name), below)
                              : wxString::Format(tr("Delete “%s”?"), U(n.name));
     if (!ask(this, q + "\n\n" + tr("This also deletes all history for these items. You can’t undo this."), tr("Delete"), true)) return;
     vault_->remove(n.id);                // the one that the question was about

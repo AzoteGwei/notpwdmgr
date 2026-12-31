@@ -79,7 +79,7 @@ private:
 };
 
 EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_node, Kind preset)
-    : wxDialog(parent, wxID_ANY, id ? tr("Edit node") : tr("New node"), wxDefaultPosition, wxDefaultSize,
+    : wxDialog(parent, wxID_ANY, id ? tr("Edit item") : tr("New item"), wxDefaultPosition, wxDefaultSize,
                wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
       vault_(v), icons_(ic), id_(id), parent_(parent_node) {
     if (id_) { node_ = v.get(id_); parent_ = node_.parent; }
@@ -88,7 +88,7 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     auto *all = new wxBoxSizer(wxVERTICAL);
     wxString where = tr("Vault");
     for (auto &n : v.path_to(id_ ? id_ : parent_)) where += U("  ›  ") + U(n.name);
-    if (!id_) where += U("  ›  ") + tr("New node");
+    if (!id_) where += U("  ›  ") + tr("New item");
     auto *head = label(this, where, 1, true);
     head->SetWindowStyle(wxST_ELLIPSIZE_MIDDLE);
     all->Add(head, 0, wxEXPAND | wxALL, FromDIP(14));
@@ -97,7 +97,7 @@ EditDialog::EditDialog(wxWindow *parent, Vault &v, Icons &ic, Id id, Id parent_n
     auto *side = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_THEME);
     side->SetBackgroundColour(card_colour());
     auto *ss = new wxBoxSizer(wxVERTICAL);
-    const std::array titles{tr("Node"), tr("Icon"), tr("History"), tr("Properties")};
+    const std::array titles{tr("Item"), tr("Icon"), tr("History"), tr("Properties")};
     constexpr std::array pics{"✏️", "🙂", "🕘", "ℹ️"};
     for (int i = 0; i < (id_ ? 4 : 2); ++i) {
         auto *c = new SideTab(side, icons_.emoji(this, pics[i], FromDIP(28)), titles[i], [this, i] { select_page(i); });
@@ -480,7 +480,7 @@ wxWindow *EditDialog::page_history(wxWindow *book) {
         else if (is_text_or_save(this, U(node_.name), old)) show_text(this, tr("Previous version"), old);
     }));
     back->Bind(wxEVT_BUTTON, guarded([this](Id v2) {
-        if (content_typed() && !ask(this, tr("Restoring this version will replace the unsaved content on the Node tab."), tr("Discard unsaved content"), true)) return;
+        if (content_typed() && !ask(this, tr("Restoring this version will replace the unsaved content on the Item tab."), tr("Discard unsaved content"), true)) return;
         const auto version = std::ranges::find(history_, v2, &Version::id);
         if (version == history_.end()) throw Error(Problem::NoSuchVersion);
         const std::string old_date = node_.expires;
@@ -539,7 +539,7 @@ wxWindow *EditDialog::page_properties(wxWindow *book) {
     row(tr("Content size"), node_.kind == Kind::None ? tr("No content") : nice_size(node_.size));
     row(tr("Level"), wxString::Format(tr("%d of %d"), vault_.depth(id_), kMaxDepth));
     const auto below = static_cast<std::size_t>(vault_.subtree_count(id_) - 1);
-    row(tr("Nodes below"), wxString::Format(trn("%zu node", "%zu nodes", below), below));
+    row(tr("Items below"), wxString::Format(trn("%zu item", "%zu items", below), below));
     auto *o = new wxBoxSizer(wxVERTICAL);
     o->Add(g, 0, wxEXPAND | wxLEFT | wxTOP, FromDIP(14));
     p->SetSizer(o);
@@ -577,7 +577,7 @@ bool EditDialog::save() {
         }
         const std::string_view data = k == Kind::File ? file_data_.view() : typed.view();
         if (id_ && node_.kind != Kind::None && !holds_private_key(node_.kind) && k == Kind::None &&
-            !ask(this, tr("Converting this node to a folder will move its current content to History. Continue?"), tr("Continue")))
+            !ask(this, tr("Move the current content to History and turn this item into a folder?"), tr("Continue")))
             return false;
         if (!id_) id_ = vault_.add(parent_, f, k, data);
         else {
