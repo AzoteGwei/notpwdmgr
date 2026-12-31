@@ -159,48 +159,77 @@ mkdir -m 700 out && cd out && (
 
 完成後，請在 `out` 資料夾核對匯出結果。若項目有描述，描述會存入 `description.txt`。遇到過長或重複的路徑時，部分檔案可能無法寫入或互相覆蓋。
 
-## 它保證什麼，不保證什麼
+<a name="它保證什麼不保證什麼"></a>
 
-執行 `./notpwdmgr-*-x86_64.AppImage --network-test` 可檢查網路限制是否生效。
+## 安全保護與限制
 
-- 程序啓動時先用 seccomp 禁止一切網絡套接字，只留本機的 Unix 套接字（顯示和輸入法要用）。這限制的是本程序和它的子進程，不是整台機器。新命名空間也一併禁止，所以在新的發行版上，終端可能出現一行 `Glycin running without sandbox`：系統的圖標解碼器不再套自己的沙箱，但仍受本程序的限制。
-- 裸庫是明文。拿到庫文件的人，或者同一用戶下的其他程序，都讀得到。加密庫打開之後，同一用戶下的惡意程序也可能讀到它。
-- 刪除和「徹底清除」會覆寫並重建庫文件。閃存自己留下的舊塊，它管不到；那要靠加密卷。
-- 口令、備忘、私鑰和附件用完就由程序自己清零（`explicit_bzero`），不依賴內存分配器。GTK 等庫釋放的副本，由墊在 mimalloc 上的一層清零；用 `-Dallocator=system` 編譯就沒有這一層。庫打開時的緩存、正在顯示的內容，和已經交給剪貼板、桌面的內容，不在此列。
-- 從裸庫複製到剪貼板的內容不會自動清除。
-- 私鑰和明文經管道交給 `age` 和 `sq`。用 SSH 私鑰簽名時，私鑰以內存文件交給 `ssh-keygen`，不會寫到磁盤（要 Linux 5.1 以上）；簽名的用途會出現在它的命令行裏，同一台機器上的其他用戶看得到。
+### 網路與其他程式
+
+notpwdmgr 啟動時先用 Linux 的 seccomp 限制自己和子行程建立網路通訊端，只允許顯示和輸入法等功能需要的本機 Unix 通訊端。執行 `./notpwdmgr-*-x86_64.AppImage --network-test` 可檢查這項限制是否生效。
+
+電腦上的其他程式仍可連網。保險庫開啟期間，同一使用者帳號下的惡意程式可能讀到已解密的內容。未加密的保險庫即使關閉，能讀取檔案的人或程式仍可直接讀取內容。
+
+某些 Linux 發行版的終端機會顯示 `Glycin running without sandbox`。程式限制建立新的命名空間，因此系統圖示解碼器未另開沙箱，但仍受上述網路限制。
+
+### 刪除資料與清除記憶體
+
+- 刪除項目或在歷史紀錄按「永久刪除…」時，程式會覆寫並重建保險庫檔案。快閃記憶體可能保留程式無法覆寫的舊資料區塊。請使用加密磁碟區保護這些資料，並留意先前的備份仍保有已刪除的內容。
+- 程式用完密碼、備忘錄、私鑰和附件後，會用 `explicit_bzero` 清除相關記憶體。預設使用的 mimalloc 另有一層清除機制，處理 GTK 等函式庫釋放的副本。用 `-Dallocator=system` 編譯時沒有這層保護。
+- 清除範圍不含保險庫開啟時的快取、正在顯示的內容、項目名稱、描述和搜尋文字，也無法收回桌面環境或剪貼簿管理程式已取得的副本。未加密的保險庫不會自動清除剪貼簿。
+
+### 金鑰工具能讀取的資料
+
+程式透過管道將私鑰和明文交給 `age` 和 `sq`。使用 SSH 私鑰簽署時，程式透過記憶體檔案（memfd）將私鑰交給 `ssh-keygen`，不會把私鑰寫成磁碟上的暫存檔。此功能需要 Linux 5.1 以上。簽章用途會出現在命令列參數中，同一台電腦上的其他使用者可能看得到。
 
 ## 編譯
 
-需要 Meson 1.3 以上、GCC 14、gettext、wxWidgets 3.2（GTK 3）和 OpenSSL。SQLCipher、zlib 和 mimalloc 由 Meson 下載。
+### 從原始碼編譯與測試
 
-```
+請先準備 Python 3、Meson 1.3 以上、Ninja、GCC 和 G++ 14、gettext、pkg-config 及 `sqlite3` 命令列工具。安裝 wxWidgets 3.2、GTK 3、Fontconfig、Pango、OpenSSL 和 zlib 的開發套件。Meson 會取得 SQLCipher，並在缺少 mimalloc 時下載它。若要使用 hardened_malloc，請在 `meson setup build` 後加上 `-Dallocator=hardened_malloc`。
+
+OpenPGP 功能和建立 SSH 金鑰都需要 `sq`。請在設定 Meson 前執行下列步驟。編譯 `sq` 另需 curl、tar、xz、Perl、Make、patch、capnproto 和 libclang，詳見 [build-sq.sh](tools/build-sq.sh)。第一次執行時，請為 `DEPS` 指定一個專用的空目錄。
+
+```sh
 python3 tools/fetch_assets.py
 python3 tools/fetch_programs.py
+export DEPS=~/npw-sq
+tools/build-sq.sh fetch && tools/build-sq.sh
 CC=gcc-14 CXX=g++-14 meson setup build
 meson compile -C build && meson test -C build
 ```
 
-想用 hardened_malloc 就加 `-Dallocator=hardened_malloc`。PGP 需要 `sq`，用 `tools/build-sq.sh` 構建；沒有它，其他部分照常。
+### 製作 AppImage
 
-做 AppImage（需要 docker 或 podman）：
+安裝 Docker 或 Podman，在 Git 工作目錄執行下列指令。
 
-```
+```sh
 packaging/reproduce.sh
 ```
 
-它在固定的容器裏構建最後一次提交，輸出到 `dist/` 並印出 SHA-256。同一個提交，結果應該和發佈的逐字節相同。下載的東西都對照寫死的 SHA-256。
+腳本會從最新提交取得原始碼，不包含尚未提交的變更。下載相依套件時會核對預先記錄的 SHA-256，之後在固定的容器中離線建置，將檔案輸出到 `dist/` 並顯示 SHA-256。
+
+要重現已簽署的發行版，請使用相同的提交和[簽章設定](DEVELOPMENT_SIGNING.md)，包括 `NPW_SIGNING_IDENTITY` 和 `NPW_SIGNING_ISSUER`。產出的 AppImage 應與發行版逐位元組相同。
 
 ### 可重現構建與 Ubuntu 快照
 
-GitHub Actions 的 `reproduce` 先在 Ubuntu 26.04 上構建，只把 AppImage 的 SHA-256 傳給 Ubuntu 24.04。第二台在不同目錄獨立構建，核對成功後直接提供一個 `.AppImage`。兩個雜湊值都在執行摘要裏。如果不同，工作流會失敗，並嘗試在第二台重建第一台的結果。重建出相同的參考雜湊值時，才用 diffoscope 產生差異報告。
+[GitHub Actions 的 reproduce 工作流程](.github/workflows/reproduce.yml)先在 Ubuntu 26.04 上建置，只將 AppImage 的 SHA-256 傳給 Ubuntu 24.04。第二台機器在不同目錄獨立建置。執行摘要會列出兩個雜湊值。若兩者相同，一般執行會提供一個 `.AppImage` 檔案供下載。
 
-兩台機器都使用 [Containerfile](packaging/Containerfile) 固定的 Ubuntu 24.04 容器。要更新套件快照，手動修改 `ARG SNAPSHOT`，格式為 UTC 的 `YYYYMMDDThhmmssZ`。在新快照的 `Packages` 索引核對 `ca-certificates` 的 `Filename` 和 `SHA256`，同步更新容器開頭的下載路徑和校驗值。提交後再跑 CI 和兩台機器的重現測試。基礎映像由 `FROM` 的摘要另行固定，`SOURCE_DATE_EPOCH` 控制輸出檔案的時間戳。
+若兩者不同，工作流程會失敗，並嘗試在第二台機器上重建第一台的結果。只有重建後的雜湊值與第一台相同時，才會用 diffoscope 產生差異報告。
 
-## 許可證
+兩台機器都使用 [Containerfile](packaging/Containerfile) 固定的 Ubuntu 24.04 容器。維護者更新套件快照時，請依序完成以下步驟。
 
-BSD-3-Clause，見 `LICENSE`。其他部分的許可證全文在 `licenses/`，也可以在「關於」裏看。
+1. 修改 `ARG SNAPSHOT`，使用 UTC 時間，格式為 `YYYYMMDDThhmmssZ`。
+2. 在新快照的 `Packages` 索引中核對 `ca-certificates` 的 `Filename` 與 `SHA256`，同步更新 Containerfile 開頭的下載路徑和校驗值。
+3. 提交變更後，重新執行 CI 和上述雙機建置，核對兩份 AppImage 的雜湊值。
 
-圖標和 emoji 來自 [Twemoji](https://github.com/jdecked/twemoji)（CC-BY 4.0）、[Lucide](https://lucide.dev)（ISC）和 [Simple Icons](https://simpleicons.org)（CC0），字體是 [Noto](https://notofonts.github.io)（OFL 1.1）。品牌標誌是各自所有者的商標，出現在這裏不代表有任何關係。
+基礎映像另由 `FROM` 的摘要固定，`SOURCE_DATE_EPOCH` 控制輸出檔案的時間戳記。
 
-AppImage 裏有兩個獨立的程序：`age`（BSD-3-Clause）和 Sequoia 的 `sq`（LGPL）。`sq` 有改動，它的源碼和改動放在每次發佈旁邊。
+<a name="許可證"></a>
+
+## 授權條款
+
+notpwdmgr 的原始碼採用 [BSD-3-Clause](LICENSE)。第三方元件的授權條款全文收錄在 [licenses/](licenses/)，也可以在「關於」中查看。
+
+圖示和 emoji 來自 [Twemoji](https://github.com/jdecked/twemoji)（CC-BY 4.0）、[Lucide](https://lucide.dev)（ISC）和 [Simple Icons](https://simpleicons.org)（CC0）。字型採用 [Noto](https://notofonts.github.io)（OFL 1.1）。品牌標誌屬於各自的商標持有人，在此使用不代表雙方有合作關係。
+
+AppImage 隨附兩個獨立程式，分別是 `age`（BSD-3-Clause）和 Sequoia 的 `sq`（LGPL）。每次發行都會一併提供 `sq` 的原始碼和本專案對它所做的修改。
