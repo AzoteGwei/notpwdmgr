@@ -134,6 +134,8 @@ jobs:
           chmod +x "release/$file"
           docker run --rm --network none -v "$PWD/release:/release:ro" npw-build \
             "/release/$file" --appimage-extract-and-run --check-signature
+          docker run --rm --network none -v "$PWD/release:/release:ro" npw-build \
+            "/release/$file" --appimage-extract-and-run --network-test
 
   publish:
     needs: [build, sign, start]

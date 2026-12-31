@@ -196,7 +196,12 @@ int main() {
         v->add(ms, F(".."), Kind::Memo, "dots"); v->set_content(ms, Kind::Memo, "own content");
     }
     // the stock tool unpacks everything, byte for byte
-    sh("mkdir " + dir + "/out && cd " + dir + "/out && sqlite3 ../a.npw \"SELECT writefile(path, sqlar_uncompress(content, sz)) FROM files\"");
+    const std::string unpack = sh("mkdir " + dir + "/out && cd " + dir + "/out && sqlite3 ../a.npw \"SELECT writefile(path, sqlar_uncompress(content, sz)) FROM files\" && echo __NPW_OK__");
+    if (unpack.find("__NPW_OK__") == std::string::npos) {
+        std::string which = sh("which sqlite3");
+        while (!which.empty() && (which.back() == '\n' || which.back() == '\r')) which.pop_back();
+        std::cerr << "sqlite3 unpack failed (sqlite3=" << which << "): " << unpack << "\n";
+    }
     const std::string m = dir + "/out/Microsoft/";
     CHECK(slurp(m + "恢復密鑰.pdf") == binary); CHECK(slurp(m + "content") == "own content"); CHECK(slurp(m + "description.txt") == "個人\n帳號");
     CHECK(slurp(m + "a／b") == "slash"); CHECK(slurp(m + ".._") == "dots");
