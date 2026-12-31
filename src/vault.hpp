@@ -168,6 +168,9 @@ public:
     // and the old text must be worthless. See take_next_code().
     void replace_content(Id, std::string_view content);
     Secret content(Id) const;
+    // Compare the stored bytes and Node::size before replacing damaged data.
+    // Never interpret these bytes as the uncompressed content.
+    Secret stored_content(Id) const;
     void move(Id, Id new_parent);
     void place(Id, Id parent, Id before);     // moves it there; kRoot: to the end
     void shift(Id, int delta);                 // reorder among siblings

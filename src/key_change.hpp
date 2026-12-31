@@ -23,6 +23,7 @@ public:
 private:
     Node node_;
     KeyDraft before_, after_;
+    std::optional<Secret> damaged_;
     Id version_ = 0;
     bool unreadable_ = false;
     bool checked_ = false;

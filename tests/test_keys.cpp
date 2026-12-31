@@ -19,6 +19,7 @@
 #include <functional>
 #include <iostream>
 #include <sstream>
+#include <sqlite3.h>
 
 using namespace npw;
 namespace fs = std::filesystem;
@@ -118,11 +119,80 @@ void test_recovery(const Keys &keys, Kind kind, const Secret &good, const std::s
     CHECK(v->content(id) == good && v->get(id).expires == expires && v->version_content(v->history(id).front().id) == "changed");
 }
 
+void test_damaged_storage(const Keys &keys, const KeyDraft &good) {
+    const Folder dir;
+    const auto path = (dir / "storage.npw").string();
+    auto v = Vault::create(path);
+    const Id id = v->add(kRoot, {.name = "Damaged", .descr = {}, .icon = {}, .expires = {}, .tags = {}}, good.kind, good.content.view());
+    v->set_content(id, good.kind, "broken");
+    const Version saved = v->history(id).front();
+    const auto alter = [&](const char *sql) {
+        v.reset();
+        sqlite3 *db = nullptr;
+        const int rc = sqlite3_open(path.c_str(), &db);
+        const std::unique_ptr<sqlite3, decltype(&sqlite3_close)> close(db, sqlite3_close);
+        if (rc != SQLITE_OK || sqlite3_exec(db, sql, nullptr, nullptr, nullptr) != SQLITE_OK) throw Error(Problem::Database);
+        v = Vault::open(path);
+    };
+    alter("UPDATE node SET content=x'0102', sz=100");
+    CHECK(problem<Error>(Problem::DamagedContent, [&] { v->content(id); }));
+    KeyChange invalid(*v, v->get(id), Secret("damaged"));
+    CHECK(problem<KeyError>(KeyProblem::Unknown, [&] { invalid.check(keys); }));
+    CHECK(!invalid.commit(*v));
+    KeyChange stale(*v, v->get(id), saved);
+    stale.check(keys);
+    // Same IDs, timestamps, declared size and decompression error.
+    alter("UPDATE node SET content=x'0103'");
+    CHECK(stale.unreadable() && !stale.commit(*v) && v->history(id).size() == 1);
+    KeyChange resize(*v, v->get(id), good.content.clone());
+    resize.check(keys);
+    alter("UPDATE node SET sz=101");
+    CHECK(!resize.commit(*v));
+
+    KeyChange restore(*v, v->get(id), saved);
+    restore.check(keys);
+    CHECK(restore.unreadable() && restore.commit(*v) && v->content(id) == good.content);
+    const Version broken = v->history(id).front();
+    CHECK(broken.size == 101 && problem<Error>(Problem::DamagedContent, [&] { KeyChange bad(*v, v->get(id), broken); }));
+    alter("UPDATE node SET content=x'0104', sz=99");
+    KeyChange replace(*v, v->get(id), good.content.clone());
+    replace.check(keys);
+    CHECK(replace.unreadable() && replace.commit(*v) && v->content(id) == good.content);
+
+    // Unknown versions are exposed as files for export. The type check is
+    // needed even when the preview already showed a file.
+    alter("UPDATE history SET kind='file' WHERE id=(SELECT min(id) FROM history)");
+    KeyChange changed(*v, v->get(id), v->history(id).back());
+    changed.check(keys);
+    alter("UPDATE history SET kind='future' WHERE id=(SELECT min(id) FROM history)");
+    CHECK(!changed.commit(*v));
+    CHECK(problem<Error>(Problem::UnknownKind, [&] { KeyChange unknown(*v, v->get(id), v->history(id).back()); }));
+    CHECK(v->content(id) == good.content && v->history(id).size() == 3);
+
+    // Oversized key nodes can be replaced, while oversized replacements are still rejected.
+    const Secret huge(std::string(kMaxKeyText + 1, 'x'));
+    v->set_content(id, good.kind, huge.view());
+    CHECK(v->get(id).size == static_cast<std::int64_t>(kMaxKeyText + 1));
+    KeyChange too_big(*v, v->get(id), huge.clone());
+    CHECK(problem<KeyError>(KeyProblem::TooBig, [&] { too_big.check(keys); }));
+    CHECK(!too_big.commit(*v));
+    KeyChange stale_big(*v, v->get(id), good.content.clone());
+    stale_big.check(keys);
+    v->replace_content(id, std::string(kMaxKeyText + 1, 'y'));
+    CHECK(stale_big.unreadable() && !stale_big.commit(*v));
+    KeyChange replace_big(*v, v->get(id), good.content.clone());
+    replace_big.check(keys);
+    CHECK(replace_big.unreadable() && replace_big.commit(*v) && v->content(id) == good.content);
+}
+
 void test_age(const Keys &keys) {
     const Age age;
     for (const AgeKeyType type : {AgeKeyType::Hybrid, AgeKeyType::X25519}) {
         const KeyDraft made = keys.new_age(type);
-        if (type == AgeKeyType::X25519) test_recovery(keys, made.kind, made.content);
+        if (type == AgeKeyType::X25519) {
+            test_recovery(keys, made.kind, made.content);
+            test_damaged_storage(keys, made);
+        }
         CHECK(made.kind == Kind::Age && made.info.can_encrypt() && made.info.post_quantum() == (type == AgeKeyType::Hybrid));
         CHECK(made.info.expires.empty() && made.name.empty() && !made.unlocked && !made.info.pgp);
         CHECK(age.decrypt(age.encrypt("x", {made.info.public_key}, AgeFormat::Armor).view(), {made.content.view()}).plain.view() == "x");

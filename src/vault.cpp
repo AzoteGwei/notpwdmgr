@@ -84,10 +84,11 @@ Secret unpack(std::string_view stored, std::int64_t size) {
     Secret nothing(1);                                  // zlib refuses a null output
     z_stream z = zlib_stream(stored, size ? out : nothing);
     if (!size) z.avail_out = 0;
-    if (inflateInit(&z) != Z_OK) throw Error(Problem::DamagedContent);
+    if (inflateInit(&z) != Z_OK) throw Error(Problem::NoMemory);
     const int end = inflate(&z, Z_FINISH);
     const bool whole = end == Z_STREAM_END && z.total_out == out.size();
     inflateEnd(&z);
+    if (end == Z_MEM_ERROR) throw Error(Problem::NoMemory);
     if (!whole) throw Error(Problem::DamagedContent);
     return out;
 }
@@ -513,6 +514,15 @@ Secret Vault::content(Id id) const {
     Stmt s(db_.get(), "SELECT content, sz FROM node WHERE id=?");
     if (!s.bind(id).step()) throw Error(Problem::NoSuchNode);
     return unpack(s.view(0), s.integer(1));
+}
+
+Secret Vault::stored_content(Id id) const {
+    const TraceWipe after;
+    Stmt s(db_.get(), "SELECT content FROM node WHERE id=?");
+    if (!s.bind(id).step()) throw Error(Problem::NoSuchNode);
+    const auto stored = s.view(0);
+    if (stored.size() > kMaxContent) throw Error(Problem::ContentTooBig);
+    return Secret(stored);
 }
 
 std::vector<std::string> Vault::tags(Id id) const {
