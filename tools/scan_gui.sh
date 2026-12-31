@@ -27,6 +27,7 @@ if [ -n "${NPW_SCAN_DIR:-}" ]; then mkdir "$NPW_SCAN_DIR"; dir=$(realpath "$NPW_
 mkdir "$dir/config" "$dir/home"
 export XDG_CONFIG_HOME=$dir/config HOME=$dir/home NPW_CLOCK=$dir/clock
 started=() bad=0
+# shellcheck disable=SC2329
 finish() {
     for p in "${started[@]}"; do kill "$p" 2>/dev/null || true; done
     [ -n "${NPW_SCAN_DIR:-}" ] || rm -rf "${dir:?}"

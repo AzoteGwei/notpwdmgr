@@ -548,16 +548,29 @@ void test_strace(const fs::path &dir) {
     CHECK(out.empty() && fs::is_empty(home));
     if (!out.empty()) std::cerr << out.substr(0, 2000) << "\n";
     std::ifstream in(log);
+    const auto syscall_part = [](std::string_view s) -> std::string_view {
+        while (!s.empty() && s.front() == ' ') s.remove_prefix(1);
+        if (s.starts_with("[pid ")) {
+            const size_t close = s.find(']');
+            if (close != std::string_view::npos) s.remove_prefix(close + 1);
+        } else {
+            while (!s.empty() && s.front() >= '0' && s.front() <= '9') s.remove_prefix(1);
+        }
+        while (!s.empty() && s.front() == ' ') s.remove_prefix(1);
+        return s;
+    };
     int programs = 0, through_pipes = 0, opened_for_writing = 0;
     for (std::string line; std::getline(in, line);) {
+        const std::string_view call_part = syscall_part(line);
         const bool secret = line.contains("marker.") || line.contains("PGP PRIVATE KEY");
-        if (line.contains("execve(")) {
+        if (call_part.starts_with("execve(")) {
             CHECK(!secret && !line.contains("--expiration") && !line.contains("--key=") && !line.contains("--reason=retired"));        // the user ID, dates and fingerprints neither
             if (line.contains("bundled-sq")) { ++programs; CHECK(line.contains("], [], ") || line.contains("], [] ") || line.contains("], [])")); }   // empty environment
         }
+        // Match the syscall at the start of the line so envp strings in execve() cannot false-positive.
         for (const char *call : {"mkdir", "rename", "link(", "linkat", "symlink", "unlink", "creat(", "truncate(", "memfd_create", "mknod", "chmod"})
-            if (line.contains(std::string(" ") + call)) { CHECK(!"changes the file system"); std::cerr << "  " << line.substr(0, 300) << "\n"; }
-        if (line.contains(" open") && (line.contains("O_WRONLY") || line.contains("O_RDWR") || line.contains("O_CREAT") || line.contains("O_TMPFILE")) && !line.contains("/dev/null")) {
+            if (call_part.starts_with(call)) { CHECK(!"changes the file system"); std::cerr << "  " << line.substr(0, 300) << "\n"; }
+        if (call_part.starts_with("open") && (line.contains("O_WRONLY") || line.contains("O_RDWR") || line.contains("O_CREAT") || line.contains("O_TMPFILE")) && !line.contains("/dev/null")) {
             const bool ok = line.contains("\"/dev/fd/2\", O_WRONLY|O_CLOEXEC") &&
                             (line.contains("<pipe:[") || line.contains("<unfinished"));      // the revocation certificate; strace may cut the line in two
             CHECK(ok);
