@@ -173,6 +173,9 @@ PageLinks MainFrame::page_links() {
     to.new_key = later([this] { new_key(selected_); });
     to.import_key = [this](KeyPurpose p) { later([this, p] { import_key(selected_, p); })(); };
     to.key = [this](Id id, KeyTask t) { later([this, id, t] { key_task(id, t); })(); };
+    to.save_public_key = [this](const wxString &name, const std::string &text) {
+        later([this, name, text] { save_file(this, name, Secret(text)); })();
+    };
     to.key_expires = [this](Id id, const std::string &day) { later([this, id, day] { key_expires(id, day); })(); };
     return to;
 }

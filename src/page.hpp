@@ -37,6 +37,7 @@ struct PageLinks {
     std::function<void()> new_key;
     std::function<void(KeyPurpose)> import_key;
     std::function<void(Id, KeyTask)> key;
+    std::function<void(const wxString &, const std::string &)> save_public_key;
     std::function<void(Id, const std::string &)> key_expires;      // the last day that was found in the key itself
 };
 

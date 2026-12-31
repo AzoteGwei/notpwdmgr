@@ -177,8 +177,8 @@ void KeyPanel::fill_buttons(const Seen &s) {
         });
         const wxString ending = s.info.pgp ? U(".asc") : node_.kind == Kind::Ssh ? U(".pub") : U(".txt");
         // The dialog may outlive this card, when the vault closes under it.
-        add(tr("Save public key…"), [t = s.public_text, name = U(node_.name) + ending, top = wxGetTopLevelParent(this)](wxButton *) {
-            wxAppConsole::GetInstance()->CallAfter([=] { save_file(top, name, Secret(t)); });
+        add(tr("Save public key…"), [this, t = s.public_text, name = U(node_.name) + ending](wxButton *) {
+            links_.save_public_key(name, t);
         });
     }
     const bool writable = !vault_.read_only();
