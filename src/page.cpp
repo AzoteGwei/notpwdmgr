@@ -53,10 +53,11 @@ void Page::wrap(wxStaticText *l, const Secret &text, int margin) {
 void Page::wrap_all() {
     const int room = GetClientSize().x;
     const int least = FromDIP(160);
-    if (room > FromDIP(200))
+    if (room > 0)
         for (const Text &t : texts_) {
             t.label->SetLabelText(t.whole);
-            t.label->Wrap(std::max(least, room - t.margin));
+            // Pango can break a line between Chinese characters without spaces.
+            wrap_secret(t.label, std::max(least, room - t.margin));
         }
     for (const SecretText &t : secrets_) wrap_secret(t.label, std::max(least, room - t.margin));
     FitInside();
