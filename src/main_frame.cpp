@@ -37,9 +37,13 @@ MainFrame::MainFrame(bool sandboxed)
     SetStatusBarPane(-1);                // or wxWidgets explains "Open" there, in its own words
 
     watch_.SetOwner(this);
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { watch(); }, watch_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
+        if (!IsBeingDeleted()) attempt(this, [this] { watch(); });
+    }, watch_.GetId());
     search_wait_.SetOwner(this);
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); }, search_wait_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
+        unless_asking([this] { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); });
+    }, search_wait_.GetId());
     watch_.Start(2000);
     SetSize(FromDIP(wxSize(1180, 760)));
     // A tiling window manager gives each window a place and does not ask for its
