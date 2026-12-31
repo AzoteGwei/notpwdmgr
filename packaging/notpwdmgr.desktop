@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=notpwdmgr
-Comment=Offline manager for cryptographic secrets
-Comment[zh_TW]=從不聯網的「密碼」管理器
-Comment[zh_CN]=从不联网的“密码”管理器
+Comment=Manage passwords, keys and files offline
+Comment[zh_TW]=離線管理密碼、金鑰和檔案
+Comment[zh_CN]=离线管理密码、密钥和文件
 Exec=notpwdmgr %f
 Icon=notpwdmgr
 Categories=Utility;Security;
