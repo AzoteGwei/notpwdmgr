@@ -15,13 +15,15 @@ void KeysPage::show(const Vault &v) {
     job_.stop();
     vault_ = &v;
     rows_.clear();
-    for (Node &n : v.all()) {
-        if (!holds_key(n.kind)) continue;
-        Row r;
-        for (const Node &above : v.path_to(n.parent)) r.place += (r.place.empty() ? "" : " › ") + above.name;
-        r.node = std::move(n);
-        rows_.push_back(std::move(r));
-    }
+    if (!attempt(this, [&] {
+            for (Node &n : v.all()) {
+                if (!holds_key(n.kind)) continue;
+                Row r;
+                for (const Node &above : v.path_to(n.parent)) r.place += (r.place.empty() ? "" : " › ") + above.name;
+                r.node = std::move(n);
+                rows_.push_back(std::move(r));
+            }
+        })) rows_.clear();
     waiting_ = rows_.size();
     build();
     inspect_all();

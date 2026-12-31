@@ -68,6 +68,7 @@ void KeyDialog::EndModal(int answer) {
     try {
         if (answer == wxID_OK && before_ok_) before_ok_();
     } catch (const std::exception &e) { failed(e); return; }
+    job_.stop();
     wxDialog::EndModal(answer);
 }
 

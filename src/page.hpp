@@ -22,10 +22,12 @@ namespace npw {
 // What can be done with a node that holds a key; the window runs the dialogs.
 enum class KeyTask : std::uint8_t { Extend, Replace, Revocation, HotPackage, Manage };
 
-// What a page asks the window to do. Safe to call from any event handler:
-// nothing of it runs before that handler has returned, except add_menu and next_code. And
-// nothing happens when a dialog is open by then: another click was faster.
+// What a page asks the window to do. Actions run after the event handler
+// returns, except add_menu, next_code and files (already deferred by
+// accept_files). Another click may have opened a dialog first, in which
+// case the deferred action is skipped.
 struct PageLinks {
+    Defer defer;
     std::function<void(Id)> open;                          // go to a node, or to the root
     std::function<void(const std::string &)> show_tag;
     std::function<void()> back;                            // from the results to the node
@@ -37,6 +39,7 @@ struct PageLinks {
     std::function<void()> new_key;
     std::function<void(KeyPurpose)> import_key;
     std::function<void(Id, KeyTask)> key;
+    std::function<void(const wxString &, const std::string &)> save_public_key;
     std::function<void(Id, const std::string &)> key_expires;      // the last day that was found in the key itself
 };
 

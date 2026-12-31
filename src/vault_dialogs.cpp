@@ -3,6 +3,7 @@
 #include "guard.hpp"
 #include "messages.hpp"
 #include "ui.hpp"
+#include "wiped_memory.hpp"
 
 #include <array>
 #include <exception>
@@ -161,6 +162,7 @@ void SlowDialog::start() {
     cancelled_ = false;
     running(true);
     thread_ = std::jthread([this, old = std::move(old), fresh = std::move(fresh)] {
+        const TraceWipe after;
         std::exception_ptr error;
         try { work_.run(old, fresh); }
         catch (...) { error = std::current_exception(); }

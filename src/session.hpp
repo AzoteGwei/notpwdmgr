@@ -4,6 +4,7 @@
 #pragma once
 #include "idle.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <vector>
@@ -66,6 +67,9 @@ public:
     Session &operator=(Session &&) = delete;
 
     void guard(bool encrypted_vault_is_open);
+    // Changes even when the same file is reopened. Deferred actions must not
+    // apply an item id from the previous vault to the new one.
+    std::uint64_t generation() const { return generation_; }
     void lock();                     // now
     OpenDialogs &dialogs() { return dialogs_; }
 
@@ -77,6 +81,7 @@ private:
 
     std::function<void()> lock_;
     OpenDialogs dialogs_;
+    std::uint64_t generation_ = 0;
     std::optional<IdleDeadline> idle_, clipboard_;      // while there is something to wait for
     double x_ = 0, y_ = 0;           // of the pointer
     unsigned long signal_;

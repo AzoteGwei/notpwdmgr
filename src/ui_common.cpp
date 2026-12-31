@@ -13,6 +13,7 @@
 #include <wx/imagpng.h>
 #include <wx/mstream.h>
 #include <wx/settings.h>
+#include <wx/weakref.h>
 
 #include <cstring>
 #include <system_error>
@@ -89,7 +90,10 @@ void relabel(wxButton *b, const wxString &text) {
 
 void clickable(wxWindow *w, std::function<void()> f) {
     w->SetCursor(wxCURSOR_HAND);
-    w->Bind(wxEVT_LEFT_UP, [f = std::move(f)](wxMouseEvent &) { wxApp::GetInstance()->CallAfter(f); });
+    // A chip may rebuild its own row, destroying itself during f().
+    w->Bind(wxEVT_LEFT_UP, [owner = wxWeakRef<wxWindow>(w), f = std::move(f)](wxMouseEvent &) {
+        wxApp::GetInstance()->CallAfter([owner, f] { if (owner && !owner->IsBeingDeleted()) f(); });
+    });
 }
 
 wxWindow *chip(wxWindow *p, const wxString &text, std::function<void()> f) {
@@ -101,16 +105,25 @@ wxWindow *chip(wxWindow *p, const wxString &text, std::function<void()> f) {
 
 namespace {
 struct Drop : wxFileDropTarget {
-    explicit Drop(std::function<void(const wxArrayString &, wxPoint)> f) : take(std::move(f)) {}
+    Drop(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f, Defer later)
+        : owner(w), take(std::move(f)), defer(std::move(later)) {}
     bool OnDropFiles(wxCoord x, wxCoord y, const wxArrayString &files) override {
-        wxApp::GetInstance()->CallAfter([f = take, files, at = wxPoint(x, y)] { f(files, at); });
+        const auto run = [w = owner, f = take, files, at = wxPoint(x, y)] {
+            if (w && !w->IsBeingDeleted()) f(files, at);
+        };
+        if (defer) defer(run);
+        else wxApp::GetInstance()->CallAfter(run);
         return true;
     }
+    wxWeakRef<wxWindow> owner;
     std::function<void(const wxArrayString &, wxPoint)> take;
+    Defer defer;
 };
 } // namespace
 
-void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f) { w->SetDropTarget(new Drop(std::move(f))); }
+void accept_files(wxWindow *w, std::function<void(const wxArrayString &, wxPoint)> f, Defer defer) {
+    w->SetDropTarget(new Drop(w, std::move(f), std::move(defer)));
+}
 
 void renew_tab_order(wxWindow *w) {
     if (wxWindow *before = w->GetPrevSibling()) w->MoveAfterInTabOrder(before);

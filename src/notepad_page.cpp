@@ -12,6 +12,7 @@
 #include <wx/filename.h>
 #include <wx/gauge.h>
 #include <wx/radiobut.h>
+#include <wx/weakref.h>
 #include <wx/wrapsizer.h>
 #include <wx/wupdlock.h>
 
@@ -60,10 +61,12 @@ wxString explain_note(const std::exception &e) {
 }
 
 NotepadPage::NotepadPage(wxWindow *parent, const PageLinks &links, Icons &icons) : Page(parent, links), icons_(icons) {
-    accept_files(this, [this](const wxArrayString &files, wxPoint) { take_files(files); });     // in place of the page's own: nothing enters the vault
+    accept_files(this, [this](const wxArrayString &files, wxPoint) { take_files(files); }, links.defer);
     look_.SetOwner(this, wxWindow::NewControlId());
     pulse_.SetOwner(this, wxWindow::NewControlId());
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (text_ && !busy_) look_at_text(true); }, look_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
+        if (text_ && !busy_) attempt(this, [this] { look_at_text(true); });
+    }, look_.GetId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (gauge_) gauge_->Pulse(); }, pulse_.GetId());
     Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &e) {
         const int key = e.GetKeyCode();
@@ -79,8 +82,11 @@ void NotepadPage::show(Vault &v) {
     vault_ = &v;
     empty_lower();                       // the list in it refers to the keys,
     judge_.stop();                       // and so does this
-    keys_ = note_keys(v);
-    judge_keys();
+    checking_ = false;
+    if (!attempt(this, [&] {
+        keys_ = note_keys(v);
+        judge_keys();
+    })) keys_.clear();                   // never offer old or unchecked recipients after a failed refresh
     if (!checking_) keep_choices();
     if (text_) { show_lower(); return; }
     build();
@@ -97,6 +103,7 @@ void NotepadPage::leave() {
     if (storing_) storing_->give_up();
     look_.Stop();
     judge_.stop();
+    checking_ = false;
     stop_work();
     if (text_) {
         draft_ = get_secret(text_);
@@ -352,15 +359,19 @@ void NotepadPage::look_at_text(bool may_start) {
 // What f() asks in a dialog has to be answered first: the second of two quick
 // clicks would otherwise open the same dialog inside the first one.
 void NotepadPage::soon(const std::function<void()> &f) {
-    CallAfter([this, f] {
-        if (!text_ || !vault_ || asking_) return;
+    links().defer([this, f, input = wxWeakRef<wxWindow>(text_)] {
+        if (!input || !text_ || !vault_ || asking_) return;
         asking_ = true;
         attempt(this, f);
         asking_ = false;
     });
 }
 
-void NotepadPage::lower_later() { CallAfter([this] { if (text_ && vault_) show_lower(); }); }
+void NotepadPage::lower_later() {
+    CallAfter([this, input = wxWeakRef<wxWindow>(text_)] {
+        if (input && vault_) attempt(this, [this] { show_lower(); });
+    });
+}
 
 void NotepadPage::empty_lower() {
     if (shown_) clear_secret(shown_);
@@ -885,12 +896,16 @@ void NotepadPage::keep_choices() {
 void NotepadPage::judge_keys() {
     struct Content { Id id; Kind kind; Secret text; };
     auto all = std::make_shared<std::vector<Content>>();
-    for (const NoteKey &k : keys_) {
+    for (NoteKey &k : keys_) {
         if (k.family != KeyFamily::Pgp) continue;
-        all->push_back({k.id, k.kind, k.own() ? Secret(split_pgp(vault_->content(k.id).view()).key) : Secret(k.certificate)});
+        try {
+            all->push_back({k.id, k.kind, k.own() ? Secret(split_pgp(vault_->content(k.id).view()).key) : Secret(k.certificate)});
+        } catch (const Error &) {
+            k.family = KeyFamily::None;
+            k.trouble = KeyTrouble::Unreadable;
+        }
     }
-    checking_ = !all->empty();
-    if (!checking_) return;
+    if (all->empty()) return;
     judge_.run([all](const std::stop_token &stop) {
         const Keys keys;
         std::map<Id, KeyInfo> known;
@@ -911,11 +926,20 @@ void NotepadPage::judge_keys() {
             }
         }
         keep_choices();
-        if (!busy_ && !result_ && mode_ != Mode::Open) show_lower();
+        if (!busy_ && !result_ && mode_ != Mode::Open) attempt(this, [this] { show_lower(); });
     }, [this](const std::exception &) {
+        checking_ = false;
+        // A PGP key is not usable merely because its armor was recognized.
+        for (NoteKey &k : keys_) {
+            if (k.family != KeyFamily::Pgp) continue;
+            k.family = KeyFamily::None;
+            k.trouble = KeyTrouble::Unreadable;
+        }
+        keep_choices();
         trouble_ = current_problem();
-        show_lower();
+        attempt(this, [this] { show_lower(); });
     });
+    checking_ = true;                    // only after the worker started successfully
 }
 
 // ---- what becomes of the result ----
