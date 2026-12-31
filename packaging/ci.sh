@@ -30,19 +30,27 @@ integration)
     tools/build-sq.sh
     # The notepad test invokes age by name as well as through the bundled path.
     export PATH="$OUT:$PATH"
-    meson setup build
-    required=(age pgp keys ssh-sig notepad)
-    meson test -C build --print-errorlogs "${required[@]}"
-    # Meson treats exit 77 as success. Check each required result explicitly.
-    python3 - "${required[@]}" <<'PY'
+    require_ok() {
+        local dir=$1; shift
+        # Meson treats exit 77 as success. Check each required result explicitly.
+        python3 - "$dir/meson-logs/testlog.json" "$@" <<'PY'
 import json, sys
 
-with open("build/meson-logs/testlog.json") as log:
+with open(sys.argv[1]) as log:
     results = {t["name"].split(":")[-1]: t["result"] for t in map(json.loads, log)}
-for name in sys.argv[1:]:
+for name in sys.argv[2:]:
     if results.get(name) != "OK":
-        sys.exit(f"Required integration test {name}: {results.get(name, 'missing')}")
+        sys.exit(f"Required integration test {name} ({sys.argv[1]}): {results.get(name, 'missing')}")
 PY
+    }
+    meson setup build -Dprograms="$OUT"
+    required=(age pgp keys ssh-sig notepad)
+    meson test -C build --print-errorlogs "${required[@]}"
+    require_ok build "${required[@]}"
+    meson setup build-asan -Dallocator=system -Db_sanitize=address,undefined -Db_lundef=false -Dprograms="$OUT"
+    meson compile -C build-asan
+    UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 meson test -C build-asan --print-errorlogs "${required[@]}"
+    require_ok build-asan "${required[@]}"
     ;;
 sanitize)
     fetch
