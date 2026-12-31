@@ -1612,6 +1612,10 @@ msgid "“%s”"
 msgstr "「%s」"
 
 #: src/main_frame_keys.cpp
+msgid "-private-subkeys"
+msgstr "-子私鑰"
+
+#: src/main_frame_keys.cpp
 msgid ""
 "Anyone with this certificate can publish it to revoke the entire key, including all subkeys. You can’t undo a revocation.\n"
 "\n"
@@ -3365,12 +3369,12 @@ msgid "age private key"
 msgstr "age 私鑰"
 
 #: src/vault_dialogs.cpp
-msgid "-bare"
-msgstr "-未加密"
-
-#: src/vault_dialogs.cpp
 msgid "-encrypted"
 msgstr "-已加密"
+
+#: src/vault_dialogs.cpp
+msgid "-unencrypted"
+msgstr "-未加密"
 
 #: src/vault_dialogs.cpp
 msgid "Anyone with the file can read it with SQLite. Keep it on an encrypted volume and open it only on an offline computer."

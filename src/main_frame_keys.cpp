@@ -141,7 +141,7 @@ void MainFrame::make_hot_package(const Node &n, const PgpIdentity *selection) {
     wxString text = tr("The export excludes the primary private key and revocation certificate. Save the file and import it on the other computer with “gpg --import”.");
     text += "\n" + (open ? tr("These subkeys have no passphrase. Anyone with the file can use them. Delete the file after importing it.")
                          : tr("GnuPG will ask for your export passphrase. Delete the file after importing it."));
-    KeyTextDialog(this, tr("Exported private subkeys"), text, std::move(package), U(n.name) + "-hot.asc").ShowModal();
+    KeyTextDialog(this, tr("Exported private subkeys"), text, std::move(package), U(n.name) + tr("-private-subkeys") + ".asc").ShowModal();
 }
 
 void MainFrame::key_expires(Id id, const std::string &day) {
