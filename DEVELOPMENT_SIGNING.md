@@ -1,5 +1,7 @@
 # 驗證 AppImage 與簽署發行版本
 
+[English](DEVELOPMENT_SIGNING.en.md) · 繁體中文
+
 ## 下載之後怎麼驗證
 
 **第一次執行 AppImage 前，請先用 cosign 驗證下載來源。** 在連網的電腦上，從 Linux 發行版的套件庫或 [cosign 官方發行頁](https://github.com/sigstore/cosign/releases) 安裝 cosign 3。下載同一版本的兩個檔案，放在同一個資料夾。
@@ -132,6 +134,14 @@ tools/update_trusted_root.sh '<提交 ID>'
 ```
 
 指令碼會比對指定提交的檔案和 cosign 經 TUF 取得的檔案。兩者相同才會更新 `src/trusted_root.json`，並把來源和 SHA-256 寫入 `tools/trusted_root.lock`。若檔案雜湊值與鎖定值不符，Meson 會停止設定。已發行的 AppImage 仍使用當時內嵌的公鑰。
+
+### 更新 Ubuntu 套件快照
+
+[reproduce 工作流程](.github/workflows/reproduce.yml)的兩台機器都使用 [Containerfile](packaging/Containerfile) 固定的 Ubuntu 24.04 容器。基礎映像由 `FROM` 的摘要固定，`SOURCE_DATE_EPOCH` 控制輸出檔案的時間戳記。更新套件快照時，請依序完成以下步驟。
+
+1. 修改 `ARG SNAPSHOT`，使用 UTC 時間，格式為 `YYYYMMDDThhmmssZ`。
+2. 在新快照的 `Packages` 索引中核對 `ca-certificates` 的 `Filename` 與 `SHA256`，同步更新 Containerfile 開頭的下載路徑和校驗值。
+3. 提交變更後，重新執行 CI 和雙機建置，核對兩份 AppImage 的雜湊值。
 
 ### 測試簽章檢查
 

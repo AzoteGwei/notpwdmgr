@@ -1,5 +1,7 @@
 # notpwdmgr
 
+[English](README.en.md) · 繁體中文
+
 notpwdmgr 讓你在 Linux 上離線管理密碼、金鑰和檔案。你可以把同一個帳號的密碼、一次性密碼、復原碼和附件放在一起，分別查看和更新。每個保險庫都存成一個 `.npw` 檔案。
 
 [第一次使用](#第一次使用) · [管理金鑰](#管理金鑰和收件人) · [備份與還原](#備份與還原保險庫) · [安全保護與限制](#安全保護與限制) · [自行編譯](#編譯)
@@ -219,19 +221,11 @@ packaging/reproduce.sh
 
 要重現已簽署的發行版，請使用相同的提交和[簽章設定](DEVELOPMENT_SIGNING.md#重現已簽署的-appimage)，包括 `NPW_SIGNING_IDENTITY` 和 `NPW_SIGNING_ISSUER`。產出的 AppImage 應與發行版逐位元組相同。
 
-### 可重現構建與 Ubuntu 快照
+### 可重現構建
 
 [GitHub Actions 的 reproduce 工作流程](.github/workflows/reproduce.yml)先在 Ubuntu 26.04 上建置，只將 AppImage 的 SHA-256 傳給 Ubuntu 24.04。第二台機器在不同目錄獨立建置。執行摘要會列出兩個雜湊值。若兩者相同，一般執行會提供一個 `.AppImage` 檔案供下載。
 
-若兩者不同，工作流程會失敗，並嘗試在第二台機器上重建第一台的結果。只有重建後的雜湊值與第一台相同時，才會用 diffoscope 產生差異報告。
-
-兩台機器都使用 [Containerfile](packaging/Containerfile) 固定的 Ubuntu 24.04 容器。維護者更新套件快照時，請依序完成以下步驟。
-
-1. 修改 `ARG SNAPSHOT`，使用 UTC 時間，格式為 `YYYYMMDDThhmmssZ`。
-2. 在新快照的 `Packages` 索引中核對 `ca-certificates` 的 `Filename` 與 `SHA256`，同步更新 Containerfile 開頭的下載路徑和校驗值。
-3. 提交變更後，重新執行 CI 和上述雙機建置，核對兩份 AppImage 的雜湊值。
-
-基礎映像另由 `FROM` 的摘要固定，`SOURCE_DATE_EPOCH` 控制輸出檔案的時間戳記。
+若兩者不同，工作流程會失敗，並嘗試在第二台機器上重建第一台的結果。只有重建後的雜湊值與第一台相同時，才會用 diffoscope 產生差異報告。兩台機器都使用 [Containerfile](packaging/Containerfile) 固定的 Ubuntu 24.04 容器；維護者更新套件快照的步驟見[更新 Ubuntu 套件快照](DEVELOPMENT_SIGNING.md#更新-ubuntu-套件快照)。
 
 <a name="許可證"></a>
 
