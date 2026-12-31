@@ -167,15 +167,23 @@ jobs:
           fi
           sha256sum -c "$sq.sha256"
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          SHA-256: \`$SHA256\`
+          Download both files and keep them in the same folder.
 
-          Verify it before use, on a machine with a network:
+          - \`$file\`
+          - \`$file.sigstore.json\`
+
+          Before running the AppImage, verify it with cosign 3 on an internet-connected computer.
+          Check the repository and version tag in \`--certificate-identity\` against a source you trust independently of this page.
 
               cosign verify-blob --bundle $file.sigstore.json \\
                 --certificate-identity $IDENTITY \\
                 --certificate-oidc-issuer $ISSUER $file
 
-          The AppImage contains sq, a separate program under the LGPL. \`$sq\` is its source.
+          Only continue if cosign prints \`Verified OK\`. For offline use, copy both files together without renaming them.
+
+          The AppImage SHA-256 is \`$SHA256\`. This checksum alone cannot verify the publisher.
+
+          The AppImage includes sq, a separate program licensed under the LGPL. Its source code is in \`$sq\`.
           NOTES
           options=(--draft --verify-tag --title "notpwdmgr ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md")
           case "$GITHUB_REF_NAME" in *-*) options+=(--prerelease) ;; esac
