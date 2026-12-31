@@ -619,6 +619,11 @@ HotPackageDialog::HotPackageDialog(wxWindow *parent, const Node &n, Secret conte
     first_ = row(tr("Export passphrase (optional)"));
     second_ = row(tr("Confirm passphrase"));
     rows()->Add(g, 0, wxEXPAND | wxTOP, FromDIP(kEdge));
+    auto *show = new wxCheckBox(form(), wxID_ANY, tr("Show passphrase"));
+    show->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &e) {
+        for (wxTextCtrl *t : {first_, second_}) hide_text(t, !e.IsChecked());
+    });
+    rows()->Add(show, 0, wxTOP, FromDIP(kGap));
     finish(tr("Export private subkeys"));
     if (list_) list_->SetFocus();
     else first_->SetFocus();
@@ -639,6 +644,8 @@ void HotPackageDialog::accept() {
         if (only.empty()) throw Complaint(tr("Select at least one key."));
         if (open_) review += "\n\n" + tr("Anyone with the exported file can use these private subkeys without a passphrase.");
         if (!ask(this, review, tr("Export selected private subkeys"), true)) return;
+    } else if (open_) {
+        if (!ask(this, tr("Anyone with the exported file can use these private subkeys without a passphrase."), tr("Export private subkeys"), true)) return;
     }
     working(tr("Exporting private subkeys…"));
     job().run([keys = keys(), content = content_, phrase = std::move(phrase), only](const std::stop_token &stop) {
