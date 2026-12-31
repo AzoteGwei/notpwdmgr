@@ -143,6 +143,7 @@ Session::~Session() {
 }
 
 void Session::guard(bool encrypted_vault_is_open) {
+    ++generation_;
     if (encrypted_vault_is_open) idle_.emplace(kIdleLock);
     else idle_.reset();
     next_tick();
@@ -150,11 +151,12 @@ void Session::guard(bool encrypted_vault_is_open) {
 
 void Session::lock() {
     if (!idle_ || dialogs_.closing()) return;
-    take_back();
-    dialogs_.close_then([this] {
+    dialogs_.close_then([this, when = generation_] {
+        if (when != generation_ || !idle_) return;
         guard(false);
         lock_();
     });
+    take_back();                         // clearing the clipboard can yield
 }
 
 void Session::tick() {

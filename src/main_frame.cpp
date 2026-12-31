@@ -50,7 +50,11 @@ MainFrame::MainFrame(bool sandboxed)
 }
 
 std::function<void()> MainFrame::later(std::function<void()> f) {
-    return [this, f = std::move(f)] { CallAfter([this, f] { unless_asking(f); }); };
+    return [this, f = std::move(f)] {
+        CallAfter([this, f, when = session_.generation()] {
+            if (when == session_.generation()) unless_asking(f);
+        });
+    };
 }
 
 // Two quick clicks or keys wait together. When the first one opens a dialog,
@@ -58,7 +62,7 @@ std::function<void()> MainFrame::later(std::function<void()> f) {
 // answer would delete another node. The same holds for a file that is dropped
 // on this window while a dialog is open.
 void MainFrame::unless_asking(const std::function<void()> &f) {
-    if (!session_.dialogs().any()) attempt(this, f);
+    if (!IsBeingDeleted() && !session_.dialogs().any() && !session_.dialogs().closing()) attempt(this, f);
 }
 
 void MainFrame::build_tools() {
@@ -244,7 +248,24 @@ wxMenu *MainFrame::language_menu() {
 }
 
 void MainFrame::bind_menu() {
-    auto on = [this](int id, auto f) { Bind(wxEVT_MENU, [this, f](wxCommandEvent &) { attempt(this, f); }, id); };
+    // A command may already be queued when its menu item becomes disabled.
+    const auto enabled = [this](int id) -> std::optional<bool> {
+        const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
+        if (id == ID_CloseVault) return open || !locked_path_.empty();
+        if (id == ID_SaveEncrypted) return open && !vault_->encrypted();
+        if (id == ID_Lock || id == ID_SaveBare) return open && vault_->encrypted();
+        if (id == ID_Passphrase) return writable && vault_->encrypted();
+        if (id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) return open;
+        if (id >= ID_AddFolder && id <= ID_AddTop) return writable;
+        if (id == ID_Edit) return open && selected_ != kRoot;
+        if (id >= ID_Up && id <= ID_ToTop) return writable && selected_ != kRoot;
+        return std::nullopt;
+    };
+    const auto on = [this, enabled](int id, auto f) {
+        Bind(wxEVT_MENU, [this, enabled, id, f](wxCommandEvent &) {
+            if (enabled(id).value_or(true)) unless_asking(f);
+        }, id);
+    };
     on(ID_NewVault, [this] { new_vault(); });
     on(wxID_OPEN, [this] { ask_open(); });
     on(ID_CloseVault, [this] { if (may_drop_note()) close_vault(); });
@@ -289,17 +310,8 @@ void MainFrame::bind_menu() {
             if (vault_ && !vault_->read_only()) vault_->set_setting("icons", std::to_string(id - ID_Twemoji));
         });
     on(wxID_ABOUT, [this] { show_about(this, self_check_.result()); });
-    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
-        const int id = e.GetId();
-        const bool open = vault_ != nullptr, writable = open && !vault_->read_only();
-        if (id == ID_CloseVault) e.Enable(open || !locked_path_.empty());
-        if (id == ID_SaveEncrypted) e.Enable(open && !vault_->encrypted());
-        if (id == ID_Lock || id == ID_SaveBare) e.Enable(open && vault_->encrypted());
-        if (id == ID_Passphrase) e.Enable(writable && vault_->encrypted());
-        if (id == ID_Check || id == ID_Find || id == ID_Keys || id == ID_Notepad || id == ID_Expand || id == ID_Collapse) e.Enable(open);
-        if (id >= ID_AddFolder && id <= ID_AddTop) e.Enable(writable);
-        if (id == ID_Edit) e.Enable(open && selected_ != kRoot);
-        if (id >= ID_Up && id <= ID_ToTop) e.Enable(writable && selected_ != kRoot);
+    Bind(wxEVT_UPDATE_UI, [enabled](wxUpdateUIEvent &e) {
+        if (const auto can = enabled(e.GetId())) e.Enable(*can);
     });
 }
 
@@ -421,6 +433,7 @@ void MainFrame::use(std::unique_ptr<Vault> v) {
 void MainFrame::close_vault() { use(nullptr); }
 
 void MainFrame::locked() {
+    if (!vault_ || !vault_->encrypted() || IsBeingDeleted()) return;
     const wxString path = U(vault_->path());
     // The page that asks for the passphrase keeps the language of the vault.
     const std::string later = std::exchange(without_vault_, language());
@@ -452,7 +465,8 @@ void MainFrame::watch() {
     // waits until the user has closed the one and emptied the other. Nothing is
     // written meanwhile, and saving says why.
     if (gone && !session_.dialogs().any() && !(notepad_->unsaved() && told_gone_))
-        session_.dialogs().close_then([this] {
+        session_.dialogs().close_then([this, when = session_.generation()] {
+            if (when != session_.generation() || IsBeingDeleted()) return;
             told_gone_ = notepad_->unsaved();
             if (told_gone_) {
                 say(this, tr("The vault file is unavailable. Its volume may have been unmounted. The vault is still open because Notepad has unsaved text. Copy the text to a safe place, then close the vault."), wxICON_WARNING);
