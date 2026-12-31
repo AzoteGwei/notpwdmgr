@@ -88,69 +88,74 @@ chmod +x "$f"
 
 自行編譯時可以不設定簽署者身分。程式會略過啟動時的完整性檢查，不會顯示警告。「關於」會顯示「此版本不含簽章驗證功能。」
 
-## 分叉之後，用自己的身份發佈
+一般開發環境可使用系統的 `libssl-dev`。若指定 `-Dstatic_deps=true`，請先執行 `DEPS=~/npw-deps tools/build-openssl.sh`。即使沒有設定簽署者身分，已加密的保險庫仍需要靜態連結的 libcrypto。
 
-`release.yml` 從倉庫名和標籤得出身份，不用改代碼，也不用存任何密鑰。
+### 重現已簽署的 AppImage
 
-1. 在倉庫的設置裏打開 Actions。
-2. 保護標籤：Settings → Rules → Rulesets，新建一個 tag ruleset，對象是 `v*`，限制誰能建立、更新和刪除。**能推 `v*` 標籤的人，就能用這個倉庫的身份簽名。**
-3. 打開不可變 release：Settings → General → Releases → Enable release immutability。它打開之後，發佈了的文件和標籤都不能再改。
-4. 改 `meson.build` 的 `version`，提交，推標籤：
+請使用發行標籤對應的提交，並設定相同的兩個公開參數。這兩個 Meson 選項必須一起設定或一起留空，只填一個會出錯。
 
-```sh
-git tag v<版本> && git push origin v<版本>
-```
-
-工作流依次做這些，任何一步失敗就停：
-
-1. 標籤和 `meson.build` 的版本相同；
-2. 兩台不同的機器各構建一次，`reproduce.yml` 核對兩份 AppImage 的 SHA-256。標籤發佈傳入 `release_bundle: true`，把已核對的 AppImage、sq 源碼和兩份校驗檔交給後續任務。
-3. 用 cosign 簽這些字節，再驗證一次；
-4. 在沒有網絡的容器裏跑 `--check-signature`，確認用戶打開時不會看到警告；
-5. 建草稿，傳完所有文件，最後才發佈。
-
-沒有 `sq` 的話，第 2 步就會失敗。草稿裏還有 `sq-<版本>-source.tar.xz`，這是 `sq` 的源碼，LGPL 要求它和 AppImage 放在一起。
-
-失敗的話，修好了用新的版本號重來，不要移動標籤。
-
-第一次發佈之後，按上面「下載之後怎麼驗證」走一遍，再打開程序看「關於」。
-
-## 構建參數
-
-| Meson 選項 | 值 |
+| Meson 選項 | GitHub Actions 發行版本的值 |
 |---|---|
-| `signing_identity` | `https://github.com/<帳號>/<倉庫>/.github/workflows/release.yml@refs/tags/v<版本>` |
+| `signing_identity` | `https://github.com/<帳號>/<儲存庫>/.github/workflows/release.yml@refs/tags/v<版本>` |
 | `signing_issuer` | `https://token.actions.githubusercontent.com` |
 
-兩個都填或者都不填，只填一個會報錯。它們是公開的。想在自己電腦上得到和正式發佈相同的字節，就填正式發佈的值：
+將帳號、儲存庫和版本換成對應的值，再執行下列指令。`packaging/reproduce.sh` 使用目前的 Git 提交，不包含尚未提交的修改。
 
 ```sh
-export NPW_SIGNING_IDENTITY=https://github.com/<帳號>/<倉庫>/.github/workflows/release.yml@refs/tags/v<版本>
+export NPW_SIGNING_IDENTITY='https://github.com/<帳號>/<儲存庫>/.github/workflows/release.yml@refs/tags/v<版本>'
 export NPW_SIGNING_ISSUER=https://token.actions.githubusercontent.com
 packaging/reproduce.sh
 ```
 
-不用 GitHub 也可以，例如用郵箱帳號在本機跑 `cosign sign-blob --bundle`：身份填證書裏的郵箱，簽發者填登錄用的那個，例如 `https://github.com/login/oauth`。
+請比對 `dist/` 中 AppImage 和正式發行檔案的 SHA-256。上述設定只決定程式啟動時要核對的簽署者，不會產生簽章檔。
 
-靜態構建（`-Dstatic_deps=true`）需要靜態的 libcrypto，不設定身份時也要，因為加密庫也用它：`DEPS=~/npw-deps tools/build-openssl.sh`。普通的開發構建用系統的 `libssl-dev`。
+若改在本機以電子郵件帳號執行 `cosign sign-blob --bundle`，請在編譯前把 `signing_identity` 設為憑證中的電子郵件地址，`signing_issuer` 設為登入時使用的 OIDC 簽發者，例如 `https://github.com/login/oauth`。
 
-## 更新 Sigstore 的公鑰
+## 維護者如何從自己的儲存庫發行
 
-程序內嵌的 `src/trusted_root.json` 是構建時的樣子。Sigstore 換了公鑰而這裏沒更新，新發佈的簽名就驗不過，正常的程序也會警告。所以每次發佈之前先看看有沒有新的：
+[release.yml](.github/workflows/release.yml) 依 GitHub 儲存庫名稱和版本標籤決定簽署者身分。建立分支儲存庫（fork）後，可以直接沿用這個工作流程，無須修改程式碼或保存簽署用的私鑰。
+
+### 第一次發行前
+
+1. 在儲存庫設定中啟用 GitHub Actions。
+2. 前往 **Settings → Rules → Rulesets**，為 `v*` 建立標籤規則，限制誰能建立、更新或刪除這些標籤。**有權推送版本標籤的人就能以這個儲存庫的身分簽署發行檔案。**
+3. 前往 **Settings → General → Releases**，勾選 **Enable release immutability**，防止發行後的檔案和標籤被修改。
+
+### 每次發行前更新 Sigstore 公鑰
+
+AppImage 內嵌編譯時的 `src/trusted_root.json`。若 Sigstore 已更換公鑰，舊檔案可能使新版本啟動時顯示警告。請在連網的電腦上確認是否有更新。將下列參數替換成 `sigstore/root-signing` 的完整提交 ID（40 個十六進位字元）。
 
 ```sh
-tools/update_trusted_root.sh <sigstore/root-signing 的提交 ID>
+tools/update_trusted_root.sh '<提交 ID>'
 ```
 
-它要求 cosign 經 TUF 取得的文件和那個提交裏的相同，再把雜湊寫進 `tools/trusted_root.lock`。雜湊對不上，Meson 會拒絕配置。
+指令碼會比對指定提交的檔案和 cosign 經 TUF 取得的檔案。兩者相同才會更新 `src/trusted_root.json`，並把來源和 SHA-256 寫入 `tools/trusted_root.lock`。若檔案雜湊值與鎖定值不符，Meson 會停止設定。已發行的 AppImage 仍使用當時內嵌的公鑰。
 
-已經發佈的版本不受影響：它們的簽名是用當時的公鑰做的。
-
-## 測試
+### 測試簽章檢查
 
 ```sh
 meson test -C build signature signature_off
-tools/sigstore_conformance.py build      # 官方的全部測試，要聯網取一次
+tools/sigstore_conformance.py build
 ```
 
-後一個列出每個和官方不同的結果和理由。不同只能是「官方接受而我們拒絕」，不能反過來。
+第二個指令首次執行時需要連網下載指定版本的 Sigstore 測試案例。指令碼會列出程式與官方預期結果的差異及理由。程式可以拒絕部分官方接受的格式，但不得接受官方判定無效的簽章。
+
+### 發行新版本
+
+更新 `meson.build` 的 `version`，確認並提交所有發行變更。將下方的 `<版本>` 換成與 `version` 相同的版本號，再建立並推送標籤。**推送標籤就會觸發發行。**
+
+```sh
+git tag 'v<版本>' && git push origin 'v<版本>'
+```
+
+工作流程依序執行以下任務。任一步驟失敗，後續發行步驟就會停止。
+
+1. **核對版本。** `check` 確認標籤是 `v` 加上 `meson.build` 中的版本號。
+2. **重現 AppImage。** `build` 呼叫 [reproduce.yml](.github/workflows/reproduce.yml)，在兩台機器上分別建立 AppImage 並核對 SHA-256。缺少 `sq` 時打包會失敗。一般 CI 只提供一份 AppImage。標籤發行會傳入 `release_bundle: true`，讓下一步取得已比對的 AppImage、`sq` 原始碼壓縮檔和兩份 `.sha256` 檔案。
+3. **簽署 AppImage。** 只有 `sign` 可以要求 OIDC 權杖。它不執行儲存庫內的程式碼，先核對 AppImage 的 SHA-256，再用 cosign 簽署 AppImage 並驗證簽章。簽章存入獨立的 `.sigstore.json` 檔案。
+4. **檢查啟動時的行為。** `start` 在停用網路的容器中執行 AppImage 的 `--check-signature`，確認完整性檢查通過。
+5. **上傳並發行。** 只有 `publish` 能寫入儲存庫。它會核對兩份雜湊值，將上述五個檔案上傳至發行草稿，再公開發行。標籤含有 `-` 時會標為預發行版本。
+
+AppImage 隨附的 `sq` 是採用 LGPL 的獨立程式。請保留發行頁上的 `sq-<sq 版本>-source.tar.xz`，讓下載者能取得對應的原始碼。
+
+發行失敗時，請修正問題後改用新的版本號，不要移動原有標籤。首次發行成功後，請依照[下載之後怎麼驗證](#下載之後怎麼驗證)的步驟核對下載檔案，再啟動程式並在「關於」確認簽署者和簽署時間。
