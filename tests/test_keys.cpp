@@ -153,7 +153,7 @@ void test_damaged_storage(const Keys &keys, const KeyDraft &good) {
     restore.check(keys);
     CHECK(restore.unreadable() && restore.commit(*v) && v->content(id) == good.content);
     const Version broken = v->history(id).front();
-    CHECK(broken.size == 101 && problem<Error>(Problem::DamagedContent, [&] { KeyChange bad(*v, v->get(id), broken); }));
+    CHECK(broken.size == 101 && problem<Error>(Problem::DamagedContent, [&] { const KeyChange bad(*v, v->get(id), broken); }));
     alter("UPDATE node SET content=x'0104', sz=99");
     KeyChange replace(*v, v->get(id), good.content.clone());
     replace.check(keys);
@@ -166,7 +166,7 @@ void test_damaged_storage(const Keys &keys, const KeyDraft &good) {
     changed.check(keys);
     alter("UPDATE history SET kind='future' WHERE id=(SELECT min(id) FROM history)");
     CHECK(!changed.commit(*v));
-    CHECK(problem<Error>(Problem::UnknownKind, [&] { KeyChange unknown(*v, v->get(id), v->history(id).back()); }));
+    CHECK(problem<Error>(Problem::UnknownKind, [&] { const KeyChange unknown(*v, v->get(id), v->history(id).back()); }));
     CHECK(v->content(id) == good.content && v->history(id).size() == 3);
 
     // Oversized key nodes can be replaced, while oversized replacements are still rejected.

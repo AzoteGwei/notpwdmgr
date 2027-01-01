@@ -57,7 +57,7 @@ private:
     void show_files();                   // the line that names the files
     void empty_lower();
     void show_lower();                   // whatever belongs below the input now
-    void soon(const std::function<void()> &);        // after this event, unless the page was left by then
+    void soon(std::function<void()>);        // after this event, unless the page was left by then
     void lower_later();                  // the same, after the event that asks for it
     void set_mode(Mode);
     void label_input();                  // in the current language

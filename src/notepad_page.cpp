@@ -358,8 +358,8 @@ void NotepadPage::look_at_text(bool may_start) {
 
 // What f() asks in a dialog has to be answered first: the second of two quick
 // clicks would otherwise open the same dialog inside the first one.
-void NotepadPage::soon(const std::function<void()> &f) {
-    links().defer([this, f, input = wxWeakRef<wxWindow>(text_)] {
+void NotepadPage::soon(std::function<void()> f) {
+    links().defer([this, f = std::move(f), input = wxWeakRef<wxWindow>(text_)] {
         if (!input || !text_ || !vault_ || asking_) return;
         asking_ = true;
         attempt(this, f);

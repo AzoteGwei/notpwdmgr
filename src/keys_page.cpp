@@ -117,7 +117,7 @@ void KeysPage::fit_columns() {
         mins[i] = FromDIP(kMinColumnWidths[i]);
         min_total += mins[i];
     }
-    if (available <= min_total) {
+    if (min_total <= 0 || available <= min_total) {
         for (std::size_t i = 0; i < mins.size(); ++i) list_->SetColumnWidth(static_cast<int>(i), mins[i]);
         return;
     }
