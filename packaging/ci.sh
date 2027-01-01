@@ -48,7 +48,6 @@ PY
     meson test -C build --print-errorlogs "${required[@]}"
     require_ok build "${required[@]}"
     meson setup build-asan -Dallocator=system -Db_sanitize=address,undefined -Db_lundef=false -Dprograms="$OUT"
-    meson compile -C build-asan
     UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 meson test -C build-asan --print-errorlogs "${required[@]}"
     require_ok build-asan "${required[@]}"
     ;;
