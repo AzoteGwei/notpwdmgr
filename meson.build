@@ -1,5 +1,5 @@
 project('notpwdmgr', 'cpp',
-  version: '0.2.0-dev',
+  version: '0.2.0-rc.1',
   license: 'BSD-3-Clause',
   meson_version: '>=1.3.0',
   default_options: ['cpp_std=c++23', 'warning_level=2', 'buildtype=release', 'b_pie=true', 'b_lto=false'])

@@ -18,20 +18,20 @@
 
 ## 現在
 
-- 里程碑：M0 到 M7 的代碼都寫完了，沒打勾的只剩要在 GitHub 上做的事，和次要的 deb/rpm。
-- 下一步：下次獲准推送後，核對 `ci.yml` 的 tidy 任務和 `reproduce.yml` 的單一 AppImage 下載，再按下面「要用戶做的」逐條核對，然後發佈 0.2.0。
-- 版本：0.2.0-dev
-- 英文、繁中和簡中介面已採用 Item、項目和项目。README 的操作步驟與繁中選單一致。已核對放大字體下的新增金鑰視窗、窄版首頁和空白保險庫，仍待母語者試用。
-- [重構、三語文案和 OpenPGP 子密鑰管理](REFACTORING.md)五批的核心改動已在本地合併。沿用隨包 sq 命令行，發佈清單不變。其餘驗收項見下方 2026-12-29 記錄。
+- 里程碑：M0 到 M7 的代碼都寫完了，倉庫的 `v*` 標籤保護、不可變發行與依賴鏡像（`build-deps`／`NPW_MIRROR`）均已設定完成。次要的 deb/rpm 延後。
+- 下一步：發佈預發行版 `v0.2.0-rc.1` 驗證 `release.yml` 全流程與 `cosign verify-blob`，並按下面「要用戶做的」逐條核對後，再正式發佈 `0.2.0`。
+- 版本：0.2.0-rc.1
+- 英文、繁中和簡中介面已採用 Item、項目和项目。中英文 `README` 與下載驗證文件已齊備，並完成高 DPI、窄視窗、中文換行、唯讀詳細資料及多輪代碼與實機測試收尾。
+- [重構、三語文案和 OpenPGP 子密鑰管理](REFACTORING.md)五批的核心改動已在本地合併。沿用隨包 sq 命令行，發佈清單不變。
 
 **要用戶做的**（沒有做之前都是「未驗證」）：
 
-- 倉庫：建好之後保護 `v*` 標籤，打開不可變 release；把 `wx.tar.bz2`、`appimagetool`、`runtime-x86_64` 放進一個 release，並設 `NPW_MIRROR`。
-- 在自己的電腦上跑 `packaging/reproduce.sh`，和這裏的 SHA-256 比對。
-- 用一份**副本**試打開真的 0.1.0 庫。測試裏的舊庫是按 0.1.0 的表結構造的，不是 0.1.0 寫出來的。
+- 在自己的電腦上跑 `packaging/reproduce.sh`，和遠端 `reproduce.yml`／發行頁的 SHA-256 比對。
+- 用一份**副本**試打開真的 0.1.0 庫，並將假資料副本加入 `tests/data/`。測試裏的舊庫是按 0.1.0 的表結構造的，不是 0.1.0 寫出來的。
 - 用真實 Steam 帳號核對驗證碼，載入 Aegis 發佈頁的圖示包，測試硬體安全金鑰的 SSH 公鑰（`sk`）。另用測試金鑰驗證 OpenPGP v4 子私鑰能否經 GnuPG 轉移到 YubiKey。
+- 在具權限環境重跑 `tools/scan_gui.sh`，確認重構後的記憶體掃描維持零殘留。
 - 請台灣和大陸的母語者各看一遍 `po/zh_TW.po` 和 `po/zh_CN.po`。繁中介面採用台灣慣用的「圖示」，語言切換測試也用「圖示」區分繁中與簡中的「图标」。
-- 每次發佈前跑 `tools/update_trusted_root.sh`，並把 `sq` 的源碼包（約 122 MB）放在 AppImage 旁邊；`release.yml` 會自動放。
+- 每次發佈前確認 `tools/update_trusted_root.sh`（2027-01-02 已核對與 Sigstore TUF 信任根一致），並把 `sq` 的源碼包（約 122 MB）放在 AppImage 旁邊；`release.yml` 會自動放。
 
 ## 已經查明的事
 
@@ -68,10 +68,10 @@
 先做它，因為後面每一步都靠它把關。
 
 - [x] `git init`，首次提交。用戶決定：版權人寫「notpwdmgr contributors」，倉庫地址先空着。
-- [ ] 鎖住剩下的依賴。SQLite 和 zlib 現在用發行版的 `.a`，改成 Meson wrap（`meson wrap install sqlite3 zlib`），帶 `source_hash`。`appimagetool` 和 `runtime-x86_64` 的上游只有會變的 `continuous` 版本，把現在這兩個文件放到本倉庫的 release 裏，並改 `tools/build-deps.sh` 的地址。**只差上傳**：wrap 都做了（SQLite 換成了 SQLCipher）；有了倉庫之後，把 `wx.tar.bz2`、`appimagetool`、`runtime-x86_64` 按原名放進一個 release，並設倉庫變量 `NPW_MIRROR`。
+- [x] 鎖住剩下的依賴。wrap 都做了（SQLite 換成了 SQLCipher）；已於不可變預發佈標籤 `build-deps` 託管通過 SHA-256 核對的 `wx.tar.bz2`、`appimagetool`、`runtime-x86_64` 與 `openssl.tar.gz`，並設定倉庫變量 `NPW_MIRROR`。
 - [x] 構建容器：`packaging/Containerfile`，基於 Ubuntu 24.04，用摘要（`@sha256:`）固定，apt 指向 `snapshot.ubuntu.com` 的某一天。選 24.04 是因為 glibc 2.39 夠舊，GCC 14 也有。
-- [ ] `ci.yml` 已在 GitHub 跑過。最近一次測試、sanitizer、整合測試通過，兩處 clang-tidy 修正待遠端複驗。
-- [ ] `reproduce.yml` 在不同的 runner 和路徑用同一容器獨立構建。舊流程已在 GitHub 比對成功。新流程核對 SHA-256 後只提供一個 AppImage，待遠端複驗。
+- [x] `ci.yml` 已在 GitHub 通過（[CI 53165081180](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53165081180)）：`test`、`sanitize`、`tidy`（LLVM 18.1.3 零警告）與 `integration`（含 PGP/SSH/Notepad ASan+UBSan）全數通過。
+- [x] `reproduce.yml` 在不同的 runner（`ubuntu-26.04` 與 `ubuntu-24.04`）和路徑用同一容器獨立構建並命中 `NPW_MIRROR`，核對雙機 SHA-256 一致後提供單一 AppImage（[reproduce 53165081156](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53165081156)）。
 - [x] 所有 action 用完整的提交 SHA 固定；`permissions` 默認是空的。
 
 驗收：兩個 job 的 SHA-256 相同，並且等於用戶在自己電腦上用同一個容器構建的結果。
@@ -179,6 +179,12 @@
 ## 記錄
 
 新的寫在最上面：日期、做了什麼、證據、下一步。
+
+### 2027-01-02 — 準備 0.2.0-rc.1 與遠端驗證
+
+完成預發佈前收斂修復並於遠端完成全套檢查：拒絕還原未知類型的歷史版本（介面同步標示為「無法識別」並停用還原）、支援損毀或超長金鑰節點經預覽核對後取代／還原並維持工具失敗阻斷與過時覆寫保護、補齊唯讀已加密 WAL 偵測與非 root 唯讀測試、以 `Session::generation()`／`wxWeakRef`／`Defer` 強化延遲回呼與鎖定生命週期、修正 200% DPI 按鈕高度與窄視窗標籤捲動及中文折行、唯讀保險庫改為「詳細資料」檢視、補齊英文版 `README.en.md` 與 `DEVELOPMENT_SIGNING.en.md` 並將維護者快照步驟移出使用者說明、補齊 `licenses/AppImage-runtime.txt` 完整授權條款、補上子私鑰空密碼匯出確認與後端檢查，以及將 `--network-test` 納入測試與 `release.yml` 並在 CI `integration` 補跑 PGP/SSH/Notepad 的 ASan+UBSan。
+
+倉庫已完成 `v*` 標籤保護規則、啟用不可變發行、建立不可變 `build-deps` 依賴鏡像並設定 `NPW_MIRROR`。核對 `src/trusted_root.json` 與目前 Sigstore TUF 信任根逐位元組一致，`tools/sigstore_conformance.py` 通過（16 accepted、64 refused、0 wrong）。[CI 53165081180](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53165081180)（`test`、`sanitize`、`tidy`、`integration`）全數通過；[reproduce 53165081156](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53165081156) 雙機建置均命中 `NPW_MIRROR`，產出逐位元組一致的 AppImage（SHA-256 `5d38e0c8a0f45ddbe03ae07a72c3191e254d17ff6fc40806235d5c9226b5bba4`）。下一步將版本號更新為 `0.2.0-rc.1` 並推送標籤 `v0.2.0-rc.1` 實測 `release.yml` 與 `cosign verify-blob`。
 
 ### 2026-12-31 — 項目、首次使用與下載驗證
 
