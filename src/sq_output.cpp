@@ -109,10 +109,11 @@ Inspection parse_inspect(std::string_view text) {
     };
     PgpUserId *user_id = nullptr;
     const std::string_view kind = next_line(text);
-    if (kind.empty()) throw PgpError(PgpProblem::Failed, "empty output of sq inspect");
+    if (kind.ends_with(": No OpenPGP data.")) throw PgpError(PgpProblem::BadKey, std::string(kind));
     // A revocation certificate is a certificate too, as long as it says for which key.
     const bool revocation = kind.ends_with(": Revocation Certificate.") && text.contains("Fingerprint: ");
-    if (!revocation && !kind.ends_with(": Transferable Secret Key.") && !kind.ends_with(": OpenPGP Certificate.")) throw PgpError(PgpProblem::BadKey, std::string(kind));
+    if (!revocation && !kind.ends_with(": Transferable Secret Key.") && !kind.ends_with(": OpenPGP Certificate."))
+        throw PgpError(PgpProblem::Failed, "unexpected output of sq inspect");
     while (!text.empty()) {
         const std::string_view line = next_line(text);
         if (line.starts_with("Note: There is another block")) throw PgpError(PgpProblem::BadKey, std::string(line));
