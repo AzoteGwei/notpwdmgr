@@ -323,6 +323,7 @@ Secret Pgp::hot_package(std::string_view key, std::string_view passphrase, const
     const PgpIdentity id = inspect(key, stop);
     if (id.primary().revoked) throw PgpError(PgpProblem::Unsupported);
     if (id.primary().secret == PgpSecret::None) throw PgpError(PgpProblem::BadKey);
+    require_primary_secret(id);
     if (std::ranges::any_of(id.keys, [](const PgpKey &k) { return k.version != 4; })) throw PgpError(PgpProblem::Unsupported, "not a version 4 key");
     // sq cannot set a passphrase once the primary secret is gone.
     const Secret locked = passphrase.empty() ? Secret(key) : lock(key, passphrase, stop);

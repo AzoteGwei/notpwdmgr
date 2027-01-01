@@ -191,6 +191,7 @@ void test_selection(const Pgp &pgp, const Person &a, const PgpIdentity &id) {
     CHECK(!can_export_subkeys(left) && left.primary().secret == PgpSecret::Elsewhere);
     CHECK(left.status().signing.open && left.status().authentication.open && !left.status().encryption.open);
     CHECK(problem(PgpProblem::NoPrimarySecret, [&] { pgp.export_subkeys(package.view(), {}, {signer}); }));
+    CHECK(problem(PgpProblem::NoPrimarySecret, [&] { pgp.hot_package(package.view(), {}); }));
     const Secret original = pgp.dearmored(a.key());
     Secret binary = pgp.dearmored(package.view());
     CHECK(problem(PgpProblem::Failed, [&] { check_selected_secrets(original.view(), id, {signer}, PgpSecret::Open); }));
@@ -237,6 +238,7 @@ void test_keys(const Pgp &pgp, const std::string &sq) {
         CHECK(all_secrets(pgp.inspect(pgp.unlock(locked.view(), "p w\n").view()), PgpSecret::Open));
         CHECK(problem(PgpProblem::LockedKey, [&] { pgp.set_expiry(locked.view(), later); }));
         CHECK(problem(PgpProblem::LockedKey, [&] { pgp.revocation_certificate(locked.view()); }));
+        CHECK(problem(PgpProblem::LockedKey, [&] { pgp.hot_package(locked.view(), {}); }));
         CHECK(problem(PgpProblem::LockedKey, [&] { pgp.sign_detached("x", locked.view(), true); }));
         const Secret sealed = pgp.encrypt("x", {a.certificate}, {}, true);
         CHECK(problem(PgpProblem::LockedKey, [&] { pgp.decrypt(sealed.view(), {locked.view()}, {}); }, {0}));
