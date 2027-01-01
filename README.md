@@ -20,11 +20,11 @@ Linux 版 AppImage 適用於 x86-64 電腦，需要 glibc 2.38 以上和 GTK 3�
 
 ### 啟動程式
 
-在只放這一版 AppImage 的資料夾開啟終端機，執行下列指令啟動繁體中文版。
+在下載資料夾開啟終端機，把 `<版本>` 換成剛才驗證過的版本號，省略開頭的 `v`。確認檔名與已驗證的檔案完全相同後，執行下列指令啟動繁體中文版。
 
 ```sh
-chmod +x notpwdmgr-*-x86_64.AppImage
-./notpwdmgr-*-x86_64.AppImage --lang zh_TW
+f='notpwdmgr-<版本>-x86_64.AppImage'
+chmod +x "$f" && "./$f" --lang zh_TW
 ```
 
 - 若系統沒有 FUSE，在 `--lang` 前加上 `--appimage-extract-and-run`。AppImage 會先解壓縮到 `/tmp`。
@@ -176,7 +176,7 @@ mkdir -m 700 out && cd out && (
 
 ### 網路與其他程式
 
-notpwdmgr 啟動時先用 Linux 的 seccomp 限制自己和子行程建立網路通訊端，只允許顯示和輸入法等功能需要的本機 Unix 通訊端。執行 `./notpwdmgr-*-x86_64.AppImage --network-test` 可檢查這項限制是否生效。
+notpwdmgr 啟動時先用 Linux 的 seccomp 限制自己和子行程建立網路通訊端，只允許顯示和輸入法等功能需要的本機 Unix 通訊端。沿用啟動時設定的已驗證檔名 `f`，在同一個終端機執行 `"./$f" --network-test` 可檢查這項限制是否生效。
 
 電腦上的其他程式仍可連網。保險庫開啟期間，同一使用者帳號下的惡意程式可能讀到已解密的內容。未加密的保險庫即使關閉，能讀取檔案的人或程式仍可直接讀取內容。
 

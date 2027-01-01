@@ -18,11 +18,11 @@ The app also checks its own file for damage on startup. That self-check cannot p
 
 ### Launch the app
 
-Open a terminal in the folder containing that AppImage release and run:
+Open a terminal in the download folder. Replace `<version>` with the version you verified, without the leading `v`. Check that the name matches the exact file you verified before running it.
 
 ```sh
-chmod +x notpwdmgr-*-x86_64.AppImage
-./notpwdmgr-*-x86_64.AppImage
+f='notpwdmgr-<version>-x86_64.AppImage'
+chmod +x "$f" && "./$f"
 ```
 
 - If FUSE is unavailable, pass `--appimage-extract-and-run` before any app options. The AppImage extracts itself to `/tmp` first.
@@ -170,7 +170,7 @@ Inspect the `out` directory afterward. Item descriptions are written to `descrip
 
 ### Network and other processes
 
-On startup, notpwdmgr installs a Linux seccomp filter that blocks network sockets for itself and its child processes, allowing only local Unix sockets needed for display and input methods. Run `./notpwdmgr-*-x86_64.AppImage --network-test` to verify the filter is active.
+On startup, notpwdmgr installs a Linux seccomp filter that blocks network sockets for itself and its child processes, allowing only local Unix sockets needed for display and input methods. To check the filter, run `"./$f" --network-test` in the same terminal with `f` set to the verified filename as shown in [Launch the app](#launch-the-app).
 
 Other programs on the computer can still access the network. While a vault is open, malicious software running under the same user account may read decrypted data. Anyone or any process that can read an unencrypted vault file can read its contents even when the vault is closed.
 
