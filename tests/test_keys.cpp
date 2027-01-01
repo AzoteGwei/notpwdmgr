@@ -438,6 +438,11 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
         const Keys missing(Age(), Pgp("/nonexistent"), SshSig());
         CHECK(problem<PgpError>(PgpProblem::ProgramMissing, [&] { unavailable.check(missing); }));
         CHECK(!unavailable.commit(*v));
+        for (const char *program : {"/bin/false", "/bin/true"}) {
+            const Keys failed{Age(), Pgp(program), SshSig()};
+            CHECK(problem<PgpError>(PgpProblem::Failed, [&] { unavailable.check(failed); }));
+            CHECK(!unavailable.commit(*v) && v->history(second).size() == 1);
+        }
         std::stop_source stop;
         stop.request_stop();
         CHECK(problem<PgpError>(PgpProblem::Cancelled, [&] { unavailable.check(keys, stop.get_token()); }));

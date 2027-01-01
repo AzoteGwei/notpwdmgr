@@ -69,6 +69,16 @@ void require_primary_secret(const PgpIdentity &id) {
     if (id.primary().secret != PgpSecret::Open) throw PgpError(PgpProblem::NoPrimarySecret);
 }
 
+// Only a recognized input error may allow an unreadable key to be replaced.
+// The bundled sq also exits with status 1 on unrelated failures.
+void check_key_read(const RunResult &r) {
+    if (r.status == 0) return;
+    const std::string detail = detail_of(r.err);
+    const bool malformed = detail == "Error: EOF" || detail == "Error: Invalid ASCII Armor footer." ||
+                           detail.starts_with("Error: Malformed packet: ");
+    throw PgpError(r.status == 1 && malformed ? PgpProblem::BadKey : PgpProblem::Failed, detail);
+}
+
 Secret expect_block(RunResult r, std::string_view type) {
     if (r.status != 0) throw PgpError(PgpProblem::Failed, detail_of(r.err));
     if (!r.out.view().starts_with(type)) throw PgpError(PgpProblem::Failed, "unexpected output of sq");
@@ -190,10 +200,10 @@ PgpNewKey Pgp::generate(PgpProfile profile, std::string_view user_id, std::optio
 PgpIdentity Pgp::inspect(std::string_view key, const std::stop_token &stop) const {
     if (key.empty()) throw PgpError(PgpProblem::BadKey);
     const RunResult seen = run_sq(sq_, {"inspect", input_path(0)}, {key}, stop);
-    if (seen.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(seen.err));
+    check_key_read(seen);
     sq::Inspection found = sq::parse_inspect(seen.out.view());
     const RunResult dump = run_sq(sq_, {"packet", "dump", std::string(kStdout), input_path(0)}, {key}, stop, {.out = kMaxPgpPlain, .time = kSqTimeout});
-    if (dump.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(dump.err));
+    check_key_read(dump);
 
     return sq::read_packets(std::move(found), dump.out.view());
 }
@@ -271,7 +281,7 @@ Secret Pgp::armored(std::string_view key, const std::stop_token &stop) const {
 Secret Pgp::dearmored(std::string_view key, const std::stop_token &stop) const {
     if (pgp_armor(key) == PgpArmor::None) return Secret(key);
     RunResult r = run_sq(sq_, {"packet", "dearmor", std::string(kStdout), input_path(0)}, {key}, stop);
-    if (r.status != 0) throw PgpError(PgpProblem::BadKey, detail_of(r.err));
+    check_key_read(r);
     return std::move(r.out);
 }
 
