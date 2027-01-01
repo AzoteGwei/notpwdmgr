@@ -19,8 +19,8 @@
 ## 現在
 
 - 里程碑：M0 到 M7 的代碼都寫完了，倉庫的 `v*` 標籤保護、不可變發行與依賴鏡像（`build-deps`／`NPW_MIRROR`）均已設定完成。次要的 deb/rpm 延後。
-- 下一步：發佈預發行版 `v0.2.0-rc.1` 驗證 `release.yml` 全流程與 `cosign verify-blob`，並按下面「要用戶做的」逐條核對後，再正式發佈 `0.2.0`。
-- 版本：0.2.0-rc.1
+- 下一步：發佈預發行版 `v0.2.0-rc.2` 驗證 `release.yml` 全流程與 `cosign verify-blob`，並按下面「要用戶做的」逐條核對後，再正式發佈 `0.2.0`。
+- 版本：0.2.0-rc.2
 - 英文、繁中和簡中介面已採用 Item、項目和项目。中英文 `README` 與下載驗證文件已齊備，並完成高 DPI、窄視窗、中文換行、唯讀詳細資料及多輪代碼與實機測試收尾。
 - [重構、三語文案和 OpenPGP 子密鑰管理](REFACTORING.md)五批的核心改動已在本地合併。沿用隨包 sq 命令行，發佈清單不變。
 
@@ -179,6 +179,12 @@
 ## 記錄
 
 新的寫在最上面：日期、做了什麼、證據、下一步。
+
+### 2027-01-02 — 準備 0.2.0-rc.2 與發行流程收斂
+
+`v0.2.0-rc.1`（`463ca4c`）遠端 `ci.yml` 與未簽章 `reproduce.yml` 均通過；帶簽章身分的 `release.yml`（[53173738621](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53173738621)）在雙機比對階段由 `diffoscope` 檢出唯一差異：`src/signature_verify.cpp` 的 `OPENSSL_free` 展開了相對於 `$work/build` 的原始碼路徑（`../../../...`），未被 `-ffile-prefix-map=$PWD=.` 覆蓋。已於 `packaging/build-appimage.sh` 補上相對於 `$work/build` 的 `-ffile-prefix-map` 映射與安裝後二進位檔原始碼路徑檢查，並以雙目錄帶簽章身分的編譯實測確認輸出逐位元組一致。
+
+同步收斂 GitHub Actions 重複構建：`reproduce.yml` 改為僅於標籤發行（`workflow_call`）與手動觸發（`workflow_dispatch`，可選簽章身分）時執行；`ci.yml` 改為僅在分支非純 Markdown 變更時執行並自動取消同分支舊任務，不再於標籤推送時重複執行；`packaging/ci.sh` 的 `integration` 移除多餘的全量 ASan 編譯，僅編譯 5 項整合測試目標。原 `v0.2.0-rc.1` 標籤依規範保留不動，版本更新為 `0.2.0-rc.2` 並推送標籤 `v0.2.0-rc.2` 進行完整發行與 `cosign verify-blob` 驗收。
 
 ### 2027-01-02 — 準備 0.2.0-rc.1 與遠端驗證
 
