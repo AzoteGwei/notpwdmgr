@@ -18,6 +18,8 @@
 
 namespace npw {
 
+constexpr int kSearchDelayMs = 180;
+
 enum : std::uint16_t {
     ID_NewVault = wxID_HIGHEST + 1, ID_CloseVault, ID_Check, ID_AddFolder, ID_AddPassword, ID_AddMemo, ID_AddFile, ID_AddOtp,
     ID_NewKey, ID_ImportKey, ID_AddRecipient, ID_AddTop, ID_Edit, ID_Up, ID_Down, ID_Delete, ID_ToTop, ID_Expand, ID_Collapse, ID_Find, ID_Keys, ID_Notepad,
@@ -42,7 +44,14 @@ MainFrame::MainFrame(bool sandboxed)
     }, watch_.GetId());
     search_wait_.SetOwner(this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
-        unless_asking([this] { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); });
+        if (IsBeingDeleted() || !vault_) return;
+        // A modal loop can consume the one-shot timer. Retry the latest text
+        // after dismissal. Switching vaults cancels the timer in clear_search().
+        if (session_.dialogs().any() || session_.dialogs().closing()) {
+            search_wait_.StartOnce(kSearchDelayMs);
+            return;
+        }
+        attempt(this, [this] { search_ = {.text = S(search_box_->GetValue()), .tag = {}}; at_notepad_ = false; show_page(); });
     }, search_wait_.GetId());
     watch_.Start(2000);
     SetSize(FromDIP(wxSize(1180, 760)));
@@ -98,7 +107,7 @@ void MainFrame::build_tools() {
     bar->AddControl(search_box_);
     bar->Realize();
     fit_search();
-    search_box_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { search_wait_.StartOnce(180); });
+    search_box_->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { search_wait_.StartOnce(kSearchDelayMs); });
     search_box_->Bind(wxEVT_SEARCH_CANCEL, [this](wxCommandEvent &) { search_box_->Clear(); });
 }
 
