@@ -110,8 +110,11 @@ Inspection parse_inspect(std::string_view text) {
     PgpUserId *user_id = nullptr;
     const std::string_view kind = next_line(text);
     if (kind.ends_with(": No OpenPGP data.")) throw PgpError(PgpProblem::BadKey, std::string(kind));
-    // A revocation certificate is a certificate too, as long as it says for which key.
-    const bool revocation = kind.ends_with(": Revocation Certificate.") && text.contains("Fingerprint: ");
+    // A standalone GnuPG revocation has only an alleged signer. It cannot
+    // establish which certificate the revocation belongs to.
+    const bool revocation = kind.ends_with(": Revocation Certificate.");
+    if (revocation && !text.contains("Fingerprint: ") && text.contains("Alleged signer: "))
+        throw PgpError(PgpProblem::BadKey, std::string(kind));
     if (!revocation && !kind.ends_with(": Transferable Secret Key.") && !kind.ends_with(": OpenPGP Certificate."))
         throw PgpError(PgpProblem::Failed, "unexpected output of sq inspect");
     while (!text.empty()) {
