@@ -120,7 +120,11 @@ bool KeyChange::commit(Vault &v) {
         if (found == versions.end() || !found->known_kind || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
     }
     std::optional<std::string> expires;
-    if (before_.kind == Kind::Pgp || before_.info.pgp || after_.info.pgp) expires = after_.info.expires;
+    // A damaged recipient may have lost all evidence of its PGP origin.
+    // Never assign its reminder to the replacement. Readable age and SSH
+    // recipients keep their manually chosen dates.
+    if (before_.kind == Kind::Pgp || before_.info.pgp || after_.info.pgp || (unreadable_ && before_.kind == Kind::Recipient))
+        expires = after_.info.expires;
     v.set_content(node_.id, after_.kind, after_.content.view(), expires);
     return true;
 }

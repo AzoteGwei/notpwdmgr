@@ -433,7 +433,7 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
         // The target needs no sq. A failure to start or finish inspecting the
         // current key must never be mistaken for permission to overwrite it.
         const Id second = v->add(kRoot, {.name = "Other", .descr = {}, .icon = {}, .expires = {}, .tags = {}}, Kind::Memo, "memo");
-        v->set_content(second, kind, original.view());
+        v->set_content(second, kind, original.view(), kDay);
         KeyChange unavailable(*v, v->get(second), v->history(second).front());
         const Keys missing(Age(), Pgp("/nonexistent"), SshSig());
         CHECK(problem<PgpError>(PgpProblem::ProgramMissing, [&] { unavailable.check(missing); }));
@@ -447,6 +447,14 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
         stop.request_stop();
         CHECK(problem<PgpError>(PgpProblem::Cancelled, [&] { unavailable.check(keys, stop.get_token()); }));
         CHECK(!unavailable.commit(*v) && v->content(second) == original);
+
+        // A truncated certificate no longer yields metadata, but the date
+        // still belongs to it, not to the memo that replaces it.
+        v->replace_content(second, original.view().substr(0, 70));
+        KeyChange recover(*v, v->get(second), v->history(second).front());
+        recover.check(keys);
+        CHECK(recover.unreadable() && recover.commit(*v));
+        CHECK(v->content(second) == "memo" && v->get(second).expires.empty());
     }
 }
 
