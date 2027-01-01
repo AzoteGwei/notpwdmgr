@@ -111,7 +111,9 @@ std::string SshSig::fingerprint(std::string_view key, const std::stop_token &sto
     const RunResult r = run_tool(program_, {"-l", "-f", input_path(0)}, {line}, kShort, stop);
     const std::string_view out = r.out.view();              // 256 SHA256:... no comment (ED25519)
     const std::size_t from = out.find("SHA256:");
-    if (r.status != 0 || from == out.npos) throw SshError(SshProblem::BadKey, std::string(r.err.view()), {0});
+    if (r.status == 255 && trim(r.err.view()) == input_path(0) + " is not a public key file.")
+        throw SshError(SshProblem::BadKey, std::string(r.err.view()), {0});
+    if (r.status != 0 || from == out.npos) throw SshError(SshProblem::Failed, std::string(r.err.view()));
     return std::string(out.substr(from, out.find(' ', from) - from));
 }
 

@@ -117,6 +117,19 @@ void test_recovery(const Keys &keys, Kind kind, const Secret &good, const std::s
     CHECK(restore.unreadable() && restore.commit(*v) && !restore.commit(*v));
     CHECK(v->get(id).uuid == node.uuid && v->tags(id) == std::vector<std::string>{"team"});
     CHECK(v->content(id) == good && v->get(id).expires == expires && v->version_content(v->history(id).front().id) == "changed");
+
+    if (kind != Kind::Age && kind != Kind::Ssh) return;
+    v->set_content(id, Kind::Memo, "memo");
+    v->set_content(id, kind, good.view());
+    KeyChange to_memo(*v, v->get(id), v->history(id).front());
+    for (const char *program : {"/bin/false", "/bin/true"}) {
+        const Folder tools;
+        fs::create_symlink(program, tools / "age-keygen");
+        const Keys failed{Age((tools / ".").string()), Pgp(), SshSig(program)};
+        if (kind == Kind::Age) CHECK(problem<AgeError>(AgeProblem::Failed, [&] { to_memo.check(failed); }));
+        else CHECK(problem<SshError>(SshProblem::Failed, [&] { to_memo.check(failed); }));
+        CHECK(!to_memo.commit(*v) && v->content(id) == good);
+    }
 }
 
 void test_damaged_storage(const Keys &keys, const KeyDraft &good) {

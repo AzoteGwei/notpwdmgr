@@ -277,7 +277,9 @@ std::vector<std::string> Age::public_keys(std::string_view identity_text, const 
     keys.reserve(identity_text.size() + 1);
     for (const AgeIdentity &id : ids) { keys.append(id.key.view()); keys.push_back('\n'); }
     RunResult r = run_tool(keygen_, {"-y"}, {keys.view()}, {.time = kKeygenTime}, stop);
-    if (r.status != 0) throw AgeError(AgeProblem::BadIdentity, detail_of(r.err));
+    // parse_identities already checked each private line. A tool failure
+    // must not authorize recovery of a valid key.
+    if (r.status != 0) throw AgeError(AgeProblem::Failed, detail_of(r.err));
     std::vector<std::string> all;
     for (Recipient &p : parse_recipients(r.out.view())) if (usable(p.type)) all.push_back(std::move(p.text));
     if (all.size() != ids.size()) throw AgeError(AgeProblem::Failed, "unexpected output of age-keygen");
