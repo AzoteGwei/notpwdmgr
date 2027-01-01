@@ -19,8 +19,11 @@ public:
     const KeyDraft &after() const { return after_; }
     bool restoring() const { return version_ != 0; }
     bool unreadable() const { return unreadable_; }
+    std::string removed_reminder() const;
 
 private:
+    bool updates_expiration() const;
+
     Node node_;
     KeyDraft before_, after_;
     std::optional<Secret> damaged_;

@@ -44,6 +44,8 @@ wxString preview(const KeyChange &change) {
         line(tr("History will keep the current data, but it may still be unreadable."));
     } else if (holds_key(before.kind) && holds_key(after.kind) && before.info.id() != after.info.id())
         line(tr("This is a different key. Verify the new fingerprint with its owner through another channel."));
+    if (const std::string date = change.removed_reminder(); !date.empty())
+        line(wxString::Format(tr("The expiration reminder for %s will be removed."), U(date)));
     if (before.info.pgp) {
         std::map<std::string_view, const PgpKey *> next;
         if (after.info.pgp && before.info.fingerprint == after.info.fingerprint)

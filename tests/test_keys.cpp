@@ -235,6 +235,16 @@ void test_age(const Keys &keys) {
         std::string typo = made.info.public_key;
         typo.back() = typo.back() == 'q' ? 'p' : 'q';
         CHECK(problem<AgeError>(AgeProblem::BadRecipient, [&] { keys.recognise(typo, KeyPurpose::Recipient); }));
+        const Folder dir;
+        auto v = Vault::create((dir / "recipient.npw").string());
+        const Id id = v->add(kRoot, {.name = "Recipient", .descr = {}, .icon = {}, .expires = kDay, .tags = {}}, Kind::Recipient, made.info.public_key);
+        KeyChange replace(*v, v->get(id), Secret(other.info.public_key));
+        replace.check(keys);
+        CHECK(replace.removed_reminder().empty() && replace.commit(*v) && v->get(id).expires == kDay);
+        v->replace_content(id, typo);
+        KeyChange recover(*v, v->get(id), v->history(id).front());
+        recover.check(keys);
+        CHECK(recover.unreadable() && recover.removed_reminder() == kDay && recover.commit(*v) && v->get(id).expires.empty());
         CHECK(problem<AgeError>(AgeProblem::BadIdentity, [&] { keys.recognise(line.substr(0, line.size() - 1), KeyPurpose::Own); }));
         CHECK(problem<KeyError>(KeyProblem::EncryptedIdentity, [&] {
             keys.recognise(age.encrypt(made.content.view(), {made.info.public_key}, AgeFormat::Armor).view(), KeyPurpose::Own);
@@ -466,7 +476,7 @@ void test_key_change(const Keys &keys, const KeyDraft &first, const KeyDraft &la
         v->replace_content(second, original.view().substr(0, 70));
         KeyChange recover(*v, v->get(second), v->history(second).front());
         recover.check(keys);
-        CHECK(recover.unreadable() && recover.commit(*v));
+        CHECK(recover.unreadable() && recover.removed_reminder() == kDay && recover.commit(*v));
         CHECK(v->content(second) == "memo" && v->get(second).expires.empty());
     }
 }

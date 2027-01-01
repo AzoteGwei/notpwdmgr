@@ -588,6 +588,11 @@ msgid "The current revocation certificate will only be available in History."
 msgstr "目前的撤銷憑證將只保留在歷史紀錄中。"
 
 #: src/key_change_dialog.cpp
+#, c-format
+msgid "The expiration reminder for %s will be removed."
+msgstr "將移除 %s 的到期提醒。"
+
+#: src/key_change_dialog.cpp
 msgid "The item or its history changed. Review the changes again."
 msgstr "這個項目或其歷史紀錄已變更。請重新確認。"
 

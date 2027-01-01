@@ -106,6 +106,16 @@ void KeyChange::check(const Keys &keys, const std::stop_token &stop) {
     checked_ = !stop.stop_requested();
 }
 
+bool KeyChange::updates_expiration() const {
+    // A damaged recipient may have lost all evidence of its PGP origin.
+    // Readable age and SSH recipients keep their manually chosen dates.
+    return before_.kind == Kind::Pgp || before_.info.pgp || after_.info.pgp || (unreadable_ && before_.kind == Kind::Recipient);
+}
+
+std::string KeyChange::removed_reminder() const {
+    return updates_expiration() && after_.info.expires.empty() ? node_.expires : std::string{};
+}
+
 bool KeyChange::commit(Vault &v) {
     const TraceWipe wipe;
     if (!std::exchange(checked_, false)) return false;
@@ -120,11 +130,7 @@ bool KeyChange::commit(Vault &v) {
         if (found == versions.end() || !found->known_kind || found->kind != after_.kind || v.version_content(version_) != after_.content) return false;
     }
     std::optional<std::string> expires;
-    // A damaged recipient may have lost all evidence of its PGP origin.
-    // Never assign its reminder to the replacement. Readable age and SSH
-    // recipients keep their manually chosen dates.
-    if (before_.kind == Kind::Pgp || before_.info.pgp || after_.info.pgp || (unreadable_ && before_.kind == Kind::Recipient))
-        expires = after_.info.expires;
+    if (updates_expiration()) expires = after_.info.expires;
     v.set_content(node_.id, after_.kind, after_.content.view(), expires);
     return true;
 }
