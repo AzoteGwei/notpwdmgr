@@ -243,6 +243,13 @@ void test_keys(const Pgp &pgp, const std::string &sq) {
 
         // Both revocation certificates end the key.
         const Secret second = pgp.revocation_certificate(a.key());
+        if (profile == PgpProfile::V4) {
+            const RunResult revoked = run(sq, {"--home=none", "--key-store=none", "--cert-store=none", "keyring", "merge", "--output=-", input_path(1), input_path(2)},
+                                          {{}, a.key(), second.view()});
+            const PgpIdentity dead = pgp.inspect(revoked.out.view());
+            CHECK(revoked.status == 0 && dead.primary().revoked && all_secrets(dead, PgpSecret::Open));
+            CHECK(problem(PgpProblem::Unsupported, [&] { pgp.hot_package(revoked.out.view(), {}); }));
+        }
         for (const Secret *rev : {&a.made.revocation, &second}) {
             CHECK(pgp_armor(rev->view()) == PgpArmor::PublicKey);
             const RunResult merged = run(sq, {"--home=none", "--key-store=none", "--cert-store=none", "keyring", "merge", "--output=-", input_path(1), input_path(2)},

@@ -97,7 +97,7 @@ Importing a private key does not modify the original file. Note how the copy ins
 
 ### Using OpenPGP private subkeys on another computer
 
-To keep the primary private key on an offline computer while signing or decrypting on another machine, select your OpenPGP v4 key in **Keys and recipients**. Subkey export is not available for v6 keys.
+To keep the primary private key on an offline computer while signing or decrypting on another machine, select your OpenPGP v4 key in **Keys and recipients**. Both export options require an unlocked primary private key that has not been revoked. Subkey export is unavailable for v6 keys.
 
 - Click **Export all private subkeys…** to export every subkey.
 - To export only specific subkeys, click **Manage subkeys…**, then **Export selected private subkeys…**, and check the subkeys you need. This option appears only when the primary key and all subkeys use cv25519 and all private subkeys are present and unlocked.
