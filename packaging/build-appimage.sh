@@ -20,8 +20,10 @@ for program in age age-keygen sq; do
     [ -x "programs/$program" ] || { echo "programs/$program is missing; for sq run tools/build-sq.sh" >&2; exit 1; }
 done
 work=$(mktemp -d); chmod 755 "$work"; trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/build"
+rel=$(realpath --relative-to="$work/build" "$PWD")
 printf "[binaries]\nwx-config = '%s'\n" "$DEPS/wx/bin/wx-config" > "$work/native.ini"
-map="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$work=. -ffile-prefix-map=$DEPS=deps"
+map="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$rel=. -ffile-prefix-map=$work=. -ffile-prefix-map=$DEPS=deps"
 export PKG_CONFIG_PATH="$DEPS/openssl/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 signing=()
 if [ -n "${NPW_SIGNING_IDENTITY:-}${NPW_SIGNING_ISSUER:-}" ]; then
@@ -32,6 +34,10 @@ meson compile -C "$work/build"
 meson test -C "$work/build" --print-errorlogs
 app="$work/AppDir"
 meson install -C "$work/build" --destdir "$app" --strip --skip-subprojects
+if grep -qaF "$PWD/" "$app/usr/bin/notpwdmgr" || { [ "$rel" != . ] && grep -qaF "$rel/" "$app/usr/bin/notpwdmgr"; }; then
+    echo "notpwdmgr contains the source path $PWD" >&2
+    exit 1
+fi
 for program in age age-keygen sq; do cmp "programs/$program" "$app/usr/libexec/notpwdmgr/$program"; done
 version=$("$app/usr/bin/notpwdmgr" --version | cut -d' ' -f2)
 ln -s usr/bin/notpwdmgr "$app/AppRun"
