@@ -4,10 +4,17 @@ name: reproduce
 # one unarchived AppImage after verification. release.yml needs the source
 # of sq and both checksum files as well, in its existing "appimage" bundle.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
+    inputs:
+      signing_identity:
+        description: Whose signature the program checks; empty for no check
+        required: false
+        type: string
+        default: ''
+      signing_issuer:
+        required: false
+        type: string
+        default: ''
   workflow_call:
     inputs:
       release_bundle:
