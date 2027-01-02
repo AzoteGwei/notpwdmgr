@@ -19,8 +19,8 @@
 ## 現在
 
 - 里程碑：M0 到 M7 的代碼都寫完了，倉庫的 `v*` 標籤保護、不可變發行與依賴鏡像（`build-deps`／`NPW_MIRROR`）均已設定完成。次要的 deb/rpm 延後。
-- 下一步：發佈預發行版 `v0.2.0-rc.2` 驗證 `release.yml` 全流程與 `cosign verify-blob`，並按下面「要用戶做的」逐條核對後，再正式發佈 `0.2.0`。
-- 版本：0.2.0-rc.2
+- 下一步：正式發佈 `v0.2.0`，後續視實機驗收結果進入 `0.3.0-dev`。
+- 版本：0.2.0
 - 英文、繁中和簡中介面已採用 Item、項目和项目。中英文 `README` 與下載驗證文件已齊備，並完成高 DPI、窄視窗、中文換行、唯讀詳細資料及多輪代碼與實機測試收尾。
 - [重構、三語文案和 OpenPGP 子密鑰管理](REFACTORING.md)五批的核心改動已在本地合併。沿用隨包 sq 命令行，發佈清單不變。
 
@@ -152,7 +152,7 @@
 - [x] 有設定：在後台線程驗證。通過就在「關於」寫明身份；**找不到簽名或驗證失敗**才彈窗，說明程序可能已損壞或不是正式發佈，讓用戶選退出或繼續。
 - [x] 把 `trusted_root.json` 內嵌進去，來源和雜湊寫進鎖文件。
 - [x] 用正式代碼（`src/signature_verify.cpp`）檢查 Sigstore 簽名，包括實驗版沒查的：證書裏的 SCT、RFC 3161 時間戳、Rekor v2（Ed25519 檢查點，沒有 `integratedTime`）。靜態鏈接 libcrypto 會多約 5 MB。這裏解析 X.509 只是為了驗簽，不是 X.509 功能。
-- [ ] `release.yml`：由標籤觸發，先等 `reproduce.yml` 的兩份結果相同，再用 `id-token: write` 簽名。身份是 `https://github.com/<帳號>/<倉庫>/.github/workflows/release.yml@refs/tags/v<版本>`。先建草稿、傳完文件再發佈，並打開不可變 release。**寫好了，沒在 GitHub 上跑過；`v*` 標籤保護和不可變 release 要在倉庫設置裏打開。**
+- [x] `release.yml`：由標籤觸發，先等 `reproduce.yml` 的兩份結果相同，再用 `id-token: write` 簽名。身份是 `https://github.com/<帳號>/<倉庫>/.github/workflows/release.yml@refs/tags/v<版本>`。先建草稿、傳完文件再發佈，並打開不可變 release。已於 `v0.2.0-rc.2`（[53183419634](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53183419634)）完成 GitHub 全流程、`v*` 標籤保護、不可變發行與線上／離線 `cosign verify-blob` 驗收。
 - [x] [簽章文件](DEVELOPMENT_SIGNING.md)說明如何驗證下載、在離線電腦上以 `trusted_root.json` 再次驗證，以及如何自行編譯或從自己的儲存庫簽署發佈。
 - [x] 「關於」列出所有組件的版本和許可證。
 
@@ -179,6 +179,10 @@
 ## 記錄
 
 新的寫在最上面：日期、做了什麼、證據、下一步。
+
+### 2027-01-02 — 發佈 0.2.0
+
+預發行版 `v0.2.0-rc.2`（`2ed437a`）已完成遠端全流程驗證：[CI 53183212673](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53183212673) 4/4 通過，[release 53183419634](https://github.com/AzoteGwei/notpwdmgr/actions/runs/53183419634) 全程通過（雙機簽章 AppImage 逐位元組一致、Sigstore 簽章、無網路容器自檢與不可變預發佈，AppImage SHA-256 `5d80b968665ae559e354d9fb09ba5b3739b3a5884b4053c23c5b198303c535c7`）。下載後於本機通過 `sha256sum -c`、線上與離線 `cosign verify-blob`、`--version`、`--network-test`、`--check-signature` 以及缺少 `.sigstore.json` 的拒絕測試。將版本號更新為 `0.2.0` 並推送標籤 `v0.2.0` 正式發佈。
 
 ### 2027-01-02 — 準備 0.2.0-rc.2 與發行流程收斂
 
